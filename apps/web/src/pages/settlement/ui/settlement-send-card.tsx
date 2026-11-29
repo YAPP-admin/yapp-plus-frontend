@@ -1,0 +1,193 @@
+/** 한 정산의 계좌 복사·증빙 열람·송금 표시와 되돌리기 확인을 제공합니다. */
+import { useState } from 'react';
+import {
+  DialogRoot,
+  DialogTrigger,
+  DialogPositioner,
+  DialogBackdrop,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogAction,
+  Portal,
+} from '@seed-design/react';
+import { ActionButton, Badge, Text, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
+import { useCopySettlementAccount } from '../model/use-copy-settlement-account';
+import { BANKS } from './settlement-bank-sheet';
+import { useSettlementPayment, type useSettlementSend } from '../model/use-settlement-send';
+import * as styles from './settlement-send-page.css';
+
+type PayableSettlement = ReturnType<typeof useSettlementSend>['payableSettlements'][number];
+/** 상태는 서버 조회값을 따르며 송금 버튼은 실제 은행 이체가 아닌 표시만 변경합니다. */
+export function SettlementSendCard({
+  settlement,
+  diningId,
+}: {
+  settlement: PayableSettlement;
+  diningId: number;
+}) {
+  const payment = useSettlementPayment(diningId, settlement.settlementId);
+  const snackbar = useSnackbarAdapter();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const notify = (message: string) =>
+    snackbar.create({ render: () => <Snackbar message={message} /> });
+  const copy = useCopySettlementAccount(settlement.accountNumber);
+  const paid = settlement.paymentStatus === 'PAID';
+  function changeStatus(paymentStatus: 'PAID' | 'UNPAID') {
+    payment.mutate(
+      {
+        path: { afterpartyId: diningId, settlementId: settlement.settlementId },
+        body: { paymentStatus },
+      },
+      {
+        onSuccess: () => {
+          setConfirmOpen(false);
+          notify(paymentStatus === 'PAID' ? '송금 완료로 표시했어요' : '미송금 상태로 되돌렸어요');
+        },
+      },
+    );
+  }
+  const firstPhoto = settlement.photos[0];
+  return (
+    <section className={styles.section} aria-label={`${settlement.creatorName}님 정산`}>
+      <div className={styles.row}>
+        <div className={styles.text}>
+          <div className={styles.title}>
+            <Text as="h2" textStyle="t5Bold">
+              {settlement.creatorName}님 정산
+            </Text>
+            <Badge tone={paid ? 'positive' : 'critical'} variant="weak">
+              {paid ? '송금 완료' : '미송금'}
+            </Badge>
+          </div>
+          <Text as="p" textStyle="t7Bold">
+            {settlement.myAmount.toLocaleString('ko-KR')}원
+          </Text>
+        </div>
+        {firstPhoto && (
+          <DialogRoot>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className={styles.thumbnail}
+                aria-label={`증빙 사진 ${settlement.photos.length}장 보기`}
+              >
+                {firstPhoto.readUrl && (
+                  <img className={styles.image} src={firstPhoto.readUrl} alt="증빙 사진" />
+                )}
+                {settlement.photos.length > 1 && (
+                  <span className={styles.count}>+{settlement.photos.length - 1}</span>
+                )}
+              </button>
+            </DialogTrigger>
+            <Portal>
+              <DialogPositioner className={styles.dialog}>
+                <DialogBackdrop />
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>증빙 사진</DialogTitle>
+                  </DialogHeader>
+                  <div className={styles.gallery}>
+                    {settlement.photos.map((photo, index) =>
+                      photo.readUrl ? (
+                        <img
+                          key={photo.imageId ?? index}
+                          className={styles.proof}
+                          src={photo.readUrl}
+                          alt={`증빙 사진 ${index + 1}`}
+                        />
+                      ) : (
+                        <p key={photo.imageId ?? index}>증빙 사진 {index + 1}을 볼 수 없어요.</p>
+                      ),
+                    )}
+                  </div>
+                  <DialogFooter>
+                    <DialogAction asChild>
+                      <ActionButton variant="neutralWeak">닫기</ActionButton>
+                    </DialogAction>
+                  </DialogFooter>
+                </DialogContent>
+              </DialogPositioner>
+            </Portal>
+          </DialogRoot>
+        )}
+      </div>
+      {paid ? (
+        <div className={styles.row}>
+          <Text color="fg.neutralSubtle" textStyle="t4Regular">
+            송금했어요
+          </Text>
+          <DialogRoot open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <DialogTrigger asChild>
+              <ActionButton size="small" variant="neutralOutline" disabled={payment.isPending}>
+                되돌리기
+              </ActionButton>
+            </DialogTrigger>
+            <Portal>
+              <DialogPositioner className={styles.dialog}>
+                <DialogBackdrop />
+                <DialogContent maxWidth="272px">
+                  <DialogHeader>
+                    <DialogTitle>송금 완료를 되돌릴까요?</DialogTitle>
+                    <DialogDescription>다시 미송금 상태로 바뀌어요.</DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <DialogAction asChild>
+                      <ActionButton variant="neutralWeak" disabled={payment.isPending}>
+                        취소
+                      </ActionButton>
+                    </DialogAction>
+                    <ActionButton
+                      variant="neutralSolid"
+                      loading={payment.isPending}
+                      onClick={() => changeStatus('UNPAID')}
+                    >
+                      되돌리기
+                    </ActionButton>
+                  </DialogFooter>
+                  {payment.isError && <p role="alert">변경하지 못했어요. 다시 시도해 주세요.</p>}
+                </DialogContent>
+              </DialogPositioner>
+            </Portal>
+          </DialogRoot>
+        </div>
+      ) : (
+        <>
+          <div className={styles.account}>
+            <div className={styles.text}>
+              <Text as="p" textStyle="t4Bold">
+                {BANKS.find(({ code }) => code === settlement.bank)?.label}{' '}
+                {settlement.accountNumber}
+              </Text>
+              <Text as="p" textStyle="t3Regular" color="fg.neutralMuted">
+                예금주 {settlement.accountHolder}
+              </Text>
+            </div>
+            <ActionButton
+              size="small"
+              variant="neutralOutline"
+              type="button"
+              loading={copy.isPending}
+              disabled={copy.isPending}
+              onClick={() => copy.mutate()}
+            >
+              복사
+            </ActionButton>
+          </div>
+          <ActionButton
+            variant="brandSolid"
+            loading={payment.isPending}
+            onClick={() => changeStatus('PAID')}
+          >
+            송금했어요
+          </ActionButton>
+          {payment.isError && (
+            <p role="alert">변경하지 못했어요. 상태를 확인한 후 다시 시도해 주세요.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
