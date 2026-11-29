@@ -1,7 +1,7 @@
 /** 읽기 전용 목록 UI입니다. 데이터·탭·필터 수명은 공급부와 Activity가 소유합니다. */
 import { ActivityLink } from '@/app/navigation/activity-link';
-import { Tabs } from '@seed-design/react';
-import { Badge, Text } from '@yapp-plus/ui';
+import { Box, Tabs, Grid } from '@seed-design/react';
+import { ActionButton, Badge, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
 import {
   getSettlementListRows,
@@ -34,8 +34,8 @@ export function SettlementListPage({
   const pendingTone = selection.tab === 'send' ? 'critical' : 'brand';
   const completedTone = selection.tab === 'send' ? 'positive' : 'neutral';
   return (
-    <main className={`${page} ${styles.page}`}>
-      <header className={header}>
+    <Box as="main" className={`${page} ${styles.page}`}>
+      <Grid as="header" className={header}>
         <BackButton
           fallbackActivityName="Tabs"
           fallbackActivityParams={{ initialTab: 'my' }}
@@ -44,7 +44,7 @@ export function SettlementListPage({
         <Text as="h1" textStyle="t6Bold">
           뒤풀이 정산
         </Text>
-      </header>
+      </Grid>
       <Tabs.Root
         value={selection.tab}
         onValueChange={(tab) => {
@@ -55,7 +55,7 @@ export function SettlementListPage({
       >
         <Tabs.List className={styles.tabs} aria-label="정산 종류">
           <Tabs.Trigger value="send" className={styles.tab}>
-            <span className={styles.tabLabel}>
+            <Text as="span" className={styles.tabLabel}>
               보낼 돈
               {hasUnpaid && (
                 <img
@@ -66,17 +66,19 @@ export function SettlementListPage({
                   alt="미송금 있음"
                 />
               )}
-            </span>
+            </Text>
           </Tabs.Trigger>
           <Tabs.Trigger value="receive" className={styles.tab}>
             받을 돈
           </Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value={selection.tab}>
-          <div className={styles.content}>
+          <Box className={styles.content}>
             <fieldset className={styles.filters} aria-label="정산 상태">
               {(['all', 'pending', 'completed'] as const).map((value, index) => (
-                <button
+                <ActionButton
+                  variant="ghost"
+                  size="small"
                   type="button"
                   key={value}
                   className={styles.filter}
@@ -89,7 +91,7 @@ export function SettlementListPage({
                   }
                 >
                   {labels[index]}
-                </button>
+                </ActionButton>
               ))}
             </fieldset>
             {filtered.length === 0 ? (
@@ -128,20 +130,22 @@ export function SettlementListPage({
                         </ActivityLink>
                       )}
                     </Text>
-                    <div className={styles.meta}>
-                      <span className={styles.date}>
+                    <Box className={styles.meta}>
+                      <Text as="span" textStyle="t2Regular" className={styles.date}>
                         <img src="/images/settlement/calendar.svg" width={14} height={14} alt="" />
                         {row.dateLabel}
-                      </span>
-                      <span>{row.detail}</span>
-                    </div>
+                      </Text>
+                      <Text as="span" textStyle="t2Regular">
+                        {row.detail}
+                      </Text>
+                    </Box>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
+          </Box>
         </Tabs.Content>
       </Tabs.Root>
-    </main>
+    </Box>
   );
 }

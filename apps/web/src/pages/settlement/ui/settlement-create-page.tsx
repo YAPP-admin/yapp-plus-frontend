@@ -1,3 +1,4 @@
+import { Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
 /** 정산 등록의 명단 단계입니다. 조회 실패 복구와 페이지 수명의 선택 초안을 연결합니다. */
 import { Suspense, useId, type ReactNode } from 'react';
@@ -36,8 +37,8 @@ export function SettlementCreatePage({
   ...navigation
 }: { diningId: string } & SettlementCreateNavigation) {
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
+    <Box as="main" className={styles.page}>
+      <Grid as="header" className={styles.header}>
         {navigation.step === 'amount' ? (
           <ActionButton
             type="button"
@@ -59,11 +60,11 @@ export function SettlementCreatePage({
         <Text as="h1" textStyle="t6Bold" key={navigation.step} tabIndex={-1} ref={focusStepHeading}>
           {navigation.step === 'roster' ? '정산할 사람' : '정산하기'}
         </Text>
-      </header>
+      </Grid>
       <SettlementCreateQueryBoundary diningId={diningId}>
         <SettlementCreateContent diningId={diningId} {...navigation} />
       </SettlementCreateQueryBoundary>
-    </main>
+    </Box>
   );
 }
 
@@ -83,11 +84,11 @@ function SettlementCreateQueryBoundary({
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
 
   if (!validId) {
-    return <p>뒤풀이를 찾을 수 없어요.</p>;
+    return <Text as="p">뒤풀이를 찾을 수 없어요.</Text>;
   }
 
   if (!canQuery) {
-    return <p>YAPP+ 앱에 로그인한 후 정산할 수 있어요.</p>;
+    return <Text as="p">YAPP+ 앱에 로그인한 후 정산할 수 있어요.</Text>;
   }
 
   return (
@@ -219,9 +220,9 @@ function SettlementCreateContent({
 
 function renderSettlementCreateError({ resetErrorBoundary }: FallbackProps) {
   return (
-    <div className={styles.body} role="alert">
-      <p>정산 후보를 불러오지 못했어요.</p>
+    <Box className={styles.body} role="alert">
+      <Text as="p">정산 후보를 불러오지 못했어요.</Text>
       <ActionButton onClick={resetErrorBoundary}>다시 시도</ActionButton>
-    </div>
+    </Box>
   );
 }

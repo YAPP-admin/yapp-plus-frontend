@@ -65,7 +65,8 @@ it('복사 원문·완료 후 잔액 재조회·되돌리기 취소와 확정을
   const user = mount();
   const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   const first = within(await screen.findByRole('region', { name: '이야뿌님 정산' }));
-  await user.click(first.getByRole('button', { name: '증빙 사진 1장 보기' }));
+  first.getByRole('button', { name: '증빙 사진 1장 보기' }).focus();
+  await user.keyboard('{Enter}');
   const proof = within(await screen.findByRole('dialog', { name: '증빙 사진' }));
   expect(proof.getByText('증빙 사진 1을 볼 수 없어요.')).toBeVisible();
   await user.click(proof.getByRole('button', { name: '닫기' }));

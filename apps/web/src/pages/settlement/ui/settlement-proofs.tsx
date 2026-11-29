@@ -117,7 +117,11 @@ export function SettlementProofs({
                         width={80}
                         height={80}
                       />
-                      {index === 0 && <span className={styles.savedBadge}>대표 사진</span>}
+                      {index === 0 && (
+                        <Text as="span" textStyle="t2Regular" className={styles.savedBadge}>
+                          대표 사진
+                        </Text>
+                      )}
                     </ActionButton>
                   </DialogTrigger>
                   <DialogPositioner style={{ zIndex: 250 }}>
@@ -140,7 +144,9 @@ export function SettlementProofs({
                   </DialogPositioner>
                 </DialogRoot>
               ) : (
-                <span className={styles.savedThumbnail}>사진 만료</span>
+                <Text as="span" className={styles.savedThumbnail}>
+                  사진 만료
+                </Text>
               )}
               <ActionButton
                 variant="neutralSolid"

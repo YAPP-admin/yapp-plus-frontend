@@ -1,3 +1,4 @@
+import { HStack, VStack, Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
 /** 회식 한 건의 송금 대상과 잔액을 조회합니다. 통합 목록 조회와 완료 날짜 복원은 별도 계약입니다. */
 import { Suspense } from 'react';
@@ -20,8 +21,8 @@ export function SettlementSendPage({ diningId }: { diningId: string }) {
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
   return (
-    <main className={styles.page}>
-      <header className={header}>
+    <Box as="main" className={styles.page}>
+      <Grid as="header" className={header}>
         <BackButton
           fallbackActivityName="SettlementList"
           fallbackActivityParams={{ tab: 'send' }}
@@ -30,9 +31,9 @@ export function SettlementSendPage({ diningId }: { diningId: string }) {
         <Text as="h1" textStyle="t6Bold">
           뒤풀이 정산
         </Text>
-      </header>
-      {!validId && <p>뒤풀이를 찾을 수 없어요.</p>}
-      {validId && !canQuery && <p>YAPP+ 앱에 로그인한 후 정산을 확인할 수 있어요.</p>}
+      </Grid>
+      {!validId && <Text as="p">뒤풀이를 찾을 수 없어요.</Text>}
+      {validId && !canQuery && <Text as="p">YAPP+ 앱에 로그인한 후 정산을 확인할 수 있어요.</Text>}
       {validId && canQuery && (
         <LocalErrorBoundary key={diningId} fallbackRender={renderSettlementSendError}>
           <Suspense fallback={<SettlementSendSkeleton />}>
@@ -40,7 +41,7 @@ export function SettlementSendPage({ diningId }: { diningId: string }) {
           </Suspense>
         </LocalErrorBoundary>
       )}
-    </main>
+    </Box>
   );
 }
 
@@ -56,32 +57,34 @@ function SettlementSendContent({ diningId }: { diningId: number }) {
     (settlement) => settlement.paymentStatus === 'PAID',
   ).length;
   return (
-    <div className={styles.body}>
-      <section className={styles.section} aria-label="송금 요약">
+    <VStack className={styles.body}>
+      <VStack as="section" className={styles.section} aria-label="송금 요약">
         <Text textStyle="t5Medium" color="fg.neutralMuted">
           {settlementListQuery.hasNextPage ? '불러온 정산의 남은 금액' : '남은 금액'}
         </Text>
-        <div className={styles.row}>
+        <HStack className={styles.row}>
           <Text textStyle="t8Bold">{remainingAmount.toLocaleString('ko-KR')}원</Text>
           <Text textStyle="t4Regular" color="fg.neutralSubtle">
             {paidSettlementCount} / {payableSettlements.length} 완료
           </Text>
-        </div>
-        <div className={styles.callout}>
+        </HStack>
+        <HStack className={styles.callout}>
           <img src="/images/settlement/info.svg" width={16} height={16} alt="" />
           <Text textStyle="t4Regular">계좌로 직접 보낸 뒤 '송금했어요'를 눌러 주세요.</Text>
-        </div>
+        </HStack>
         {(settlementListQuery.isError || hasSettlementDetailError) && (
-          <p role="alert">최신 상태를 불러오지 못했어요. 화면을 다시 열어 확인해 주세요.</p>
+          <Text as="p" role="alert">
+            최신 상태를 불러오지 못했어요. 화면을 다시 열어 확인해 주세요.
+          </Text>
         )}
         {payableSettlements.length === 0 && (
-          <p>
+          <Text as="p">
             {settlementListQuery.hasNextPage
               ? '다음 정산을 더 확인해 주세요.'
               : '보낼 정산이 없어요.'}
-          </p>
+          </Text>
         )}
-      </section>
+      </VStack>
       {payableSettlements.map((settlement) => (
         <SettlementSendCard
           key={settlement.settlementId}
@@ -97,15 +100,15 @@ function SettlementSendContent({ diningId }: { diningId: number }) {
           정산 더 보기
         </ActionButton>
       )}
-    </div>
+    </VStack>
   );
 }
 
 function renderSettlementSendError({ resetErrorBoundary }: FallbackProps) {
   return (
-    <div className={styles.section} role="alert">
-      <p>정산을 불러오지 못했어요. 삭제되었거나 접근할 수 없는 정산일 수 있어요.</p>
+    <VStack className={styles.section} role="alert">
+      <Text as="p">정산을 불러오지 못했어요. 삭제되었거나 접근할 수 없는 정산일 수 있어요.</Text>
       <ActionButton onClick={resetErrorBoundary}>다시 시도</ActionButton>
-    </div>
+    </VStack>
   );
 }

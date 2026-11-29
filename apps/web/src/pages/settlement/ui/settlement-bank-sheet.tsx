@@ -4,6 +4,7 @@ import { BottomSheet, Portal } from '@seed-design/react';
 import { IconChevronDownLine } from '@karrotmarket/react-monochrome-icon';
 import {
   ActionButton,
+  Text,
   BottomSheetBody,
   BottomSheetContent,
   BottomSheetRoot,
@@ -61,9 +62,9 @@ export function SettlementBankSheet({
           style={{ justifyContent: 'space-between' }}
           aria-label={`은행 선택: ${selectedLabel ?? '미선택'}`}
         >
-          <span className={selectedLabel ? undefined : styles.bankPlaceholder}>
+          <Text as="span" className={selectedLabel ? undefined : styles.bankPlaceholder}>
             {selectedLabel ?? '은행 선택'}
-          </span>
+          </Text>
           <IconChevronDownLine width={16} height={16} aria-hidden="true" />
         </ActionButton>
       </BottomSheetTrigger>

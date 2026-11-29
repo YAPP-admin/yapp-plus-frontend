@@ -1,6 +1,9 @@
 /** 한 정산의 계좌 복사·증빙 열람·송금 표시와 되돌리기 확인을 제공합니다. */
 import { useState } from 'react';
 import {
+  Box,
+  HStack,
+  VStack,
   DialogRoot,
   DialogTrigger,
   DialogPositioner,
@@ -51,25 +54,27 @@ export function SettlementSendCard({
   }
   const firstPhoto = settlement.photos[0];
   return (
-    <section className={styles.section} aria-label={`${settlement.creatorName}님 정산`}>
-      <div className={styles.row}>
-        <div className={styles.text}>
-          <div className={styles.title}>
+    <VStack as="section" className={styles.section} aria-label={`${settlement.creatorName}님 정산`}>
+      <HStack className={styles.row}>
+        <Box className={styles.text}>
+          <HStack className={styles.title}>
             <Text as="h2" textStyle="t5Bold">
               {settlement.creatorName}님 정산
             </Text>
             <Badge tone={paid ? 'positive' : 'critical'} variant="weak">
               {paid ? '송금 완료' : '미송금'}
             </Badge>
-          </div>
+          </HStack>
           <Text as="p" textStyle="t7Bold">
             {settlement.myAmount.toLocaleString('ko-KR')}원
           </Text>
-        </div>
+        </Box>
         {firstPhoto && (
           <DialogRoot>
             <DialogTrigger asChild>
-              <button
+              <ActionButton
+                variant="ghost"
+                size="small"
                 type="button"
                 className={styles.thumbnail}
                 aria-label={`증빙 사진 ${settlement.photos.length}장 보기`}
@@ -78,9 +83,11 @@ export function SettlementSendCard({
                   <img className={styles.image} src={firstPhoto.readUrl} alt="증빙 사진" />
                 )}
                 {settlement.photos.length > 1 && (
-                  <span className={styles.count}>+{settlement.photos.length - 1}</span>
+                  <Text as="span" textStyle="t2Regular" className={styles.count}>
+                    +{settlement.photos.length - 1}
+                  </Text>
                 )}
-              </button>
+              </ActionButton>
             </DialogTrigger>
             <Portal>
               <DialogPositioner className={styles.dialog}>
@@ -89,7 +96,7 @@ export function SettlementSendCard({
                   <DialogHeader>
                     <DialogTitle>증빙 사진</DialogTitle>
                   </DialogHeader>
-                  <div className={styles.gallery}>
+                  <VStack className={styles.gallery}>
                     {settlement.photos.map((photo, index) =>
                       photo.readUrl ? (
                         <img
@@ -99,10 +106,12 @@ export function SettlementSendCard({
                           alt={`증빙 사진 ${index + 1}`}
                         />
                       ) : (
-                        <p key={photo.imageId ?? index}>증빙 사진 {index + 1}을 볼 수 없어요.</p>
+                        <Text as="p" key={photo.imageId ?? index}>
+                          증빙 사진 {index + 1}을 볼 수 없어요.
+                        </Text>
                       ),
                     )}
-                  </div>
+                  </VStack>
                   <DialogFooter>
                     <DialogAction asChild>
                       <ActionButton variant="neutralWeak">닫기</ActionButton>
@@ -113,9 +122,9 @@ export function SettlementSendCard({
             </Portal>
           </DialogRoot>
         )}
-      </div>
+      </HStack>
       {paid ? (
-        <div className={styles.row}>
+        <HStack className={styles.row}>
           <Text color="fg.neutralSubtle" textStyle="t4Regular">
             송금했어요
           </Text>
@@ -147,16 +156,20 @@ export function SettlementSendCard({
                       되돌리기
                     </ActionButton>
                   </DialogFooter>
-                  {payment.isError && <p role="alert">변경하지 못했어요. 다시 시도해 주세요.</p>}
+                  {payment.isError && (
+                    <Text as="p" role="alert">
+                      변경하지 못했어요. 다시 시도해 주세요.
+                    </Text>
+                  )}
                 </DialogContent>
               </DialogPositioner>
             </Portal>
           </DialogRoot>
-        </div>
+        </HStack>
       ) : (
         <>
-          <div className={styles.account}>
-            <div className={styles.text}>
+          <HStack className={styles.account}>
+            <Box className={styles.text}>
               <Text as="p" textStyle="t4Bold">
                 {BANKS.find(({ code }) => code === settlement.bank)?.label}{' '}
                 {settlement.accountNumber}
@@ -164,7 +177,7 @@ export function SettlementSendCard({
               <Text as="p" textStyle="t3Regular" color="fg.neutralMuted">
                 예금주 {settlement.accountHolder}
               </Text>
-            </div>
+            </Box>
             <ActionButton
               size="small"
               variant="neutralOutline"
@@ -175,7 +188,7 @@ export function SettlementSendCard({
             >
               복사
             </ActionButton>
-          </div>
+          </HStack>
           <ActionButton
             variant="brandSolid"
             loading={payment.isPending}
@@ -184,10 +197,12 @@ export function SettlementSendCard({
             송금했어요
           </ActionButton>
           {payment.isError && (
-            <p role="alert">변경하지 못했어요. 상태를 확인한 후 다시 시도해 주세요.</p>
+            <Text as="p" role="alert">
+              변경하지 못했어요. 상태를 확인한 후 다시 시도해 주세요.
+            </Text>
           )}
         </>
       )}
-    </section>
+    </VStack>
   );
 }
