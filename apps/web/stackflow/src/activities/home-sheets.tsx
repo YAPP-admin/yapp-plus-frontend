@@ -1,6 +1,7 @@
 import { useActivity, useActivityParams, useFlow, useStepFlow } from '@stackflow/react';
 import { Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
-import { useAttendancePhoto, useTeamAttendancePhotoDraft } from '@/pages/team-attendance-upload';
+import { useTeamAttendancePhotoDraft } from '@/pages/team-attendance-upload';
+import { usePhotoPicker } from '@/shared/lib/use-photo-picker';
 import {
   AttendanceCodeSheet,
   AttendanceReportSheet,
@@ -90,7 +91,10 @@ export function TeamAttendanceGuideActivity() {
   const { sessionId } = useActivityParams<'TeamAttendanceGuide'>();
   const flow = useFlow();
   const { setPhoto } = useTeamAttendancePhotoDraft();
-  const photo = useAttendancePhoto((file) => {
+  const photo = usePhotoPicker(([file]) => {
+    if (!file) {
+      return;
+    }
     setPhoto(file);
     flow.replace('TeamAttendanceUpload', { sessionId });
   });
@@ -109,7 +113,7 @@ export function TeamAttendanceGuideActivity() {
           flow.pop();
         }
       }}
-      onPhotoSource={photo.pick}
+      onPhotoSource={(source) => photo.pick({ source, maxFiles: 1 })}
       isPhotoPending={photo.isPending}
       photoError={photo.error}
     />

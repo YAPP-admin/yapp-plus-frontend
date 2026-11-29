@@ -1,7 +1,6 @@
 /** 생성 mutation options로 API를 호출하고, 인증 설정과 분리한 PUT으로 JPEG를 업로드한다. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
-import ky from 'ky';
+import { calculateFileChecksum, useFileUpload } from '@/shared/lib/use-file-upload';
 import { ApiError } from '@yapp-plus/api';
 import {
   find1QueryKey,
@@ -11,7 +10,6 @@ import {
   submitMutation,
   zTeamPhotoSubmitted,
   type CreateClientConfig,
-  type TeamPhotoUploadUrl,
 } from '@yapp-plus/api/generated';
 import {
   SubmissionError,
@@ -54,45 +52,14 @@ const isFinalAuthenticationError = (error: unknown): error is ApiError =>
 /** presign·PUT·접수 후 주간 상태·본인 출석 내역·해당 세션 사진 캐시를 무효화한다. 재조회 완료는 기다리지 않으며 사진 바이트는 mutation 변수·결과에 저장하지 않는다. */
 export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
   const queryClient = useQueryClient();
-  const uploadRequest = useRef<{
-    photo: File;
-    destination: TeamPhotoUploadUrl;
-    signal: AbortSignal;
-  } | null>(null);
+  const { uploadFile } = useFileUpload();
   const presign = useMutation({
-    ...presignMutation({ ...apiOptions, retry: 0 }),
-    retry: false,
+    ...presignMutation(apiOptions),
     networkMode: 'always',
-    gcTime: 0,
-  });
-  const upload = useMutation({
-    retry: false,
-    networkMode: 'always',
-    gcTime: 0,
-    mutationFn: async () => {
-      const request = uploadRequest.current;
-      uploadRequest.current = null;
-      if (!request) {
-        throw createSubmissionFailedError();
-      }
-      const { photo, destination, signal } = request;
-      signal.throwIfAborted();
-      await ky.put(destination.uploadUrl, {
-        body: photo,
-        headers: destination.signedHeaders,
-        signal,
-        timeout: 30_000,
-        retry: 0,
-        credentials: 'omit',
-        redirect: 'error',
-        referrerPolicy: 'no-referrer',
-      });
-    },
   });
   const submit = useMutation({
     ...submitMutation({
       ...apiOptions,
-      retry: 0,
       kyOptions: {
         ...apiOptions.kyOptions,
         hooks: {
@@ -108,9 +75,7 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
         },
       },
     }),
-    retry: false,
     networkMode: 'always',
-    gcTime: 0,
   });
 
   async function submitPhoto(
@@ -124,7 +89,7 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
     let imageKey: string;
     try {
       signal.throwIfAborted();
-      const digest = await crypto.subtle.digest('SHA-256', await input.photo.arrayBuffer());
+      const checksumSha256 = await calculateFileChecksum(input.photo, signal);
       signal.throwIfAborted();
       const destination = await presign.mutateAsync({
         signal,
@@ -133,17 +98,14 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
           filename: 'team-attendance.jpg',
           contentType: 'image/jpeg',
           sizeBytes: input.photo.size,
-          checksumSha256: btoa(String.fromCharCode(...new Uint8Array(digest))),
+          checksumSha256,
         },
       });
       imageKey = destination.imageKey;
-      uploadRequest.current = { photo: input.photo, destination, signal };
-      await upload.mutateAsync();
+      await uploadFile(input.photo, destination, signal);
       signal.throwIfAborted();
     } catch (error) {
-      uploadRequest.current = null;
       presign.reset();
-      upload.reset();
       if (isFinalAuthenticationError(error)) {
         throw error;
       }
@@ -185,7 +147,6 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
       throw error instanceof SubmissionError ? error : createSubmissionUncertainError();
     } finally {
       presign.reset();
-      upload.reset();
       submit.reset();
     }
   }
