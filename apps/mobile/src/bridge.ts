@@ -21,6 +21,7 @@ import { locationActions } from './location/native-location-runtime';
 import { PushNotificationState } from './notifications/push-notification-state';
 import { notificationSettingsActions } from './notifications/native-registration-sync';
 import { photoActions } from './photo/native-photo-runtime';
+import { copyClipboard } from './clipboard/copy-clipboard';
 
 const initialSafeAreaInsets = normalizeSafeAreaInsets(
   initialWindowMetrics?.insets ?? INITIAL_SAFE_AREA_INSETS,
@@ -80,6 +81,8 @@ export const nativeAppBridge = bridge<AppBridgeState>(({ get, set }) => ({
   setNotificationEnabled: (input) => notificationSettingsActions.setNotificationEnabled(input),
   requestNotificationPermission: () => notificationSettingsActions.requestNotificationPermission(),
   pickAttendancePhoto: (input) => photoActions.pickAttendancePhoto(input),
+  pickPhotos: (input) => photoActions.pickPhotos(input),
+  copyClipboard,
 }));
 
 export const { WebView: BridgeWebView } = createWebView({
