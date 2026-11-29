@@ -16,7 +16,12 @@ const ErrorStatePreview = import.meta.env.DEV
   : null;
 
 const routes = [
+  { href: '/my/settlements', label: '보낼 돈·받을 돈 목록 (개발용 데이터)' },
   { href: '/', label: '홈' },
+  { href: '/dev/home-dining', label: '홈 회식 배너 미리보기' },
+  { href: '/dining/3/settlements/new', label: '정산 명단 선택 (API)' },
+  { href: '/dining', label: '회식 목록 (API)' },
+  { href: '/dev/dining-settlement', label: '정산 영역 미리보기 (0·1·2건)' },
   { href: '/?session=team', label: '홈 (팀 세션)' },
   { href: '/schedule', label: '일정' },
   { href: '/notices', label: '공지 목록' },
