@@ -13,31 +13,20 @@ export const header = style({
   gridTemplateColumns: '44px 1fr 44px',
   alignItems: 'center',
   minHeight: 54,
-  padding: '0 16px',
+  padding: `0 ${vars.$dimension.x4}`,
   textAlign: 'center',
 });
 export const body = style({
   display: 'flex',
   flexDirection: 'column',
   gap: vars.$dimension.x3,
-  padding: '14px 16px 24px',
+  padding: `${vars.$dimension.x3_5} ${vars.$dimension.x4} ${vars.$dimension.x6}`,
 });
 export const filters = style({ display: 'flex', gap: vars.$dimension.x2 });
 export const filter = style({
   minHeight: 44,
-  padding: '0 14px',
   borderRadius: vars.$radius.full,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  background: vars.$color.bg.layerDefault,
-  color: vars.$color.fg.neutral,
-  fontSize: vars.$fontSize.t4,
-  selectors: {
-    '&[aria-pressed="true"]': {
-      background: vars.$color.bg.neutralSolid,
-      color: vars.$color.fg.onNeutralSolid,
-    },
-    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: 2 },
-  },
 });
 export const rows = style({
   display: 'flex',
@@ -60,7 +49,7 @@ export const footer = style({
   bottom: 0,
   background: vars.$color.bg.layerDefault,
   borderTop: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  padding: '12px 20px',
+  padding: `${vars.$dimension.x3} ${vars.$dimension.x5}`,
   display: 'grid',
   gap: vars.$dimension.x2,
 });

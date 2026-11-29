@@ -11,7 +11,7 @@ globalStyle(`${meta} > span + span::before`, {
   display: 'inline-block',
   width: 1,
   height: 10,
-  marginRight: 8,
+  marginRight: vars.$dimension.x2,
   background: vars.$color.stroke.neutralWeak,
 });
 export const edit = style({
@@ -35,15 +35,15 @@ export const progress = style({
 });
 globalStyle(`${progress}::-webkit-progress-bar`, {
   background: vars.$color.bg.neutralWeak,
-  borderRadius: 9999,
+  borderRadius: vars.$radius.full,
 });
 globalStyle(`${progress}::-webkit-progress-value`, {
   background: vars.$color.bg.brandSolid,
-  borderRadius: 9999,
+  borderRadius: vars.$radius.full,
 });
 globalStyle(`${progress}::-moz-progress-bar`, {
   background: vars.$color.bg.brandSolid,
-  borderRadius: 9999,
+  borderRadius: vars.$radius.full,
 });
 export const empty = style({
   flex: 1,

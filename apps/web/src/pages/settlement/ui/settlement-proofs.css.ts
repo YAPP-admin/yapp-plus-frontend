@@ -2,7 +2,10 @@
 import { vars } from '@seed-design/css/vars';
 import { globalStyle, style } from '@vanilla-extract/css';
 
-export const row = style({ overflowX: 'auto', padding: '4px 4px 4px 0' });
+export const row = style({
+  overflowX: 'auto',
+  padding: `${vars.$dimension.x1} ${vars.$dimension.x1} ${vars.$dimension.x1} 0`,
+});
 export const preview = style({
   position: 'static',
   width: '100%',
@@ -18,7 +21,7 @@ export const savedThumbnail = style({
   height: 80,
   border: 0,
   padding: 0,
-  borderRadius: 12,
+  borderRadius: vars.$radius.r3,
   overflow: 'hidden',
   background: vars.$color.bg.neutralWeak,
 });
@@ -40,7 +43,7 @@ export const savedRemove = style({
   border: 0,
   width: 20,
   height: 20,
-  borderRadius: 9999,
+  borderRadius: vars.$radius.full,
   display: 'grid',
   placeItems: 'center',
   background: vars.$color.bg.neutralSolid,

@@ -77,7 +77,7 @@ export function SettlementListPage({
             <fieldset className={styles.filters} aria-label="정산 상태">
               {(['all', 'pending', 'completed'] as const).map((value, index) => (
                 <ActionButton
-                  variant="ghost"
+                  variant={filter === value ? 'neutralSolid' : 'neutralWeak'}
                   size="small"
                   type="button"
                   key={value}
