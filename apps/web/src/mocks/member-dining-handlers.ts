@@ -1,4 +1,5 @@
 /** 개발 브라우저에서 회식 목록·상세 탐색을 확인하는 읽기 전용 API 응답입니다. */
+import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
 import type { AppAfterpartyDetailResponse } from '@yapp-plus/api/generated';
 import { createMswHandlers } from '@yapp-plus/api/generated/msw';
 import { HttpResponse } from 'msw';
@@ -27,6 +28,14 @@ export function createMemberDiningHandlers(baseUrl: string) {
         deadline: date(-1),
       },
       {
+        afterpartyId: 4,
+        title: '33기 OT 뒤풀이',
+        state: 'ENDED',
+        response: 'ATTENDING',
+        startsAt: '2026-03-21T09:30:00Z',
+        deadline: '2026-03-20T09:30:00Z',
+      },
+      {
         afterpartyId: 3,
         title: '지난 세션 뒤풀이',
         state: 'ENDED',
@@ -42,6 +51,27 @@ export function createMemberDiningHandlers(baseUrl: string) {
   })) satisfies AppAfterpartyDetailResponse[];
   const factory = createMswHandlers({ baseUrl });
   return [
+    // 현재 기수 전체를 단일 응답으로 받는 변경 예정 계약을 개발 환경에서 제공합니다.
+    factory.pick.participants(({ params }) =>
+      HttpResponse.json({
+        afterpartyId: Number(params.afterpartyId),
+        settlementId: null,
+        nextCursor: null,
+        items: ['서야뿌', '정야뿌', '김야뿌', '박야뿌', '최야뿌', '강야뿌'].map((name, index) => ({
+          ...fakeSettlementPersonResponse(),
+          recipientId: index + 2,
+          userId: index + 2,
+          membershipId: index + 2,
+          name,
+          teamId: index + 1,
+          teamName: `${index + 1}팀`,
+          position: 'WEB',
+          paymentStatus: null,
+          statusChangedAt: null,
+          isMe: false,
+        })),
+      }),
+    ),
     factory.pick.list4(({ request }) => {
       const filter = new URL(request.url).searchParams.get('filter');
       const items = dinings

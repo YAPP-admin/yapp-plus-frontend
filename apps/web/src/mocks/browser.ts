@@ -1,3 +1,6 @@
+import { createMemberSettlementStatusHandlers } from './member-settlement-status-handlers';
+import { createMemberSettlementSendHandlers } from './member-settlement-send-handlers';
+import { createMemberSettlementHandlers } from './member-settlement-handlers';
 import { createMemberDiningHandlers } from './member-dining-handlers';
 import { createNoticeFixtures } from './notice-fixtures';
 import { createAttendanceFixtures } from './attendance-fixtures';
@@ -40,6 +43,9 @@ export function startMocking(): Promise<void> {
     const worker = setupWorker(
       ...createMemberProfileHandlers(baseUrl),
       ...createMemberDiningHandlers(baseUrl),
+      ...createMemberSettlementStatusHandlers(baseUrl),
+      ...createMemberSettlementSendHandlers(baseUrl),
+      ...createMemberSettlementHandlers(baseUrl),
       ...createMemberAttendanceHandlers(
         baseUrl,
         new URLSearchParams(window.location.search).get('myState'),
