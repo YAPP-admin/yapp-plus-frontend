@@ -1,4 +1,8 @@
-import { defineConfig, type ActivityBaseParams } from '@stackflow/config';
+import {
+  defineConfig,
+  type RegisteredActivityParamTypes,
+  type ActivityBaseParams,
+} from '@stackflow/config';
 import type { StackflowPlugin } from '@stackflow/core';
 import { LinkUrlResolverProvider } from '@stackflow/link';
 import { historySyncPlugin, type Route } from '@stackflow/plugin-history-sync';
@@ -59,6 +63,53 @@ declare module '@stackflow/config' {
 type EmptyActivityParams = ActivityBaseParams;
 
 export const activityComponents = {
+  // 화면별 PR이 연결되기 전에는 경로를 등록하지 않고 NotFound로 보호합니다.
+  DiningSettlementPreview: lazy<RegisteredActivityParamTypes['DiningSettlementPreview']>(() =>
+    import('./activities/activities').then(({ NotFoundActivity }) => ({
+      default: NotFoundActivity,
+    })),
+  ),
+  HomeDiningPreview: lazy<RegisteredActivityParamTypes['HomeDiningPreview']>(() =>
+    import('./activities/activities').then(({ NotFoundActivity }) => ({
+      default: NotFoundActivity,
+    })),
+  ),
+  DiningList: lazy<RegisteredActivityParamTypes['DiningList']>(() =>
+    import('./activities/activities').then(({ NotFoundActivity }) => ({
+      default: NotFoundActivity,
+    })),
+  ),
+  DiningAttendance: lazy<RegisteredActivityParamTypes['DiningAttendance']>(() =>
+    import('./activities/activities').then(({ NotFoundActivity }) => ({
+      default: NotFoundActivity,
+    })),
+  ),
+  SettlementCreate: lazy<RegisteredActivityParamTypes['SettlementCreate']>(() =>
+    import('./activities/activities').then(({ NotFoundActivity }) => ({
+      default: NotFoundActivity,
+    })),
+  ),
+  SettlementList: lazy<RegisteredActivityParamTypes['SettlementList']>(() =>
+    import('./activities/activities').then(({ NotFoundActivity }) => ({
+      default: NotFoundActivity,
+    })),
+  ),
+  SettlementSend: lazy<RegisteredActivityParamTypes['SettlementSend']>(() =>
+    import('./activities/activities').then(({ NotFoundActivity }) => ({
+      default: NotFoundActivity,
+    })),
+  ),
+  SettlementEdit: lazy<RegisteredActivityParamTypes['SettlementEdit']>(() =>
+    import('./activities/activities').then(({ NotFoundActivity }) => ({
+      default: NotFoundActivity,
+    })),
+  ),
+  SettlementStatus: lazy<RegisteredActivityParamTypes['SettlementStatus']>(() =>
+    import('./activities/activities').then(({ NotFoundActivity }) => ({
+      default: NotFoundActivity,
+    })),
+  ),
+
   Tabs: lazy<TabsParams>(() =>
     import('./activities/activities').then(({ TabsActivity }) => ({
       default: TabsActivity,
