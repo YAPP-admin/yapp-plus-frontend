@@ -35,8 +35,16 @@ beforeAll(() => {
 set -e
 printf '%s\\n' "$TEST_XCODE_VERSION"
 sleep 0.05
-printf 'Build version 17F113\\n'
+printf 'Build version 27B52\\n'
 exit "$TEST_XCODE_EXIT"
+`,
+    { mode: 0o755 },
+  );
+  writeFileSync(
+    join(bin, 'xcrun'),
+    `#!/usr/bin/env bash
+printf '%s\\n' "$TEST_IOS_SDK_VERSION"
+exit "$TEST_IOS_SDK_EXIT"
 `,
     { mode: 0o755 },
   );
@@ -67,28 +75,30 @@ function check(overrides: Record<string, string> = {}) {
     env: {
       ...process.env,
       PATH: `${bin}:${process.env.PATH}`,
-      TEST_XCODE_VERSION: 'Xcode 26.6',
+      TEST_XCODE_VERSION: 'Xcode 27.2',
       TEST_XCODE_EXIT: '0',
+      TEST_IOS_SDK_VERSION: '27.2',
+      TEST_IOS_SDK_EXIT: '0',
       TEST_RUBY_VERSION: '3.4.12',
       TEST_POD_VERSION: '1.17.0',
-      TEST_FASTLANE_VERSION: '2.242.0',
+      TEST_FASTLANE_VERSION: '2.241.2',
       ...overrides,
     },
   });
 }
 
-it('현재 러너 버전을 허용하고 Xcode의 늦은 출력까지 읽는다', () => {
+it('지정한 도구 버전을 허용하고 Xcode의 늦은 출력까지 읽는다', () => {
   const result = check();
   expect(result.status).toBe(0);
-  expect(result.stdout).toContain('Build version 17F113');
-  expect(result.stdout).toContain('fastlane: 2.242.0 (expected: 2.242.0)');
+  expect(result.stdout).toContain('Build version 27B52');
+  expect(result.stdout).toContain('fastlane: 2.241.2 (expected: 2.241.2)');
 });
 
 it.each([
-  ['TEST_XCODE_VERSION', 'Xcode 26.5', '26.6'],
+  ['TEST_XCODE_VERSION', 'Xcode 26.6', '27.2'],
   ['TEST_RUBY_VERSION', '3.4.11', '3.4.12'],
   ['TEST_POD_VERSION', '1.16.2', '1.17.0'],
-  ['TEST_FASTLANE_VERSION', '2.241.2', '2.242.0'],
+  ['TEST_FASTLANE_VERSION', '2.240.1', '2.241.2'],
 ])('%s 불일치 시 실제·기대 버전을 표시하고 실패한다', (key, actual, expected) => {
   const result = check({ [key]: actual });
   expect(result.status).toBe(1);
@@ -98,4 +108,18 @@ it.each([
 
 it('버전이 맞아도 xcodebuild 명령 실패를 성공으로 처리하지 않는다', () => {
   expect(check({ TEST_XCODE_EXIT: '42' }).status).toBe(42);
+});
+
+it.each(['27.0', '27.2', '28.0'])('iOS SDK %s는 최소 요건을 충족한다', (version) => {
+  expect(check({ TEST_IOS_SDK_VERSION: version }).status).toBe(0);
+});
+
+it('iOS SDK 27 미만은 실제 버전과 최소 요건을 표시하고 실패한다', () => {
+  const result = check({ TEST_IOS_SDK_VERSION: '26.5' });
+  expect(result.status).toBe(1);
+  expect(result.stdout).toContain('iOS SDK: 26.5 (minimum: 27)');
+});
+
+it('SDK 조회 명령 실패를 성공으로 처리하지 않는다', () => {
+  expect(check({ TEST_IOS_SDK_EXIT: '42' }).status).toBe(42);
 });
