@@ -12,8 +12,10 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".output/**", "dist/**", "storybook-static/**"],
+      "outputs": [".output/**", ".vercel/output/**", "dist/**", "storybook-static/**"],
       "env": [
+        "NITRO_PRESET",
+        "VERCEL_ENV",
         "VITE_API_BASE_URL",
         "VITE_API_MOCKING",
         "VITE_JUSO_SEARCH_KEY",

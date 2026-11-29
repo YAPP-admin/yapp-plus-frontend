@@ -24,9 +24,9 @@
 ## 기술 맥락
 
 - TypeScript, Node `24.20.0`, pnpm `12.3.4`, EAS CLI `27.4.1`을 사용한다.
-- 어드민: TanStack Start `1.168.50` SPA 전환. 웹뷰: 기존 Vite·Stackflow SPA 유지.
+- 어드민: TanStack Start `1.168.50`·Nitro 유지. 웹뷰: 기존 Vite·Stackflow SPA 유지.
 - 모바일: Expo `58.1.0`, runtime `appVersion`, 기존 EAS 프로젝트와 서명 관리 유지.
-- 배포: GitHub Actions, Vercel 운영, Workers 정적 자산 개발·Preview, GitHub macOS 로컬 IPA 빌드.
+- 배포: GitHub Actions, Vercel 운영, Workers(웹뷰 정적 자산·어드민 Nitro) 개발·Preview, GitHub macOS 로컬 IPA 빌드.
 - 저장: 기존 사용자 저장소 유지. 배포 메타데이터에 비밀·개인 정보를 포함하지 않는다.
 - 검증: 기존 Vitest·설정 스크립트와 check/build/expo:doctor, 외부 서비스 및 실기기 확인.
 - 목표: 불필요한 배포 생략, 환경 간 캐시 혼용 차단, 운영 연속성. 새 성능 수치는 도입하지 않는다.
@@ -54,7 +54,7 @@ fast-forward 동기화했다. 웹·어드민은 PR 검증을 전제로 실행 �
 
 - `specs/032-environment-delivery/`: 명세·계획·조사·모델·계약·검증·준비 상태.
 - `.github/workflows/`, `.github/actions/`: SHA 검사·개발 배포·수동 운영·배포 기록.
-- `apps/admin/`, `apps/web/`: API 초기화·정적 빌드·플랫폼별 라우팅.
+- `apps/admin/`, `apps/web/`: API 초기화·플랫폼별 빌드와 라우팅.
 - `apps/mobile/`: 환경별 설정·EAS 프로필·네이티브 비교·실기기 확인.
 - `packages/api/src/runtime-config.ts`, `turbo.json`: 공용 초기화 계약과 환경별 캐시 입력.
 
@@ -73,6 +73,7 @@ SHA·IPA 출처 연결이다. 1a만으로 1단계 전체 완료를 선언하지 
 2a-2의 [웹·어드민 앱 연결](doppler-app-config.md)은 후속 브랜치에서 구현하고 리뷰한다.
 운영 자격·Vercel 값 비교·실제 배포 확인 전에는 외부 전환 완료로 처리하지 않는다.
 2b-1의 [모바일 Firebase 파일 전달](mobile-doppler-config.md)은 별도 리뷰 단위로 준비한다.
+개발 모바일의 고정 웹뷰 URL을 확보하기 위해 [웹·어드민 Cloudflare 배포 준비](cloudflare-web.md)를 먼저 진행한다.
 
 | 단계 | 구현·검증 결과                                                                             | 완료 조건과 차단 조건                                          |
 | ---- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
@@ -80,7 +81,7 @@ SHA·IPA 출처 연결이다. 1a만으로 1단계 전체 완료를 선언하지 
 | 1    | 웹 운영 자동 배포 중단, main 수동 배포, 모바일 출처 연결; OTA는 호환성 검증 연결 전 비활성 | 병합만으로 운영 변경 없음; Vercel Git 연동 자동 배포도 확인    |
 | 2a   | Doppler 통합·웹 API 직접 주입·모바일 조합 검증                                             | 운영 주소·세션 유지, 환경별 설정·캐시 분리                     |
 | 2b   | Doppler→EAS 동기화·plist 임시 전달·Turbo 입력                                              | Build/OTA 설정 일치, 환경 전환 cache miss와 동일 설정 hit      |
-| 3    | 웹 SPA 유지·어드민 Start SPA·CF/Vercel fallback                                            | 두 플랫폼 산출물·직접 URL·새로고침·로그인·세션 유지 통과       |
+| 3    | 웹 SPA 유지·어드민 Nitro 유지·플랫폼별 preset                                              | 두 플랫폼 산출물·직접 URL·새로고침·로그인·세션 유지 통과       |
 | 4a   | CI 성공 후 영향 앱만 고정 Dev Workers 배포                                                 | 개발 API·고정 URL·CORS·외부 서비스 도메인 검증                 |
 | 4b   | PR Preview 생성·URL/SHA 기록·종료 정리, Vercel Preview 교체                                | 최신 PR head만 배포, 종료 경합·오래된 실행 차단                |
 | 5a   | Dev 식별자·scheme·OAuth·Firebase·profile/channel 추가                                      | 운영 설정 보존, Dev TestFlight APNs production, 버전 정책 통과 |
@@ -106,3 +107,6 @@ SHA·IPA 출처 연결이다. 1a만으로 1단계 전체 완료를 선언하지 
 
 [quickstart.md](quickstart.md)에 따라 환경 조합·API 주입·캐시·SHA 검사·모바일 분기를 검증한다.
 자동/실기기, 새 실행/캐시 재사용을 구분한다. 외부 확인 없이 실제 전환 완료로 기록하지 않는다.
+
+사용자 리뷰로 어드민 SPA 전환을 취소했다. 기존 Vercel Nitro 배포를 유지하고 개발 빌드에만
+`cloudflare_module` preset을 지정한다. 어드민 정적 fallback과 별도 `vercel.json`은 추가하지 않는다.
