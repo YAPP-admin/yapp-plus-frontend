@@ -466,15 +466,17 @@ it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로�
   const client = createAppQueryClient();
   bridge.getSession.mockResolvedValue(session(1));
   bridge.refreshSession.mockResolvedValue(session(1, 2));
-  server.use(
-    http.get(`${apiBaseUrl}/api/posts/2`, () =>
-      HttpResponse.json({ status: 401 }, { status: 401 }),
-    ),
-  );
+  const request = vi.fn<() => Response>(() => HttpResponse.json({ status: 401 }, { status: 401 }));
+  server.use(http.get(`${apiBaseUrl}/api/posts/2`, request));
   window.history.replaceState(null, '', '/notices/2');
   mount(client);
 
-  expect(await screen.findByRole('button', { name: '구글로 계속하기' })).toBeInTheDocument();
+  // 세션 복원·토큰 갱신·재조회·화면 전환을 포함하므로 단일 DOM 조회보다 여유를 둔다.
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(2), { timeout: 3000 });
+  expect(
+    await screen.findByRole('button', { name: '구글로 계속하기' }, { timeout: 3000 }),
+  ).toBeInTheDocument();
+  expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
   expect(screen.queryByText('공지 상세를 불러오지 못했어요')).not.toBeInTheDocument();
   await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
 });
