@@ -1,0 +1,82 @@
+/** 단일 후보 조회와 검색 중 선택 유지·본인 고정·오류 복구를 사용자 동작으로 검증합니다. */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
+import { apiBaseUrl, server } from '@/mocks/server';
+import { SettlementCreatePage } from './settlement-create-page';
+
+vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+afterEach(() => vi.unstubAllEnvs());
+function mount() {
+  vi.stubEnv('VITE_API_MOCKING', 'true');
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <SettlementCreatePage
+        diningId="3"
+        step="roster"
+        onAmountStep={vi.fn<() => void>()}
+        onRosterStep={vi.fn<() => void>()}
+      />
+    </QueryClientProvider>,
+  );
+}
+it('cursor 없이 한 번 받은 후보 안에서 검색·선택·필터를 처리하고 본인은 고정한다', async () => {
+  const requests: string[] = [];
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlement-participants`, ({ request }) => {
+      requests.push(new URL(request.url).search);
+      return HttpResponse.json({
+        afterpartyId: 3,
+        settlementId: null,
+        nextCursor: 'ignored-cursor',
+        items: ['김야뿌', '박야뿌'].map((name, index) => ({
+          ...fakeSettlementPersonResponse(),
+          recipientId: index + 2,
+          name,
+          isMe: false,
+        })),
+      });
+    }),
+  );
+  mount();
+  const self = await screen.findByRole('checkbox', { name: '테스트 회원 (나, 필수 포함)' });
+  expect(self).toBeChecked();
+  expect(self).toBeDisabled();
+  expect(screen.getByRole('button', { name: '선택 1' })).toBeVisible();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('checkbox', { name: '김야뿌' }));
+  await user.type(screen.getByRole('searchbox'), '박');
+  expect(screen.queryByRole('checkbox', { name: '김야뿌' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('checkbox', { name: '박야뿌' }));
+  await user.clear(screen.getByRole('searchbox'));
+  expect(screen.getByRole('button', { name: '선택 3' })).toBeVisible();
+  expect(screen.getByRole('checkbox', { name: '김야뿌' })).toBeChecked();
+  await user.click(screen.getByRole('checkbox', { name: '김야뿌' }));
+  await user.click(screen.getByRole('button', { name: '미선택 1' }));
+  expect(screen.getByRole('checkbox', { name: '김야뿌' })).not.toBeChecked();
+  expect(screen.queryByRole('checkbox', { name: '박야뿌' })).not.toBeInTheDocument();
+  await user.type(screen.getByRole('searchbox'), '없는이름');
+  expect(screen.getByRole('status')).toHaveTextContent('조건에 맞는 회원이 없어요.');
+  expect(requests).toEqual(['']);
+});
+it('후보 조회 실패는 오류 경계의 재시도로 복구한다', async () => {
+  const path = `${apiBaseUrl}/api/afterparties/3/settlement-participants`;
+  server.use(http.get(path, () => new HttpResponse(null, { status: 503 })));
+  mount();
+  const retry = await screen.findByRole('button', { name: '다시 시도' });
+  server.use(
+    http.get(path, () =>
+      HttpResponse.json({ afterpartyId: 3, settlementId: null, items: [], nextCursor: null }),
+    ),
+  );
+  await userEvent.click(retry);
+  expect(
+    await screen.findByRole('checkbox', { name: '테스트 회원 (나, 필수 포함)' }),
+  ).toBeChecked();
+  expect(screen.getByRole('button', { name: '전체 1' })).toBeVisible();
+});
