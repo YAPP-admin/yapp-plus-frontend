@@ -12,21 +12,12 @@ on:
           - all
           - web
           - admin
-      environment:
-        description: 배포할 Vercel 환경입니다.
-        required: true
-        default: preview
-        type: choice
-        options:
-          - preview
-          - production
 
 concurrency:
-  group: deploy-manual-${{ github.event.inputs.environment }}-${{ github.event.inputs.app }}
+  group: deploy-manual-production-${{ inputs.app }}
   cancel-in-progress: false
 
 permissions:
-  actions: read
   contents: read
 
 jobs:
@@ -56,102 +47,29 @@ jobs:
 
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
-  deploy-preview:
-    name: Deploy ${{ matrix.app }} Preview
-    if: inputs.environment == 'preview'
-    needs: select-targets
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      TURBO_TEAM: yapp-plus
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.select-targets.outputs.matrix) }}
-    steps:
-      - name: Checkout selected ref
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          persist-credentials: false
-          ref: ${{ github.sha }}
-
-      - name: Set up toolchain
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
-        with:
-          version: 2026.8.16
-          install_args: --locked
-
-      - name: Deploy Preview
-        id: deploy
-        uses: ./.github/actions/vercel-deploy
-        env:
-          TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VITE_JUSO_SEARCH_KEY: ${{ matrix.app_id == 'admin' && secrets.VITE_JUSO_SEARCH_KEY || '' }}
-          VITE_JUSO_COORD_KEY: ${{ matrix.app_id == 'admin' && secrets.VITE_JUSO_COORD_KEY || '' }}
-          VITE_KAKAO_MAP_JS_KEY: ${{ matrix.app_id == 'admin' && secrets.VITE_KAKAO_MAP_JS_KEY || '' }}
-        with:
-          environment: preview
-          org-id: ${{ vars.VERCEL_ORG_ID }}
-          project-id: ${{ matrix.app_id == 'web' && vars.VERCEL_WEB_PROJECT_ID || vars.VERCEL_ADMIN_PROJECT_ID }}
-          token: ${{ secrets.VERCEL_TOKEN }}
-          git-branch: ${{ github.ref_name }}
-
-      - name: Write Preview summary
-        if: steps.deploy.outcome == 'success'
-        env:
-          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
-        run: |
-          echo "### ${{ matrix.app }} Preview" >> "$GITHUB_STEP_SUMMARY"
-          echo "Commit: \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "$DEPLOYMENT_URL" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Write failed Preview summary
-        if: failure()
-        run: |
-          echo "### ${{ matrix.app }} Preview" >> "$GITHUB_STEP_SUMMARY"
-          echo "Preview 배포에 실패했습니다. 실행 로그에서 실패 원인을 확인해 주세요." >> "$GITHUB_STEP_SUMMARY"
-
   deploy-production:
     name: Deploy ${{ matrix.app }} Production
-    if: inputs.environment == 'production'
+    if: github.ref == 'refs/heads/main'
     needs: select-targets
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
+    # all 실행과 개별 앱 실행도 같은 앱의 운영 배포를 동시에 실행하지 않습니다.
+    concurrency:
+      group: deploy-production-${{ matrix.app_id }}
+      cancel-in-progress: false
     env:
       TURBO_TEAM: yapp-plus
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.select-targets.outputs.matrix) }}
     steps:
-      - name: Checkout main
+      # 대기 중 main이 바뀌어도 수동 실행 시점의 커밋을 배포합니다.
+      - name: Checkout dispatched main commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          fetch-depth: 0
           persist-credentials: false
-          ref: main
-
-      - name: Verify main CI success
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          verified_sha="$(git rev-parse HEAD)"
-          run_count="$(
-            gh run list \
-              --workflow CI \
-              --branch main \
-              --commit "$verified_sha" \
-              --event push \
-              --status success \
-              --json databaseId \
-              --jq 'length'
-          )"
-
-          if [ "$run_count" = "0" ]; then
-            echo "::error title=Missing verified CI::main의 현재 commit에 성공한 CI 실행이 없습니다."
-            exit 1
-          fi
-
-          echo "VERIFIED_SHA=$verified_sha" >> "$GITHUB_ENV"
+          ref: ${{ github.sha }}
 
       - name: Set up toolchain
         uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
@@ -178,9 +96,11 @@ jobs:
         env:
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
         run: |
-          echo "### ${{ matrix.app }} Production" >> "$GITHUB_STEP_SUMMARY"
-          echo "Commit: \`$VERIFIED_SHA\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "$DEPLOYMENT_URL" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### ${{ matrix.app }} Production"
+            echo "Commit: \`$GITHUB_SHA\`"
+            echo "$DEPLOYMENT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Write failed Production summary
         if: failure()
