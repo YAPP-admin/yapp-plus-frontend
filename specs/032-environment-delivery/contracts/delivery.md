@@ -8,7 +8,7 @@ Firebase 프로젝트 이름의 dev/prod 접미사를 실제 서비스 역할로
 | 항목              | 운영                                                          | 개발                                                          |
 | ----------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
 | 웹·어드민         | 기존 Vercel 프로젝트·주소 유지                                | 앱별 고정 Workers 주소, PR별 Preview                          |
-| API_BASE_URL      | `https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com` | `https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com` |
+| VITE_API_BASE_URL | `https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com` | `https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com` |
 | Firebase 프로젝트 | `yappplus-dev`                                                | `yappplus-prod`                                               |
 | iOS 이름          | `YAPP+`                                                       | `YAPP+ Dev`                                                   |
 | Bundle ID         | `org.yapp.yappplus`                                           | `org.yapp.yappplus.dev`                                       |
@@ -26,10 +26,11 @@ runtime·네이티브 구성과 호환되는 변경만 기존 testflight 채널�
 
 ## 설정 전달
 
-- Doppler가 단일 관리 원천이다. API_BASE_URL은 환경당 한 번만 정의한다.
-- 각 앱은 allowlist로 필요한 공개 값만 받아 Vite/Expo 소비 변수에 매핑한다.
-- 공용 API 생성물은 수정하지 않는다. 각 앱 초기화에서 검증한 base URL을 주입한다.
-- 역할·API origin·Firebase project·Bundle·웹뷰 URL을 검증한다. 누락 시 운영 fallback 금지.
+- 웹·어드민은 Doppler config의 VITE_API_BASE_URL을 직접 사용한다. 별도 환경 이름 변수와 API 주소 매핑은 두지 않는다.
+- 웹·어드민은 공식 Doppler CLI로 config를 직접 주입한다. 브라우저 공개 값은 `VITE_` 이름으로
+  구분하고 API 주소는 VITE_API_BASE_URL 값으로 주입한다. 앱별 CLI allowlist는 사용자 리뷰로 제거했다.
+- 공용 API 생성물은 수정하지 않는다. 각 앱 초기화에서 VITE_API_BASE_URL을 주입한다.
+- 모바일은 역할·API origin·Firebase project·Bundle·웹뷰 URL을 검증한다. 누락 시 운영 fallback 금지.
 - 모바일 Build/OTA 전에 같은 환경의 공개 값을 EAS에 동기화하고 관리 대상 키의 누락·잔존을 검사한다.
 - 동기화·검증·빌드/업데이트는 환경별 직렬화하며 설정 지문을 배포 기록에 남긴다.
 - plist는 네이티브 빌드에만 임시 전달하고 종료 시 제거한다. OTA에는 plist 파일을 요구하지 않는다.

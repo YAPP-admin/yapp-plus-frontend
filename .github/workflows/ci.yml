@@ -93,12 +93,22 @@ jobs:
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: node --run test
 
-      - name: Build
+      - name: Install Doppler CLI
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
+
+      - name: Build with development configuration
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VITE_JUSO_SEARCH_KEY: ${{ secrets.VITE_JUSO_SEARCH_KEY }}
-          VITE_JUSO_COORD_KEY: ${{ secrets.VITE_JUSO_COORD_KEY }}
-          VITE_KAKAO_MAP_JS_KEY: ${{ secrets.VITE_KAKAO_MAP_JS_KEY }}
+        run: doppler run -- node --run build
+
+      # 외부 fork에는 secret 없이 공개 개발 API 설정으로 빌드를 검증합니다.
+      - name: Build fork
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        env:
+          VITE_API_BASE_URL: https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com
         run: node --run build
 
       # 판정 job 실패·출력 누락도 모바일 검사 실행 대상으로 처리합니다.

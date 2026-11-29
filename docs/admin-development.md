@@ -180,7 +180,7 @@ Provider 테스트는 컨텍스트와 경로 변경에 따른 수명을 검증�
 
 ## 실행과 검증
 
-저장소 루트에서 Doppler의 `yapp-plus-admin` 프로젝트·`dev` config를 주입해 관리자 앱을 실행합니다.
+저장소 루트에서 Doppler의 `yapp-plus` 프로젝트·`dev` config를 주입해 관리자 앱을 실행합니다.
 Doppler 로그인과 해당 프로젝트 접근 권한이 필요하며 비밀 값은 파일·로그에 기록하지 않습니다.
 
 ```sh
@@ -196,6 +196,12 @@ mise exec -- pnpm --filter @yapp-plus/admin typecheck
 
 pre-push는 기존 전체 타입 검사만 수행합니다. 전체 `check`·`build`는 CI에서 확인하고
 로컬 전체 검사는 광범위한 변경이나 CI 실패 재현에 필요할 때 실행합니다.
+
+관리자 빌드를 로컬에서 확인할 때는 Doppler 설정을 주입합니다.
+
+```sh
+mise exec -- doppler run --project yapp-plus --config dev -- pnpm --filter @yapp-plus/admin build
+```
 
 로그인 입력의 키보드 포커스·오류·비밀번호 필드와 대시보드의 제목·빈 상태·메뉴 링크를
 브라우저에서 확인합니다. 구조 변경만으로 새로운 제품 상태나 API를 추가하지 않습니다.

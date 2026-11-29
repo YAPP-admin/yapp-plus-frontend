@@ -1,10 +1,12 @@
-import '@yapp-plus/api/setup';
+import { configureApiBaseUrl } from '@yapp-plus/api/setup';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { configureAdminApiClient } from './features/login';
 import { MockApiBoundary } from './mocks/mock-api-boundary';
 import { createAdminQueryClient } from './query-client';
+
+configureApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 configureAdminApiClient();
 
