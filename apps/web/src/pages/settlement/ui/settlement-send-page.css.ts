@@ -10,35 +10,34 @@ export const page = style({
   background: vars.$color.bg.layerDefault,
 });
 export const body = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 8,
+  gap: vars.$dimension.x2,
   background: vars.$color.bg.layerBasement,
 });
 export const section = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 12,
-  padding: '18px 20px 20px',
+  gap: vars.$dimension.x3,
+  padding: `${vars.$dimension.x4_5} ${vars.$dimension.x5} ${vars.$dimension.x5}`,
   background: vars.$color.bg.layerDefault,
 });
 export const row = style({
-  display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  gap: 12,
+  gap: vars.$dimension.x3,
 });
-export const title = style({ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 });
+export const title = style({ alignItems: 'center', flexWrap: 'wrap', gap: vars.$dimension.x1_5 });
 export const text = style({ flex: 1, minWidth: 0, overflowWrap: 'anywhere' });
 export const account = style([
   row,
-  { padding: '12px 12px 12px 16px', borderRadius: 12, background: vars.$color.bg.neutralWeak },
+  {
+    padding: `${vars.$dimension.x3} ${vars.$dimension.x3} ${vars.$dimension.x3} ${vars.$dimension.x4}`,
+    borderRadius: vars.$radius.r3,
+    background: vars.$color.bg.neutralWeak,
+  },
 ]);
 export const callout = style([
   row,
   {
-    padding: 14,
-    borderRadius: 10,
+    padding: vars.$dimension.x3_5,
+    borderRadius: vars.$radius.r2_5,
     background: vars.$color.bg.neutralWeak,
     justifyContent: 'flex-start',
   },
@@ -50,7 +49,7 @@ export const thumbnail = style({
   flexShrink: 0,
   padding: 0,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  borderRadius: 8,
+  borderRadius: vars.$radius.r2,
   overflow: 'hidden',
   background: vars.$color.bg.neutralWeak,
 });
@@ -59,18 +58,16 @@ export const count = style({
   position: 'absolute',
   bottom: 3,
   right: 3,
-  borderRadius: 999,
+  borderRadius: vars.$radius.full,
   padding: '1px 5px',
   background: vars.$color.bg.overlay,
   color: vars.$color.fg.onNeutralSolid,
-  fontSize: 12,
+  fontSize: vars.$fontSize.t2,
 });
 export const gallery = style({
   maxHeight: '60vh',
   overflowY: 'auto',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 12,
+  gap: vars.$dimension.x3,
 });
 export const proof = style({ width: '100%', height: 'auto', objectFit: 'contain' });
 export const dialog = style({ zIndex: 250 });

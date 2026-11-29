@@ -5,15 +5,15 @@ import { style } from '@vanilla-extract/css';
 export const section = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: 8,
-  padding: '18px 20px 8px',
+  gap: vars.$dimension.x2,
+  padding: `${vars.$dimension.x4_5} ${vars.$dimension.x5} ${vars.$dimension.x2}`,
   borderTop: `8px solid ${vars.$color.bg.layerBasement}`,
   background: vars.$color.bg.layerDefault,
 });
-export const empty = style({ padding: '28px 0', textAlign: 'center' });
-export const list = style({ margin: '6px 0 0', padding: 0 });
+export const empty = style({ padding: `${vars.$dimension.x7} 0`, textAlign: 'center' });
+export const list = style({ margin: `${vars.$dimension.x1_5} 0 0`, padding: 0 });
 export const row = style({
-  padding: '12px 0',
+  padding: `${vars.$dimension.x3} 0`,
   selectors: {
     '&:not(:last-child)': { borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}` },
   },
@@ -21,7 +21,7 @@ export const row = style({
 export const title = style({
   display: 'flex',
   alignItems: 'center',
-  gap: 4,
+  gap: vars.$dimension.x1,
   overflowWrap: 'anywhere',
 });
 export const footer = style({
@@ -29,8 +29,8 @@ export const footer = style({
   position: 'sticky',
   bottom: 0,
   display: 'grid',
-  padding: '12px 20px',
-  paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
+  padding: `${vars.$dimension.x3} ${vars.$dimension.x5}`,
+  paddingBottom: `max(${vars.$dimension.x3}, env(safe-area-inset-bottom))`,
   borderTop: `1px solid ${vars.$color.stroke.neutralSubtle}`,
   background: vars.$color.bg.layerDefault,
 });

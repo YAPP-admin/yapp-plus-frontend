@@ -7,7 +7,7 @@ export const tabLabel = style({ position: 'relative' });
 export const dot = style({ position: 'absolute', top: 0, right: -8 });
 
 export const tabs = style({
-  padding: '0 16px',
+  padding: `0 ${vars.$dimension.x4}`,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
 });
 export const tab = style({
@@ -15,7 +15,7 @@ export const tab = style({
   minHeight: 44,
   fontWeight: vars.$fontWeight.bold,
   position: 'relative',
-  gap: 2,
+  gap: vars.$dimension.x0_5,
   selectors: {
     '&[data-selected]::after': {
       content: '',
@@ -27,24 +27,19 @@ export const tab = style({
     },
   },
 });
-export const content = style({ padding: '24px 20px' });
-export const filters = style({ display: 'flex', gap: 8, padding: '0 0 4px', margin: 0, border: 0 });
-export const filter = style({
+export const content = style({ padding: `${vars.$dimension.x6} ${vars.$dimension.x5}` });
+export const filters = style({
+  display: 'flex',
+  gap: vars.$dimension.x2,
+  padding: `0 0 ${vars.$dimension.x1}`,
+  margin: 0,
   border: 0,
+});
+export const filter = style({
   borderRadius: vars.$radius.full,
-  minWidth: 48,
-  minHeight: 36,
-  padding: '0 14px',
-  background: vars.$color.bg.neutralWeak,
-  color: vars.$color.fg.neutral,
-  fontSize: vars.$fontSize.t4,
-  selectors: {
-    '&[aria-pressed="true"]': {
-      background: vars.$color.bg.neutralSolid,
-      color: vars.$color.fg.onNeutralSolid,
-    },
-    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: 2 },
-  },
+  minWidth: vars.$dimension.x12,
+  minHeight: vars.$dimension.x9,
+  paddingBlock: 0,
 });
 export const list = style({ listStyle: 'none', margin: 0, padding: 0 });
 export const row = style({
@@ -52,8 +47,8 @@ export const row = style({
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'flex-start',
-  gap: 10,
-  padding: '16px 0 18px',
+  gap: vars.$dimension.x2_5,
+  padding: `${vars.$dimension.x4} 0 ${vars.$dimension.x4_5}`,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
 });
 export const titleLink = style({
@@ -68,11 +63,15 @@ export const meta = style({
   display: 'flex',
   flexWrap: 'wrap',
   justifyContent: 'space-between',
-  gap: 8,
+  gap: vars.$dimension.x2,
   width: '100%',
   color: vars.$color.fg.neutralSubtle,
   fontSize: vars.$fontSize.t2,
   lineHeight: vars.$lineHeight.t2,
 });
-export const date = style({ display: 'inline-flex', alignItems: 'center', gap: 4 });
-export const empty = style({ padding: '36px 0', textAlign: 'center' });
+export const date = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: vars.$dimension.x1,
+});
+export const empty = style({ padding: `${vars.$dimension.x9} 0`, textAlign: 'center' });

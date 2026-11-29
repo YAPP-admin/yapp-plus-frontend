@@ -6,7 +6,7 @@ export const summary = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.$dimension.x3,
-  padding: '14px 16px',
+  padding: `${vars.$dimension.x3_5} ${vars.$dimension.x4}`,
   border: 0,
   borderRadius: vars.$radius.r3,
   background: vars.$color.bg.neutralWeak,
@@ -18,4 +18,4 @@ export const summary = style({
 });
 export const characters = style({ display: 'block', flexShrink: 0 });
 
-export const lockNotice = style({ padding: '14px 16px 0' });
+export const lockNotice = style({ padding: `${vars.$dimension.x3_5} ${vars.$dimension.x4} 0` });
