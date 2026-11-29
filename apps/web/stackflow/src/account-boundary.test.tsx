@@ -866,3 +866,32 @@ it('위치 응답 전에 계정이 바뀌면 이전 계정의 출석을 전송�
   view.unmount();
   client.clear();
 });
+
+it.each([
+  '/dining/4/settlements/new',
+  '/my/settlements?tab=receive',
+  '/my/settlements/4',
+  '/my/settlements/4/5',
+  '/my/settlements/4/7/edit',
+])('개발 모킹에서도 로그아웃한 앱의 정산 직접 진입을 보호한다: %s', async (path) => {
+  const client = new QueryClient();
+  await apply(client, { status: 'SIGNED_OUT' }, 'logout');
+  window.history.replaceState(null, '', path);
+  mount(client);
+  expect(await screen.findByRole('button', { name: '구글로 계속하기' })).toBeVisible();
+  await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
+  expect(
+    screen.queryByRole('heading', { name: /정산 현황|정산 수정|정산할 사람|뒤풀이 정산/ }),
+  ).toBeNull();
+});
+
+it('정산 수정 직접 진입에서 앱 세션 조회 실패는 폼 대신 복구 화면을 표시한다', async () => {
+  bridge.getSession.mockResolvedValue({ status: 'UNAVAILABLE', code: 'NETWORK', retryable: true });
+  window.history.replaceState(null, '', '/my/settlements/4/7/edit');
+  mount(new QueryClient());
+  expect(
+    await screen.findByRole('heading', { name: '로그인 상태를 확인하지 못했어요' }),
+  ).toBeVisible();
+  expect(screen.queryByLabelText('총 금액')).toBeNull();
+  expect(window.location.pathname).toBe('/my/settlements/4/7/edit');
+});
