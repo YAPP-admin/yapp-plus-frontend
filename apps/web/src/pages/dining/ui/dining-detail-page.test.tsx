@@ -158,3 +158,62 @@ it('잘못된 상세 ID는 로딩에 머물지 않고 뒤로가기를 유지한�
   expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
   expect(screen.queryByLabelText('뒤풀이 상세를 불러오고 있어요')).not.toBeInTheDocument();
 });
+
+it.each([0, 1, 2])('제공된 정산 %i건은 API 조회 없이 표시한다', async (count) => {
+  const listRequest = vi.fn<() => Response>(() =>
+    HttpResponse.json({ items: [], nextCursor: null }),
+  );
+  server.use(http.get(`${apiBaseUrl}/api/afterparties/3/settlements`, listRequest));
+  const items = Array.from({ length: count }, (_, index) => ({
+    id: String(index),
+    payerName: `정산자${index}`,
+    isMine: index === 0,
+    memberCount: 3,
+    chargeAmount: 3333,
+  }));
+  mount(<DiningDetailPage diningId="3" settlements={items} />);
+  expect(await screen.findByRole('heading', { name: '정산' })).toBeVisible();
+  expect(screen.getByRole('link', { name: '정산 추가하기' })).toBeVisible();
+  expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(count);
+  expect(screen.queryAllByText('나')).toHaveLength(count > 0 ? 1 : 0);
+  expect(screen.queryByText('아직 정산이 없어요') !== null).toBe(count === 0);
+  expect(listRequest).not.toHaveBeenCalled();
+});
+
+it('조사만 마감된 회식은 정산 입력이 있어도 정산 영역을 열지 않는다', async () => {
+  mount(<DiningDetailPage diningId="2" settlements={[]} />);
+  expect(await screen.findByRole('heading', { name: '팀 교류 뒤풀이' })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: '정산' })).not.toBeInTheDocument();
+});
+
+it('정산자의 myAmount가 0이어도 요약의 인당 금액을 표시한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlements`, () =>
+      HttpResponse.json({
+        items: [
+          {
+            settlementId: 9,
+            afterpartyId: 3,
+            creatorName: '김야뿌',
+            creatorUserId: 1,
+            participantCount: 3,
+            myAmount: 0,
+            isMe: true,
+            paymentStatus: null,
+            bank: null,
+            accountNumber: null,
+            accountHolder: null,
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlements/9/summary`, () =>
+      HttpResponse.json({ perPersonAmount: 333 }),
+    ),
+  );
+  mount(<DiningDetailPage diningId="3" />);
+  expect(await screen.findByText('김야뿌님 정산')).toBeVisible();
+  expect(screen.getByText('333원')).toBeVisible();
+  expect(screen.getByText('총 3명')).toBeVisible();
+});
