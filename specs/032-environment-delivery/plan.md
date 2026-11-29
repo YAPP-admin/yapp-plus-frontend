@@ -64,25 +64,28 @@ fast-forward 동기화했다. 웹·어드민은 PR 검증을 전제로 실행 �
 큰 단계는 기능적으로 독립된 PR로 나눈다. 아래 번호는 Spec Kit 내부 조사 단계와 별개다.
 
 11월 29일 다음 단계 진행 확인을 받았다. 변경량 제한에 따라 1단계를 다음 리뷰 단위로 나눈다.
-1a는 운영 자동 웹/OTA 중단과 웹·어드민 main 수동 배포, 1b는 모바일 수동 Build/Submit/OTA의
+1a는 운영 자동 웹/OTA 중단과 웹·어드민 main 수동 배포, 1b는 모바일 수동 Build/Submit의
 SHA·IPA 출처 연결이다. 1a만으로 1단계 전체 완료를 선언하지 않는다.
-1b는 [빌드·제출 출처 연결](stage-1b.md)과 수동 OTA/runtime 확인으로 나눠 리뷰한다.
+1b의 [빌드·제출 정리](stage-1b.md)는 구현했다. 운영 OTA는 [main CI 성공 후 호환 변경 자동 게시](ota-policy.md)로
+정책을 변경했다. 다음 구현 리뷰 단위는 2단계 Doppler 통합이며, 운영 OTA는 설정·호환성 검증 연결 후 활성화한다.
+2a는 [Doppler 프로젝트 준비](doppler-setup.md)와 앱·CI 연결로 나눈다. 앱 버전 검사·강제 업데이트·
+범용 feature flag·브리지 기능 협상은 이번 배포 파이프라인 범위에 추가하지 않는다.
 
-| 단계 | 구현·검증 결과                                                                    | 완료 조건과 차단 조건                                          |
-| ---- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 0    | 명세·매핑·복구, 실제 배포·권한·Dev 등록 조사, Android 공유안                      | 증거와 미준비 확인, 미확인 질문 답변·리뷰 전 완료 처리 금지    |
-| 1    | 운영 자동 배포 중단, 웹·어드민 실행 시점 main 수동 배포, 모바일 SHA·IPA 출처 연결 | 병합만으로 운영 변경 없음; Vercel Git 연동 자동 배포도 확인    |
-| 2a   | Doppler 통합·앱별 allowlist·API 주입·조합 검증                                    | 운영 주소·세션 유지, 누락·교차 환경 차단                       |
-| 2b   | Doppler→EAS 동기화·plist 임시 전달·Turbo 입력                                     | Build/OTA 설정 일치, 환경 전환 cache miss와 동일 설정 hit      |
-| 3    | 웹 SPA 유지·어드민 Start SPA·CF/Vercel fallback                                   | 두 플랫폼 산출물·직접 URL·새로고침·로그인·세션 유지 통과       |
-| 4a   | CI 성공 후 영향 앱만 고정 Dev Workers 배포                                        | 개발 API·고정 URL·CORS·외부 서비스 도메인 검증                 |
-| 4b   | PR Preview 생성·URL/SHA 기록·종료 정리, Vercel Preview 교체                       | 최신 PR head만 배포, 종료 경합·오래된 실행 차단                |
-| 5a   | Dev 식별자·scheme·OAuth·Firebase·profile/channel 추가                             | 운영 설정 보존, Dev TestFlight APNs production, 버전 정책 통과 |
-| 5b   | 최초 Dev IPA 빌드·제출·실기기 검증                                                | 두 앱 설치·로그인·푸시·웹뷰·OTA 확인 전 자동화 비활성          |
-| 6a   | 마지막 Dev 빌드와 영향·runtime·네이티브 구성 비교                                 | 무관 생략/호환 OTA/네이티브 빌드, 버전 미증가 실패             |
-| 6b   | macOS 빌드·내부 TestFlight 제출·상태 기록·재개                                    | 중복·오래된 제출 차단, 같은 SHA/IPA 재개, OTA 우회 금지        |
-| 7a   | 배포·smoke 성공 후 운영 annotated tag와 메타데이터                                | KST 분 단위·충돌 suffix·기록만 재시도                          |
-| 7b   | 웹/OTA 복구 검증·중복 설정과 미사용 자동화 정리                                   | 복구 증거와 전환 확인 뒤 삭제                                  |
+| 단계 | 구현·검증 결과                                                                             | 완료 조건과 차단 조건                                          |
+| ---- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| 0    | 명세·매핑·복구, 실제 배포·권한·Dev 등록 조사, Android 공유안                               | 증거와 미준비 확인, 미확인 질문 답변·리뷰 전 완료 처리 금지    |
+| 1    | 웹 운영 자동 배포 중단, main 수동 배포, 모바일 출처 연결; OTA는 호환성 검증 연결 전 비활성 | 병합만으로 운영 변경 없음; Vercel Git 연동 자동 배포도 확인    |
+| 2a   | Doppler 통합·앱별 allowlist·API 주입·조합 검증                                             | 운영 주소·세션 유지, 누락·교차 환경 차단                       |
+| 2b   | Doppler→EAS 동기화·plist 임시 전달·Turbo 입력                                              | Build/OTA 설정 일치, 환경 전환 cache miss와 동일 설정 hit      |
+| 3    | 웹 SPA 유지·어드민 Start SPA·CF/Vercel fallback                                            | 두 플랫폼 산출물·직접 URL·새로고침·로그인·세션 유지 통과       |
+| 4a   | CI 성공 후 영향 앱만 고정 Dev Workers 배포                                                 | 개발 API·고정 URL·CORS·외부 서비스 도메인 검증                 |
+| 4b   | PR Preview 생성·URL/SHA 기록·종료 정리, Vercel Preview 교체                                | 최신 PR head만 배포, 종료 경합·오래된 실행 차단                |
+| 5a   | Dev 식별자·scheme·OAuth·Firebase·profile/channel 추가                                      | 운영 설정 보존, Dev TestFlight APNs production, 버전 정책 통과 |
+| 5b   | 최초 Dev IPA 빌드·제출·실기기 검증                                                         | 두 앱 설치·로그인·푸시·웹뷰·OTA 확인 전 자동화 비활성          |
+| 6a   | 마지막 Dev 빌드와 영향·runtime·네이티브 구성 비교                                          | 무관 생략/호환 OTA/네이티브 빌드, 버전 미증가 실패             |
+| 6b   | macOS 빌드·내부 TestFlight 제출·상태 기록·재개                                             | 중복·오래된 제출 차단, 같은 SHA/IPA 재개, OTA 우회 금지        |
+| 7a   | 배포·smoke 성공 후 운영 annotated tag와 메타데이터                                         | KST 분 단위·충돌 suffix·기록만 재시도                          |
+| 7b   | 웹/OTA 복구 검증·중복 설정과 미사용 자동화 정리                                            | 복구 증거와 전환 확인 뒤 삭제                                  |
 
 ## 복구와 중단 기준
 

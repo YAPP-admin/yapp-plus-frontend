@@ -34,7 +34,7 @@
 
 | 항목                 | 상태와 근거                                                                           | 다음 확인 / 해당 단계                                                        |
 | -------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Doppler 통합         | 미준비: CLI 조회에 yapp-plus-admin/web 존재, yapp-plus 없음                           | yapp-plus 생성·dev/prd 이관·앱별 allowlist 검증 / 2                          |
+| Doppler 통합         | 11월 29일 yapp-plus 생성, dev/prd API·어드민 키 복사 및 재조회 확인                   | 앱별 allowlist·API 주입·CI 연결·모바일 설정 추가 / 2                         |
 | Doppler 접근         | 확인됨: 기존 프로젝트·config 메타데이터 조회 성공                                     | config별 읽기 전용 서비스 토큰과 CI 최소 권한 / 2                            |
 | GitHub 자격          | repo secret 이름 EXPO_TOKEN, FIREBASE_IOS_GOOGLE_SERVICES_PLIST, VERCEL_TOKEN 등 확인 | 이름만 확인했으며 값·Dev 등록 증거 아님; 환경 단위 secret은 별도 / 1~5       |
 | Vercel 상태          | 미확인: 현재 alias·배포 ID·Git 연동 자동 배포·관리 권한                               | 관리자 화면 또는 읽기 API로 확인하고 복구 배포 지정 / 1                      |
