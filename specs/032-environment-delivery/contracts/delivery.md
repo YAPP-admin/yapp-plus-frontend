@@ -38,9 +38,10 @@ EAS 프로젝트 `e34d595c-d553-4007-ac7c-8e85d6549e44`를 공유하며 환경·
 
 - 웹·어드민 운영 수동 실행은 대상 앱만 받는다. main에서 실행한 github.sha를 checkout하고 기록한다.
   SHA 입력·main 포함 검사·CI 이력 조회는 하지 않는다. 검증은 PR 필수 CI와 main 보호에 맡긴다.
-  모바일의 수동 SHA·IPA 출처 검증은 별도 계약으로 유지한다.
-- 모바일 제출은 원본 빌드 실행·artifact·checksum·SHA·runtime·환경을 검증한다. 제출 workflow
-  head를 IPA 소스로 기록하지 않는다. 만료/불일치 artifact는 실패하고 새 빌드로 몰래 대체하지 않는다.
+  모바일 build도 수동 실행 시점 main을 사용한다. submit은 선택한 빌드 실행의 head_sha와 IPA를 사용한다.
+- 모바일 수동 제출은 지정한 빌드 실행의 성공·저장소·workflow·main 출처를 확인하고 해당 실행의
+  head_sha와 IPA를 사용한다. checksum 파일로 한 번만 검사하며 별도 출처 메타데이터는 두지 않는다.
+  만료/불일치 artifact는 실패하고 새 빌드로 대체하지 않는다. OTA runtime 검사는 후속 단계에서 다룬다.
 - Dev 자동 실행은 main push CI 성공·현재 최신 head·영향 앱을 확인한다. 운영 채널 게시를 거부한다.
 - PR Preview는 성공한 신뢰 가능한 PR CI의 정확한 최신 head만 사용하고 URL·SHA를 기록한다.
   fork/비신뢰 입력에 자격을 노출하지 않는다. 종료 이벤트와 배포의 경합도 확인한다.

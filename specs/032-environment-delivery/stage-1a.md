@@ -21,8 +21,7 @@
 
 ## 남은 범위
 
-모바일 기존 수동 Build/Submit은 아직 dispatch SHA 방식이다. 1b에서 정확한 SHA 입력과
-IPA 메타데이터 검증·수동 OTA를 추가한다. 운영 설치 runtime 1.0.8과 새 runtime을 구분한다.
+모바일 Build도 실행 시점 main을 사용한다. 1b에서 빌드 실행과 IPA의 연결 및 수동 OTA를 정리한다. 운영 설치 runtime 1.0.8과 새 runtime을 구분한다.
 이번 단위 이후 사용자 리뷰를 받고 1b로 진행한다.
 
 ## 검증 결과
