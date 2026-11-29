@@ -26,7 +26,7 @@ export function SettlementListPage({
   const rows = getSettlementListRows(entries, userId, selection.tab);
   const filter = selection.tab === 'send' ? selection.sendFilter : selection.receiveFilter;
   const labels =
-    selection.tab === 'send' ? ['전체', '미송금', '송금 완료'] : ['전체', '받는 중', '정산 완료'];
+    selection.tab === 'send' ? ['전체', '미송금', '송금 완료'] : ['전체', '정산 중', '정산 완료'];
   const filtered = rows.filter(
     (row) => filter === 'all' || row.completed === (filter === 'completed'),
   );
