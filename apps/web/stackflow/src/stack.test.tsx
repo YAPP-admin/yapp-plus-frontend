@@ -44,6 +44,117 @@ vi.mock(import('@yapp-plus/app-bridge/web'), async (importOriginal) => ({
 
 const popstateListeners: EventListenerOrEventListenerObject[] = [];
 const stackflowIntervals = new Set<ReturnType<typeof globalThis.setInterval>>();
+
+it('정산 목록의 탭·필터를 복원하고 직접 진입에서 마이페이지로 돌아간다', async () => {
+  window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
+  renderStack();
+  const page = await waitForTopHeading('뒤풀이 정산');
+  expect(page.getByRole('tab', { name: '받을 돈' })).toHaveAttribute('aria-selected', 'true');
+  expect(page.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(page.getByRole('tab', { name: /보낼 돈/ }));
+  await userEvent.click(page.getByRole('button', { name: '미송금' }));
+  expect(page.getByText('남은 금액 50,000원')).toBeVisible();
+  await userEvent.click(page.getByRole('link', { name: '33기 OT 뒤풀이' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements/1'));
+  expect(await screen.findByRole('region', { name: '이야뿌님 정산' })).toBeVisible();
+  const detail = await waitForTopHeading('뒤풀이 정산');
+  await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements'));
+  expect(page.getByRole('button', { name: '미송금' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(page.getByRole('tab', { name: '받을 돈' }));
+  expect(page.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(page.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/my'));
+});
+
+it('받을 돈 목록에서 현황을 열고 원래 필터로 돌아간다', async () => {
+  window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
+  renderStack();
+  const list = await waitForTopHeading('뒤풀이 정산');
+  await userEvent.click(list.getByRole('link', { name: '32기 데모데이 회식' }));
+  const status = await waitForTopHeading('정산 현황');
+  expect(await status.findByText('송금을 완료했어요!')).toBeVisible();
+  await userEvent.click(status.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements'));
+  expect(list.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('수정 직접 진입에서 저장 없이 나가면 현황 원본을 유지한다', async () => {
+  window.history.replaceState({}, '', '/my/settlements/4/7/edit');
+  renderStack();
+  const edit = await waitForTopHeading('정산 수정');
+  const total = await edit.findByLabelText('총 금액');
+  await userEvent.clear(total);
+  await userEvent.type(total, '84000');
+  await userEvent.click(edit.getByRole('button', { name: '뒤로가기' }));
+  const status = await waitForTopHeading('정산 현황');
+  expect(await status.findByText('60,000원 남았어요')).toBeVisible();
+});
+
+it('현황에서 수정하고 저장하면 같은 현황에 새 집계를 표시한다', async () => {
+  window.history.replaceState({}, '', '/my/settlements/4/7');
+  renderStack();
+  const status = await waitForTopHeading('정산 현황');
+  await userEvent.click(await status.findByRole('link', { name: '수정하기' }));
+  const edit = await waitForTopHeading('정산 수정');
+  const total = await edit.findByLabelText('총 금액');
+  await userEvent.clear(total);
+  await userEvent.type(total, '84000');
+  await userEvent.click(edit.getByRole('button', { name: '수정하기' }));
+  await waitForTopHeading('정산 현황');
+  expect(await status.findByText('72,000원 남았어요')).toBeVisible();
+  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements/4/7'));
+});
+
+it('현황 직접 진입은 받을 돈 목록으로 복귀한다', async () => {
+  window.history.replaceState({}, '', '/my/settlements/4/5');
+  renderStack();
+  const status = await waitForTopHeading('정산 현황');
+  expect(await status.findByText('120,000원 남았어요')).toBeVisible();
+  await userEvent.click(status.getByRole('button', { name: '뒤로가기' }));
+  const list = await waitForTopHeading('뒤풀이 정산');
+  expect(list.getByRole('tab', { name: '받을 돈' })).toHaveAttribute('aria-selected', 'true');
+});
+
+it('회식의 본인 정산에서 동일한 현황으로 이동하고 회식으로 복귀한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlements`, () =>
+      HttpResponse.json({
+        items: [
+          {
+            settlementId: 6,
+            afterpartyId: 3,
+            creatorUserId: 1,
+            creatorName: '김야뿌',
+            participantCount: 9,
+            myAmount: 0,
+            isMe: true,
+            paymentStatus: null,
+            bank: null,
+            accountNumber: null,
+            accountHolder: null,
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+  );
+  window.history.replaceState({}, '', '/dining/3');
+  renderStack();
+  await userEvent.click(await screen.findByRole('link', { name: '김야뿌님 정산' }));
+  const status = await waitForTopHeading('정산 현황');
+  expect(await status.findByText('송금을 완료했어요!')).toBeVisible();
+  await userEvent.click(status.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
+});
+
+it('운영에서는 개발용 정산 목록을 노출하지 않는다', async () => {
+  vi.stubEnv('DEV', false);
+  window.history.replaceState({}, '', '/my/settlements');
+  renderStack();
+  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
+  expect(screen.queryByRole('tab', { name: '받을 돈' })).toBeNull();
+});
 const addWindowListener = window.addEventListener.bind(window);
 const addInterval = globalThis.setInterval.bind(globalThis);
 
@@ -591,7 +702,16 @@ describe('Stackflow FSD 화면 연결', () => {
       'SignupComplete',
       'SignupUnregistered',
       'DevRoutes',
+      'SettlementEdit',
+      'SettlementStatus',
+      'SettlementSend',
+      'SettlementList',
+      'HomeDiningPreview',
+      'DiningSettlementPreview',
+      'DiningList',
+      'SettlementCreate',
       'DiningDetail',
+      'DiningAttendance',
       'NotFound',
     ]);
   });
@@ -1009,3 +1129,183 @@ it('프로덕션 뒤풀이 상세 직접 진입도 목록으로 복귀한다', a
   expect(screen.queryByRole('tab', { name: '커뮤니티' })).not.toBeInTheDocument();
   expect(screen.getByRole('tab', { name: '홈' })).toBeVisible();
 });
+
+it('회식 신청 직접 진입은 실제 상세를 조회하고 뒤로가면 부모 상세로 복귀한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+      HttpResponse.json({
+        afterpartyId: 42,
+        title: 'API 회식',
+        content: '회식 안내',
+        startsAt: '2026-12-01T10:00:00Z',
+        deadline: '2026-11-30T12:00:00Z',
+        state: 'OPEN',
+        response: 'UNANSWERED',
+        attendingCount: null,
+      }),
+    ),
+  );
+  window.history.replaceState({}, '', '/dining/42/attendance');
+  renderStack();
+  const view = await waitForTopHeading('참석 여부');
+  expect(await view.findByText('참석 여부 변경은 준비 중이에요.')).toBeVisible();
+  await userEvent.click(view.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
+  const detail = await waitForTopHeading('뒤풀이');
+  expect(detail.getByRole('heading', { name: 'API 회식' })).toBeVisible();
+  expect(detail.queryByRole('button', { name: '제출하기' })).not.toBeInTheDocument();
+});
+
+it('정산 개발 화면에서 건수를 바꿔도 실제 회식 경로에 시나리오를 넣지 않는다', async () => {
+  window.history.replaceState({}, '', '/dev/dining-settlement');
+  renderStack();
+  expect(await screen.findByText('아직 정산이 없어요')).toBeVisible();
+  await userEvent.click(screen.getByRole('radio', { name: '2건' }));
+  expect(await screen.findByRole('heading', { name: '최야뿌님 정산' })).toBeVisible();
+  expect(window.location.pathname).toBe('/dev/dining-settlement');
+});
+
+it('운영에서는 정산 개발 화면을 노출하지 않는다', async () => {
+  vi.stubEnv('DEV', false);
+  vi.stubEnv('VITE_API_MOCKING', 'false');
+  window.history.replaceState({}, '', '/dev/dining-settlement');
+  renderStack({ native: true });
+  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
+  expect(screen.queryByRole('radio', { name: '2건' })).not.toBeInTheDocument();
+});
+
+it('홈 회식 배너는 기존 상세로 이동하고 뒤로가면 홈 미리보기로 돌아온다', async () => {
+  window.history.replaceState({}, '', '/dev/home-dining');
+  renderStack();
+  const link = await screen.findByRole('link', { name: '세션 뒤풀이 투표하기' });
+  await userEvent.click(link);
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/1'));
+  const detail = await waitForTopHeading('뒤풀이');
+  expect(detail.getByRole('heading', { name: '세션 뒤풀이' })).toBeVisible();
+  await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/dev/home-dining'));
+});
+
+it('운영에서는 홈 배너 개발 입력을 노출하지 않는다', async () => {
+  vi.stubEnv('DEV', false);
+  vi.stubEnv('VITE_API_MOCKING', 'false');
+  window.history.replaceState({}, '', '/dev/home-dining');
+  renderStack({ native: true });
+  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
+  expect(screen.queryByRole('link', { name: '세션 뒤풀이 투표하기' })).not.toBeInTheDocument();
+});
+
+it('정산 명단 직접 진입과 개발 등록 링크가 같은 화면을 열고 상세로 복귀한다', async () => {
+  window.history.replaceState({}, '', '/dining/3/settlements/new');
+  const first = renderStack();
+  const roster = await waitForTopHeading('정산할 사람');
+  expect(await roster.findByRole('checkbox', { name: '서야뿌' })).toBeVisible();
+  await userEvent.click(roster.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
+  first.unmount();
+  window.history.replaceState({}, '', '/dev/dining-settlement');
+  renderStack();
+  await userEvent.click(await screen.findByRole('link', { name: '정산 추가하기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/3/settlements/new'));
+  expect(await screen.findByRole('checkbox', { name: '서야뿌' })).toBeVisible();
+});
+
+it('운영에서는 정산 명단 개발 단계를 노출하지 않는다', async () => {
+  vi.stubEnv('DEV', false);
+  vi.stubEnv('VITE_API_MOCKING', 'false');
+  window.history.replaceState({}, '', '/dining/3/settlements/new');
+  renderStack();
+  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
+  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+});
+
+it('정산 금액 step에서 browser back으로 명단에 돌아와도 입력 초안을 유지한다', async () => {
+  window.history.replaceState({}, '', '/dining/3/settlements/new');
+  renderStack();
+  const roster = await waitForTopHeading('정산할 사람');
+  await userEvent.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
+  await userEvent.click(roster.getByRole('button', { name: '다음' }));
+  const amount = await waitForTopHeading('정산하기');
+  await userEvent.type(amount.getByRole('textbox', { name: '총 금액' }), '2400');
+  act(() => window.history.back());
+  const restored = await waitForTopHeading('정산할 사람');
+  expect(restored.getByRole('checkbox', { name: '서야뿌' })).toBeChecked();
+  await userEvent.click(restored.getByRole('button', { name: '다음' }));
+  const again = await waitForTopHeading('정산하기');
+  expect(again.getByRole('textbox', { name: '총 금액' })).toHaveValue('2400');
+  expect(again.getByRole('textbox', { name: '1인 당 금액' })).toHaveValue('1200');
+});
+
+it('변경한 정산 명단에서도 browser back으로 확인 없이 상세로 돌아간다', async () => {
+  window.history.replaceState({}, '', '/dining/3/settlements/new');
+  renderStack();
+  const roster = await waitForTopHeading('정산할 사람');
+  await userEvent.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
+  act(() => window.history.back());
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
+  expect(screen.queryByRole('dialog', { name: '정산 작성을 그만둘까요?' })).toBeNull();
+});
+
+it.each([false, true])(
+  '증빙 첨부 %s인 정산을 등록하면 상세 카드와 완료 안내를 표시한다',
+  async (withProof) => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:settlement-proof');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    window.history.replaceState({}, '', '/dining/3/settlements/new');
+    renderStack();
+    const user = userEvent.setup();
+    const roster = await waitForTopHeading('정산할 사람');
+    await user.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
+    await user.click(roster.getByRole('button', { name: '다음' }));
+    const amount = await waitForTopHeading('정산하기');
+    await user.type(amount.getByRole('textbox', { name: '총 금액' }), '2400');
+    await user.click(amount.getByRole('button', { name: '은행 선택: 미선택' }));
+    // happy-dom은 Drawer의 transform 계산을 구현하지 않으므로 키보드 선택으로 연결을 검증합니다.
+    (await screen.findByRole('button', { name: '토스뱅크' })).focus();
+    await user.keyboard('{Enter}');
+    await user.type(amount.getByRole('textbox', { name: '계좌번호' }), '001-234');
+    await user.type(amount.getByRole('textbox', { name: '예금주' }), '김야뿌');
+    if (withProof) {
+      await user.upload(
+        amount.getByLabelText('증빙 사진 선택'),
+        new File(['receipt'], 'receipt.png', { type: 'image/png' }),
+      );
+    }
+    expect(amount.queryByText('대표 사진') !== null).toBe(withProof);
+    await user.click(amount.getByRole('button', { name: '정산 요청하기 (1명)' }));
+    expect(await screen.findByText('1명에게 정산을 요청했어요.')).toBeVisible();
+    await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
+    const detail = await waitForTopHeading('뒤풀이');
+    const list = within(await detail.findByRole('list', { name: '정산 목록' }));
+    expect(list.getByRole('heading', { name: '김야뿌님 정산' })).toBeVisible();
+    expect(list.getByText('총 2명')).toBeVisible();
+    expect(list.getByText('1,200원')).toBeVisible();
+  },
+);
+
+it('송금 상세 직접 진입에서 상태를 변경하고 보낼 돈 목록으로 복귀한다', async () => {
+  window.history.replaceState({}, '', '/my/settlements/1');
+  renderStack();
+  const first = within(
+    await screen.findByRole('region', { name: '이야뿌님 정산' }, { timeout: 5000 }),
+  );
+  const page = await waitForTopHeading('뒤풀이 정산');
+  await userEvent.click(first.getByRole('button', { name: '송금했어요' }));
+  expect(await screen.findByText('1 / 2 완료')).toBeVisible();
+  await userEvent.click(page.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements'));
+});
+
+it.each(['/my/settlements/4', '/my/settlements/4/5', '/my/settlements/4/7/edit'])(
+  '운영에서는 정산 상세·현황·수정 직접 진입을 노출하지 않는다: %s',
+  async (path) => {
+    vi.stubEnv('DEV', false);
+    window.history.replaceState({}, '', path);
+    renderStack();
+    const page = await waitForTopHeading('페이지를 찾을 수 없어요');
+    expect(page.getByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: '수정하기' })).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByRole('button', { name: '송금 완료' })).toBeNull();
+  },
+);
