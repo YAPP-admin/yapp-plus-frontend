@@ -7,3 +7,4 @@ export {
 export { SettlementCreatePage } from './ui/settlement-create-page';
 export { SettlementListPage } from './ui/settlement-list-page';
 export { SettlementSendPage } from './ui/settlement-send-page';
+export { SettlementStatusPage } from './ui/settlement-status-page';
