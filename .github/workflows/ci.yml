@@ -3,13 +3,22 @@ name: CI
 on:
   # 종속 PR도 검사하도록 병합 대상 브랜치를 제한하지 않습니다.
   pull_request:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 강제 개발 배포 대상 (main에서 실행)
+        type: choice
+        options: [all, web, admin]
+        default: all
+        required: true
   push:
     branches:
       - main
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # PR 검사는 새 커밋으로 교체하되 main 배포는 도중에 취소하지 않습니다.
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -44,6 +53,11 @@ jobs:
           TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           TURBO_SCM_HEAD: ${{ github.sha }}
         run: |
+          # 수동 실행은 push 비교 범위가 없으므로 모바일 검사도 실행합니다.
+          if [ -z "$TURBO_SCM_BASE" ]; then
+            echo 'required=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           pnpm exec turbo ls --affected --filter=@yapp-plus/mobile --output=json > "$RUNNER_TEMP/mobile-affected.json"
           required=$(jq -er '.packages.items | if type != "array" then error("잘못된 Turbo 출력") else any(.name == "@yapp-plus/mobile") | tostring end' "$RUNNER_TEMP/mobile-affected.json")
           echo "required=$required" >> "$GITHUB_OUTPUT"
@@ -94,11 +108,11 @@ jobs:
         run: node --run test
 
       - name: Install Doppler CLI
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
 
       - name: Build with development configuration
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -173,3 +187,99 @@ jobs:
           test "$MACOS_RESULT" = success
           test -n "$LINUX_KEY"
           test "$LINUX_KEY" = "$MACOS_KEY"
+
+  deploy-development:
+    name: Deploy ${{ matrix.app }} Development
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 배포 도중 취소하지 않습니다. 대기한 과거 실행은 게시 직전 main 비교로 제외합니다.
+    concurrency:
+      group: cloudflare-development-${{ matrix.app }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON((github.event_name != 'workflow_dispatch' || inputs.app == 'all') && '["web","admin"]' || inputs.app == 'web' && '["web"]' || '["admin"]') }}
+    env:
+      SOURCE_SHA: ${{ github.sha }}
+      DEPLOYMENT_URL: https://yapp-plus-${{ matrix.app }}-dev.yappplus-official.workers.dev
+      TURBO_TEAM: yapp-plus
+    steps:
+      - name: Checkout successful CI source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.8.16
+          install_args: --locked
+
+      - name: Detect affected application
+        id: affected
+        uses: ./.github/actions/turbo-affected
+        with:
+          workspace: '@yapp-plus/${{ matrix.app }}'
+          base: ${{ github.event.before }}
+          head: ${{ env.SOURCE_SHA }}
+          force-all: ${{ github.event_name == 'workflow_dispatch' || github.event.before == '0000000000000000000000000000000000000000' }}
+
+      - name: Install dependencies
+        if: steps.affected.outputs.affected == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Doppler CLI
+        if: steps.affected.outputs.affected == 'true'
+        uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
+
+      - name: Build development application
+        if: steps.affected.outputs.affected == 'true'
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
+          NITRO_PRESET: cloudflare_module
+          TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          WORKSPACE: '@yapp-plus/${{ matrix.app }}'
+        run: doppler run -- pnpm exec turbo run build --filter="$WORKSPACE"
+
+      - name: Check latest main before deployment
+        id: latest
+        if: steps.affected.outputs.affected == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$latest" = "$SOURCE_SHA" ]; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '이전 실행은 생략하고 최신 main CI 성공을 기다립니다.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Deploy to Cloudflare
+        id: deploy
+        if: steps.latest.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_CONFIG: ${{ matrix.app == 'web' && 'apps/web/wrangler.jsonc' || 'apps/admin/.output/server/wrangler.json' }}
+        # 공급망 예외는 고정 CLI의 두 설치 스크립트 버전으로 제한합니다.
+        run: >-
+          pnpm dlx --allow-build=esbuild@0.28.2 --allow-build=workerd@1.20261127.1
+          wrangler@4.169.1 deploy --config "$WRANGLER_CONFIG"
+          --message "main:$SOURCE_SHA run:$GITHUB_RUN_ID"
+
+      - name: Summarize deployment
+        if: steps.deploy.outcome == 'success'
+        run: |
+          {
+            printf 'Commit: %s\n' "$SOURCE_SHA"
+            echo "$DEPLOYMENT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Summarize unchanged application
+        if: steps.affected.outputs.affected == 'false'
+        run: echo '이번 push에 앱 빌드 입력 변경이 없어 생략했습니다.' >> "$GITHUB_STEP_SUMMARY"

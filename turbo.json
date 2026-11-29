@@ -7,6 +7,7 @@
     ".npmrc",
     "patches/**",
     ".github/actions/setup-eas/**",
+    ".github/actions/turbo-affected/**",
     ".github/workflows/**"
   ],
   "tasks": {
