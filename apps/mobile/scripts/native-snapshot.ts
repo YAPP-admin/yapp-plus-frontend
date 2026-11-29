@@ -32,6 +32,7 @@ if (
   throw new Error('iOS 네이티브 수집 결과가 불완전합니다.');
 }
 // balanced 지문에서 제외되는 빌드 도구·patch·autolinking 설정을 보완합니다.
+// 루트 package.json 전체는 비교하지 않고 실제 네이티브 구성은 Expo 지문으로 확인합니다.
 // EAS 프로필을 직접 해석하지 않고 build 설정 전체의 변경을 보수적으로 취급합니다.
 const digest = createHash('sha256');
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,7 +54,6 @@ const files = execFileSync(
     'ls-files',
     '-z',
     '--',
-    'package.json',
     'mise.toml',
     'mise.lock',
     'pnpm-workspace.yaml',
