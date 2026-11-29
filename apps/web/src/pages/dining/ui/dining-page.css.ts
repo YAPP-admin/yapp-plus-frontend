@@ -150,6 +150,7 @@ export const calendarIcon = style({
 export const detailPage = style({ minHeight: '100%' });
 
 export const detailHeader = style({
+  background: vars.$color.bg.layerDefault,
   display: 'grid',
   gridTemplateColumns: '40px 1fr 40px',
   minHeight: '56px',
@@ -168,13 +169,20 @@ export const detailBackButton = style({
   color: vars.$color.fg.neutralMuted,
 });
 
-export const detailInformation = style({ padding: '14px 20px 24px' });
+export const detailInformation = style({
+  padding: '14px 20px 24px',
+  background: vars.$color.bg.layerDefault,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'flex-start',
+});
 export const description = style({
   margin: `${vars.$dimension.x2} 0 0`,
   color: vars.$color.fg.neutralMuted,
 });
 
 export const informationRows = style({
+  width: '100%',
   display: 'grid',
   gridTemplateColumns: '64px 1fr',
   columnGap: vars.$dimension.x4,
