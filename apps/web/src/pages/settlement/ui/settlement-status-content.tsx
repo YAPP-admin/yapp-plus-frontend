@@ -46,11 +46,9 @@ export function SettlementStatusContent({
         aria-label="회식 정보"
       >
         <VStack align="flex-start" gap="x2" className={statusStyles.wrap}>
-          {dining.state === 'ENDED' && (
-            <Badge tone="neutral" variant="weak">
-              종료
-            </Badge>
-          )}
+          <Badge tone={completed ? 'neutral' : 'brand'} variant="weak">
+            {completed ? '정산 완료' : '정산 중'}
+          </Badge>
           <Text as="h2" textStyle="t8Bold">
             {dining.title}
           </Text>

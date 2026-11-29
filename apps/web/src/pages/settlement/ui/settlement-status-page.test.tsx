@@ -35,7 +35,8 @@ it('서버 전체 요약과 미송금·완료 명단을 표시하고 키보드�
   expect(screen.getByRole('region', { name: '수금 요약' })).toHaveTextContent('19 / 31명');
   expect(summary.getByRole('progressbar')).toHaveAttribute('value', '19');
   expect(await screen.findByText('회원 12')).toBeVisible();
-  expect(screen.getByText('종료')).toBeVisible();
+  expect(screen.getByText('정산 중')).toBeVisible();
+  expect(screen.queryByText('정산 완료')).toBeNull();
   expect(screen.getByText(/송금 요청 알림을 자동으로 보내요/)).toBeVisible();
   const unpaid = screen.getByRole('radio', { name: '미송금 12' });
   unpaid.focus();
@@ -50,6 +51,8 @@ it('전원 완료 시 잔액 0과 완료 안내를 표시한다', async () => {
   expect(await screen.findByText('송금을 완료했어요!')).toBeVisible();
   expect(screen.getByText('80,000원')).toBeVisible();
   expect(await screen.findByText('정산을 모두 받았어요')).toBeVisible();
+  expect(screen.getByText('정산 완료')).toBeVisible();
+  expect(screen.queryByText('정산 중')).toBeNull();
 });
 
 it('더 보기 요청에 상태와 커서를 유지하며 집계를 부분 명단으로 바꾸지 않는다', async () => {
@@ -129,7 +132,7 @@ it('포지션별 캐릭터를 표시하고 포지션이 없으면 기본 프로�
   });
 });
 
-it('종료 상태가 아닌 회식에는 종료 배지를 표시하지 않는다', async () => {
+it('회식 종료 여부와 무관하게 서버 정산 집계로 배지를 표시한다', async () => {
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/4`, () =>
       HttpResponse.json({
@@ -144,5 +147,6 @@ it('종료 상태가 아닌 회식에는 종료 배지를 표시하지 않는다
   );
   mount();
   await screen.findByText('모집 중인 회식');
+  expect(screen.getByText('정산 중')).toBeVisible();
   expect(screen.queryByText('종료')).toBeNull();
 });
