@@ -69,13 +69,13 @@ jobs:
   build:
     needs: source
     if: inputs.operation == 'build'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 120
     permissions:
       contents: read
     env:
       # EAS local build는 eas.json의 cloud 도구 버전을 적용하지 않으므로 runner에서 선택합니다.
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - name: Checkout validated source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -87,14 +87,27 @@ jobs:
         with:
           version: 2026.8.16
           install_args: --locked
-      # runner 업데이트로 버전이 바뀌면 묵인하지 않고 도구체인 검토를 요구합니다.
+      # runner 기본 Ruby와 gem에 의존하지 않고 지정한 버전을 설치합니다.
+      - name: Install native toolchain
+        shell: bash
+        run: |
+          mise install ruby@3.4.12
+          ruby_bin="$(mise where ruby@3.4.12)/bin"
+          export PATH="$ruby_bin:$PATH"
+          gem install cocoapods --version 1.17.0 --no-document
+          gem install fastlane --version 2.241.2 --no-document
+          echo "$ruby_bin" >> "$GITHUB_PATH"
+      # Xcode는 설치된 버전을 선택하고 실제 SDK도 확인합니다.
       - name: Verify native toolchain
         shell: bash
         run: |
           # 출력을 끝까지 받은 뒤 검사하여 grep의 조기 종료로 인한 Broken pipe를 방지합니다.
           xcode_version="$(xcodebuild -version)"
-          printf 'Xcode (expected: 26.6):\n%s\n' "$xcode_version"
-          grep -Fx 'Xcode 26.6' <<< "$xcode_version"
+          printf 'Xcode (expected: 27.2):\n%s\n' "$xcode_version"
+          grep -Fx 'Xcode 27.2' <<< "$xcode_version"
+          ios_sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+          printf 'iOS SDK: %s (minimum: 27)\n' "$ios_sdk_version"
+          test "${ios_sdk_version%%.*}" -ge 27
           ruby_version="$(ruby -e 'print RUBY_VERSION')"
           printf 'Ruby: %s (expected: 3.4.12)\n' "$ruby_version"
           test "$ruby_version" = '3.4.12'
@@ -102,8 +115,8 @@ jobs:
           printf 'CocoaPods: %s (expected: 1.17.0)\n' "$pod_version"
           test "$pod_version" = '1.17.0'
           fastlane_version="$(ruby -e "require 'rubygems'; print Gem::Specification.find_by_name('fastlane').version")"
-          printf 'fastlane: %s (expected: 2.242.0)\n' "$fastlane_version"
-          test "$fastlane_version" = '2.242.0'
+          printf 'fastlane: %s (expected: 2.241.2)\n' "$fastlane_version"
+          test "$fastlane_version" = '2.241.2'
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Set up EAS CLI

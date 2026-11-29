@@ -247,10 +247,17 @@ GitHub에서는 **Actions → Mobile TestFlight manual → Run workflow**에서 
 2026-11-08에 앱 **1.0.1 / 빌드 20**의 빌드·제출이 성공했고 사용자가 사용 가능 메일 수신을 확인했다.
 이는 실기기 실행 확인과는 다르다. 실행 ID와 완료·미완료 항목은 [검증 이력](../../specs/019-mobile-testflight-delivery/validation.md)을 따른다.
 
-표준 `macos-26` runner에서 Xcode 26.6·Ruby 3.4.12·CocoaPods 1.17.0·fastlane 2.242.0을 확인한다.
+`xcode-27` runner에서 Xcode 27.2를 선택하고 iOS SDK가 27 이상인지 검사한다.
+Ruby 3.4.12는 mise로, CocoaPods 1.17.0과 fastlane 2.241.2는 해당 Ruby의 gem으로 직접 설치한다.
+도구 버전은 [Expo의 iOS 이미지 구성](https://docs.expo.dev/build-reference/infrastructure/#ios-server-images)의
+`macos-tahoe-26.6-xcode-27.2`를 기준으로 한다. macOS 이미지를 복제하는 것은 아니며,
+Node.js·pnpm은 저장소에 고정된 버전을 유지한다.
+따라서 runner에 기본 설치된 Ruby·gem 버전 변경은 빌드 도구 선택에 영향을 주지 않는다.
 검사 로그에 실제·기대 버전을 표시하며, Xcode 출력은 끝까지 받은 뒤 비교한다.
-이미지 갱신으로 버전이 달라지면 검사에서 실패하므로 workflow의 도구 버전을 검토한다.
-기대 버전은 runner에 설치된 도구를 검사하는 값이며, 도구를 해당 버전으로 설치하는 설정은 아니다.
+Xcode가 runner에서 제거되거나 지정 버전 설치에 실패하면 도구체인을 검토한다.
+Apple은 2027년 4월부터 iOS 27 SDK 이상으로 빌드한 바이너리를 요구한다.
+이 설정은 빌드 SDK를 변경하며 앱의 최소 지원 iOS 버전을 올리지 않는다.
+실제 네이티브 빌드와 App Store Connect 처리 결과로 호환성과 경고 해소를 확인한다.
 EAS에 iOS 배포 인증서·프로비저닝 프로필·원격 build number·제출용 App Store Connect API 키를
 사전에 준비하고 GitHub에 `EXPO_TOKEN`을 제공해야 한다. 비밀 파일을 artifact에 추가하지 않는다.
 공개 저장소의 artifact로 IPA가 공개되므로 앱에 비밀을 포함하지 않는다. 서명 키는 업로드하지 않는다.

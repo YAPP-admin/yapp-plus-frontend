@@ -80,3 +80,14 @@ Expo의 원격 서명 자격 증명·원격 build number·제출 API 키를 사�
 publish=false를 출력한 경우가 아니면 게시한다. 허용된 오류는 conclusion 대신 outcome으로 확인한다.
 결정 step은 비교 SHA·각 단계의 outcome·최종 게시 여부를 Summary에 기록한다.
 최신 main 확인·결정 기록·실제 게시에는 오류 허용을 적용하지 않는다. 새 Action·외부 의존성은 추가하지 않는다.
+
+## 2026-11-29 빌드 도구 고정과 SDK 갱신
+
+- 러너 기본 Ruby 변경으로 빌드가 중단되는 문제를 해결한다. 기존 mise로 Ruby 3.4.12를 설치하고
+  해당 Ruby의 gem으로 CocoaPods 1.17.0과 fastlane 2.241.2를 설치한다. 앱 빌드에도 같은 PATH를 전달한다.
+- `xcode-27` 러너에서 Xcode 27.2를 선택하고 iOS SDK 27 이상을 검사한다. Apple의 2027년 4월
+  업로드 요건을 충족하도록 새 IPA를 생성한다. 앱의 최소 지원 iOS 버전은 변경하지 않는다.
+- 검증: workflow 정적 검사 후 main CI, 실제 IPA 빌드, App Store Connect 처리 결과를 확인한다.
+  정적 검사만으로 Expo·네이티브 모듈의 Xcode 27 호환성을 확정하지 않는다.
+- 복구: 네이티브 호환성 문제로 실패하면 업로드를 중단하고 이 도구 변경을 되돌린다.
+  iOS 27 SDK 필수 적용 이후에는 이전 SDK 빌드를 제출하지 않고 호환성 수정 후 재빌드한다.
