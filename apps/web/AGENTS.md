@@ -79,17 +79,17 @@ apps/web/
 mise exec -- node --run dev:web
 ```
 
-변경 후 기본 품질 게이트를 실행합니다.
+작업 중에는 변경 파일 포맷·린트와 인접 테스트를 실행합니다. 단계 리뷰 전에는 웹 타입 검사와
+변경한 화면의 사용자 흐름을 확인합니다.
 
 ```sh
-mise exec -- node --run check
+mise exec -- pnpm --filter @yapp-plus/web exec vitest run <관련-테스트-경로>
+mise exec -- pnpm --filter @yapp-plus/web typecheck
 ```
 
-웹 라우팅·빌드 설정·배포 가능한 화면을 변경하면 빌드도 실행합니다.
-
-```sh
-mise exec -- node --run build
-```
+pre-push는 기존 전체 타입 검사인 `node --run typecheck`만 실행합니다.
+전체 `check`·`build`는 CI에서 실행하며 로컬에서는 광범위한 변경이나 CI 실패 재현에 필요할 때만
+수행합니다. 번들·라우팅·빌드 설정 변경은 필요에 따라 웹 빌드로 직접 확인합니다.
 
 브라우저에서 핵심 문구와 접근성 이름, 가로 스크롤, safe-area와 테마를 확인하고, 화면 동작을
 변경했다면 인접 테스트를 갱신합니다. 탐색 테스트는 URL·query·browser back·fallback과 상태
