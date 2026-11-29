@@ -1,7 +1,12 @@
 /** 사진 RPC의 제품 제한값·추가 검증·정보 노출 정책만 검증한다. */
 import { describe, expect, it } from 'vitest';
 
-import { attendancePhotoSchema, pickAttendancePhotoResultSchema } from './photo';
+import {
+  attendancePhotoSchema,
+  pickAttendancePhotoResultSchema,
+  pickPhotosInputSchema,
+  pickPhotosResultSchema,
+} from './photo';
 
 const photo = {
   filename: 'team-attendance.jpg',
@@ -46,6 +51,50 @@ describe('사진 바이트 계약', () => {
 
   it.each([{ width: 2561 }, { height: 2561 }])('긴 변 2,560px 초과 %j를 거부한다', (override) => {
     expect(attendancePhotoSchema.safeParse({ ...photo, ...override }).success).toBe(false);
+  });
+});
+
+describe('다중 사진 계약', () => {
+  it.each([
+    { source: 'library', maxFiles: 1, accepted: true },
+    { source: 'library', maxFiles: 5, accepted: true },
+    { source: 'library', maxFiles: 0, accepted: false },
+    { source: 'library', maxFiles: 6, accepted: false },
+    { source: 'library', maxFiles: 1.5, accepted: false },
+    { source: 'camera', maxFiles: 1, accepted: true },
+    { source: 'camera', maxFiles: 2, accepted: false },
+  ])('$source의 $maxFiles장 요청 → $accepted', ({ source, maxFiles, accepted }) => {
+    expect(pickPhotosInputSchema.safeParse({ source, maxFiles }).success).toBe(accepted);
+  });
+
+  it('부분 실패는 정상 사진과 함께 전달하고 사진의 URI는 제거한다', () => {
+    const prepared = { ...photo, filename: 'photo.jpg' };
+    expect(
+      pickPhotosResultSchema.parse({
+        status: 'SUCCESS',
+        photos: [{ ...prepared, uri: 'file:///private' }],
+        failures: ['TOO_LARGE'],
+      }),
+    ).toEqual({ status: 'SUCCESS', photos: [prepared], failures: ['TOO_LARGE'] });
+  });
+
+  it('사진과 실패의 합이 비어 있거나 5장을 넘으면 거부한다', () => {
+    for (const count of [0, 6]) {
+      expect(
+        pickPhotosResultSchema.safeParse({
+          status: 'SUCCESS',
+          photos: [],
+          failures: Array(count).fill('INVALID_IMAGE'),
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      pickPhotosResultSchema.safeParse({
+        status: 'SUCCESS',
+        photos: [{ ...photo, filename: 'photo.jpg', sizeBytes: 3 }],
+        failures: [],
+      }).success,
+    ).toBe(false);
   });
 });
 

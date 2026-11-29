@@ -89,7 +89,7 @@ const createLinkedBridge = () =>
       safeAreaInsets: INITIAL_SAFE_AREA_INSETS,
     },
     timeout: BRIDGE_READY_TIMEOUT_MS,
-    throwOnError: ['getSafeAreaInsets'],
+    throwOnError: ['getSafeAreaInsets', 'copyClipboard', 'openAppSettings'],
   });
 
 export type LinkedAppBridge = ReturnType<typeof createLinkedBridge>;
@@ -176,7 +176,7 @@ export const installSafeAreaBridge = (target?: CssVariableTarget): (() => void) 
   };
 };
 
-/** 위치 응답은 검증 후 반환하며 브라우저·통신 실패는 LOCATION_UNAVAILABLE로 통일한다. */
+/** 위치 조회는 검증된 결과를 반환하고 설정 열기는 완료 후 resolve하거나 실패 시 reject합니다. */
 export const { getLocationPermission, requestCurrentLocation, openAppSettings } =
   createWebLocationActions(getAppBridge);
 
@@ -184,4 +184,18 @@ export const { getLocationPermission, requestCurrentLocation, openAppSettings } 
 export const { getNotificationSettings, setNotificationEnabled, requestNotificationPermission } =
   createWebNotificationActions(getAppBridge);
 /** native 사진 준비를 요청한다. 성공은 업로드 완료를 뜻하지 않는다. */
-export const { pickAttendancePhoto } = createWebPhotoActions(getAppBridge);
+export const { pickAttendancePhoto, pickPhotos, isPhotoPickerSupported } =
+  createWebPhotoActions(getAppBridge);
+
+/** 앱은 브리지, 브라우저는 Clipboard API로 복사합니다. 미지원·쓰기 실패는 reject합니다. */
+export async function copyClipboard(text: string): Promise<void> {
+  if (typeof window !== 'undefined' && 'ReactNativeWebView' in window) {
+    const bridge = getAppBridge();
+    if (!bridge.isNativeMethodAvailable('copyClipboard')) {
+      throw new Error('복사하려면 앱을 업데이트해 주세요.');
+    }
+    await bridge.copyClipboard(text);
+    return;
+  }
+  await navigator.clipboard.writeText(text);
+}

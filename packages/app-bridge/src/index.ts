@@ -1,3 +1,4 @@
+/** WebView와 native가 공유하는 브리지 타입·검증·상수 계약을 공개합니다. */
 import type { BridgeStore } from '@webview-bridge/web';
 import { z } from 'zod';
 import type { LocationPermissionResult, LocationResult, OpenAppSettingsResult } from './location';
@@ -9,11 +10,28 @@ import type {
   SetNotificationEnabledInput,
 } from './notifications';
 
-import type { PickAttendancePhotoInput, PickAttendancePhotoResult } from './photo';
+import type {
+  PickAttendancePhotoInput,
+  PickAttendancePhotoResult,
+  PickPhotosInput,
+  PickPhotosResult,
+} from './photo';
 
 export * from './notifications';
 
 export {
+  PHOTO_MAX_BYTES,
+  PHOTO_MAX_DIMENSION,
+  PHOTO_JPEG_QUALITY,
+  PHOTO_MAX_FILES,
+  nativePhotoSchema,
+  pickPhotosInputSchema,
+  pickPhotosResultSchema,
+  photoPreparationFailureCodeSchema,
+  type PickPhotosInput,
+  type PickPhotosResult,
+  type NativePhoto,
+  type PhotoPreparationFailureCode,
   ATTENDANCE_PHOTO_MAX_BYTES,
   ATTENDANCE_PHOTO_MAX_DIMENSION,
   ATTENDANCE_PHOTO_JPEG_QUALITY,
@@ -41,8 +59,6 @@ export {
   type LocationResult,
   type OpenAppSettingsResult,
 } from './location';
-
-/** WebView와 native가 공유하는 브리지 타입·검증·상수 계약입니다. */
 
 export const YAPP_PLUS_WEBVIEW_USER_AGENT_TOKEN = 'YAPPPlusWebView';
 
@@ -258,6 +274,10 @@ export type AppBridgeState = {
   requestNotificationPermission: () => Promise<NotificationPermissionResult>;
   /** 사용자 선택으로 사진을 준비한다. 업로드·출석 제출은 수행하지 않는다. */
   pickAttendancePhoto: (input: PickAttendancePhotoInput) => Promise<PickAttendancePhotoResult>;
+  /** 앨범에서 여러 사진을 준비합니다. 업로드는 수행하지 않습니다. */
+  pickPhotos: (input: PickPhotosInput) => Promise<PickPhotosResult>;
+  /** 사용자 요청으로 텍스트를 복사합니다. 원문은 반환하거나 상태에 보관하지 않습니다. */
+  copyClipboard: (text: string) => Promise<void>;
 };
 
 export type AppBridgeStore = BridgeStore<AppBridgeState>;

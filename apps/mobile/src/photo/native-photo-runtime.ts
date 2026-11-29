@@ -3,15 +3,17 @@ import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
 import { File, Paths } from 'expo-file-system';
 import {
-  ATTENDANCE_PHOTO_MAX_BYTES,
-  ATTENDANCE_PHOTO_MAX_DIMENSION,
-  ATTENDANCE_PHOTO_JPEG_QUALITY,
-  type PickAttendancePhotoInput,
-  type PickAttendancePhotoResult,
+  PHOTO_MAX_BYTES,
+  PHOTO_MAX_DIMENSION,
+  PHOTO_JPEG_QUALITY,
+  type PickPhotosInput,
+  type PickPhotosResult,
+  type NativePhoto,
+  type PhotoPreparationFailureCode,
 } from '@yapp-plus/app-bridge';
 import { createPhotoActions } from './actions';
 
-const pickerOptions: ImagePicker.ImagePickerOptions = {
+const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
   allowsEditing: false,
   allowsMultipleSelection: false,
@@ -49,8 +51,8 @@ const resolveCameraPermission = async () => {
 const renderPhoto = async (uri: string): Promise<ImageRef> => {
   // 디코딩 단계부터 긴 변을 제한한다. 비율·방향은 Expo가 유지하며 작은 이미지는 확대하지 않는다.
   const context = ImageManipulator.manipulate(uri, {
-    maxWidth: ATTENDANCE_PHOTO_MAX_DIMENSION,
-    maxHeight: ATTENDANCE_PHOTO_MAX_DIMENSION,
+    maxWidth: PHOTO_MAX_DIMENSION,
+    maxHeight: PHOTO_MAX_DIMENSION,
   });
   try {
     return await context.renderAsync();
@@ -62,7 +64,9 @@ const renderPhoto = async (uri: string): Promise<ImageRef> => {
 const convertPhoto = async (
   uri: string,
   temporaryUris: Set<string>,
-): Promise<PickAttendancePhotoResult> => {
+): Promise<
+  { status: 'SUCCESS'; photo: NativePhoto } | { status: 'ERROR'; code: PhotoPreparationFailureCode }
+> => {
   // 해독 단계의 실패만 INVALID_IMAGE로 분류하고, 저장·읽기 예외는 액션 경계에서 정규화한다.
   const image = await renderPhoto(uri).catch(() => null);
   if (!image) {
@@ -71,12 +75,12 @@ const convertPhoto = async (
   try {
     const saved = await image.saveAsync({
       format: SaveFormat.JPEG,
-      compress: ATTENDANCE_PHOTO_JPEG_QUALITY,
+      compress: PHOTO_JPEG_QUALITY,
     });
     temporaryUris.add(saved.uri);
     const file = new File(saved.uri);
     const sizeBytes = file.size;
-    if (sizeBytes > ATTENDANCE_PHOTO_MAX_BYTES) {
+    if (sizeBytes > PHOTO_MAX_BYTES) {
       return { status: 'ERROR', code: 'TOO_LARGE' };
     }
     if (sizeBytes <= 0) {
@@ -86,7 +90,7 @@ const convertPhoto = async (
     return {
       status: 'SUCCESS',
       photo: {
-        filename: 'team-attendance.jpg',
+        filename: 'photo.jpg',
         contentType: 'image/jpeg',
         sizeBytes,
         width: saved.width,
@@ -99,9 +103,7 @@ const convertPhoto = async (
   }
 };
 
-const prepare = async (
-  source: PickAttendancePhotoInput['source'],
-): Promise<PickAttendancePhotoResult> => {
+const prepare = async ({ source, maxFiles }: PickPhotosInput): Promise<PickPhotosResult> => {
   if (source === 'camera') {
     const permission = await resolveCameraPermission();
     if (!permission.granted) {
@@ -110,21 +112,38 @@ const prepare = async (
   }
   // iOS 시스템 앨범 선택은 전체 사진 라이브러리 권한을 먼저 요청하지 않는다.
   const selection = await (source === 'camera'
-    ? ImagePicker.launchCameraAsync(pickerOptions)
-    : ImagePicker.launchImageLibraryAsync(pickerOptions));
+    ? ImagePicker.launchCameraAsync(PICKER_OPTIONS)
+    : ImagePicker.launchImageLibraryAsync({
+        ...PICKER_OPTIONS,
+        allowsMultipleSelection: maxFiles > 1,
+        selectionLimit: maxFiles,
+        orderedSelection: true,
+      }));
   if (selection.canceled) {
     return { status: 'CANCELLED' };
   }
-  const temporaryUris = new Set(selection.assets.map((asset) => asset.uri));
-  try {
-    const asset = selection.assets[0];
-    if (!asset || selection.assets.length !== 1) {
-      return { status: 'ERROR', code: 'INVALID_IMAGE' };
-    }
-    return await convertPhoto(asset.uri, temporaryUris);
-  } finally {
-    temporaryUris.forEach(removeTemporaryFile);
+  if (selection.assets.length === 0 || selection.assets.length > maxFiles) {
+    selection.assets.forEach((asset) => removeTemporaryFile(asset.uri));
+    return { status: 'ERROR', code: 'INVALID_IMAGE' };
   }
+  const photos: NativePhoto[] = [];
+  const failures: PhotoPreparationFailureCode[] = [];
+  for (const asset of selection.assets) {
+    const temporaryUris = new Set([asset.uri]);
+    try {
+      const result = await convertPhoto(asset.uri, temporaryUris);
+      if (result.status === 'SUCCESS') {
+        photos.push(result.photo);
+      } else {
+        failures.push(result.code);
+      }
+    } catch {
+      failures.push('PROCESSING_FAILED');
+    } finally {
+      temporaryUris.forEach(removeTemporaryFile);
+    }
+  }
+  return { status: 'SUCCESS', photos, failures };
 };
 
 /** picker·권한 팝업·변환 작업의 단일 잠금을 공유하는 앱 수명 액션이다. */

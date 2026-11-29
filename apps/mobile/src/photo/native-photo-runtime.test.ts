@@ -188,3 +188,68 @@ it('캐시 삭제 실패가 기존 용량 초과 오류를 덮어쓰지 않는�
   });
   expect(native.remove).toHaveBeenCalledTimes(2);
 });
+
+it('남은 장수만큼 선택하고 부분 실패 뒤에도 다음 사진을 순서대로 변환·정리한다', async () => {
+  native.library.mockResolvedValue({
+    canceled: false,
+    assets: [
+      { uri: 'file:///cache/first.heic' },
+      { uri: 'file:///cache/bad.heic' },
+      { uri: 'file:///cache/last.png' },
+    ],
+  });
+  native.render
+    .mockResolvedValueOnce({ saveAsync: native.save, release: native.releaseImage })
+    .mockRejectedValueOnce(new Error('private path'));
+  native.save.mockResolvedValueOnce({ uri: 'file:///cache/first.jpg', width: 640, height: 480 });
+  const result = await photoActions.pickPhotos({ source: 'library', maxFiles: 3 });
+  expect(result).toMatchObject({
+    status: 'SUCCESS',
+    photos: [
+      { filename: 'photo.jpg', width: 640 },
+      { filename: 'photo.jpg', width: 2560 },
+    ],
+    failures: ['INVALID_IMAGE'],
+  });
+  expect(native.library).toHaveBeenCalledWith(
+    expect.objectContaining({
+      allowsMultipleSelection: true,
+      selectionLimit: 3,
+      orderedSelection: true,
+    }),
+  );
+  expect(native.remove.mock.calls).toEqual([
+    ['file:///cache/first.heic'],
+    ['file:///cache/first.jpg'],
+    ['file:///cache/bad.heic'],
+    ['file:///cache/last.png'],
+    ['file:///cache/output.jpg'],
+  ]);
+});
+
+it('전체 변환 실패도 파일별 사유를 반환하고 임시 파일을 정리한다', async () => {
+  native.library.mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: 'file:///cache/first.heic' }, { uri: 'file:///cache/last.png' }],
+  });
+  native.read.mockRejectedValue(new Error('private path'));
+  expect(await photoActions.pickPhotos({ source: 'library', maxFiles: 2 })).toEqual({
+    status: 'SUCCESS',
+    photos: [],
+    failures: ['PROCESSING_FAILED', 'PROCESSING_FAILED'],
+  });
+  expect(native.remove).toHaveBeenCalledTimes(4);
+});
+
+it('선택기가 장수 제한을 넘긴 결과는 변환하지 않고 캐시만 정리한다', async () => {
+  native.library.mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: 'file:///cache/first.heic' }, { uri: 'file:///cache/last.png' }],
+  });
+  expect(await photoActions.pickPhotos({ source: 'library', maxFiles: 1 })).toEqual({
+    status: 'ERROR',
+    code: 'INVALID_IMAGE',
+  });
+  expect(native.manipulate).not.toHaveBeenCalled();
+  expect(native.remove).toHaveBeenCalledTimes(2);
+});
