@@ -117,19 +117,17 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Set up EAS CLI
         uses: ./.github/actions/setup-eas
+      - name: Install Doppler CLI
+        uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
       - name: Prepare Firebase iOS configuration
         env:
-          FIREBASE_IOS_GOOGLE_SERVICES_PLIST: ${{ secrets.FIREBASE_IOS_GOOGLE_SERVICES_PLIST }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
         shell: bash
         run: |
-          if [ -z "$FIREBASE_IOS_GOOGLE_SERVICES_PLIST" ]; then
-            echo "::error::Firebase iOS 설정 Secret이 없습니다."
-            exit 1
-          fi
-          # Secret 내용은 출력하지 않고 현재 빌드에서만 사용할 파일로 복원합니다.
+          # 운영 config의 plist만 가져오며 내용은 로그나 빌드 환경 변수에 노출하지 않습니다.
           firebase_plist_path="$RUNNER_TEMP/GoogleService-Info.plist"
           umask 077
-          printf '%s' "$FIREBASE_IOS_GOOGLE_SERVICES_PLIST" > "$firebase_plist_path"
+          doppler secrets get FIREBASE_IOS_GOOGLE_SERVICES_PLIST --plain > "$firebase_plist_path"
           if ! plutil -lint "$firebase_plist_path" > /dev/null 2>&1; then
             echo "::error::Firebase iOS 설정이 올바른 plist 형식이 아닙니다."
             exit 1
@@ -144,6 +142,10 @@ jobs:
         run: >-
           eas build --local --platform ios --profile testflight --non-interactive
           --output "$RUNNER_TEMP/app.ipa"
+      - name: Remove temporary Firebase configuration
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/GoogleService-Info.plist"
       - name: Record IPA checksum
         working-directory: ${{ runner.temp }}
         run: shasum -a 256 app.ipa > app.ipa.sha256
