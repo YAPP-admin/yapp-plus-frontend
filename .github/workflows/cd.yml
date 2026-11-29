@@ -20,9 +20,8 @@ permissions:
 jobs:
   deploy-production:
     name: Deploy ${{ matrix.app }} Production
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'
+    # 운영은 Deploy Manual만 사용합니다. 개발 배포는 별도 Cloudflare workflow로 추가합니다.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

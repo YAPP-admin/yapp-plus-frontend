@@ -1,6 +1,6 @@
 name: Mobile TestFlight update
 
-# CI 성공 후 검증된 main의 JavaScript와 asset을 TestFlight 채널에 게시합니다.
+# 운영 자동 OTA를 중단합니다. 검증된 SHA 수동 OTA는 다음 모바일 전환 단계에서 추가합니다.
 on:
   workflow_run:
     workflows: [CI]
@@ -17,13 +17,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 다른 저장소의 PR 실행이나 실패한 CI는 후보로 받지 않습니다.
+  # 기존 운영 runtime을 유지하며 새 main 병합만으로 운영 채널에 게시하지 않습니다.
   candidate:
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+    if: false
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.verify.outputs.sha }}
