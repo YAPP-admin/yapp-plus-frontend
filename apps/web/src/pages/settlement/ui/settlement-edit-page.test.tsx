@@ -1,0 +1,207 @@
+/** 수정 잠금·원본 유지·충돌·사진 변경을 생성 SDK 요청 경계에서 검증합니다. */
+import { useState } from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { expect, it, vi } from 'vitest';
+import { detailQueryKey } from '@yapp-plus/api/generated';
+import { apiBaseUrl, server } from '@/mocks/server';
+import { SettlementEditPage } from './settlement-edit-page';
+
+vi.mock('@/features/auth', () => ({
+  useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
+}));
+vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+
+function mount(
+  settlementId = '7',
+  onSaved = vi.fn<() => void>(),
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
+  function Flow() {
+    const [step, setStep] = useState<'amount' | 'roster'>('amount');
+    return (
+      <SettlementEditPage
+        diningId="4"
+        settlementId={settlementId}
+        step={step}
+        onRosterStep={() => setStep('roster')}
+        onAmountStep={() => setStep('amount')}
+        onSaved={onSaved}
+      />
+    );
+  }
+  return {
+    ...render(
+      <QueryClientProvider client={client}>
+        <Flow />
+      </QueryClientProvider>,
+    ),
+    onSaved,
+    user: userEvent.setup(),
+  };
+}
+
+it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송한다', async () => {
+  let body: unknown;
+  server.use(
+    http.put(`${apiBaseUrl}/api/afterparties/4/settlements/5`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({ settlementId: 5 });
+    }),
+  );
+  const { user, onSaved } = mount('5');
+  expect(await screen.findByLabelText('총 금액')).toBeDisabled();
+  expect(screen.getByLabelText('1인 당 금액')).toBeDisabled();
+  expect(screen.getByLabelText('계좌번호')).toBeDisabled();
+  expect(screen.getByLabelText('예금주')).toBeDisabled();
+  expect(screen.getByRole('button', { name: /정산할 사람/ })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: '기존 증빙 사진 1 삭제' }));
+  await user.click(screen.getByRole('button', { name: '수정하기' }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(body).toMatchObject({
+    expectedRevision: 1,
+    totalAmount: 320000,
+    perPersonAmount: 10000,
+    accountNumber: '001-234-5678',
+    imageIds: [],
+  });
+});
+
+it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 유지한다', async () => {
+  let body: unknown;
+  server.use(
+    http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({ settlementId: 7 });
+    }),
+  );
+  const { user, onSaved } = mount();
+  const total = await screen.findByLabelText('총 금액');
+  await user.clear(total);
+  await user.type(total, '84000');
+  expect(screen.getByLabelText('1인 당 금액')).toHaveValue('12000');
+  await user.click(screen.getByRole('button', { name: /정산할 사람/ }));
+  await user.click(await screen.findByRole('checkbox', { name: '서야뿌' }));
+  await user.click(screen.getByRole('button', { name: '선택 완료' }));
+  expect(screen.getByLabelText('1인 당 금액')).toHaveValue('14000');
+  await user.click(screen.getByRole('button', { name: '수정하기' }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(body).toMatchObject({
+    expectedRevision: 1,
+    totalAmount: 84000,
+    perPersonAmount: 14000,
+    recipientIds: [3, 4, 5, 6, 7],
+    imageIds: [101],
+  });
+});
+
+it('revision 충돌은 초안을 보존하고 같은 revision 재전송을 막는다', async () => {
+  let count = 0;
+  server.use(
+    http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, () => {
+      count++;
+      return HttpResponse.json({ code: 'SETTLEMENT_REVISION_CONFLICT' }, { status: 409 });
+    }),
+  );
+  const { user, onSaved } = mount();
+  const total = await screen.findByLabelText('총 금액');
+  await user.clear(total);
+  await user.type(total, '84000');
+  await user.click(screen.getByRole('button', { name: '수정하기' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('현황으로 돌아가 다시 수정');
+  expect(total).toHaveValue('84000');
+  expect(screen.getByRole('button', { name: '수정하기' })).toBeDisabled();
+  expect(count).toBe(1);
+  expect(onSaved).not.toHaveBeenCalled();
+});
+
+it('저장하지 않고 나갔다 다시 열면 원본 금액과 사진을 복원한다', async () => {
+  const first = mount();
+  const total = await screen.findByLabelText('총 금액');
+  await first.user.clear(total);
+  await first.user.type(total, '84000');
+  await first.user.click(screen.getByRole('button', { name: '기존 증빙 사진 1 삭제' }));
+  first.unmount();
+  mount();
+  expect(await screen.findByLabelText('총 금액')).toHaveValue('70000');
+  expect(screen.getByRole('button', { name: '기존 증빙 사진 1 삭제' })).toBeVisible();
+});
+
+it('사진만 저장한 뒤 서버 재조회에서도 완료 인원과 금융 값이 유지된다', async () => {
+  const { user, onSaved, unmount } = mount('5');
+  await user.click(await screen.findByRole('button', { name: '기존 증빙 사진 1 삭제' }));
+  await user.click(screen.getByRole('button', { name: '수정하기' }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  unmount();
+  mount('5');
+  expect(await screen.findByLabelText('총 금액')).toHaveValue('320000');
+  expect(screen.getByLabelText('총 금액')).toBeDisabled();
+  expect(screen.queryByRole('button', { name: '기존 증빙 사진 1 삭제' })).toBeNull();
+});
+
+it('기존 사진은 재업로드하지 않고 새 사진의 ID만 추가한다', async () => {
+  let body: unknown;
+  server.use(
+    http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({ settlementId: 7 });
+    }),
+  );
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:new-proof');
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  const { user, onSaved } = mount();
+  const input = await screen.findByLabelText('증빙 사진 선택');
+  await user.upload(input, new File(['photo'], 'new.png', { type: 'image/png' }));
+  await user.click(screen.getByRole('button', { name: '수정하기' }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(body).toMatchObject({ imageIds: [101, 1] });
+});
+
+it('기존 증빙과 새 사진을 합쳐 다섯 장까지만 허용한다', async () => {
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:new-proof');
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  const { user } = mount();
+  await user.upload(
+    await screen.findByLabelText('증빙 사진 선택'),
+    Array.from({ length: 4 }, (_, i) => new File(['photo'], `${i}.png`, { type: 'image/png' })),
+  );
+  expect(screen.getByText('5/5')).toBeVisible();
+  await user.upload(
+    screen.getByLabelText('증빙 사진 선택'),
+    new File(['extra'], 'extra.png', { type: 'image/png' }),
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent('최대 5장');
+  expect(screen.getByText('5/5')).toBeVisible();
+});
+
+it('상세 캐시가 있으면 재조회 없이 편집하고 이전 revision의 충돌은 저장 시 처리한다', async () => {
+  let detailRequests = 0;
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/4/settlements/7`, () => {
+      detailRequests++;
+      return new HttpResponse(null, { status: 500 });
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(detailQueryKey({ path: { afterpartyId: 4, settlementId: 7 } }), {
+    isMe: true,
+    paymentStatus: null,
+    revision: 0,
+    totalAmount: 140000,
+    perPersonAmount: 20000,
+    bank: 'TOSS',
+    accountNumber: '001-234',
+    accountHolder: '이전',
+    recipientIds: [2, 3, 4, 5, 6, 7],
+    paidCount: 0,
+    photos: [],
+  });
+  const { user, onSaved } = mount('7', vi.fn<() => void>(), client);
+  expect(screen.getByLabelText('총 금액')).toHaveValue('140000');
+  expect(detailRequests).toBe(0);
+  await user.click(screen.getByRole('button', { name: '수정하기' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('현황으로 돌아가 다시 수정');
+  expect(onSaved).not.toHaveBeenCalled();
+});
