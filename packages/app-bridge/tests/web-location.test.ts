@@ -13,6 +13,7 @@ const native = vi.hoisted(() => ({
   getLocationPermission: vi.fn<() => Promise<unknown>>(),
   requestCurrentLocation: vi.fn<() => Promise<unknown>>(),
   openAppSettings: vi.fn<() => Promise<unknown>>(),
+  isNativeMethodAvailable: vi.fn<(method: string) => boolean>(),
 }));
 vi.mock('@webview-bridge/web', () => ({ linkBridge: () => native }));
 
@@ -41,7 +42,6 @@ const methods = [
     mock: native.requestCurrentLocation,
     result: { status: 'SUCCESS', location },
   },
-  { call: openAppSettings, mock: native.openAppSettings, result: { status: 'SUCCESS' } },
 ];
 const inApp = () => vi.stubGlobal('window', { ReactNativeWebView: { postMessage: () => {} } });
 
@@ -110,4 +110,39 @@ describe('위치 웹 도우미', () => {
     });
     expect(await requestCurrentLocation()).toEqual(unavailable);
   });
+});
+
+it('설정 열기는 기존 앱의 성공 객체를 void로 변환한다', async () => {
+  inApp();
+  native.isNativeMethodAvailable.mockReturnValue(true);
+  native.openAppSettings.mockResolvedValue({ status: 'SUCCESS' });
+  await expect(openAppSettings()).resolves.toBeUndefined();
+  expect(native.isNativeMethodAvailable).toHaveBeenCalledWith('openAppSettings');
+});
+
+it.each([undefined, {}, { ReactNativeWebView: {} }])(
+  '설정 열기 미지원 환경은 RPC 없이 실패한다: %j',
+  async (environment) => {
+    vi.stubGlobal('window', environment);
+    native.isNativeMethodAvailable.mockReturnValue(false);
+    await expect(openAppSettings()).rejects.toThrow('앱 설정을 열지 못했어요.');
+    expect(native.openAppSettings).not.toHaveBeenCalled();
+  },
+);
+
+it.each([undefined, {}, { status: 'ERROR', code: 'LOCATION_UNAVAILABLE' }])(
+  '설정 열기의 누락·비정상·기존 실패 응답을 reject한다: %j',
+  async (response) => {
+    inApp();
+    native.isNativeMethodAvailable.mockReturnValue(true);
+    native.openAppSettings.mockResolvedValue(response);
+    await expect(openAppSettings()).rejects.toThrow('앱 설정을 열지 못했어요.');
+  },
+);
+
+it('설정 열기 통신 예외는 원문 없이 reject한다', async () => {
+  inApp();
+  native.isNativeMethodAvailable.mockReturnValue(true);
+  native.openAppSettings.mockRejectedValue(new Error('원문 오류'));
+  await expect(openAppSettings()).rejects.toThrow('앱 설정을 열지 못했어요.');
 });

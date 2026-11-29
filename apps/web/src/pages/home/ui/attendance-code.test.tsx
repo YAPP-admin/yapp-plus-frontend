@@ -4,7 +4,7 @@ import { createSessionHandlers, currentWeekFixture } from '@/mocks/session-handl
 import { createMemberAttendanceHandlers } from '@/mocks/member-attendance-handlers';
 import { find6QueryKey, find8Options } from '@yapp-plus/api/generated';
 import { getAppBridge } from '@yapp-plus/app-bridge/web';
-import type { LocationResult, OpenAppSettingsResult } from '@yapp-plus/app-bridge';
+import type { LocationResult } from '@yapp-plus/app-bridge';
 import type { CurrentWeekSessionResponse } from '@yapp-plus/api/generated';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -19,7 +19,7 @@ import { CurrentWeekCard } from './current-week-card';
 
 const nativeLocation = vi.hoisted(() => ({
   request: vi.fn<() => Promise<LocationResult>>(),
-  openSettings: vi.fn<() => Promise<OpenAppSettingsResult>>(),
+  openSettings: vi.fn<() => Promise<void>>(),
 }));
 vi.mock(import('@yapp-plus/app-bridge/web'), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -71,7 +71,7 @@ beforeEach(() => {
     (method) => method === 'requestCurrentLocation' || method === 'openAppSettings',
   );
   nativeLocation.request.mockReset().mockResolvedValue(locationSuccess);
-  nativeLocation.openSettings.mockReset().mockResolvedValue({ status: 'SUCCESS' });
+  nativeLocation.openSettings.mockReset().mockResolvedValue();
   server.use(http.get(weekUrl, () => HttpResponse.json(week)));
 });
 afterEach(() => {
@@ -325,10 +325,7 @@ it('앱 설정 실행 실패를 안내하고 설정 열기 재시도를 유지�
     code: 'PERMISSION_DENIED',
     canAskAgain: false,
   });
-  nativeLocation.openSettings.mockResolvedValue({
-    status: 'ERROR',
-    code: 'LOCATION_UNAVAILABLE',
-  });
+  nativeLocation.openSettings.mockRejectedValue(new Error('앱 설정 실행 실패'));
   setup();
   const user = await enter();
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));

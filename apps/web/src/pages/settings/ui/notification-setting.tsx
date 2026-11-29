@@ -141,7 +141,7 @@ function NotificationSettingContent() {
         </ActionButton>
       )}
 
-      {(settingsMutation.isError || settingsMutation.data?.status === 'ERROR') && (
+      {settingsMutation.isError && (
         <p className={notificationHint} role="alert">
           시스템 설정을 열지 못했어요. 다시 시도해 주세요.
         </p>
