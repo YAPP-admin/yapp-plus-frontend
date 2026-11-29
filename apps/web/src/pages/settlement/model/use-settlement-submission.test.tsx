@@ -1,0 +1,163 @@
+/** 서명 헤더·업로드 순서·저장 실패와 불확실한 접수의 재요청 정책을 API 경계에서 검증합니다. */
+import { act, renderHook } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { expect, it } from 'vitest';
+import { apiBaseUrl, server } from '@/mocks/server';
+import { listQueryKey } from '@yapp-plus/api/generated';
+import { useSettlementSubmission } from './use-settlement-submission';
+
+const BODY = {
+  bank: 'TOSS',
+  accountNumber: '001-234',
+  accountHolder: '김야뿌',
+  totalAmount: 1001,
+  perPersonAmount: 500,
+  recipientIds: [2],
+} as const;
+function mount() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const result = renderHook(() => useSettlementSubmission(3, { baseUrl: apiBaseUrl }), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  return { ...result, client };
+}
+const body = () => ({ ...BODY, recipientIds: [...BODY.recipientIds] });
+
+it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 무효화한다', async () => {
+  const calls: string[] = [];
+  const file = new File(['photo'], 'receipt.png', { type: 'image/png' });
+  const checksum = btoa(
+    String.fromCharCode(
+      ...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())),
+    ),
+  );
+  server.use(
+    http.post(`${apiBaseUrl}/api/afterparties/3/settlement-images/presign`, async ({ request }) => {
+      expect(await request.json()).toEqual({
+        filename: 'receipt.png',
+        contentType: 'image/png',
+        sizeBytes: file.size,
+        checksumSha256: checksum,
+      });
+      calls.push('presign');
+      return HttpResponse.json({
+        imageId: 7,
+        uploadUrl: 'https://upload.yapp.test/proof',
+        signedHeaders: { 'x-amz-checksum-sha256': checksum, 'Content-Type': 'image/png' },
+        expiresAt: new Date().toISOString(),
+      });
+    }),
+    http.put('https://upload.yapp.test/proof', async ({ request }) => {
+      expect(request.headers.get('authorization')).toBeNull();
+      expect(request.headers.get('x-amz-checksum-sha256')).toBe(checksum);
+      expect(await request.text()).toBe('photo');
+      calls.push('put');
+      return new HttpResponse(null, { status: 200 });
+    }),
+    http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, async ({ request }) => {
+      expect(await request.json()).toEqual({ ...body(), imageIds: [7] });
+      calls.push('create');
+      return HttpResponse.json({ settlementId: 9 }, { status: 201 });
+    }),
+  );
+  const { result, client } = mount();
+  const key = listQueryKey({ baseUrl: apiBaseUrl, path: { afterpartyId: 3 } });
+  client.setQueryData(key, { items: [], nextCursor: null });
+  await act(async () =>
+    expect(await result.current.submit(body(), [{ id: 'proof', file, status: 'pending' }])).toBe(
+      true,
+    ),
+  );
+  expect(calls).toEqual(['presign', 'put', 'create']);
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+});
+
+it('사진 업로드 실패에서는 정산 생성을 호출하지 않는다', async () => {
+  let created = false;
+  server.use(
+    http.put(
+      `${apiBaseUrl}/__development/settlement-images/:id`,
+      () => new HttpResponse(null, { status: 500 }),
+    ),
+    http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, () => {
+      created = true;
+      return HttpResponse.json({ settlementId: 1 });
+    }),
+  );
+  const { result } = mount();
+  await act(async () => {
+    await result.current.submit(body(), [
+      { id: 'proof', file: new File(['x'], 'r.png', { type: 'image/png' }), status: 'pending' },
+    ]);
+  });
+  expect(created).toBe(false);
+  expect(result.current.error).toContain('사진을 업로드하지 못');
+  expect(result.current.uncertain).toBe(false);
+});
+
+it.each([400, 503])('생성 HTTP %s 응답은 거절과 불확실한 접수를 구분한다', async (status) => {
+  server.use(
+    http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, () =>
+      HttpResponse.json({ message: '실패' }, { status }),
+    ),
+  );
+  const { result } = mount();
+  await act(async () => expect(await result.current.submit(body(), [])).toBe(false));
+  expect(result.current.uncertain).toBe(status === 503);
+  expect(result.current.error).not.toBeNull();
+});
+
+it.each(['presign', 'create'])(
+  '%s 응답 대기 중 이탈하면 후속 요청과 성공 처리를 하지 않는다',
+  async (stage) => {
+    let notifyStarted: (() => void) | undefined;
+    const started = new Promise<void>((resolve) => {
+      notifyStarted = resolve;
+    });
+    let releaseResponse: (() => void) | undefined;
+    const response = new Promise<void>((resolve) => {
+      releaseResponse = resolve;
+    });
+    const calls: string[] = [];
+    server.use(
+      http.post(`${apiBaseUrl}/api/afterparties/3/settlement-images/presign`, async () => {
+        calls.push('presign');
+        if (stage === 'presign') {
+          notifyStarted?.();
+          await response;
+        }
+        return HttpResponse.json({
+          imageId: 7,
+          uploadUrl: 'https://upload.yapp.test/cancel',
+          signedHeaders: {},
+          expiresAt: new Date().toISOString(),
+        });
+      }),
+      http.put('https://upload.yapp.test/cancel', () => {
+        calls.push('put');
+        return new HttpResponse(null, { status: 200 });
+      }),
+      http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, async () => {
+        calls.push('create');
+        notifyStarted?.();
+        await response;
+        return HttpResponse.json({ settlementId: 9 }, { status: 201 });
+      }),
+    );
+    const { result, unmount, client } = mount();
+    await act(async () => {
+      const pending = result.current.submit(body(), [
+        { id: 'proof', file: new File(['x'], 'r.png', { type: 'image/png' }), status: 'pending' },
+      ]);
+      await started;
+      unmount();
+      releaseResponse?.();
+      expect(await pending).toBe(false);
+    });
+    expect(calls).toEqual(stage === 'presign' ? ['presign'] : ['presign', 'put', 'create']);
+    client.clear();
+  },
+);
