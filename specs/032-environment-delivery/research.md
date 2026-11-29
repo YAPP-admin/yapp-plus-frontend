@@ -9,14 +9,14 @@
 [Expo variants](https://docs.expo.dev/build-reference/variants/),
 [EAS 환경](https://docs.expo.dev/eas/environment-variables/usage/).
 
-## 정적 산출물과 라우팅
+## 플랫폼별 산출물과 라우팅
 
-**결정**: 웹 SPA 유지, 어드민 Start SPA 전환 후 두 플랫폼 산출물을 검증한다.
-**이유**: 현재 어드민은 서버 기능 사용 여부와 별개로 Start+Nitro 서버 빌드다.
-Start SPA 기본 shell은 `/_shell.html`, Cloudflare SPA fallback은 `/index.html`이므로 출력/라우팅을
-일치시켜야 한다. 고정 버전의 옵션과 산출물은 3단계 실제 빌드로 확인한다.
-**대안**: SSR Worker나 다른 라우터 도입은 이번 화면 요구에 필요하지 않다.
-[Start SPA](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode),
+**결정**: 사용자 리뷰로 어드민 SPA 전환을 취소하고 Start+Nitro를 유지한다.
+웹뷰는 기존 SPA 정적 자산과 fallback을 유지한다.
+**이유**: Vercel 운영 구성을 유지하면서 개발 빌드에 `cloudflare_module` preset만 적용하면 된다.
+Nitro가 서버 진입점과 자산 바인딩을 생성하며 어드민 라우팅은 서버가 처리한다.
+어드민에는 별도 `vercel.json`이나 정적 SPA fallback을 추가하지 않는다.
+[Nitro Cloudflare](https://nitro.build/deploy/providers/cloudflare),
 [Workers SPA](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/).
 
 ## 설정·API·캐시
