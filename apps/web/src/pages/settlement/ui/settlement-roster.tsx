@@ -1,6 +1,6 @@
 /** 검색·필터는 받은 후보 목록 안에서 처리하고 선택 초안은 상위 폼이 소유합니다. */
 import { useState } from 'react';
-import { Checkbox } from '@seed-design/react';
+import { HStack, VStack, Checkbox } from '@seed-design/react';
 import { IconCheckmarkLine, IconMagnifyingglassLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Badge, Text, TextField, TextFieldInput } from '@yapp-plus/ui';
 import type { SettlementCandidate } from '../model/settlement-candidates';
@@ -75,7 +75,7 @@ export function SettlementRoster({
   }
 
   return (
-    <div className={styles.body}>
+    <VStack className={styles.body}>
       <Text as="h2" textStyle="t5Bold">
         정산할 사람
       </Text>
@@ -95,7 +95,7 @@ export function SettlementRoster({
         />
       </TextField>
 
-      <div className={styles.filters} aria-label="명단 필터">
+      <HStack className={styles.filters} aria-label="명단 필터">
         {FILTERS.map((value) => (
           <ActionButton
             variant={filter === value ? 'neutralSolid' : 'neutralWeak'}
@@ -110,9 +110,9 @@ export function SettlementRoster({
             {value} {counts[value]}
           </ActionButton>
         ))}
-      </div>
+      </HStack>
 
-      <div className={styles.rows}>
+      <VStack className={styles.rows}>
         {showSelf && (
           <RosterRow name={self.name} position={self.position} teamName={null} checked disabled />
         )}
@@ -135,8 +135,8 @@ export function SettlementRoster({
             </Text>
           </output>
         )}
-      </div>
-    </div>
+      </VStack>
+    </VStack>
   );
 }
 
@@ -174,14 +174,14 @@ function RosterRow({
         height={42}
         className={styles.avatar}
       />
-      <div className={styles.member}>
+      <VStack className={styles.member}>
         <Checkbox.Label>
           <Text textStyle="t4Bold">{name}</Text>
         </Checkbox.Label>
         <Text textStyle="t3Medium" color="fg.neutralSubtle">
           {[teamName, position && POSITION_LABELS[position]].filter(Boolean).join(' | ')}
         </Text>
-      </div>
+      </VStack>
       {disabled && (
         <Badge tone="neutral" variant="weak">
           나
