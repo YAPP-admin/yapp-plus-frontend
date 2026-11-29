@@ -187,13 +187,15 @@ Doppler 로그인과 해당 프로젝트 접근 권한이 필요하며 비밀 �
 mise exec -- node --run dev:admin
 ```
 
-화면 구조를 옮긴 뒤에는 다음을 실행하고 기존 로그인·대시보드의 의미 구조와 라우팅을 확인합니다.
+단계 리뷰 전에는 관련 테스트·관리자 타입 검사와 기존 로그인·대시보드의 의미 구조·라우팅을 확인합니다.
 
 ```sh
-mise exec -- pnpm --filter @yapp-plus/admin test
-mise exec -- node --run check
-mise exec -- node --run build
+mise exec -- pnpm --filter @yapp-plus/admin exec vitest run <관련-테스트-경로>
+mise exec -- pnpm --filter @yapp-plus/admin typecheck
 ```
+
+pre-push는 기존 전체 타입 검사만 수행합니다. 전체 `check`·`build`는 CI에서 확인하고
+로컬 전체 검사는 광범위한 변경이나 CI 실패 재현에 필요할 때 실행합니다.
 
 로그인 입력의 키보드 포커스·오류·비밀번호 필드와 대시보드의 제목·빈 상태·메뉴 링크를
 브라우저에서 확인합니다. 구조 변경만으로 새로운 제품 상태나 API를 추가하지 않습니다.

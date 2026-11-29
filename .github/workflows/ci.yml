@@ -15,8 +15,44 @@ permissions:
   contents: read
 
 jobs:
+  mobile-impact:
+    name: Detect mobile changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      required: ${{ steps.changes.outputs.required }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.8.16
+          install_args: --locked
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # 모바일과 공용 의존성의 영향 범위는 기존 Turbo 그래프로 판정합니다.
+      - name: Detect mobile impact
+        id: changes
+        env:
+          TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TURBO_SCM_HEAD: ${{ github.sha }}
+        run: |
+          pnpm exec turbo ls --affected --filter=@yapp-plus/mobile --output=json > "$RUNNER_TEMP/mobile-affected.json"
+          required=$(jq -er '.packages.items | if type != "array" then error("잘못된 Turbo 출력") else any(.name == "@yapp-plus/mobile") | tostring end' "$RUNNER_TEMP/mobile-affected.json")
+          echo "required=$required" >> "$GITHUB_OUTPUT"
+          echo "모바일 영향 여부: $required (Turbo --affected)" >> "$GITHUB_STEP_SUMMARY"
+
   verify:
     name: Verify
+    needs: mobile-impact
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -65,14 +101,18 @@ jobs:
           VITE_KAKAO_MAP_JS_KEY: ${{ secrets.VITE_KAKAO_MAP_JS_KEY }}
         run: node --run build
 
-      # 공용 의존성 변경도 빠짐없이 확인하도록 Doctor를 매번 실행합니다.
+      # 판정 job 실패·출력 누락도 모바일 검사 실행 대상으로 처리합니다.
       - name: Run Expo Doctor
+        if: needs.mobile-impact.result != 'success' || needs.mobile-impact.outputs.required != 'false'
         run: node --run expo:doctor
 
-  # 변경 경로와 관계없이 모든 PR에서 두 OS의 네이티브 호환성을 검사합니다.
+  # 명확히 무관한 변경만 생략하고, 판정 실패 시 두 OS 검사를 유지합니다.
   # secrets를 전달하지 않는 별도 job이므로 기존 Verify의 Turbo token을 공유하지 않습니다.
   mobile-native-linux:
-    if: github.event_name == 'pull_request'
+    needs: mobile-impact
+    if: >-
+      always() && !cancelled() && github.event_name == 'pull_request' &&
+      (needs.mobile-impact.result != 'success' || needs.mobile-impact.outputs.required != 'false')
     uses: ./.github/workflows/mobile-native-check.yml
     permissions:
       contents: read
@@ -82,7 +122,10 @@ jobs:
       runner: ubuntu-latest
 
   mobile-native-macos:
-    if: github.event_name == 'pull_request'
+    needs: mobile-impact
+    if: >-
+      always() && !cancelled() && github.event_name == 'pull_request' &&
+      (needs.mobile-impact.result != 'success' || needs.mobile-impact.outputs.required != 'false')
     uses: ./.github/workflows/mobile-native-check.yml
     permissions:
       contents: read
@@ -91,21 +134,31 @@ jobs:
       head: ${{ github.sha }}
       runner: macos-15
 
-  # 한쪽 검사 실패·건너뛰기 또는 OS별 지문 차이가 있으면 최종 검사를 실패시킵니다.
+  # 정상 생략만 허용하고, 판정 실패·예상 밖 생략·지문 불일치는 실패시킵니다.
   mobile-native:
     name: Mobile native compatibility
     if: always() && github.event_name == 'pull_request'
-    needs: [mobile-native-linux, mobile-native-macos]
+    needs: [mobile-impact, mobile-native-linux, mobile-native-macos]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Require matching results on both operating systems
         env:
+          IMPACT_RESULT: ${{ needs.mobile-impact.result }}
+          MOBILE_REQUIRED: ${{ needs.mobile-impact.outputs.required }}
           LINUX_RESULT: ${{ needs.mobile-native-linux.result }}
           MACOS_RESULT: ${{ needs.mobile-native-macos.result }}
           LINUX_KEY: ${{ needs.mobile-native-linux.outputs.native-key }}
           MACOS_KEY: ${{ needs.mobile-native-macos.outputs.native-key }}
         run: |
+          test "$IMPACT_RESULT" = success
+          if [ "$MOBILE_REQUIRED" = false ]; then
+            test "$LINUX_RESULT" = skipped
+            test "$MACOS_RESULT" = skipped
+            echo '모바일과 무관한 변경으로 두 OS 검사를 생략했습니다.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          test "$MOBILE_REQUIRED" = true
           test "$LINUX_RESULT" = success
           test "$MACOS_RESULT" = success
           test -n "$LINUX_KEY"
