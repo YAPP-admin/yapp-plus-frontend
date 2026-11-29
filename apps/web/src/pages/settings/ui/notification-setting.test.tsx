@@ -166,7 +166,7 @@ describe('알림 설정', () => {
       enabled: true,
       permission: 'denied',
     });
-    vi.mocked(openAppSettings).mockResolvedValue({ status: 'SUCCESS' });
+    vi.mocked(openAppSettings).mockResolvedValue();
     const { user } = setup();
     await user.click(await screen.findByRole('button', { name: '시스템 설정 열기' }));
     expect(openAppSettings).toHaveBeenCalledOnce();
@@ -195,7 +195,7 @@ describe('알림 설정', () => {
       code: 'SERVER',
       retryable: true,
     });
-    vi.mocked(openAppSettings).mockResolvedValue({ status: 'SUCCESS' });
+    vi.mocked(openAppSettings).mockResolvedValue();
     const { user } = setup();
     await screen.findByRole('button', { name: '시스템 설정 열기' });
     await user.click(screen.getByRole('switch'));
@@ -281,4 +281,20 @@ it('권한 관련 조회 실패가 스켈레톤에 머물지 않는다', async (
   setup();
   expect(await screen.findByRole('switch', { name: '알림' })).toBeDisabled();
   expect(screen.queryByLabelText('알림 설정을 불러오고 있어요')).not.toBeInTheDocument();
+});
+
+it('설정 열기 rejection을 실패 안내로 표시하고 재시도할 수 있다', async () => {
+  vi.mocked(getNotificationSettings).mockResolvedValue({
+    status: 'SUCCESS',
+    enabled: true,
+    permission: 'denied',
+  });
+  vi.mocked(openAppSettings).mockRejectedValueOnce(new Error('실행 실패')).mockResolvedValue();
+  const { user } = setup();
+  const button = await screen.findByRole('button', { name: '시스템 설정 열기' });
+  await user.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('시스템 설정을 열지 못했어요.');
+  await user.click(button);
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  expect(screen.getByRole('switch')).toBeChecked();
 });

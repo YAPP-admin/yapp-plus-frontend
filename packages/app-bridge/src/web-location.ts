@@ -12,7 +12,9 @@ import {
 type LocationBridge = Pick<
   AppBridgeState,
   'getLocationPermission' | 'requestCurrentLocation' | 'openAppSettings'
->;
+> & {
+  isNativeMethodAvailable: (method: 'openAppSettings') => boolean;
+};
 
 /** 실행 환경만 판별한다. 구버전 앱의 메서드 지원이나 위치 권한을 검사하지 않는다. */
 export const isNativeLocationEnvironment = (): boolean =>
@@ -44,7 +46,18 @@ export const createWebLocationActions = (getBridge: () => LocationBridge) => {
     /** 위치 한 건을 반환한다. 화면 이탈 후 결과를 무시하는 책임은 호출자에게 있다. */
     requestCurrentLocation: () =>
       call((bridge) => bridge.requestCurrentLocation(), locationResultSchema),
-    /** 앱 설정 실행만 요청한다. 복귀 후 권한은 별도로 다시 조회해야 한다. */
-    openAppSettings: () => call((bridge) => bridge.openAppSettings(), openAppSettingsResultSchema),
+    /** 기존 앱의 결과 객체는 내부에서만 해석하고 설정 실행 실패는 reject합니다. */
+    openAppSettings: async (): Promise<void> => {
+      const result = await call(
+        (bridge) =>
+          bridge.isNativeMethodAvailable('openAppSettings')
+            ? bridge.openAppSettings()
+            : Promise.resolve(undefined),
+        openAppSettingsResultSchema,
+      );
+      if (result.status === 'ERROR') {
+        throw new Error('앱 설정을 열지 못했어요.');
+      }
+    },
   };
 };
