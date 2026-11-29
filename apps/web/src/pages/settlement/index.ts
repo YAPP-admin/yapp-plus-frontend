@@ -5,3 +5,4 @@ export {
   type SettlementListSelection,
 } from './model/settlement-list';
 export { SettlementCreatePage } from './ui/settlement-create-page';
+export { SettlementListPage } from './ui/settlement-list-page';
