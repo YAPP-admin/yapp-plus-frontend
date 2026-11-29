@@ -12,6 +12,7 @@ import { Badge } from '@yapp-plus/ui';
 import { HStack, Skeleton, VStack } from '@seed-design/react';
 import { Suspense } from 'react';
 import { ActivityLink } from '@/app/navigation/activity-link';
+import { Image } from '@/app/navigation/image';
 import { useNativeAuthSession } from '@/features/auth';
 import {
   memberNoticeCategoryLabel,
@@ -26,6 +27,10 @@ import {
   noticeLoadingCard,
   noticeChevron,
   noticeContent,
+  noticeEmpty,
+  noticeEmptyGraphic,
+  noticeEmptyText,
+  noticesSection,
   noticesSectionTitle,
   noticeTitle,
 } from './home-page.css';
@@ -40,7 +45,7 @@ export function WeeklyNotices() {
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
 
   return (
-    <VStack as="section" gap="x3" aria-label="이번 주 공지">
+    <VStack as="section" gap="x3" className={noticesSection} aria-label="이번 주 공지">
       <h2 className={noticesSectionTitle}>이번 주 공지</h2>
       {canQuery ? (
         <WeeklyNoticesErrorBoundary>
@@ -88,7 +93,16 @@ function WeeklyNoticesContent() {
           ))}
         </VStack>
       ) : (
-        <output>이번 주 공지가 없어요.</output>
+        <output className={noticeEmpty}>
+          <Image
+            src="/images/notices/graphic-none.svg"
+            alt=""
+            width={66}
+            height={54}
+            className={noticeEmptyGraphic}
+          />
+          <p className={noticeEmptyText}>아직 공지사항이 없어요</p>
+        </output>
       )}
     </>
   );

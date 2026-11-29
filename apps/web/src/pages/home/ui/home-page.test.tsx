@@ -168,7 +168,32 @@ describe('HomePage', () => {
       'href',
       '/notices/3',
     );
+    expect(screen.queryByText('아직 공지사항이 없어요')).not.toBeInTheDocument();
   });
+
+  it.each(['empty', 'past'] as const)(
+    '이번 주 공지가 없으면 장식 이미지와 안내를 표시한다 (%s)',
+    async (state) => {
+      const items = state === 'empty' ? [] : memberNoticeFixture.slice(4);
+      server.use(
+        http.get(`${apiBaseUrl}/api/posts`, () =>
+          HttpResponse.json({ totalPostCount: items.length, items, nextCursor: null }),
+        ),
+      );
+      renderHome();
+
+      const section = screen.getByRole('region', { name: '이번 주 공지' });
+      expect(await within(section).findByRole('status')).toHaveTextContent(
+        '아직 공지사항이 없어요',
+      );
+      const graphic = within(section).getByAltText('');
+      expect(graphic).toHaveAttribute('src', '/images/notices/graphic-none.svg');
+      expect(graphic).toHaveAttribute('width', '66');
+      expect(graphic).toHaveAttribute('height', '54');
+      expect(within(section).queryByRole('img')).not.toBeInTheDocument();
+      expect(within(section).queryByRole('link')).not.toBeInTheDocument();
+    },
+  );
 
   it('정기 세션과 팀 세션 모드를 토글할 수 있다', () => {
     renderDemo();
