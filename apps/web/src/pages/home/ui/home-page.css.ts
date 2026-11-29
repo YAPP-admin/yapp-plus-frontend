@@ -23,9 +23,43 @@ export const container = style({
   minHeight: '100%',
 });
 
+/** 공지 빈 상태를 홈 본문의 남은 공간에 배치하며 작은 화면에서는 내용 높이를 보존한다. */
+export const noticesSection = style({ flexGrow: 1 });
+
+export const noticeEmpty = style({
+  flexGrow: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: vars.$dimension.x3_5,
+  paddingBlock: vars.$dimension.x6,
+});
+
 export const content = style({
-  padding: `14px ${vars.$dimension.x4} 56px`,
+  flexGrow: 1,
+  padding: `14px ${vars.$dimension.x4} ${vars.$dimension.spacingY.screenBottom}`,
   boxSizing: 'border-box',
+  selectors: {
+    // 빈 상태는 하단 메뉴 위의 남은 공간을 사용하므로 목록용 하단 여백을 더하지 않는다.
+    [`&:has(${noticeEmpty})`]: { paddingBottom: 0 },
+  },
+});
+
+export const noticeEmptyGraphic = style({
+  width: 66,
+  height: 54,
+  flexShrink: 0,
+  opacity: 0.5,
+});
+
+export const noticeEmptyText = style({
+  margin: 0,
+  fontSize: vars.$fontSize.t4,
+  lineHeight: vars.$lineHeight.t4,
+  fontWeight: vars.$fontWeight.regular,
+  color: vars.$color.fg.neutralSubtle,
+  textAlign: 'center',
 });
 
 export const sessionCard = style({
