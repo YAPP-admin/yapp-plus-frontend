@@ -833,3 +833,33 @@ export const regularSessionButton = style({
     },
   },
 });
+
+/** 회식 배너와 세션 카드를 붙이되 배너 링크가 세션의 출석 버튼을 덮지 않도록 분리합니다. */
+export const diningSessionGroup = style({ width: '100%' });
+export const diningBanner = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.$dimension.x2,
+  minHeight: 44,
+  padding: '10px 16px 20px 20px',
+  marginBottom: -12,
+  background: vars.$color.bg.brandSolid,
+  color: vars.$color.fg.onBrandSolid,
+  borderRadius: '12px 12px 0 0',
+  textDecoration: 'none',
+  selectors: {
+    '&:focus-visible': { outline: `2px solid ${vars.$color.stroke.focusRing}`, outlineOffset: 2 },
+  },
+});
+export const diningBannerTitle = style({
+  flex: 1,
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+export const diningBannerAction = style({
+  flexShrink: 0,
+  textDecoration: 'underline',
+  textUnderlineOffset: 2,
+});
