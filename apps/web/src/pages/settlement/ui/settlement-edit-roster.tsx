@@ -1,0 +1,78 @@
+/** 기존 대상과 참석 후보를 병합하며 아직 조회되지 않은 대상의 선택도 보존합니다. */
+import { useSuspenseQueries } from '@tanstack/react-query';
+import { VStack } from '@seed-design/react';
+import { ActionButton, Text } from '@yapp-plus/ui';
+import { find3Options, participantsOptions, zUserProfileResponse } from '@yapp-plus/api/generated';
+import { useNativeAuthSession } from '@/features/auth';
+import { useSettlementRecipients } from '../model/use-settlement-status';
+import { settlementCandidatesSchema } from '../model/settlement-candidates';
+import { SettlementRoster } from './settlement-roster';
+
+/** 선택 초안은 상위 수정 폼이 소유하고 이 컴포넌트는 명단 조회·선택만 담당합니다. */
+export function SettlementEditRoster({
+  diningId,
+  settlementId,
+  selectedIds,
+  onChange,
+}: {
+  diningId: number;
+  settlementId: number;
+  selectedIds: number[];
+  onChange: (ids: number[]) => void;
+}) {
+  const { apiOptions } = useNativeAuthSession();
+  const [candidates, profile] = useSuspenseQueries({
+    queries: [
+      {
+        ...participantsOptions({ ...apiOptions, path: { afterpartyId: diningId } }),
+        select: (data: unknown) => settlementCandidatesSchema.parse(data),
+      },
+      { ...find3Options(apiOptions), select: (data: unknown) => zUserProfileResponse.parse(data) },
+    ],
+  });
+  const recipients = useSettlementRecipients(diningId, settlementId, 'UNPAID');
+  const combined = [
+    ...new Map([
+      ...(recipients.data ?? []).map((member) => [member.recipientId, member] as const),
+      ...candidates.data.items.map((member) => [member.recipientId, member] as const),
+    ]).values(),
+  ];
+  const missing = selectedIds.filter(
+    (id) => !combined.some((member) => member.recipientId === id),
+  ).length;
+  return (
+    <>
+      {missing > 0 && (
+        <Text as="p">아직 조회되지 않은 기존 대상 {missing}명의 선택은 유지해요.</Text>
+      )}
+      <SettlementRoster
+        candidates={combined}
+        self={profile.data}
+        selectedIds={selectedIds}
+        onSelectionChange={onChange}
+      />
+      {recipients.isError && (
+        <VStack role="alert">
+          기존 명단을 불러오지 못했어요.
+          <ActionButton
+            onClick={() =>
+              void (recipients.isFetchNextPageError
+                ? recipients.fetchNextPage()
+                : recipients.refetch())
+            }
+          >
+            명단 다시 시도
+          </ActionButton>
+        </VStack>
+      )}
+      {recipients.hasNextPage && (
+        <ActionButton
+          disabled={recipients.isFetchingNextPage}
+          onClick={() => void recipients.fetchNextPage()}
+        >
+          기존 대상 더 보기
+        </ActionButton>
+      )}
+    </>
+  );
+}
