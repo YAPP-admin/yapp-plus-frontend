@@ -1,6 +1,7 @@
 name: Mobile TestFlight update
 
-# 운영 자동 OTA를 중단합니다. 검증된 SHA 수동 OTA는 다음 모바일 전환 단계에서 추가합니다.
+# 운영 앱의 네이티브 호환성 검증을 연결하기 전까지 자동 OTA를 비활성화합니다.
+# 연결 후에는 main CI 성공과 호환성이 확인된 변경만 testflight에 자동 게시합니다.
 on:
   workflow_run:
     workflows: [CI]

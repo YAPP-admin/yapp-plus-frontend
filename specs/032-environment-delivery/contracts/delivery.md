@@ -21,6 +21,8 @@ Firebase 프로젝트 이름의 dev/prod 접미사를 실제 서비스 역할로
 운영 웹뷰 주소는 `https://yapp-plus-web.vercel.app`을 유지한다. Dev 웹·어드민 주소와 scheme,
 OAuth client/callback, ASC 앱 ID는 외부 등록 후 확정한다. 운영 scheme과 인증 값은 유지한다.
 EAS 프로젝트 `e34d595c-d553-4007-ac7c-8e85d6549e44`를 공유하며 환경·채널·앱 식별자는 분리한다.
+운영 OTA는 [호환 변경 자동 게시 정책](../ota-policy.md)을 따른다. main CI 성공 후 실제 운영 앱의
+runtime·네이티브 구성과 호환되는 변경만 기존 testflight 채널에 자동 게시한다.
 
 ## 설정 전달
 
