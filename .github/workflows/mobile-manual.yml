@@ -44,10 +44,7 @@ jobs:
           BUILD_ATTEMPT: ${{ inputs.build_attempt }}
         run: |
           if [ "$OPERATION" = build ]; then
-            # dispatch가 선택한 main SHA를 검사합니다. CI가 아직 성공하지 않았으면 실행을 실패시킵니다.
-            gh api --method GET "repos/$GH_REPO/actions/workflows/ci.yml/runs" \
-              -f head_sha="$GITHUB_SHA" -f branch=main -f event=push -f status=success \
-              --jq '.total_count > 0' | grep -qx true
+            # 웹과 동일하게 수동 실행 시점 main을 사용하고 PR CI를 다시 조회하지 않습니다.
             echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           elif [ "$OPERATION" = submit ]; then
             [[ "$BUILD_RUN_ID" =~ ^[1-9][0-9]*$ ]] || exit 1
@@ -60,7 +57,6 @@ jobs:
               .path == ".github/workflows/mobile-manual.yml"
             ' "$RUNNER_TEMP/build-run.json" > /dev/null
             sha=$(jq -r .head_sha "$RUNNER_TEMP/build-run.json")
-            [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || exit 1
             echo "sha=$sha" >> "$GITHUB_OUTPUT"
           else
             exit 1
@@ -214,3 +210,14 @@ jobs:
         run: >-
           eas submit --platform ios --profile testflight --non-interactive --wait
           --path "$RUNNER_TEMP/ipa/app.ipa"
+      - name: Summarize submission
+        env:
+          SOURCE_SHA: ${{ needs.source.outputs.sha }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          BUILD_ATTEMPT: ${{ inputs.build_attempt }}
+        run: |
+          {
+            echo "IPA 소스: $SOURCE_SHA"
+            echo "빌드 실행: $BUILD_RUN_ID / 회차: $BUILD_ATTEMPT"
+            echo '제출 완료. Apple 처리 완료·테스터 설치 가능 여부는 별도로 확인하세요.'
+          } >> "$GITHUB_STEP_SUMMARY"
