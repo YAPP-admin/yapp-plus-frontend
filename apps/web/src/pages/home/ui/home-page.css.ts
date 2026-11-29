@@ -798,14 +798,21 @@ export const sheetSecondaryButton = style({
   fontWeight: '700 !important',
 });
 
-/** 목적지 링크와 정적 장소가 같은 배치를 사용하며 핀보다 넓은 터치 영역을 확보한다. */
+/** 링크와 정적 장소의 핀·문구를 정렬하며 긴 장소명은 줄바꿈한다. */
 export const sessionVenue = style([
   locationRow,
   locationText,
   {
+    overflowWrap: 'anywhere',
+  },
+]);
+
+/** 지도 링크에만 최소 44px 터치 영역과 키보드 포커스 표시를 제공한다. */
+export const sessionVenueLink = style([
+  sessionVenue,
+  {
     minHeight: '44px',
     textDecoration: 'none',
-    overflowWrap: 'anywhere',
     selectors: {
       '&:focus-visible': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: '2px' },
     },

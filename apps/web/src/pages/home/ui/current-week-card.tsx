@@ -41,6 +41,7 @@ import {
   calendarWeek,
   locationText,
   sessionVenue,
+  sessionVenueLink,
   locationPin,
   calendarDateBadgeScheduled,
   regularSessionButton,
@@ -178,7 +179,7 @@ function CurrentWeekContent() {
     <>
       <div className={sessionHeader}>
         {session && mapUrl ? (
-          <a className={sessionVenue} href={mapUrl} aria-label={`${venue} 카카오맵에서 보기`}>
+          <a className={sessionVenueLink} href={mapUrl} aria-label={`${venue} 카카오맵에서 보기`}>
             {venueContent}
           </a>
         ) : null}
