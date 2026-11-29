@@ -12,8 +12,14 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { isCancelledError, QueryClient } from '@tanstack/react-query';
 import { nativeAuthClientOptions } from './native-auth-client';
-import { applyAuthResult, beginAuthOperation, nativeSessionQueryKey } from './operations';
+import {
+  applyAuthResult,
+  beginAuthOperation,
+  handleQueryAuthenticationError,
+  nativeSessionQueryKey,
+} from './operations';
 import { createAppQueryClient } from '@/app/providers';
+import { RefreshedSessionRejectedError } from './auth-error';
 import { refreshNativeSession } from './native-auth';
 
 vi.mock('./native-auth', () => ({ refreshNativeSession: vi.fn<typeof refreshNativeSession>() }));
@@ -350,6 +356,60 @@ it.each(sessionQueries)(
     expect(tokens).toEqual(['Bearer test-old', 'Bearer test-new']);
     expect(client.getQueryData(renewed.queryKey)).toEqual({ revision: 2 });
     expect(refreshNativeSession).not.toHaveBeenCalled();
+    client.clear();
+  },
+);
+
+it('병렬 성공 응답이 끼어도 갱신은 한 번이고 최종 401은 로그인으로 위임한다', async () => {
+  const client = createAppQueryClient();
+  applyAuthResult(client, beginAuthOperation(client, 'authenticate'), 'authenticate', {
+    status: 'SIGNED_IN',
+    reviewTransition: 'NONE',
+    session,
+  });
+  vi.mocked(refreshNativeSession).mockResolvedValue({
+    status: 'SIGNED_IN',
+    reviewTransition: 'NONE',
+    session: { ...session, tokenVersion: 2 },
+  });
+  const options = nativeAuthClientOptions(session, client);
+  let calls = 0;
+  server.use(
+    http.get(`${apiBaseUrl}/api/posts/:postId`, async ({ params }) => {
+      if (params.postId === '3') {
+        return HttpResponse.json({ postId: 3 });
+      }
+      if (++calls === 2) {
+        await detail3({ ...options, path: { postId: 3 }, throwOnError: true });
+      }
+      return HttpResponse.json({ status: 401 }, { status: 401 });
+    }),
+  );
+  await expect(
+    client.fetchQuery(detail3Options({ ...options, path: { postId: 2 } })),
+  ).rejects.toMatchObject({ status: 401 });
+  expect(calls).toBe(2);
+  expect(refreshNativeSession).toHaveBeenCalledTimes(1);
+  expect(client.getQueryData(nativeSessionQueryKey)).toMatchObject({
+    status: 'ERROR',
+    code: 'AUTH_REQUIRED',
+  });
+});
+
+it.each([{ userId: 2 }, { sessionId: 'new-session' }])(
+  '이전 계정·세션의 최종 401은 현재 세션을 차단하지 않는다: %o',
+  (changed) => {
+    const client = createAppQueryClient();
+    const current = {
+      status: 'SIGNED_IN',
+      reviewTransition: 'NONE',
+      session: { ...session, ...changed },
+    } satisfies AuthResult;
+    client.setQueryData(nativeSessionQueryKey, current);
+    expect(handleQueryAuthenticationError(client, new RefreshedSessionRejectedError(session))).toBe(
+      false,
+    );
+    expect(client.getQueryData(nativeSessionQueryKey)).toEqual(current);
     client.clear();
   },
 );
