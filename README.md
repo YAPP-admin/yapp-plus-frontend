@@ -52,7 +52,8 @@ mise exec -- pnpm install
 | 명령어                   | 설명                                           |
 | ------------------------ | ---------------------------------------------- |
 | `node --run dev`         | 웹, 관리자, 모바일 개발 서버 시작              |
-| `node --run dev:web`     | 웹 앱 개발 서버만 시작                         |
+| `node --run dev:web`     | Doppler 개발 설정으로 웹 앱 시작               |
+| `node --run dev:admin`   | Doppler 개발 설정으로 관리자 앱 시작           |
 | `node --run build`       | 워크스페이스 패키지와 배포 가능한 앱 빌드      |
 | `node --run commitlint`  | 커밋 메시지 규칙 검사                          |
 | `node --run format`      | Oxfmt가 지원하는 파일 포맷팅                   |
@@ -85,6 +86,17 @@ Storybook 정적 문서는 [GitHub Pages](https://yapp-admin.github.io/yapp-plus
 최초 사용 시 저장소 Settings → Pages → Source를 **GitHub Actions**로 설정해야 합니다. Storybook은
 상대 asset 경로를 사용하므로 `/yapp-plus-frontend/` project site 하위 경로에서도 로드됩니다.
 제품 앱의 Vercel Preview·Production 배포와 Storybook Pages 배포는 서로 독립적으로 실행됩니다.
+
+웹·어드민은 `yapp-plus/dev` Doppler 접근 권한과 로컬 CLI 로그인이 필요합니다.
+빌드는 API 환경 설정을 명시하며, 아래처럼 Doppler config를 직접 주입합니다.
+
+```sh
+doppler run --project yapp-plus --config dev -- pnpm --filter @yapp-plus/web build
+doppler run --project yapp-plus --config dev -- pnpm --filter @yapp-plus/admin build
+```
+
+운영 설정 검증은 `dev` 대신 `prd`를 사용합니다. API 주소는 Doppler의 `VITE_API_BASE_URL`을 그대로 사용합니다.
+전체 빌드·CI 연결·미준비 자격은 [Doppler 앱 연결](specs/032-environment-delivery/doppler-app-config.md)을 참고합니다.
 
 ## Seed Design
 

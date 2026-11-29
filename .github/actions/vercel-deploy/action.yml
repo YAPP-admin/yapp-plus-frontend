@@ -63,7 +63,8 @@ runs:
           production)
             vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
             # Production도 동일하게 Vercel preset으로 빌드한 뒤 prebuilt 산출물을 업로드합니다.
-            NITRO_PRESET=vercel VERCEL_ENV="$DEPLOYMENT_ENVIRONMENT" vercel build --prod --token="$VERCEL_TOKEN"
+            NITRO_PRESET=vercel VERCEL_ENV="$DEPLOYMENT_ENVIRONMENT" \
+              doppler run -- pnpm dlx --allow-build=esbuild "vercel@$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
             deployment_url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
             ;;
           *)

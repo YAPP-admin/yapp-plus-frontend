@@ -245,7 +245,7 @@ Tabs Activity의 panel은 SEED가 첫 방문 이후 마운트를 유지합니다
 현재 웹 앱을 단독으로 실행하려면 저장소 루트에서 다음 명령을 사용합니다.
 
 ```sh
-mise exec -- pnpm --filter @yapp-plus/web dev
+mise exec -- node --run dev:web
 ```
 
 페이지를 추가할 때는 `apps/web/src/pages/<화면>`에 화면을 작성하고, `stackflow/src/stack.tsx`에
@@ -328,3 +328,6 @@ AI에게 제품 정책이나 출시 범위를 추측하게 하지 않습니다. 
 
 위 자료를 바탕으로 이 저장소의 모노레포와 SEED 구성에 맞춰 규칙을 정했습니다.
 참고 저장소의 공용 UI·API 배치를 그대로 복사하지 않습니다.
+
+웹 개발 명령은 Doppler `yapp-plus/dev`의 공개 API 설정을 주입합니다. 빌드 설정과 환경 전환은
+[Doppler 앱 연결](../specs/032-environment-delivery/doppler-app-config.md)을 따릅니다.
