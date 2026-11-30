@@ -124,3 +124,24 @@ it('이전 작업을 해제해도 새 인증의 중복 요청 제한은 유지�
   finishAuthOperation(client, current);
   expect(() => beginAuthOperation(client, 'authenticate')).not.toThrow();
 });
+
+it('재인증 필요 확정 전후의 세션 조회는 로그인 상태를 되살리지 않는다', async () => {
+  const client = new QueryClient();
+  client.setQueryData(nativeSessionQueryKey, session);
+  let complete: ((result: AuthResult) => void) | undefined;
+  const pending = new Promise<AuthResult>((resolve) => {
+    complete = resolve;
+  });
+  const read = readAuthSession(client, new AbortController().signal, () => pending);
+  markAuthRequired(client);
+  complete?.(session);
+  await expect(read).rejects.toSatisfy(isCancelledError);
+  await expect(
+    readAuthSession(client, new AbortController().signal, () => Promise.resolve(session)),
+  ).resolves.toMatchObject({ status: 'ERROR', code: 'AUTH_REQUIRED' });
+  expect(client.getQueryData(nativeSessionQueryKey)).toMatchObject({
+    status: 'ERROR',
+    code: 'AUTH_REQUIRED',
+  });
+  client.clear();
+});
