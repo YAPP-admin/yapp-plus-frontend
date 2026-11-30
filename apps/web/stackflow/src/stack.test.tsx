@@ -47,7 +47,8 @@ const stackflowIntervals = new Set<ReturnType<typeof globalThis.setInterval>>();
 
 it('정산 목록의 탭·필터를 복원하고 직접 진입에서 마이페이지로 돌아간다', async () => {
   window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
-  renderStack();
+  // 탭·필터 복원 검증에는 실제 화면 전환 시간 대기가 필요하지 않습니다.
+  renderStack({ reducedMotion: true });
   const page = await waitForTopHeading('뒤풀이 정산');
   expect(page.getByRole('tab', { name: '받을 돈' })).toHaveAttribute('aria-selected', 'true');
   expect(page.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
@@ -228,8 +229,8 @@ const teamMembers = {
   ],
 };
 
-function renderStack({ native = false, staleTime = 0 } = {}) {
-  const { Stack, actions } = createStackflowApp();
+function renderStack({ native = false, staleTime = 0, reducedMotion = false } = {}) {
+  const { Stack, actions } = createStackflowApp({ reducedMotion });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');

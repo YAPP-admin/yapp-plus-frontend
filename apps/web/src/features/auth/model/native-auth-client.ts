@@ -1,7 +1,8 @@
 import type { CreateClientConfig } from '@yapp-plus/api/generated';
 import type { QueryClient } from '@tanstack/react-query';
 import { markAuthRequired, nativeSessionQueryKey, readAuthSession } from './operations';
-import type { AuthSession } from '@yapp-plus/app-bridge';
+import { ApiError } from '@yapp-plus/api';
+import type { AuthResult, AuthSession } from '@yapp-plus/app-bridge';
 import ky from 'ky';
 import { refreshNativeSession } from './native-auth';
 import { RefreshedSessionRejectedError, isAuthenticationRequiredResult } from './auth-error';
@@ -15,6 +16,17 @@ export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryCli
       // 오류 본문은 생성 SDK가 한 번만 읽고 throwOnError 정책에 따라 전달합니다.
       throwHttpErrors: false,
       hooks: {
+        beforeRequest: [
+          () => {
+            // 화면 상태 반영이 늦어도 재인증 필요 이후에는 업무 요청을 보내지 않습니다.
+            if (
+              client &&
+              isAuthenticationRequiredResult(client.getQueryData<AuthResult>(nativeSessionQueryKey))
+            ) {
+              throw new ApiError(401, undefined);
+            }
+          },
+        ],
         afterResponse: [
           async ({ request, response, retryCount }) => {
             if (!session || response.status !== 401 || request.method !== 'GET') {

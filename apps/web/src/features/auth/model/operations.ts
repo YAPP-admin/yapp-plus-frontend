@@ -2,7 +2,11 @@
 import { CancelledError, type QueryClient } from '@tanstack/react-query';
 import { AUTH_ERROR_CODE, type AuthResult } from '@yapp-plus/app-bridge';
 import { applyAccountBoundary } from './account';
-import { RefreshedSessionRejectedError, isAuthenticationError } from './auth-error';
+import {
+  RefreshedSessionRejectedError,
+  isAuthenticationError,
+  isAuthenticationRequiredResult,
+} from './auth-error';
 
 export const nativeSessionQueryKey = ['native-auth', 'session'] as const;
 export type AuthOperation = { generation: number; result?: AuthResult };
@@ -85,6 +89,8 @@ export const markAuthRequired = (client: QueryClient): boolean => {
     return false;
   }
 
+  // 진행 중인 세션 조회·갱신이 재인증 요구를 이전 로그인 상태로 되돌리지 못하게 합니다.
+  stateFor(client).generation += 1;
   // native 자격을 지우지 않고 업무 cache만 계정 경계처럼 정리합니다.
   applyAccountBoundary(client, { status: 'SIGNED_OUT' });
   client.setQueryData(nativeSessionQueryKey, {
@@ -172,6 +178,10 @@ export const readAuthSession = async (
   signal: AbortSignal,
   request: () => Promise<AuthResult | undefined>,
 ): Promise<AuthResult> => {
+  const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
+  if (isAuthenticationRequiredResult(current)) {
+    return current;
+  }
   const state = stateFor(client);
   const generation = state.generation;
 
