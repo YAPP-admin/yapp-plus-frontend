@@ -33,7 +33,7 @@ if (
 }
 // balanced 지문에서 제외되는 빌드 도구·patch·autolinking 설정을 보완합니다.
 // 루트 package.json 전체는 비교하지 않고 실제 네이티브 구성은 Expo 지문으로 확인합니다.
-// 운영 검사는 testflight와 상속 프로필만 비교합니다. Dev 빌드 기준은 별도로 관리합니다.
+// 운영 검사는 base·testflight 프로필만 비교합니다. Dev 빌드 기준은 별도로 관리합니다.
 const digest = createHash('sha256');
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

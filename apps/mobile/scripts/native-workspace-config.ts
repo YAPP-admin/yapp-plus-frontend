@@ -13,35 +13,23 @@ export function nativeWorkspaceConfig(source: string): string {
   return JSON.stringify(buildSettings);
 }
 
-/** 운영 프로필과 상속 설정만 비교하며 다른 앱의 프로필 추가는 운영 변경으로 보지 않습니다. */
+/** 운영의 base·testflight만 비교합니다. 운영 상속 구조가 바뀌면 비교 대상도 갱신합니다. */
 export function productionEasConfig(source: string): string {
   const config: unknown = JSON.parse(source);
   if (typeof config !== 'object' || config === null || !('build' in config)) {
     throw new Error('EAS build 설정을 확인하세요.');
   }
   const build = config.build;
-  if (typeof build !== 'object' || build === null) {
-    throw new Error('EAS build 설정을 확인하세요.');
+  if (
+    typeof build !== 'object' ||
+    build === null ||
+    !('base' in build) ||
+    !('testflight' in build)
+  ) {
+    throw new Error('EAS base·testflight 프로필을 확인하세요.');
   }
-  const profiles = Object.fromEntries(Object.entries(build));
-  const selected: Record<string, unknown> = {};
-  let name = 'testflight';
-  while (name) {
-    const profile: unknown = profiles[name];
-    if (
-      name in selected ||
-      typeof profile !== 'object' ||
-      profile === null ||
-      Array.isArray(profile)
-    ) {
-      throw new Error('운영 EAS 프로필 상속을 확인하세요.');
-    }
-    selected[name] = profile;
-    const parent: unknown = 'extends' in profile ? profile.extends : '';
-    if (typeof parent !== 'string') {
-      throw new Error('운영 EAS 프로필 상속 이름을 확인하세요.');
-    }
-    name = parent;
-  }
-  return JSON.stringify({ build: selected, cli: 'cli' in config ? config.cli : undefined });
+  return JSON.stringify({
+    build: { base: build.base, testflight: build.testflight },
+    cli: 'cli' in config ? config.cli : undefined,
+  });
 }
