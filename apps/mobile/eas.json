@@ -31,12 +31,29 @@
         "APNS_ENVIRONMENT": "production"
       },
       "channel": "testflight"
+    },
+    "testflight-dev": {
+      "node": "24.20.0",
+      "corepack": false,
+      "distribution": "store",
+      "autoIncrement": true,
+      "environment": "preview",
+      "channel": "dev",
+      "env": {
+        "APP_VARIANT": "dev",
+        "APNS_ENVIRONMENT": "production"
+      }
     }
   },
   "submit": {
     "testflight": {
       "ios": {
         "ascAppId": "6830536097"
+      }
+    },
+    "testflight-dev": {
+      "ios": {
+        "ascAppId": "6840679190"
       }
     }
   }

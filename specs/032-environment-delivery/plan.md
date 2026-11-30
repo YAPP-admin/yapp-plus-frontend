@@ -110,3 +110,6 @@ SHA·IPA 출처 연결이다. 1a만으로 1단계 전체 완료를 선언하지 
 
 사용자 리뷰로 어드민 SPA 전환을 취소했다. 기존 Vercel Nitro 배포를 유지하고 개발 빌드에만
 `cloudflare_module` preset을 지정한다. 어드민 정적 fallback과 별도 `vercel.json`은 추가하지 않는다.
+
+5a의 [Dev iOS 설정 연결](dev-mobile-config.md)은 운영 `1.0.10`을 유지한다. 운영 검사 범위 분리를
+선행 리뷰 단위로 적용한 뒤 Dev 프로필을 추가하며, OAuth·최초 빌드·실기기 확인은 미완료다.

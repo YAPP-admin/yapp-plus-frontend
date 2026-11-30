@@ -4,6 +4,12 @@ name: Mobile TestFlight manual
 on:
   workflow_dispatch:
     inputs:
+      profile:
+        description: 배포할 앱 (운영 / 개발)
+        type: choice
+        options: [testflight, testflight-dev]
+        default: testflight
+        required: true
       operation:
         description: 실행할 작업
         type: choice
@@ -23,7 +29,7 @@ permissions:
 
 # 자동 OTA와 실행이 겹치지 않게 합니다. 실행 중인 작업을 새 요청으로 취소하지 않습니다.
 concurrency:
-  group: mobile-testflight
+  group: mobile-${{ inputs.profile }}
   cancel-in-progress: false
 
 jobs:
@@ -121,10 +127,12 @@ jobs:
         uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
       - name: Prepare Firebase iOS configuration
         env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          DOPPLER_TOKEN: ${{ secrets[inputs.profile == 'testflight-dev' && 'DOPPLER_TOKEN_DEV' || 'DOPPLER_TOKEN_PRD'] }}
+          EXPECTED_BUNDLE: ${{ inputs.profile == 'testflight-dev' && 'org.yapp.yappplus.dev' || 'org.yapp.yappplus' }}
+          EXPECTED_PROJECT: ${{ inputs.profile == 'testflight-dev' && 'yappplus-prod' || 'yappplus-dev' }}
         shell: bash
         run: |
-          # 운영 config의 plist만 가져오며 내용은 로그나 빌드 환경 변수에 노출하지 않습니다.
+          # 선택한 환경의 plist만 가져오며 내용은 로그나 빌드 환경 변수에 노출하지 않습니다.
           firebase_plist_path="$RUNNER_TEMP/GoogleService-Info.plist"
           umask 077
           doppler secrets get FIREBASE_IOS_GOOGLE_SERVICES_PLIST --plain > "$firebase_plist_path"
@@ -132,16 +140,26 @@ jobs:
             echo "::error::Firebase iOS 설정이 올바른 plist 형식이 아닙니다."
             exit 1
           fi
+          test "$(plutil -extract BUNDLE_ID raw "$firebase_plist_path")" = "$EXPECTED_BUNDLE"
+          test "$(plutil -extract PROJECT_ID raw "$firebase_plist_path")" = "$EXPECTED_PROJECT"
           # 다음 빌드 단계의 app.config.ts에 파일 경로를 전달합니다.
           printf 'FIREBASE_IOS_GOOGLE_SERVICES_FILE=%s\n' "$firebase_plist_path" >> "$GITHUB_ENV"
       # 원격 서명 자격 증명과 build number를 사용하지만 실제 빌드는 GitHub macOS에서 수행합니다.
       - name: Build local IPA
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PROFILE: ${{ inputs.profile }}
+          APP_VARIANT: ${{ inputs.profile == 'testflight-dev' && 'dev' || 'production' }}
+          DOPPLER_TOKEN: ${{ secrets[inputs.profile == 'testflight-dev' && 'DOPPLER_TOKEN_DEV' || 'DOPPLER_TOKEN_PRD'] }}
         working-directory: apps/mobile
-        run: >-
-          eas build --local --platform ios --profile testflight --non-interactive
-          --output "$RUNNER_TEMP/app.ipa"
+        run: |
+          if [ "$PROFILE" = testflight-dev ]; then
+            doppler run --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID --no-fallback -- \
+              env -u DOPPLER_TOKEN eas build --local --platform ios --profile "$PROFILE" --non-interactive \
+              --output "$RUNNER_TEMP/app.ipa"
+          else
+            eas build --local --platform ios --profile "$PROFILE" --non-interactive --output "$RUNNER_TEMP/app.ipa"
+          fi
       - name: Remove temporary Firebase configuration
         if: always()
         shell: bash
@@ -154,7 +172,7 @@ jobs:
         id: ipa
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: testflight-ipa-${{ github.run_attempt }}
+          name: ${{ inputs.profile }}-ipa-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/app.ipa
             ${{ runner.temp }}/app.ipa.sha256
@@ -167,6 +185,7 @@ jobs:
           ARTIFACT_URL: ${{ steps.ipa.outputs.artifact-url }}
         run: |
           {
+            echo "프로필: ${{ inputs.profile }}"
             echo "소스: $SOURCE_SHA"
             echo "빌드 실행 ID: $GITHUB_RUN_ID / 회차: $GITHUB_RUN_ATTEMPT"
             echo "IPA: $ARTIFACT_URL"
@@ -188,7 +207,7 @@ jobs:
       - name: Download selected IPA
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: testflight-ipa-${{ inputs.build_attempt }}
+          name: ${{ inputs.profile }}-ipa-${{ inputs.build_attempt }}
           run-id: ${{ inputs.build_run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/ipa
@@ -208,9 +227,10 @@ jobs:
       - name: Submit selected IPA
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PROFILE: ${{ inputs.profile }}
         working-directory: apps/mobile
         run: >-
-          eas submit --platform ios --profile testflight --non-interactive --wait
+          eas submit --platform ios --profile "$PROFILE" --non-interactive --wait
           --path "$RUNNER_TEMP/ipa/app.ipa"
       - name: Summarize submission
         env:
@@ -219,6 +239,7 @@ jobs:
           BUILD_ATTEMPT: ${{ inputs.build_attempt }}
         run: |
           {
+            echo "프로필: ${{ inputs.profile }}"
             echo "IPA 소스: $SOURCE_SHA"
             echo "빌드 실행: $BUILD_RUN_ID / 회차: $BUILD_ATTEMPT"
             echo '제출 완료. Apple 처리 완료·테스터 설치 가능 여부는 별도로 확인하세요.'

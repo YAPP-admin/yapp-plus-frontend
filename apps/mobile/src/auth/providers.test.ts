@@ -30,6 +30,7 @@ vi.mock('./storage', () => ({
     clearSession: () => Promise.resolve(),
   },
 }));
+vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('react-native', () => ({ Platform: mocks.platform }));
 vi.mock('expo-apple-authentication', () => ({}));
 vi.mock('expo-crypto', () => ({

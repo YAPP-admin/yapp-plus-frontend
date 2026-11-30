@@ -1,0 +1,70 @@
+# 5a단계 — Dev iOS 설정 연결
+
+관련 이슈: #512. 운영 버전 증가는 하지 않는 방향을 사용자와 확인했다.
+
+## 확인된 값
+
+- Dev Apple ID: `6840679190`, Bundle ID: `org.yapp.yappplus.dev`, 표시 이름: `YAPP+ Dev`.
+- Doppler `yapp-plus/dev`의 plist를 내용 출력 없이 확인했다. Firebase 프로젝트는
+  `yappplus-prod`, Bundle ID는 `org.yapp.yappplus.dev`다.
+- `MOBILE_WEB_URL`은 `https://yapp-plus-web-dev.yappplus-official.workers.dev`와 일치한다.
+- Dev Google iOS OAuth 클라이언트를 생성하고 Doppler dev에 등록했다.
+- 개발·운영 `API_BASE_URL`과 `VITE_API_BASE_URL`의 환경별 연결을 확인했다.
+- Dev Apple Developer의 Sign in with Apple 활성화를 사용자가 확인했다.
+- 사용자가 기존 Production APNs 키의 Topic에 Dev Bundle ID를 추가하고 Firebase에 키를 업로드했다.
+  실제 푸시 수신은 아직 확인하지 않았다.
+- 2026-11-30 재조회에서 Doppler `yapp-plus/dev`의 필수 설정이 모두 등록된 것을 확인했다.
+  `GOOGLE_IOS_CLIENT_ID`는 Dev iOS ID, `GOOGLE_WEB_CLIENT_ID`는 기존 운영 Web ID와 일치한다.
+  개발 백엔드의 실제 audience 설정 일치는 별도로 확인해야 한다.
+
+## 구현 범위
+
+- `APP_VARIANT=dev`로 앱 이름·Bundle ID·scheme과 공개 API·OAuth 설정을 분리한다.
+- 운영 `extra`와 OAuth·Bundle·scheme·버전 `1.0.10`은 유지한다. Dev의 최초 소스 버전도
+  `1.0.10`이며 빌드 번호는 별도 Bundle ID에서 자동 증가한다.
+- Dev는 운영 프로필을 상속하지 않아 운영 웹 URL을 받지 않는다. 공개 값은 Doppler에서 전달한다.
+- `testflight-dev`는 EAS `preview` 환경, `dev` OTA 채널, production APNs를 사용한다.
+- 수동 workflow에서 프로필을 선택한다. plist의 프로젝트·Bundle ID를 확인하며, IPA artifact
+  이름에도 프로필을 포함해 서로 다른 앱의 IPA를 잘못 제출하지 않게 한다.
+- 최초 Dev 빌드·제출은 이번 작업에서 실행하지 않는다. 자동 OTA·자동 빌드도 활성화하지 않는다.
+
+## 운영 버전 유지와 선행 검사 수정
+
+기존 검사로 확인한 운영 Expo 지문은 수정 전후 동일하다. 단, EAS 전체 build 설정을 비교하면
+Dev 프로필 추가도 운영 버전 증가를 요구한다. 운영 검사 입력을 `build.base`, `build.testflight`,
+공통 CLI 설정으로 한정한다. 필수 프로필 존재만 확인하고 상속 탐색·순환 검사는 하지 않는다.
+운영 상속 구조를 바꾸면 비교 대상도 함께 갱신한다.
+
+검사기는 base 브랜치의 코드를 사용한다. 선행 검사 수정 #710은 병합되었고 현재 작업에 반영했다.
+Dev 설정 PR에서 후보 검사기로 교체해 검사를 우회하지 않는다. Dev의 마지막 성공 빌드와의
+네이티브 비교는 6단계에서 추가하며, 그전에는 수동 빌드만 제공한다.
+
+## 남은 준비
+
+1. 개발 백엔드의 Web OAuth audience가 등록한 `GOOGLE_WEB_CLIENT_ID`와 일치하는지 확인한다.
+2. 개발 API의 `APPLE_IOS_CLIENT_ID`가 `org.yapp.yappplus.dev`인지 확인한다.
+3. Dev Push Notifications capability, 내부 TestFlight 그룹과 EAS 서명 자격을 확인한다.
+   사용자에게 완료 확인받은 Firebase APNs 설정은 첫 실기기 푸시로 검증한다.
+4. 최초 Dev 빌드 후 두 앱 동시 설치·로그인·푸시·웹뷰·OTA 분리를 실기기에서 확인한다.
+
+백엔드 인증 설정 확인과 프론트 설정 작업은 병행한다. 인증 설정 확인은 첫 로그인 검증 전에
+완료하며, 수신자·채널이 정해지기 전에는 백엔드 요청을 전달 완료로 기록하지 않는다.
+
+Doppler→EAS 공개 값 동기화 및 OTA 배포는 후속 단계다. 이번 수동 빌드는 Doppler 값을 직접 주입한다.
+비밀 plist는 runner 임시 파일로만 전달하며 빌드 종료 시 삭제한다.
+
+## 복구
+
+Dev 빌드 문제가 있으면 해당 프로필의 실행을 중단한다. 운영 앱·Firebase를 바꾸거나 Dev 설정을
+운영 채널에 게시하지 않는다. 검사 정책 수정 자체가 잘못되면 선행 커밋을 revert하여 이전의
+보수적인 전체 EAS 비교로 복구한다.
+
+## 로컬 검증 결과
+
+2026-11-30 모바일 테스트 25개 파일·364개 테스트, 모바일 타입 검사, 변경 코드 린트,
+Expo Doctor 20/20을 새 실행으로 통과했다. Turbo 캐시는 사용하지 않았다.
+사용자 요청으로 `app.config.test.ts`와 `native-workspace-config.test.ts`는 제거했다.
+이전 비교에서는 새 운영 검사기를 양쪽에 적용한 버전·Expo 지문·보조 digest가 모두 같았다.
+Actionlint·ShellCheck는 기존 `xcode-27` runner label 경고만 제외하고 통과했다.
+실제 GitHub 서비스 토큰·Dev EAS 서명·IPA 빌드·제출·실기기 동작은 미검증이다.
+전체 check·build는 CI에서 확인하며 로컬에서는 실행하지 않았다.
