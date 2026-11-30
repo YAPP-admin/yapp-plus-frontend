@@ -155,12 +155,8 @@ jobs:
         run: |
           if [ "$PROFILE" = testflight-dev ]; then
             doppler run --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID --no-fallback -- \
-              env -u DOPPLER_TOKEN EAS_BUILD_PROFILE=testflight-dev APNS_ENVIRONMENT=production bash -seu <<'DEV_BUILD'
-                # 같은 Doppler 설정을 지문과 IPA에 전달합니다. 원문 설정은 보관하지 않습니다.
-                node scripts/native-snapshot.ts ../.. "$RUNNER_TEMP/native.json" testflight-dev
-                eas build --local --platform ios --profile "$PROFILE" --non-interactive \
-                  --output "$RUNNER_TEMP/app.ipa"
-          DEV_BUILD
+              env -u DOPPLER_TOKEN eas build --local --platform ios --profile "$PROFILE" --non-interactive \
+              --output "$RUNNER_TEMP/app.ipa"
           else
             eas build --local --platform ios --profile "$PROFILE" --non-interactive --output "$RUNNER_TEMP/app.ipa"
           fi
@@ -183,14 +179,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
-      - name: Upload Dev native baseline
-        if: inputs.profile == 'testflight-dev'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: testflight-dev-native-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/native.json
-          if-no-files-found: error
-          retention-days: 90
       - name: Summarize build
         env:
           SOURCE_SHA: ${{ needs.source.outputs.sha }}

@@ -13,11 +13,11 @@ export function nativeWorkspaceConfig(source: string): string {
   return JSON.stringify(buildSettings);
 }
 
-/** 저장소의 EAS 설정에서 비교 대상만 추출합니다. 설정 유효성 검사는 EAS가 담당합니다. */
-export function nativeEasConfig(source: string, profile: 'testflight' | 'testflight-dev'): string {
+/** 운영 비교에 쓰는 base·testflight만 추출합니다. 설정 유효성 검사는 EAS가 담당합니다. */
+export function nativeEasConfig(source: string): string {
   const config: { build: Record<string, unknown>; cli?: unknown } = JSON.parse(source);
-  // 현재 운영은 base를 상속하고 Dev는 독립 프로필입니다. 상속 변경 시 이 목록도 갱신합니다.
-  const names = profile === 'testflight' ? ['base', 'testflight'] : ['testflight-dev'];
-  const build = Object.fromEntries(names.map((name) => [name, config.build[name]]));
-  return JSON.stringify({ build, cli: config.cli });
+  return JSON.stringify({
+    build: { base: config.build.base, testflight: config.build.testflight },
+    cli: config.cli,
+  });
 }

@@ -75,7 +75,10 @@ firebase.json과 네이티브 SDK 변경은 EAS Update만으로 반영되지 않
 
 `testflight-dev`는 `YAPP+ Dev` / `org.yapp.yappplus.dev` / ASC `6840679190` 전용이다.
 기존 운영 프로필을 상속하지 않으며 `APP_VARIANT=dev`, OTA 채널 `dev`, EAS 환경 `preview`,
-APNs `production`을 사용한다. 운영 버전과 식별자는 유지한다.
+APNs `production`을 사용한다. Dev runtime은 `fingerprint` 정책으로 Expo가 네이티브 구성에서
+자동 계산한다. 운영은 기존 `appVersion` 정책·버전·식별자를 유지한다.
+Dev 네이티브 변경에는 새 IPA가 필요하며, 기존 appVersion 기반 Dev 앱도 새 빌드를 설치해야 한다.
+빌드와 OTA에 같은 환경 설정을 전달해야 하며 네이티브 빌드·제출은 수동으로 유지한다.
 
 수동 `Mobile TestFlight manual` workflow에서 `profile=testflight-dev`를 선택한다.
 Doppler `yapp-plus/dev`에 `API_BASE_URL`, `MOBILE_WEB_URL`, `GOOGLE_IOS_CLIENT_ID`,
