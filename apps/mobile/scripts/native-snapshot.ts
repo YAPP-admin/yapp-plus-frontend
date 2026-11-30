@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { getConfig } from 'expo/config';
 import { createFingerprintAsync } from 'expo/fingerprint';
-import { nativeWorkspaceConfig } from './native-workspace-config.ts';
+import { nativeWorkspaceConfig, productionEasConfig } from './native-workspace-config.ts';
 
 // 검사기는 base에서 가져오고, 각 checkout의 의존성과 Expo 설정은 격리 설치합니다.
 const root = resolve(process.argv[2] ?? '.');
@@ -33,7 +33,7 @@ if (
 }
 // balanced 지문에서 제외되는 빌드 도구·patch·autolinking 설정을 보완합니다.
 // 루트 package.json 전체는 비교하지 않고 실제 네이티브 구성은 Expo 지문으로 확인합니다.
-// EAS 프로필을 직접 해석하지 않고 build 설정 전체의 변경을 보수적으로 취급합니다.
+// 운영 검사는 testflight와 상속 프로필만 비교합니다. Dev 빌드 기준은 별도로 관리합니다.
 const digest = createHash('sha256');
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -45,9 +45,9 @@ function readObject(file: string): Record<string, unknown> {
   }
   return value;
 }
-const eas = readObject('eas.json');
+const eas = productionEasConfig(readFileSync(resolve(app, 'eas.json'), 'utf8'));
 const pkg = readObject('package.json');
-digest.update(JSON.stringify({ build: eas.build, cli: eas.cli, expo: pkg.expo }));
+digest.update(JSON.stringify({ eas, expo: pkg.expo }));
 const files = execFileSync(
   'git',
   [
