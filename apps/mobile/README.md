@@ -89,6 +89,12 @@ Doppler `yapp-plus/dev`에 `API_BASE_URL`, `MOBILE_WEB_URL`, `GOOGLE_IOS_CLIENT_
 동기화와 빌드는 Node `--env-file`로 같은 파일을 읽는다. plist와 토큰은 동기화하지 않는다. 후속 OTA도 동일한 공개
 설정과 plist 입력으로 지문을 계산해야 한다. 제출 시에도 같은 프로필과 빌드 실행 ID·회차를 선택한다.
 
+fingerprint 정책으로 만든 새 Dev IPA를 설치한 뒤, 같은 수동 workflow에서
+`profile=testflight-dev`, `operation=update`를 선택해 OTA 수신을 검증한다. 빌드 실행 ID는
+입력하지 않는다. 실행 시점 main을 EAS `preview` 설정으로 `dev` 채널에 게시하며 운영 프로필의
+update는 거부한다. 새 네이티브 구성이 포함되면 기존 앱은 해당 OTA를 받지 않으므로 새 IPA가 필요하다.
+게시 성공과 기기 수신은 별도로 확인한다.
+
 빌드·제출과 실기기 검증 전까지 자동 배포는 활성화하지 않는다.
 준비 항목과 운영 버전 유지 절차는 [Dev 설정 계획](../../specs/032-environment-delivery/dev-mobile-config.md)을 따른다.
 

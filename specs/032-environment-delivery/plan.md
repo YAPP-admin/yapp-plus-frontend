@@ -184,3 +184,27 @@ Firebase plist는 지문 계산에 별도 임시 제공한다. 자동 게시와 
 동일 값 전달, 토큰 제외, 정상·실패 시 자동 정리, 동기화 실패 시 빌드 중단을 검증했다.
 포맷·Actionlint·ShellCheck·diff 검사도 새 실행으로 통과했다. EAS 원격 동기화·IPA 빌드·OTA
 게시·실기기 수신은 실행하지 않았다. 앱 코드 변경이 없어 타입 검사·전체 테스트는 반복하지 않았다.
+
+## Dev 수동 OTA 연결
+
+자동화를 활성화하기 전에 실제 수신을 검증할 수 있도록 기존 `mobile-manual.yml`에
+`operation=update`를 추가한다. 새 별도 진단 workflow는 만들지 않는다. main에서만 실행하며
+`testflight-dev` 프로필만 허용한다. 운영 update는 source 단계에서 실패한다.
+
+Dev 빌드와 같은 macOS runner·의존성 설치·Doppler 템플릿·APNs production·Firebase 파일을 사용한다.
+같은 mount 파일로 EAS preview 동기화 후 `eas update --platform ios --channel dev
+--environment preview`를 실행한다. 게시 메시지에 소스 SHA·실행 ID·회차를 기록한다.
+실제 네이티브 호환성은 Expo fingerprint가 구분하고 자체 빌드 조회·지문 비교는 하지 않는다.
+동기화 실패 시 게시를 중단하고 mount·plist는 종료 시 정리한다. build/submit/update는 같은
+profile별 concurrency 그룹을 공유한다.
+
+순서는 fingerprint Dev IPA 빌드·제출·설치 → 수동 update → 같은 runtime의 기기 수신 확인이다.
+새 정책을 내장하지 않은 이전 Dev 앱은 이 OTA 검증 대상이 아니다. 최초 기기 검증 및 Build/OTA
+runtime 일치를 확인하기 전 자동 게시를 켜지 않는다. main CI 자동 연결은 아직 추가하지 않았다.
+문제가 있으면 Dev update 실행을 멈추고 동일 fingerprint의 이전 업데이트 또는 수정 IPA로 복구한다.
+
+실제 Doppler mount를 사용하되 EAS 명령은 모의 실행하여 preview·dev·ios 제한, 동일 설정 전달,
+소스 메시지, 동기화 실패 시 게시 중단, 파일 정리를 확인했다. source 단계의 기존 운영/Dev 빌드,
+Dev update 허용·운영 update 차단 4개 사례와 Actionlint·ShellCheck·포맷·diff 검사를 새 실행했다.
+실제 EAS 동기화·OTA 게시·IPA 빌드·기기 수신은 실행하지 않았다. 앱 코드 변경이 없어 타입 검사와
+전체 테스트·Doctor는 반복하지 않았다.

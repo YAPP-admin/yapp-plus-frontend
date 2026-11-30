@@ -1,6 +1,6 @@
 name: Mobile TestFlight manual
 
-# 빌드와 제출은 별도 수동 실행입니다. main에 병합된 workflow만 운영에 사용합니다.
+# 빌드·제출·Dev OTA는 별도 수동 실행입니다. main에 병합된 workflow만 사용합니다.
 on:
   workflow_dispatch:
     inputs:
@@ -11,9 +11,9 @@ on:
         default: testflight
         required: true
       operation:
-        description: 실행할 작업
+        description: 실행할 작업 (update는 Dev 전용)
         type: choice
-        options: [build, submit]
+        options: [build, submit, update]
         required: true
       build_run_id:
         description: 제출할 빌드의 GitHub Actions 실행 ID (submit 필수)
@@ -46,10 +46,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           OPERATION: ${{ inputs.operation }}
+          PROFILE: ${{ inputs.profile }}
           BUILD_RUN_ID: ${{ inputs.build_run_id }}
           BUILD_ATTEMPT: ${{ inputs.build_attempt }}
         run: |
-          if [ "$OPERATION" = build ]; then
+          if [ "$OPERATION" = update ] && [ "$PROFILE" != testflight-dev ]; then
+            echo '::error::수동 OTA는 testflight-dev 프로필만 지원합니다.'
+            exit 1
+          fi
+          if [ "$OPERATION" = build ] || [ "$OPERATION" = update ]; then
             # 웹과 동일하게 수동 실행 시점 main을 사용하고 PR CI를 다시 조회하지 않습니다.
             echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           elif [ "$OPERATION" = submit ]; then
@@ -250,4 +255,71 @@ jobs:
             echo "IPA 소스: $SOURCE_SHA"
             echo "빌드 실행: $BUILD_RUN_ID / 회차: $BUILD_ATTEMPT"
             echo '제출 완료. Apple 처리 완료·테스터 설치 가능 여부는 별도로 확인하세요.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  update:
+    needs: source
+    if: inputs.operation == 'update' && inputs.profile == 'testflight-dev'
+    # 빌드와 같은 OS에서 fingerprint를 계산합니다. 실제 호환성 분리는 Expo가 담당합니다.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - name: Checkout selected source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ needs.source.outputs.sha }}
+          persist-credentials: false
+      - name: Set up toolchain
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.8.16
+          install_args: --locked
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Set up EAS CLI
+        id: eas
+        uses: ./.github/actions/setup-eas
+      - name: Install Doppler CLI
+        uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
+      - name: Prepare Dev Firebase configuration
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
+        run: |
+          umask 077
+          firebase_plist_path="$RUNNER_TEMP/GoogleService-Info.plist"
+          doppler secrets get FIREBASE_IOS_GOOGLE_SERVICES_PLIST --plain > "$firebase_plist_path"
+          test "$(plutil -extract BUNDLE_ID raw "$firebase_plist_path")" = org.yapp.yappplus.dev
+          test "$(plutil -extract PROJECT_ID raw "$firebase_plist_path")" = yappplus-prod
+          echo "FIREBASE_IOS_GOOGLE_SERVICES_FILE=$firebase_plist_path" >> "$GITHUB_ENV"
+      - name: Publish Dev update
+        working-directory: apps/mobile
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_VARIANT: dev
+          APNS_ENVIRONMENT: production
+          EAS_BUILD_PROFILE: testflight-dev
+          EAS_CLI_ENTRY: ${{ steps.eas.outputs.entrypoint }}
+          SOURCE_SHA: ${{ needs.source.outputs.sha }}
+        run: |
+          doppler run --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID \
+            --mount "$RUNNER_TEMP/dev-public.env" --mount-template ../../.github/templates/mobile-dev.env.tmpl --no-fallback -- \
+            env -u DOPPLER_TOKEN bash -seu <<'DEV_UPDATE'
+              node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+                env:push preview --path "$DOPPLER_CLI_SECRETS_PATH" --force
+              node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+                update --platform ios --channel dev --environment preview --non-interactive \
+                --message "main:$SOURCE_SHA run:$GITHUB_RUN_ID attempt:$GITHUB_RUN_ATTEMPT"
+          DEV_UPDATE
+      - name: Remove temporary Firebase configuration
+        if: always()
+        run: rm -f "$RUNNER_TEMP/GoogleService-Info.plist"
+      - name: Summarize Dev update
+        env:
+          SOURCE_SHA: ${{ needs.source.outputs.sha }}
+        run: |
+          {
+            echo "Dev OTA 게시 소스: $SOURCE_SHA"
+            echo '채널: dev / 환경: preview'
+            echo '같은 fingerprint를 내장한 Dev 앱에서 수신을 확인하세요. 게시 성공은 설치 확인을 의미하지 않습니다.'
           } >> "$GITHUB_STEP_SUMMARY"
