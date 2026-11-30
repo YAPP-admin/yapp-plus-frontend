@@ -12,14 +12,6 @@ import { nativeEasConfig, nativeWorkspaceConfig } from './native-workspace-confi
 const root = resolve(process.argv[2] ?? '.');
 const output = resolve(process.argv[3] ?? 'native.json');
 const app = resolve(root, 'apps/mobile');
-// 프로필 인자가 없는 기존 CI는 운영 비교를 유지합니다.
-const profile = process.argv[4] ?? 'testflight';
-if (profile !== 'testflight' && profile !== 'testflight-dev') {
-  throw new Error('비교할 TestFlight 프로필을 확인하세요.');
-}
-if (profile === 'testflight-dev' && process.env.APP_VARIANT !== 'dev') {
-  throw new Error('Dev 지문에는 APP_VARIANT=dev 설정이 필요합니다.');
-}
 const { exp } = getConfig(app, { skipSDKVersionRequirement: true });
 if (
   typeof exp.runtimeVersion !== 'object' ||
@@ -41,7 +33,7 @@ if (
 }
 // balanced 지문에서 제외되는 빌드 도구·patch·autolinking 설정을 보완합니다.
 // 루트 package.json 전체는 비교하지 않고 실제 네이티브 구성은 Expo 지문으로 확인합니다.
-// 운영과 Dev의 EAS 프로필을 분리해 다른 환경의 변경을 빌드 변경으로 판단하지 않습니다.
+// 이 검사는 appVersion 정책을 유지하는 운영 앱에만 적용합니다.
 const digest = createHash('sha256');
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -54,7 +46,7 @@ function readObject(file: string): Record<string, unknown> {
   return value;
 }
 const easSource = readFileSync(resolve(app, 'eas.json'), 'utf8');
-const eas = nativeEasConfig(easSource, profile);
+const eas = nativeEasConfig(easSource);
 const pkg = readObject('package.json');
 digest.update(JSON.stringify({ eas, expo: pkg.expo }));
 const files = execFileSync(

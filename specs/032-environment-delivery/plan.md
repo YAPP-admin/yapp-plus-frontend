@@ -25,7 +25,7 @@
 
 - TypeScript, Node `24.20.0`, pnpm `12.3.4`, EAS CLI `27.4.1`을 사용한다.
 - 어드민: TanStack Start `1.168.50`·Nitro 유지. 웹뷰: 기존 Vite·Stackflow SPA 유지.
-- 모바일: Expo `58.1.0`, runtime `appVersion`, 기존 EAS 프로젝트와 서명 관리 유지.
+- 모바일: Expo `58.1.0`, 운영 runtime `appVersion`·Dev `fingerprint`, 기존 EAS 프로젝트와 서명 관리 유지.
 - 배포: GitHub Actions, Vercel 운영, Workers(웹뷰 정적 자산·어드민 Nitro) 개발·Preview, GitHub macOS 로컬 IPA 빌드.
 - 저장: 기존 사용자 저장소 유지. 배포 메타데이터에 비밀·개인 정보를 포함하지 않는다.
 - 검증: 기존 Vitest·설정 스크립트와 check/build/expo:doctor, 외부 서비스 및 실기기 확인.
@@ -86,8 +86,8 @@ SHA·IPA 출처 연결이다. 1a만으로 1단계 전체 완료를 선언하지 
 | 4b   | PR Preview 생성·URL/SHA 기록·종료 정리, Vercel Preview 교체                                | 최신 PR head만 배포, 종료 경합·오래된 실행 차단                |
 | 5a   | Dev 식별자·scheme·OAuth·Firebase·profile/channel 추가                                      | 운영 설정 보존, Dev TestFlight APNs production, 버전 정책 통과 |
 | 5b   | 최초 Dev IPA 빌드·제출·실기기 검증                                                         | 두 앱 설치·로그인·푸시·웹뷰·OTA 확인 전 자동화 비활성          |
-| 6a   | 마지막 Dev 빌드와 영향·runtime·네이티브 구성 비교                                          | 무관 생략/호환 OTA/네이티브 빌드, 버전 미증가 실패             |
-| 6b   | macOS 빌드·내부 TestFlight 제출·상태 기록·재개                                             | 중복·오래된 제출 차단, 같은 SHA/IPA 재개, OTA 우회 금지        |
+| 6a   | 아래 정책 변경으로 대체: Dev fingerprint 전환                                              | 무관 생략/호환 OTA/네이티브 빌드, 버전 미증가 실패             |
+| 6b   | 아래 정책 변경으로 대체: Dev OTA 자동화·네이티브 수동                                      | 중복·오래된 제출 차단, 같은 SHA/IPA 재개, OTA 우회 금지        |
 | 7a   | 배포·smoke 성공 후 운영 annotated tag와 메타데이터                                         | KST 분 단위·충돌 suffix·기록만 재시도                          |
 | 7b   | 웹/OTA 복구 검증·중복 설정과 미사용 자동화 정리                                            | 복구 증거와 전환 확인 뒤 삭제                                  |
 
@@ -112,4 +112,45 @@ SHA·IPA 출처 연결이다. 1a만으로 1단계 전체 완료를 선언하지 
 `cloudflare_module` preset을 지정한다. 어드민 정적 fallback과 별도 `vercel.json`은 추가하지 않는다.
 
 5a의 [Dev iOS 설정 연결](dev-mobile-config.md)은 운영 `1.0.10`을 유지한다. 운영 검사 범위 분리를
-선행 리뷰 단위로 적용한 뒤 Dev 프로필을 추가하며, OAuth·최초 빌드·실기기 확인은 미완료다.
+선행 리뷰 단위로 적용한 뒤 Dev 프로필을 추가했다. 최초 빌드·제출은 완료했으며 실기기 확인은 미완료다.
+
+## 2026-11-30 정책 변경 — Dev fingerprint 전환
+
+사용자 리뷰로 Dev 네이티브 자동 빌드를 후순위로 미루고 Expo 기본 runtime 정책을 사용한다.
+위 단계표의 6a·6b 자동 분류·빌드 계획은 다음 내용으로 대체한다.
+
+- Dev만 `runtimeVersion.policy=fingerprint`로 변경한다. 운영 `appVersion`·버전 `1.0.10`은 유지한다.
+- Dev 빌드와 OTA에 같은 Doppler 설정을 제공하고 Expo가 계산한 runtime으로 수신 호환성을 구분한다.
+- GitHub 성공 빌드 검색·지문 artifact·별도 skip/ota/build 분류 workflow는 제거한다.
+- 기존 운영 `native-snapshot`·`compareNative`와 PR 버전 검사는 유지한다. Dev 정책으로 실행하지 않는다.
+- Dev 네이티브 빌드·내부 TestFlight 제출은 기존 수동 workflow를 사용한다.
+- 후속 OTA 연결은 main CI 성공 → 모바일 영향 판정 → dev 채널 게시로 단순화한다.
+  실패한 게시분을 다음 실행에 포함하는 기준은 성공한 OTA 기록으로 관리하며 네이티브 빌드 검색은 하지 않는다.
+- 실제 Dev 실기기 검증 전에는 자동 게시를 활성화하지 않는다. 현재 Dev 자동 배포 workflow는 없다.
+
+이번 검토 단위는 Dev 정책 변경과 불필요한 기준 보관 코드 정리다. 이후 Doppler→EAS 공개 설정
+전달과 Firebase plist를 포함한 Build/OTA 지문 일치를 확인하고 자동 OTA를 연결한다.
+SDK의 환경별 설정을 확인하기 전에 불완전한 게시 명령을 추가하지 않는다.
+
+### 설치와 운영 전환
+
+기존 Dev 앱은 appVersion runtime을 내장하고 있으므로 새 fingerprint OTA를 받지 않는다.
+새 Dev IPA를 수동 빌드·제출·설치한 뒤 로그인·푸시·웹뷰 및 호환 OTA 수신을 검증한다.
+현재 소스 버전은 올리지 않는다. 빌드 번호는 기존 EAS 설정으로 자동 증가한다.
+운영은 Dev 검증 후 다음 1.0.11 바이너리에 정책을 적용하여 심사·출시하는 계획이며,
+이번 변경에서 운영 정책 전환이나 빌드·심사 제출을 실행하지 않는다.
+
+### 복구
+
+Dev 자동 게시를 중단하고 필요하면 같은 fingerprint의 이전 업데이트를 재게시한다.
+네이티브 정책을 되돌릴 때는 해당 정책을 내장한 새 Dev IPA가 필요하며 runtime 문자열을 강제로
+맞춰 기존 앱에 다른 네이티브 구성의 OTA를 전달하지 않는다. 운영 배포는 변경하지 않는다.
+
+### 이번 변경 검증
+
+운영 변경 전후 버전·Expo 지문·빌드 설정 digest가 동일함을 확인했다. 실제 Doppler Dev 설정으로
+fingerprint 정책·앱 식별자·버전 유지, 같은 plist의 임시 경로 변경 시 지문 동일,
+APNs entitlement 변경 시 지문 변경을 확인했다. 설정 원문은 출력하지 않았다.
+모바일 타입 검사, 운영 버전 정책 테스트 14개, 변경 코드 린트·포맷, Actionlint·ShellCheck,
+Expo Doctor 20/20을 새 실행으로 통과했다. Turbo 캐시는 사용하지 않았다.
+실제 새 IPA 빌드·OTA 게시·수신·실기기 검증은 하지 않았다.

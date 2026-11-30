@@ -73,7 +73,8 @@ const config: ExpoConfig = {
   // 클립보드 네이티브 모듈을 포함한 새 바이너리와 OTA runtime을 함께 구분한다.
   version: '1.0.10',
   runtimeVersion: {
-    policy: 'appVersion',
+    // Dev는 Expo 지문으로 OTA 호환성을 구분하고 기존 운영 runtime은 유지합니다.
+    policy: isDev ? 'fingerprint' : 'appVersion',
   },
   updates: {
     url: 'https://u.expo.dev/e34d595c-d553-4007-ac7c-8e85d6549e44',
