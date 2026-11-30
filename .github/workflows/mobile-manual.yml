@@ -122,6 +122,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Set up EAS CLI
+        id: eas
         uses: ./.github/actions/setup-eas
       - name: Install Doppler CLI
         uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
@@ -144,21 +145,27 @@ jobs:
           test "$(plutil -extract PROJECT_ID raw "$firebase_plist_path")" = "$EXPECTED_PROJECT"
           # 다음 빌드 단계의 app.config.ts에 파일 경로를 전달합니다.
           printf 'FIREBASE_IOS_GOOGLE_SERVICES_FILE=%s\n' "$firebase_plist_path" >> "$GITHUB_ENV"
-      # 원격 서명 자격 증명과 build number를 사용하지만 실제 빌드는 GitHub macOS에서 수행합니다.
+      # Dev는 같은 임시 dotenv를 EAS 동기화와 빌드에 사용합니다. 파일 생명주기는 Doppler가 관리합니다.
       - name: Build local IPA
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           PROFILE: ${{ inputs.profile }}
           APP_VARIANT: ${{ inputs.profile == 'testflight-dev' && 'dev' || 'production' }}
           DOPPLER_TOKEN: ${{ secrets[inputs.profile == 'testflight-dev' && 'DOPPLER_TOKEN_DEV' || 'DOPPLER_TOKEN_PRD'] }}
+          EAS_CLI_ENTRY: ${{ steps.eas.outputs.entrypoint }}
         working-directory: apps/mobile
         run: |
           if [ "$PROFILE" = testflight-dev ]; then
-            doppler run --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID --no-fallback -- \
-              env -u DOPPLER_TOKEN eas build --local --platform ios --profile "$PROFILE" --non-interactive \
-              --output "$RUNNER_TEMP/app.ipa"
+            doppler run --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID \
+              --mount "$RUNNER_TEMP/dev-public.env" --mount-template ../../.github/templates/mobile-dev.env.tmpl --no-fallback -- \
+              env -u DOPPLER_TOKEN APNS_ENVIRONMENT=production bash -seu <<'DEV_BUILD'
+                node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+                  env:push preview --path "$DOPPLER_CLI_SECRETS_PATH" --force
+                node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+                  build --local --platform ios --profile "$PROFILE" --non-interactive --output "$RUNNER_TEMP/app.ipa"
+          DEV_BUILD
           else
-            eas build --local --platform ios --profile "$PROFILE" --non-interactive --output "$RUNNER_TEMP/app.ipa"
+            env -u DOPPLER_TOKEN eas build --local --platform ios --profile "$PROFILE" --non-interactive --output "$RUNNER_TEMP/app.ipa"
           fi
       - name: Remove temporary Firebase configuration
         if: always()

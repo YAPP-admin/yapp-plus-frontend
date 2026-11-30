@@ -84,7 +84,10 @@ Dev 네이티브 변경에는 새 IPA가 필요하며, 기존 appVersion 기반 
 Doppler `yapp-plus/dev`에 `API_BASE_URL`, `MOBILE_WEB_URL`, `GOOGLE_IOS_CLIENT_ID`,
 `GOOGLE_WEB_CLIENT_ID`, `FIREBASE_IOS_GOOGLE_SERVICES_PLIST`가 필요하다. Dev의 누락 값을
 운영 OAuth·API로 대체하지 않는다. plist는 Firebase `yappplus-prod`의 Dev Bundle ID와 일치해야 한다.
-제출 시에도 같은 프로필과 빌드 실행 ID·회차를 선택한다.
+수동 Dev 빌드는 공개 API·웹뷰·OAuth 값과 APP_VARIANT·APNS_ENVIRONMENT를 EAS `preview`에
+동기화한 뒤 같은 값으로 빌드한다. 공개 설정 파일은 Doppler `--mount-template`으로 제공하고
+동기화와 빌드는 Node `--env-file`로 같은 파일을 읽는다. plist와 토큰은 동기화하지 않는다. 후속 OTA도 동일한 공개
+설정과 plist 입력으로 지문을 계산해야 한다. 제출 시에도 같은 프로필과 빌드 실행 ID·회차를 선택한다.
 
 빌드·제출과 실기기 검증 전까지 자동 배포는 활성화하지 않는다.
 준비 항목과 운영 버전 유지 절차는 [Dev 설정 계획](../../specs/032-environment-delivery/dev-mobile-config.md)을 따른다.
