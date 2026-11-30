@@ -154,3 +154,33 @@ APNs entitlement 변경 시 지문 변경을 확인했다. 설정 원문은 출�
 모바일 타입 검사, 운영 버전 정책 테스트 14개, 변경 코드 린트·포맷, Actionlint·ShellCheck,
 Expo Doctor 20/20을 새 실행으로 통과했다. Turbo 캐시는 사용하지 않았다.
 실제 새 IPA 빌드·OTA 게시·수신·실기기 검증은 하지 않았다.
+
+## Dev Build/OTA 공개 설정 연결
+
+수동 Dev 빌드는 Doppler 공식 `run --mount --mount-template`으로 공개 설정을 임시 파일로
+제공한다. `.github/templates/mobile-dev.env.tmpl`에 필요한 6개 값만 선언한다.
+Node의 `--env-file`로 같은 파일을 읽어 EAS `preview` 동기화와 IPA 빌드를 순서대로 실행한다.
+직접 dotenv를 생성하거나 `GITHUB_ENV`에 공개 설정을 복사하는 Node 코드는 사용하지 않는다.
+
+대상은 `API_BASE_URL`, `MOBILE_WEB_URL`, `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`,
+고정 `APP_VARIANT=dev`, `APNS_ENVIRONMENT=production`이다. `--only-secrets`로 Doppler에서
+가져올 4개 키를 제한하며 누락은 CLI가 차단한다. 토큰·Firebase plist·runner 경로는 템플릿에
+포함하지 않는다. EAS CLI를 실행하기 전에 Doppler 토큰도 환경에서 제거한다.
+운영 profile에는 동기화를 실행하지 않으며 EAS preview의 다른 키를 일괄 삭제하지 않는다.
+
+Doppler CLI에서 일반 env mount와 only-secrets를 함께 쓰면 JSON 파싱 오류가 발생했다.
+템플릿 mount는 JSON 입력을 받아 렌더링하므로 같은 제한을 유지하면서 정상 동작함을 확인했다.
+Doppler가 mount 파일의 생성·정리를 맡고 Firebase plist만 기존 always 단계에서 삭제한다.
+동기화가 실패하면 빌드를 실행하지 않는다. 기존 setup-eas Action은 고정 버전 CLI의 Node 진입점을
+output으로 제공하며 설치 방식은 유지한다.
+
+후속 OTA도 같은 템플릿·Dev 설정과 `eas update --environment preview`를 사용한다.
+Firebase plist는 지문 계산에 별도 임시 제공한다. 자동 게시와 실기기 검증은 이번 단계에서
+실행하지 않는다. 수동 빌드와 OTA는 mobile-testflight-dev 동시 실행 그룹을 공유한다.
+설정 문제는 Doppler 값을 이전 값으로 복구한 뒤 Dev 공개 설정을 다시 동기화한다.
+네이티브 구성 변경 시 새 Dev IPA가 필요하며 운영 환경을 Dev 복구 대상으로 사용하지 않는다.
+
+실제 Doppler mount와 Node env-file을 사용하고 EAS 명령만 모의 실행하여 공개 키 6개 제한,
+동일 값 전달, 토큰 제외, 정상·실패 시 자동 정리, 동기화 실패 시 빌드 중단을 검증했다.
+포맷·Actionlint·ShellCheck·diff 검사도 새 실행으로 통과했다. EAS 원격 동기화·IPA 빌드·OTA
+게시·실기기 수신은 실행하지 않았다. 앱 코드 변경이 없어 타입 검사·전체 테스트는 반복하지 않았다.
