@@ -1,5 +1,6 @@
 /** Apple·Google SDK에서 OIDC credential을 얻고 공급자 오류를 표준화하는 모듈입니다. */
 
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
@@ -13,10 +14,16 @@ import type { AuthProvider } from '@yapp-plus/app-bridge';
 import { NativeAuthenticationCancelledError, NativeAuthenticationError } from './errors';
 
 // OAuth client ID는 공개 식별자이며, 검증은 백엔드가 ID token의 audience로 수행합니다.
-const GOOGLE_IOS_CLIENT_ID =
+const GOOGLE_IOS_CLIENT_ID: unknown =
+  Constants.expoConfig?.extra?.googleIosClientId ??
   '47093355379-s1gkq650qpgjhvsb2bev9h4na5mlmnsi.apps.googleusercontent.com';
-const GOOGLE_WEB_CLIENT_ID =
+const GOOGLE_WEB_CLIENT_ID: unknown =
+  Constants.expoConfig?.extra?.googleWebClientId ??
   '47093355379-bl1tgba0nj3sn5610bn01aeqc7mm4ljb.apps.googleusercontent.com';
+
+if (typeof GOOGLE_IOS_CLIENT_ID !== 'string' || typeof GOOGLE_WEB_CLIENT_ID !== 'string') {
+  throw new Error('Google OAuth client ID 설정을 확인하세요.');
+}
 
 const NATIVE_AUTHENTICATION_MESSAGE = {
   appleCredentialMissing: 'Apple 로그인 정보를 받지 못했어요. 다시 시도해 주세요.',

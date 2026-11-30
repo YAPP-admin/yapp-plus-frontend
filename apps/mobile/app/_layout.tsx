@@ -1,4 +1,5 @@
-import '@yapp-plus/api/setup';
+import { configureApiBaseUrl } from '@yapp-plus/api/setup';
+import Constants from 'expo-constants';
 
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -8,6 +9,12 @@ import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-c
 import pretendardVariable from '../assets/fonts/PretendardVariable.ttf';
 import { startNativeNotificationRuntime } from '../src/notifications/native-notification-runtime';
 import { startNativeNotificationRegistrationSync } from '../src/notifications/native-registration-sync';
+
+// 이전 운영 바이너리의 OTA에는 extra가 없으므로 기존 API 기본값을 유지합니다.
+const apiBaseUrl: unknown = Constants.expoConfig?.extra?.apiBaseUrl;
+if (typeof apiBaseUrl === 'string' && new URL(apiBaseUrl).protocol === 'https:') {
+  configureApiBaseUrl(apiBaseUrl);
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({ 'Pretendard Variable': pretendardVariable });

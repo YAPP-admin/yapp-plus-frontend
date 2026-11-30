@@ -71,6 +71,21 @@ firebase.json과 네이티브 SDK 변경은 EAS Update만으로 반영되지 않
 `eas.json`에서 빌드 시점에 명시한다. 로컬 Metro 개발에서는 `MOBILE_WEB_URL`을 HTTPS 주소로
 지정하거나, 지정하지 않으면 기존처럼 iOS Simulator의 `localhost:3000`을 사용한다.
 
+## Dev TestFlight
+
+`testflight-dev`는 `YAPP+ Dev` / `org.yapp.yappplus.dev` / ASC `6840679190` 전용이다.
+기존 운영 프로필을 상속하지 않으며 `APP_VARIANT=dev`, OTA 채널 `dev`, EAS 환경 `preview`,
+APNs `production`을 사용한다. 운영 버전과 식별자는 유지한다.
+
+수동 `Mobile TestFlight manual` workflow에서 `profile=testflight-dev`를 선택한다.
+Doppler `yapp-plus/dev`에 `API_BASE_URL`, `MOBILE_WEB_URL`, `GOOGLE_IOS_CLIENT_ID`,
+`GOOGLE_WEB_CLIENT_ID`, `FIREBASE_IOS_GOOGLE_SERVICES_PLIST`가 필요하다. Dev의 누락 값을
+운영 OAuth·API로 대체하지 않는다. plist는 Firebase `yappplus-prod`의 Dev Bundle ID와 일치해야 한다.
+제출 시에도 같은 프로필과 빌드 실행 ID·회차를 선택한다.
+
+빌드·제출과 실기기 검증 전까지 자동 배포는 활성화하지 않는다.
+준비 항목과 운영 버전 유지 절차는 [Dev 설정 계획](../../specs/032-environment-delivery/dev-mobile-config.md)을 따른다.
+
 ## 최초 준비
 
 EAS 계정에 로그인한 뒤, 현재 설정이 조직의 기존 Expo 프로젝트를 가리키는지 확인한다. 이미
