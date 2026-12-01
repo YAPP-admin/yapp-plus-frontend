@@ -241,8 +241,31 @@ CI 호출 조건과 최신 main 확인을 모의 검증하고 Actionlint·ShellC
 기존 태그는 덮어쓰지 않는다. contents: write는 운영 배포 job에만 부여한다.
 
 배포 실패에는 태그가 생성되지 않는다. 기록 실패는 배포 성공과 구분해 Summary에 남긴다.
-이번 단계는 태그·기록 생성까지이며 재배포 없는 수동 기록 복구 workflow는 다음 리뷰 단위다.
+기록 복구는 아래 수동 절차를 사용한다.
 기록 실패 시 배포 job 전체를 재실행하지 말고 성공한 배포 URL을 보존한다.
 문제가 있으면 기록 step만 중단하며 기존 Vercel 배포는 유지한다. 태그는 배포 트리거가 아니다.
 
 기록 복구 시 저장된 URL·SHA와 Actions 실행 링크로 다른 이름의 annotated tag를 생성한다.
+
+### 배포 기록 수동 복구
+
+1. 실패한 Deploy Manual 실행의 해당 앱 job에서 `Deploy Production` 성공과 Summary의 SHA·배포 URL을 확인한다.
+   같은 실행의 URL을 기록한다. 배포 job 전체를 재실행하면 운영 배포가 다시 실행된다.
+2. GitHub의 태그 목록에서 해당 배포 URL이 이미 기록됐는지 먼저 확인한다. 이미 있다면 새 태그를 만들지 않는다.
+3. 태그가 없다면 다음 명령의 값을 확인한 배포 정보로 바꾼다. `TAG`는 원래 KST 분 단위 이름을 사용하고,
+   같은 이름이 이미 있으면 사용하지 않은 `-2`, `-3`을 붙인다. 원격 태그를 덮어쓰지 않는다.
+
+```sh
+git fetch origin --tags
+APP_ID=web
+TAG=web-prod/YYYYMMDD-HHmm-2
+DEPLOYED_SHA='<배포한_커밋_SHA>'
+DEPLOYMENT_URL='<Vercel_배포_URL>'
+RUN_URL='<Actions_실행_URL>'
+git tag -a "$TAG" "$DEPLOYED_SHA" -m "Production: $APP_ID" \
+  -m "Deployment: $DEPLOYMENT_URL" -m "Commit: $DEPLOYED_SHA" -m "Actions: $RUN_URL"
+git push origin "refs/tags/$TAG"
+```
+
+어드민은 `APP_ID=admin`과 `admin-prod/` 이름을 사용한다. push가 실패하면 기존 원격 태그를
+이동하거나 강제 push하지 않고 원인을 확인한다. 성공 후 GitHub에서 태그와 메시지를 확인한다.
