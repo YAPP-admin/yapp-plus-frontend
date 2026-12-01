@@ -269,3 +269,19 @@ git push origin "refs/tags/$TAG"
 
 어드민은 `APP_ID=admin`과 `admin-prod/` 이름을 사용한다. push가 실패하면 기존 원격 태그를
 이동하거나 강제 push하지 않고 원인을 확인한다. 성공 후 GitHub에서 태그와 메시지를 확인한다.
+
+## 운영 웹·어드민 이전 배포 복구
+
+1. 장애가 난 웹 또는 어드민의 Vercel 프로젝트에서 현재 운영 배포와 이전 정상 배포 URL을 확인한다.
+   Git 태그와 Actions Summary가 있다면 배포 URL·SHA를 함께 대조한다.
+2. Vercel 대시보드의 해당 프로젝트에서 이전 운영 배포를 선택해 **Instant Rollback**을 실행한다.
+   이전 빌드를 다시 제공하므로 당시 빌드 환경과 설정이 적용된다. Hobby 플랜에서는 직전 운영 배포만
+   롤백할 수 있고, 복구 가능한 대상은 Vercel 화면에서 확인한다.
+3. 운영 도메인에서 로그인과 주요 화면을 확인하고, 복구 대상 URL·SHA·시각·결과를 장애 기록에 남긴다.
+   웹과 어드민은 서로 다른 프로젝트이므로 장애 대상만 복구한다.
+4. 원인을 수정하고 검증한 새 운영 배포로 돌아갈 때 Vercel의 **Undo Rollback** 또는
+   `vercel promote <배포_URL>`을 사용한다. 롤백 중에는 운영 도메인 자동 연결이 중지되므로
+   새 빌드 성공만 보고 공개 전환이 완료됐다고 판단하지 않는다.
+
+절차는 [Vercel Instant Rollback 안내](https://vercel.com/docs/instant-rollback)를 기준으로 한다.
+실제 운영 롤백과 복구 검증은 실행하지 않았으며, 최초 실행 시 대상과 결과를 별도로 기록한다.
