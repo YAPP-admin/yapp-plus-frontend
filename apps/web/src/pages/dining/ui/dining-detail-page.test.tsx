@@ -43,11 +43,13 @@ function mount(page: React.ReactNode) {
   );
 }
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   goBack.mockClear();
 });
 
 it('서버의 상세 응답과 실제 시각을 표시하며 차수별 응답을 추정하지 않는다', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-01T11:00:00Z'));
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
       HttpResponse.json({ ...item, content: '안내', response: 'ATTENDING', attendingCount: 7 }),
