@@ -15,11 +15,11 @@ const app = resolve(root, 'apps/mobile');
 const { exp } = getConfig(app, { skipSDKVersionRequirement: true });
 if (
   typeof exp.runtimeVersion !== 'object' ||
-  exp.runtimeVersion.policy !== 'appVersion' ||
+  !['appVersion', 'fingerprint'].includes(exp.runtimeVersion.policy ?? '') ||
   exp.ios?.runtimeVersion ||
   typeof exp.version !== 'string'
 ) {
-  throw new Error('iOS runtime은 공통 appVersion 정책을 사용해야 합니다.');
+  throw new Error('iOS runtime은 공통 appVersion 또는 fingerprint 정책을 사용해야 합니다.');
 }
 const fingerprint = await createFingerprintAsync(app, { platforms: ['ios'], silent: true });
 // Expo는 autolinking 수집 실패를 빈 결과로 반환할 수 있습니다.
@@ -33,7 +33,7 @@ if (
 }
 // balanced 지문에서 제외되는 빌드 도구·patch·autolinking 설정을 보완합니다.
 // 루트 package.json 전체는 비교하지 않고 실제 네이티브 구성은 Expo 지문으로 확인합니다.
-// 이 검사는 appVersion 정책을 유지하는 운영 앱에만 적용합니다.
+// 운영 runtime 정책 전환 중에도 기존 빌드 입력을 비교합니다.
 const digest = createHash('sha256');
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
