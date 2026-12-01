@@ -63,6 +63,25 @@ type MockAttendanceRow = AdminAttendanceListResponse['items'][number] & {
   mockSelections?: MockAttendanceSelection[];
 };
 
+const POSITION_BY_API_VALUE = {
+  PM: 'pm',
+  DESIGN: 'design',
+  ANDROID: 'android',
+  IOS: 'ios',
+  WEB: 'web',
+  MOBILE: 'mobile',
+  SERVER: 'server',
+  AI_NATIVE: 'ai-native',
+} as const;
+
+function toPosition(value: string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  return POSITION_BY_API_VALUE[value.toUpperCase() as keyof typeof POSITION_BY_API_VALUE] ?? null;
+}
+
 export const sessionsQueryOptions = (generationId: number) => {
   const options = find2Options({
     path: { generationId },
@@ -100,7 +119,7 @@ export const memberScoresQueryOptions = (generationId: number) => {
       response.items.map((item) => ({
         membershipId: String(item.membershipId),
         name: item.name,
-        part: item.position?.toLowerCase() ?? null,
+        part: toPosition(item.position),
         initialScore: 100 as const,
         attendanceEntries: [],
         adjustmentEntries: [],
@@ -259,7 +278,7 @@ function toMemberViewModel(
   return {
     membershipId: String(row.membershipId),
     name: row.userName,
-    part: row.position?.toLowerCase() ?? null,
+    part: toPosition(row.position),
     teamId: null,
     attendance: toAttendanceResult(row),
     ...(attendanceEdits !== undefined && attendanceEdits.length > 0 ? { attendanceEdits } : {}),
