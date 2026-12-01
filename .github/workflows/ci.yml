@@ -188,6 +188,24 @@ jobs:
           test -n "$LINUX_KEY"
           test "$LINUX_KEY" = "$MACOS_KEY"
 
+  update-development-mobile:
+    name: Publish Dev OTA
+    needs: [mobile-impact, verify]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.mobile-impact.outputs.required == 'true'
+    # 수동 Dev 빌드·OTA와 EAS preview 설정을 동시에 변경하지 않습니다.
+    concurrency:
+      group: mobile-testflight-dev
+      cancel-in-progress: false
+    uses: ./.github/workflows/mobile-dev-update.yml
+    with:
+      sha: ${{ github.sha }}
+      automatic: true
+    secrets:
+      DOPPLER_TOKEN_DEV: ${{ secrets.DOPPLER_TOKEN_DEV }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
   deploy-development:
     name: Deploy ${{ matrix.app }} Development
     needs: verify

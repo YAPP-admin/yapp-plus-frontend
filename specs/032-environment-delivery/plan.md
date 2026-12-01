@@ -85,7 +85,7 @@ SHA·IPA 출처 연결이다. 1a만으로 1단계 전체 완료를 선언하지 
 | 4a   | CI 성공 후 영향 앱만 고정 Dev Workers 배포                                                 | 개발 API·고정 URL·CORS·외부 서비스 도메인 검증                 |
 | 4b   | PR Preview 생성·URL/SHA 기록·종료 정리, Vercel Preview 교체                                | 최신 PR head만 배포, 종료 경합·오래된 실행 차단                |
 | 5a   | Dev 식별자·scheme·OAuth·Firebase·profile/channel 추가                                      | 운영 설정 보존, Dev TestFlight APNs production, 버전 정책 통과 |
-| 5b   | 최초 Dev IPA 빌드·제출·실기기 검증                                                         | 두 앱 설치·로그인·푸시·웹뷰·OTA 확인 전 자동화 비활성          |
+| 5b   | 최초 Dev IPA 빌드·제출·실기기 검증                                                         | 두 앱 설치·로그인·푸시·웹뷰·OTA 확인; Dev OTA 게시는 별도      |
 | 6a   | 아래 정책 변경으로 대체: Dev fingerprint 전환                                              | 무관 생략/호환 OTA/네이티브 빌드, 버전 미증가 실패             |
 | 6b   | 아래 정책 변경으로 대체: Dev OTA 자동화·네이티브 수동                                      | 중복·오래된 제출 차단, 같은 SHA/IPA 재개, OTA 우회 금지        |
 | 7a   | 배포·smoke 성공 후 운영 annotated tag와 메타데이터                                         | KST 분 단위·충돌 suffix·기록만 재시도                          |
@@ -124,9 +124,9 @@ SHA·IPA 출처 연결이다. 1a만으로 1단계 전체 완료를 선언하지 
 - GitHub 성공 빌드 검색·지문 artifact·별도 skip/ota/build 분류 workflow는 제거한다.
 - 기존 운영 `native-snapshot`·`compareNative`와 PR 버전 검사는 유지한다. Dev 정책으로 실행하지 않는다.
 - Dev 네이티브 빌드·내부 TestFlight 제출은 기존 수동 workflow를 사용한다.
-- 후속 OTA 연결은 main CI 성공 → 모바일 영향 판정 → dev 채널 게시로 단순화한다.
-  실패한 게시분을 다음 실행에 포함하는 기준은 성공한 OTA 기록으로 관리하며 네이티브 빌드 검색은 하지 않는다.
-- 실제 Dev 실기기 검증 전에는 자동 게시를 활성화하지 않는다. 현재 Dev 자동 배포 workflow는 없다.
+- 후속 OTA 연결은 기존 CI 모바일 영향 판정·검증 성공 → 최신 main 확인 → dev 채널 게시로 단순화한다.
+  게시 기록·네이티브 빌드 검색은 하지 않으며 실패분은 재실행 또는 수동 update로 처리한다.
+- Dev OTA는 실기기 검증과 별개로 자동 게시한다. 기존 appVersion 앱에는 fingerprint OTA가 적용되지 않는다.
 
 이번 검토 단위는 Dev 정책 변경과 불필요한 기준 보관 코드 정리다. 이후 Doppler→EAS 공개 설정
 전달과 Firebase plist를 포함한 Build/OTA 지문 일치를 확인하고 자동 OTA를 연결한다.
@@ -199,8 +199,8 @@ Dev 빌드와 같은 macOS runner·의존성 설치·Doppler 템플릿·APNs pro
 profile별 concurrency 그룹을 공유한다.
 
 순서는 fingerprint Dev IPA 빌드·제출·설치 → 수동 update → 같은 runtime의 기기 수신 확인이다.
-새 정책을 내장하지 않은 이전 Dev 앱은 이 OTA 검증 대상이 아니다. 최초 기기 검증 및 Build/OTA
-runtime 일치를 확인하기 전 자동 게시를 켜지 않는다. main CI 자동 연결은 아직 추가하지 않았다.
+새 정책을 내장하지 않은 이전 Dev 앱은 이 OTA 검증 대상이 아니다. Build/OTA runtime 일치와 실제 수신은 후속 실기기 검증으로 확인한다.
+main CI 자동 연결은 아래 후속 단계에서 활성화하며 게시 성공을 기기 검증 완료로 보지 않는다.
 문제가 있으면 Dev update 실행을 멈추고 동일 fingerprint의 이전 업데이트 또는 수정 IPA로 복구한다.
 
 실제 Doppler mount를 사용하되 EAS 명령은 모의 실행하여 preview·dev·ios 제한, 동일 설정 전달,
@@ -208,3 +208,26 @@ runtime 일치를 확인하기 전 자동 게시를 켜지 않는다. main CI �
 Dev update 허용·운영 update 차단 4개 사례와 Actionlint·ShellCheck·포맷·diff 검사를 새 실행했다.
 실제 EAS 동기화·OTA 게시·IPA 빌드·기기 수신은 실행하지 않았다. 앱 코드 변경이 없어 타입 검사와
 전체 테스트·Doctor는 반복하지 않았다.
+
+## Dev 자동 OTA 실행 경로 연결
+
+수동 update의 게시 job을 `mobile-dev-update.yml` 재사용 workflow로 옮긴다.
+`ci.yml`의 Dev OTA job은 main push에서 기존 mobile-impact의 required=true이고
+mobile-impact·verify가 모두 성공한 경우에만 실행한다. PR과 CI 수동 실행은 제외한다.
+별도 workflow_run 자동 workflow는 제거하며 게시 실패는 CI의 해당 배포 job 실패로 표시된다.
+웹 배포 job과는 독립적으로 실행한다. 실기기 검증 전에도 Dev 자동 OTA를 게시하며 운영은 비활성화한다.
+수동 workflow와 CI의 OTA 호출 job은 mobile-testflight-dev concurrency를 공유한다.
+재사용 workflow에는 중복 concurrency를 두지 않는다. Dev build·submit은 수동으로 유지한다.
+
+CI가 이번 push의 모바일 영향을 한 번만 계산한다. 마지막 OTA SHA 조회·배포 쪽 Turbo 감지와
+전체 Git 이력 checkout은 제거한다. 이전 게시 실패 후 웹만 변경되면 자동 재시도하지 않는다.
+실패 실행을 재실행하거나 최신 main에서 Dev 수동 update를 실행한다. 과거 SHA의 자동 재실행은
+최신 main 확인에서 생략되므로 이 경우 수동 update를 사용한다.
+최신 main 조회·동기화 오류는 실패로 남긴다. 수동 update는 실행 시점 main을 게시한다.
+문제 발생 시 CI의 Dev OTA job 조건을 비활성화하고 동일 runtime의 이전 OTA 또는 수정 IPA로 복구한다.
+
+최신 main 확인과 설정 동기화·게시를 별도 Actions step으로 유지하고 outputs와 if로 연결한다.
+Doppler mount에는 동일 공개 설정의 동기화·OTA 실행만 남긴다. always 단계에서 Firebase 파일을 정리한다.
+CI 호출 조건과 최신 main 확인을 모의 검증하고 Actionlint·ShellCheck·포맷·diff를 새 실행한다.
+게시 단계는 변경하지 않아 앞서 통과한 실제 Doppler mount·모의 EAS 검증을 반복하지 않는다.
+실제 OTA 게시·IPA 빌드·기기 수신은 실행하지 않는다.
