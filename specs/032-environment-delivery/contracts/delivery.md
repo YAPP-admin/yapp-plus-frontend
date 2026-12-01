@@ -55,11 +55,11 @@ runtime·네이티브 구성과 호환되는 변경만 기존 testflight 채널�
 
 ## 운영 태그와 기록
 
-배포와 smoke 성공 시 실제 SHA에 annotated tag를 만든다. KST 기준
-`web-prod/YYYYMMDD-HHmm`, `admin-prod/YYYYMMDD-HHmm`이며 같은 분은 `-2`, `-3`으로 구분한다.
-메시지에는 앱·환경·배포 ID·URL·SHA·Actions 실행 링크를 남긴다.
-같은 배포 ID의 기록 재시도는 기존 tag를 재사용하고 다른 배포만 suffix를 할당한다.
-앱별 직렬화와 원격 존재 재확인으로 충돌을 처리한다. 기존 tag 이동/덮어쓰기는 금지한다.
+별도 응답 확인 없이 Vercel 배포 성공 시 실제 SHA에 annotated tag를 만든다. KST 기준
+`web-prod/YYYYMMDD-HHmm`, `admin-prod/YYYYMMDD-HHmm`이다.
+메시지에는 앱·환경·배포 URL·SHA·Actions 실행 링크를 남긴다.
+같은 분에 같은 앱을 다시 배포해 태그가 겹치면 기록 단계가 실패한다. 기존 태그는 덮어쓰지 않는다.
+배포 URL과 SHA를 보존하고, 기록 복구 시 다른 이름으로 태그를 수동 생성한다.
 태그가 배포 트리거가 되지 않게 하며 기록 실패를 배포 실패와 구분한다.
 
 ## 2026-11-30 Dev 정책 변경

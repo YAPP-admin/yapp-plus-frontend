@@ -53,6 +53,8 @@ jobs:
     needs: select-targets
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
     environment: production
     # all 실행과 개별 앱 실행도 같은 앱의 운영 배포를 동시에 실행하지 않습니다.
     concurrency:
@@ -68,7 +70,6 @@ jobs:
       - name: Checkout dispatched main commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          persist-credentials: false
           ref: ${{ github.sha }}
 
       - name: Set up toolchain
@@ -103,8 +104,25 @@ jobs:
             echo "$DEPLOYMENT_URL"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Record Production tag
+        env:
+          APP_ID: ${{ matrix.app_id }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          tag="$APP_ID-prod/$(TZ=Asia/Seoul date +%Y%m%d-%H%M)"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            tag -a "$tag" "$GITHUB_SHA" -m "Production: $APP_ID" -m "Deployment: $DEPLOYMENT_URL" -m "Commit: $GITHUB_SHA" -m "Actions: $run_url"
+          git push origin "refs/tags/$tag"
+          echo "Tag: \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write failed record summary
+        if: failure() && steps.deploy.outcome == 'success'
+        run: |
+          echo '운영 배포는 성공했지만 태그·기록 생성이 실패했습니다. 배포를 재실행하지 말고 배포 URL과 로그로 기록을 복구하세요.' >> "$GITHUB_STEP_SUMMARY"
+
       - name: Write failed Production summary
-        if: failure()
+        if: failure() && steps.deploy.outcome != 'success'
         run: |
           echo "### ${{ matrix.app }} Production" >> "$GITHUB_STEP_SUMMARY"
           echo "Production 배포에 실패했습니다. 실행 로그에서 실패 원인을 확인해 주세요." >> "$GITHUB_STEP_SUMMARY"
