@@ -63,7 +63,7 @@ type MockAttendanceRow = AdminAttendanceListResponse['items'][number] & {
   mockSelections?: MockAttendanceSelection[];
 };
 
-const POSITION_BY_API_VALUE = {
+const POSITION_BY_API_VALUE: Record<string, string> = {
   PM: 'pm',
   DESIGN: 'design',
   ANDROID: 'android',
@@ -72,14 +72,14 @@ const POSITION_BY_API_VALUE = {
   MOBILE: 'mobile',
   SERVER: 'server',
   AI_NATIVE: 'ai-native',
-} as const;
+};
 
 function toPosition(value: string | null): string | null {
   if (value === null) {
     return null;
   }
 
-  return POSITION_BY_API_VALUE[value.toUpperCase() as keyof typeof POSITION_BY_API_VALUE] ?? null;
+  return POSITION_BY_API_VALUE[value.toUpperCase()] ?? null;
 }
 
 export const sessionsQueryOptions = (generationId: number) => {
