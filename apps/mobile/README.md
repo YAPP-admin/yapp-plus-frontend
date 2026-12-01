@@ -95,7 +95,16 @@ fingerprint 정책으로 만든 새 Dev IPA를 설치한 뒤, 같은 수동 work
 update는 거부한다. 새 네이티브 구성이 포함되면 기존 앱은 해당 OTA를 받지 않으므로 새 IPA가 필요하다.
 게시 성공과 기기 수신은 별도로 확인한다.
 
-빌드·제출과 실기기 검증 전까지 자동 배포는 활성화하지 않는다.
+`ci.yml`의 기존 `mobile-impact` 결과를 재사용한다. main push에서 모바일 영향이 있고
+`mobile-impact`·`verify`가 성공하면 `mobile-dev-update.yml`을 호출한다. PR과 CI 수동 실행은
+자동 OTA를 게시하지 않는다. 실기기 검증과 별개로 활성화되며 main 반영 후 적용된다.
+수동·자동은 동일 게시 절차를 사용하고 자동 실행만 최신 main을 확인한다.
+마지막 OTA 조회와 배포 쪽 중복 Turbo 감지는 하지 않는다. 이번 push만 비교하므로 이전 게시
+실패분을 다음 웹 전용 변경에서 자동 재시도하지 않는다. 실패 실행을 재실행하거나 최신 main에서
+`Mobile TestFlight manual`의 Dev update를 실행한다. Doppler만 변경한 경우에도 수동 update를 사용한다.
+최신 main 조회·동기화 실패는 게시를 중단한다. 게시 성공과 기기 수신 검증은 구분한다.
+빌드·제출은 자동화하지 않는다. 중단하려면 CI의 Dev OTA job 조건을 비활성화하고, 동일 runtime의
+이전 OTA 또는 수정 IPA로 복구한다.
 준비 항목과 운영 버전 유지 절차는 [Dev 설정 계획](../../specs/032-environment-delivery/dev-mobile-config.md)을 따른다.
 
 ## 최초 준비
@@ -230,7 +239,8 @@ workflow에서 공급하는 경로까지 확인한다. plist의 형식·Bundle I
 
 [배포 흐름·복구 흐름·브랜치별 진행 상태](../../specs/019-mobile-testflight-delivery/overview.md)를 Mermaid 다이어그램으로 확인할 수 있다.
 
-main push의 CI 성공 후 `mobile-delivery.yml`이 Turbo로 모바일 영향을 확인하고 iOS `testflight` 채널로 OTA를 게시한다.
+현재 운영 `mobile-delivery.yml`은 `if: false`로 비활성화되어 있다. 아래는 활성화 시의 동작이다.
+main push의 CI 성공 후 Turbo로 모바일 영향을 확인하고 iOS `testflight` 채널로 OTA를 게시한다.
 EAS 공식 `update:list`·`update:view`로 마지막 iOS 게시 SHA를 읽고 현재 검증 SHA까지
 `turbo ls --affected`로 비교한다. 공용 패키지의 영향 전파는 Turbo가 처리한다.
 웹·관리자·루트 문서만 바뀌면 생략하며, 모바일 패키지 내부 문서는 게시 대상이다.

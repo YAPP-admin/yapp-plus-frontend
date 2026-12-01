@@ -44,7 +44,7 @@
 | Dev Firebase         | 프로젝트 존재 사용자 확인, iOS 등록 미준비                                            | Bundle 등록, plist·APNs production·OAuth client/callback·백엔드 audience / 5 |
 | API CORS·외부 서비스 | 미확인                                                                                | Dev 고정/PR 도메인 정책, Juso/Kakao 등 허용 도메인 / 4                       |
 | Android 공유         | 공유안 준비, 수신자·채널 미지정, 실제 전송 없음                                       | 아래 매핑을 담당자에게 전달; Cloudflare 설정 요청 아님 / 0                   |
-| 최초 Dev 실기기      | 미준비: 앱이 아직 없음                                                                | 설치·로그인·푸시·웹뷰·OTA 확인 후 자동화 활성 / 5→6                          |
+| 최초 Dev 실기기      | 미준비: 앱이 아직 없음                                                                | 설치·로그인·푸시·웹뷰·OTA 검증은 별도 진행; Dev OTA 자동 게시 / 5→6          |
 
 Cloudflare 준비 전에도 승인된 저장소 작업은 가능하다. 실제 CF 배포는 4단계 준비 완료까지,
 모바일 자동 배포는 5단계 실기기 확인까지 차단한다. Vercel의 현재 배포/복구 증거는 1단계 적용 전에 필요하다.

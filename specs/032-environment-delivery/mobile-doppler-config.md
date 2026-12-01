@@ -25,7 +25,7 @@ plist에 `CLIENT_ID`·`REVERSED_CLIENT_ID`가 없어 Google OAuth 설정 비교�
 
 모바일 API·OAuth 공개 설정 주입, EAS 환경 동기화, Dev 프로필은 별도 리뷰 단위다.
 개발 웹뷰 고정 주소와 Dev Firebase iOS 등록은 아직 준비가 필요하다.
-OTA 자동 게시는 실제 설치본의 네이티브 호환성 검증 전까지 비활성 상태를 유지한다.
+운영 OTA 자동 게시는 설치본 호환성 검증 연결 전까지 비활성 상태를 유지한다. Dev는 fingerprint로 구분하여 자동 게시한다.
 
 ## 검증
 
