@@ -206,6 +206,23 @@ jobs:
       DOPPLER_TOKEN_DEV: ${{ secrets.DOPPLER_TOKEN_DEV }}
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
 
+  update-production-mobile:
+    name: Publish Production OTA
+    needs: [mobile-impact, verify]
+    # 운영 1.0.11 fingerprint 바이너리의 검증·출시 뒤 별도로 활성화합니다.
+    if: >-
+      false && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.mobile-impact.outputs.required == 'true'
+    concurrency:
+      group: mobile-testflight
+      cancel-in-progress: false
+    uses: ./.github/workflows/mobile-delivery.yml
+    with:
+      sha: ${{ github.sha }}
+    secrets:
+      DOPPLER_TOKEN_PRD: ${{ secrets.DOPPLER_TOKEN_PRD }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
   deploy-development:
     name: Deploy ${{ matrix.app }} Development
     needs: verify
