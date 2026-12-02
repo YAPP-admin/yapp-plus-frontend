@@ -70,11 +70,10 @@ const config: ExpoConfig = {
   owner: 'yapp-plus-official',
   // Expo Router의 앱 URL과 iOS Bundle ID를 같은 안정 식별자로 유지합니다.
   scheme: bundleIdentifier,
-  // 클립보드 네이티브 모듈을 포함한 새 바이너리와 OTA runtime을 함께 구분한다.
-  version: '1.0.10',
+  // 새 운영 바이너리의 출시 버전입니다.
+  version: '1.0.11',
   runtimeVersion: {
-    // Dev는 Expo 지문으로 OTA 호환성을 구분하고 기존 운영 runtime은 유지합니다.
-    policy: isDev ? 'fingerprint' : 'appVersion',
+    policy: 'fingerprint',
   },
   updates: {
     url: 'https://u.expo.dev/e34d595c-d553-4007-ac7c-8e85d6549e44',
