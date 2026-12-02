@@ -239,24 +239,20 @@ workflow에서 공급하는 경로까지 확인한다. plist의 형식·Bundle I
 
 [배포 흐름·복구 흐름·브랜치별 진행 상태](../../specs/019-mobile-testflight-delivery/overview.md)를 Mermaid 다이어그램으로 확인할 수 있다.
 
-현재 운영 `mobile-delivery.yml`은 `if: false`로 비활성화되어 있다. 아래는 활성화 시의 동작이다.
-main push의 CI 성공 후 Turbo로 모바일 영향을 확인하고 iOS `testflight` 채널로 OTA를 게시한다.
-EAS 공식 `update:list`·`update:view`로 마지막 iOS 게시 SHA를 읽고 현재 검증 SHA까지
-`turbo ls --affected`로 비교한다. 공용 패키지의 영향 전파는 Turbo가 처리한다.
-웹·관리자·루트 문서만 바뀌면 생략하며, 모바일 패키지 내부 문서는 게시 대상이다.
-루트 도구·workspace·patch·배포 설정은 `globalDependencies`에 포함한다.
-게시 기록 부재·rollback 기록·조회 또는 판정 실패 시 생략하지 않고 게시한다.
-조회·판정은 별도 Actions step이며 이 두 단계에만 `continue-on-error`를 적용한다.
-`outcome`으로 성공 여부를 확인하고 Summary에 비교 SHA·단계 결과·게시 여부를 남긴다.
-최신 main 확인과 실제 `eas update` 실패는 그대로 workflow 실패로 보고한다.
+운영 자동 OTA는 CI의 `update-production-mobile` job에서 `if: false`로 비활성화되어 있다.
+운영 1.0.11 fingerprint IPA의 TestFlight 검증과 심사·출시 후 별도 변경으로 활성화한다.
+활성화하면 main push의 CI 검증과 기존 Turbo 모바일 영향 판정이 성공한 뒤 최신 main을 확인하고
+iOS `testflight` 채널에 게시한다. 같은 fingerprint의 설치 앱만 해당 업데이트를 받는다.
+이번 push만 비교하므로 이전 OTA 실패 후 모바일 영향이 없는 변경은 자동 재시도하지 않는다.
+실패 실행을 재실행하거나 별도 수동 복구 절차를 사용한다.
 공통 `setup-eas` Action이 pnpm으로 EAS CLI 27.4.1을 임시 작업 공간에 설치한다.
 Expo Action의 임시 설치에 저장소의 스크립트 정책이 전달되지 않아 발생하는 오류를 피하도록
 `dtrace-provider@0.8.8`과 `protobufjs@7.6.6`의 설치 스크립트를 명시적으로 차단한다.
 EAS CLI 업그레이드 시 이 정책을 재검토한다. `EXPO_TOKEN`은 EAS 조회·배포 명령 단계에만 전달한다.
 설치 수정에 문제가 있으면 자동 OTA를 중지하고 수정 전 커밋으로 되돌린 뒤 재검증한다.
 PR의 `Mobile native compatibility` 검사를 필수 검사로 설정하고 main 직접 push를 제한한다.
-자동 빌드 분기·활성화 기준 파일·설치 확인 승인은 없다. 네이티브 변경 시 PR에서 앱 버전을
-증가시키고, 새 버전의 로컬 빌드와 TestFlight 제출은 운영자가 실행한다.
+네이티브 변경 시 새 빌드가 필요하며, 앱 버전은 출시 단위로 검토한다.
+로컬 빌드와 TestFlight 제출은 운영자가 실행한다.
 새 runtime의 OTA는 게시돼도 호환되는 설치본이 생기기 전에는 기존 앱에 전달되지 않는다.
 
 ```sh
