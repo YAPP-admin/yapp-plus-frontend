@@ -333,9 +333,11 @@ function toNumberId(id: string, label: string) {
 
 type TimedAttendanceEditInput = Extract<AttendanceEditInput, { status: 'late' | 'earlyLeave' }>;
 
+type AttendanceOverrideStatus = OverrideAttendanceRequest['statuses'][number];
+
 function toLateOverrideStatus(
   input: Extract<TimedAttendanceEditInput, { status: 'late' | 'earlyLeave' }>,
-) {
+): AttendanceOverrideStatus {
   if (input.penaltyCategory === 'unauthorized') {
     return input.durationBand === 'withinThreeHours'
       ? 'UNEXCUSED_LATE_THREE_HOUR'
@@ -346,7 +348,7 @@ function toLateOverrideStatus(
 
 function toEarlyLeaveOverrideStatus(
   input: Extract<TimedAttendanceEditInput, { status: 'late' | 'earlyLeave' }>,
-) {
+): AttendanceOverrideStatus {
   if (input.penaltyCategory === 'unauthorized') {
     return input.durationBand === 'withinThreeHours'
       ? 'UNEXCUSED_EARLY_LEAVE_THREE_HOUR'
@@ -357,27 +359,39 @@ function toEarlyLeaveOverrideStatus(
     : 'EARLY_LEAVE_ONE_HOUR';
 }
 
-export function toAttendanceOverrideRequest(input: AttendanceEditInput): OverrideAttendanceRequest {
-  let statuses: OverrideAttendanceRequest['statuses'];
+function toAttendanceOverrideStatus(input: AttendanceEditInput): AttendanceOverrideStatus | null {
   switch (input.status) {
     case 'late':
-      statuses = [toLateOverrideStatus(input)];
-      break;
+      return toLateOverrideStatus(input);
     case 'earlyLeave':
-      statuses = [toEarlyLeaveOverrideStatus(input)];
-      break;
+      return toEarlyLeaveOverrideStatus(input);
     case 'absent':
-      statuses = [input.penaltyCategory === 'unauthorized' ? 'UNEXCUSED_ABSENT' : 'ABSENT'];
-      break;
+      return input.penaltyCategory === 'unauthorized' ? 'UNEXCUSED_ABSENT' : 'ABSENT';
     case 'present':
-      statuses = ['PRESENT'];
-      break;
+      return 'PRESENT';
     case 'undecided':
-      statuses = [];
-      break;
+      return null;
+    default:
+      return null;
+  }
+}
+
+export function toAttendanceOverrideRequest(
+  input: AttendanceMutationInput,
+): OverrideAttendanceRequest {
+  const inputs = Array.isArray(input) ? input : [input];
+  const [firstInput] = inputs;
+  if (firstInput === undefined) {
+    return { statuses: [], reason: null };
   }
 
-  return { statuses, reason: input.reason };
+  return {
+    statuses: inputs.flatMap((edit) => {
+      const status = toAttendanceOverrideStatus(edit);
+      return status === null ? [] : [status];
+    }),
+    reason: firstInput.reason,
+  };
 }
 
 function toMockAttendanceSelection(input: AttendanceEditInput): MockAttendanceSelection {
@@ -414,7 +428,7 @@ export const attendanceOverrideMutationOptions = (generationId: number, sessionI
         const body: OverrideAttendanceRequest & {
           mockSelections: MockAttendanceSelection[];
         } = {
-          ...toAttendanceOverrideRequest(primaryInput),
+          ...toAttendanceOverrideRequest(input),
           mockSelections: inputs.map(toMockAttendanceSelection),
         };
         await override({
@@ -425,13 +439,11 @@ export const attendanceOverrideMutationOptions = (generationId: number, sessionI
         return;
       }
 
-      for (const edit of inputs) {
-        await override({
-          path: toAttendanceOverridePath(generationId, sessionId, edit),
-          body: toAttendanceOverrideRequest(edit),
-          throwOnError: true,
-        });
-      }
+      await override({
+        path: toAttendanceOverridePath(generationId, sessionId, primaryInput),
+        body: toAttendanceOverrideRequest(input),
+        throwOnError: true,
+      });
     },
   });
 
