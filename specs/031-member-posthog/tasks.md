@@ -3,6 +3,10 @@
 관련 이슈: [#669](https://github.com/YAPP-admin/yapp-plus-frontend/issues/669). 입력은 [계획](plan.md)·[명세](spec.md)·[계약](contracts/events.md)이다.
 체크는 실제 완료만 표시한다. 각 리뷰 단위 이후 사용자 확인을 받고 다음 단위로 진행한다.
 
+## 검증 방식 변경
+
+사용자 리뷰에 따라 PostHog 모니터링만을 위한 테스트 코드는 추가하지 않는다. 아래 후속 작업의 테스트 언급 중 모니터링 전용 이벤트·SDK 검증은 실환경 수신·마스킹 확인으로 대체한다. 기존 제품 동작·인증·브리지 계약의 테스트는 유지한다. 과거 테스트 실행 기록은 당시 결과이며 현재 테스트 파일의 존재를 의미하지 않는다.
+
 ## 준비 — 계획 1단계
 
 - [x] T001 `specs/031-member-posthog/spec.md`와 설계 산출물을 #669에 연결하고 사용자 결정·구현 범위를 반영한다.
@@ -15,9 +19,9 @@
 PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생명주기로 나누고 각 단위를 리뷰한다. 2a만으로 수집은 켜지지 않는다.
 
 - [x] T004 `apps/web/package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`에 호환성이 확인된 웹 SDK를 catalog로 고정한다.
-- [x] T005 `apps/web/src/shared/lib/analytics/config.test.ts`에서 설정 누락·잘못된 host·로컬/Preview·모킹 비활성화를 검증한다.
+- T005 취소: 사용자 리뷰에 따라 PostHog 전용 설정 테스트 파일을 제거했다. 환경 차단은 실환경 확인 항목으로 유지한다.
 - [x] T006 `apps/web/src/shared/lib/analytics/config.ts`, `apps/web/.env.example`, `turbo.json`에 웹 환경 검증·기본 비활성·캐시 입력을 연결한다.
-- [x] T007 `apps/web/src/shared/lib/analytics/privacy.test.ts`와 `privacy.ts`에서 URL query/hash·동적 속성·입력·이미지 차단을 검증하고 마스킹 설정을 구현한다.
+- [x] T007 `apps/web/src/shared/lib/analytics/privacy.ts`에서 URL query/hash·동적 속성·입력·이미지 차단과 마스킹 설정을 구현한다.
 - [x] T008 `apps/web/src/app/analytics.ts`, `apps/web/src/app/providers.tsx`, `apps/web/stackflow/src/main.tsx`에 단일 초기화·Provider·전송 실패 격리를 연결한다. 마스킹 준비 전 자동 수집·녹화를 활성화하지 않는다.
 - [ ] T009 `apps/web/src/app/analytics-identity.tsx`와 인접 테스트에서 회원 ID 식별·계정 전환·로그아웃·탈퇴 reset을 구현하고 기존 인증 계정 경계를 재사용한다.
 - [ ] T010 `packages/app-bridge/src/index.ts`와 인접 계약 테스트에 선택적 appLifecycleState를 추가하고 `apps/mobile/src/bridge.ts`에서 AppState 변화를 전달한다.
