@@ -10,6 +10,16 @@ export function nativeWorkspaceConfig(source: string): string {
   const buildSettings = Object.fromEntries(
     Object.entries(config).filter(([name]) => name !== 'catalog' && name !== 'catalogs'),
   );
+  const allowBuilds = buildSettings.allowBuilds;
+  if (typeof allowBuilds === 'object' && allowBuilds !== null && !Array.isArray(allowBuilds)) {
+    // 웹 PostHog의 후원 안내 스크립트 차단만 제외합니다. 버전·허용 값 변경은 계속 검사합니다.
+    // 해당 전이 의존성을 제거하거나 native에서도 사용하게 되면 이 예외를 재검토합니다.
+    buildSettings.allowBuilds = Object.fromEntries(
+      Object.entries(allowBuilds).filter(
+        ([name, allowed]) => !(name === 'core-js@3.51.0' && allowed === false),
+      ),
+    );
+  }
   return JSON.stringify(buildSettings);
 }
 
