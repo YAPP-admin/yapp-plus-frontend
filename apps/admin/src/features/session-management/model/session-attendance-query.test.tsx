@@ -127,7 +127,7 @@ it.each([
       () =>
         HttpResponse.json({
           ...attendanceResponse,
-          items: [{ ...attendanceResponse.items[0], status }],
+          items: [{ ...attendanceResponse.items[0], status, selectedStatuses: [status] }],
         }),
     ),
   );
@@ -144,6 +144,106 @@ it.each([
   });
 });
 
+it('selectedStatuses가 있으면 기존 status보다 선택된 출석 상태를 우선 표시한다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+      () =>
+        HttpResponse.json({
+          ...attendanceResponse,
+          items: [
+            {
+              ...attendanceResponse.items[0],
+              status: 'PRESENT',
+              selectedStatuses: ['UNEXCUSED_LATE_ONE_HOUR'],
+            },
+          ],
+        }),
+    ),
+  );
+
+  const { result } = renderHook(() => useSessionAttendanceQuery(33, '101'), {
+    wrapper: createWrapper(),
+  });
+
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+
+  expect(result.current.members[0]?.attendance).toMatchObject({
+    status: 'late',
+    penaltyCategory: 'unauthorized',
+    durationBand: 'withinOneHour',
+  });
+});
+
+it('복수 selectedStatuses를 화면의 복수 출결 선택값으로 변환한다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+      () =>
+        HttpResponse.json({
+          ...attendanceResponse,
+          items: [
+            {
+              ...attendanceResponse.items[0],
+              status: 'LATE_ONE_HOUR',
+              selectedStatuses: ['UNEXCUSED_LATE_ONE_HOUR', 'UNEXCUSED_EARLY_LEAVE_ONE_HOUR'],
+            },
+          ],
+        }),
+    ),
+  );
+
+  const { result } = renderHook(() => useSessionAttendanceQuery(33, '101'), {
+    wrapper: createWrapper(),
+  });
+
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+
+  expect(result.current.members[0]?.attendanceEdits).toMatchObject([
+    {
+      status: 'late',
+      penaltyCategory: 'unauthorized',
+      durationBand: 'withinOneHour',
+    },
+    {
+      status: 'earlyLeave',
+      penaltyCategory: 'unauthorized',
+      durationBand: 'withinOneHour',
+    },
+  ]);
+});
+
+it('selectedStatuses가 비어 있으면 기존 status를 출석 상태로 표시한다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+      () =>
+        HttpResponse.json({
+          ...attendanceResponse,
+          items: [
+            {
+              ...attendanceResponse.items[0],
+              status: 'EARLY_LEAVE_THREE_HOUR',
+              selectedStatuses: [],
+            },
+          ],
+        }),
+    ),
+  );
+
+  const { result } = renderHook(() => useSessionAttendanceQuery(33, '101'), {
+    wrapper: createWrapper(),
+  });
+
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+
+  expect(result.current.members[0]?.attendance).toMatchObject({
+    status: 'earlyLeave',
+    penaltyCategory: 'unknown',
+    durationBand: 'withinThreeHours',
+  });
+});
+
 it.each([
   ['withinOneHour', 'EARLY_LEAVE_ONE_HOUR'],
   ['withinThreeHours', 'EARLY_LEAVE_THREE_HOUR'],
@@ -157,6 +257,30 @@ it.each([
       reason: '운영진 판정',
     }),
   ).toEqual({ statuses: [status], reason: '운영진 판정' });
+});
+
+it('지각과 조퇴를 함께 선택하면 하나의 요청에 두 상태를 전송한다', () => {
+  expect(
+    toAttendanceOverrideRequest([
+      {
+        membershipId: '1001',
+        status: 'late',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinOneHour',
+        reason: '운영진 판정',
+      },
+      {
+        membershipId: '1001',
+        status: 'earlyLeave',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinOneHour',
+        reason: '운영진 판정',
+      },
+    ]),
+  ).toEqual({
+    statuses: ['UNEXCUSED_LATE_ONE_HOUR', 'UNEXCUSED_EARLY_LEAVE_ONE_HOUR'],
+    reason: '운영진 판정',
+  });
 });
 
 it('생성 SDK 출석 코드와 팀 사진 검수 응답을 화면 모델로 변환한다', async () => {
@@ -286,6 +410,48 @@ it('출결 변경 mutation이 생성 SDK 계약에 맞는 요청을 보낸다', 
   expect(badgeBody).toEqual({ enabled: true });
   expect(closeRequestCount).toBe(1);
   expect(cancelRequestCount).toBe(1);
+});
+
+it('복수 출결 상태를 하나의 PATCH 요청으로 전송한다', async () => {
+  const overrideBodies: unknown[] = [];
+
+  server.use(
+    http.patch(
+      `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId`,
+      async ({ request }) => {
+        overrideBodies.push(await request.json());
+        return HttpResponse.json({});
+      },
+    ),
+  );
+
+  const client = createAdminQueryClient();
+  await client
+    .getMutationCache()
+    .build(client, attendanceOverrideMutationOptions(33, '101'))
+    .execute([
+      {
+        membershipId: '1001',
+        status: 'late',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinOneHour',
+        reason: '운영진 판정',
+      },
+      {
+        membershipId: '1001',
+        status: 'earlyLeave',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinOneHour',
+        reason: '운영진 판정',
+      },
+    ]);
+
+  expect(overrideBodies).toEqual([
+    {
+      statuses: ['UNEXCUSED_LATE_ONE_HOUR', 'UNEXCUSED_EARLY_LEAVE_ONE_HOUR'],
+      reason: '운영진 판정',
+    },
+  ]);
 });
 
 it('mock 출결 수정 결과가 다시 조회한 명단에 반영된다', async () => {
