@@ -182,7 +182,113 @@ function toReportType(value: string | null) {
   }
 }
 
+type SelectedAttendanceStatus =
+  AdminAttendanceListResponse['items'][number]['selectedStatuses'][number];
+
+function toAttendanceEditFromSelectedStatus(
+  membershipId: string,
+  selectedStatus: SelectedAttendanceStatus,
+): AttendanceEditInput {
+  switch (selectedStatus) {
+    case 'PRESENT':
+      return {
+        membershipId,
+        reason: null,
+        status: 'present',
+        penaltyCategory: null,
+        durationBand: null,
+      };
+    case 'ABSENT':
+      return {
+        membershipId,
+        reason: null,
+        status: 'absent',
+        penaltyCategory: 'regular',
+        durationBand: null,
+      };
+    case 'UNEXCUSED_ABSENT':
+      return {
+        membershipId,
+        reason: null,
+        status: 'absent',
+        penaltyCategory: 'unauthorized',
+        durationBand: null,
+      };
+    case 'LATE_ONE_HOUR':
+      return {
+        membershipId,
+        reason: null,
+        status: 'late',
+        penaltyCategory: 'regular',
+        durationBand: 'withinOneHour',
+      };
+    case 'LATE_THREE_HOUR':
+      return {
+        membershipId,
+        reason: null,
+        status: 'late',
+        penaltyCategory: 'regular',
+        durationBand: 'withinThreeHours',
+      };
+    case 'UNEXCUSED_LATE_ONE_HOUR':
+      return {
+        membershipId,
+        reason: null,
+        status: 'late',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinOneHour',
+      };
+    case 'UNEXCUSED_LATE_THREE_HOUR':
+      return {
+        membershipId,
+        reason: null,
+        status: 'late',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinThreeHours',
+      };
+    case 'EARLY_LEAVE_ONE_HOUR':
+      return {
+        membershipId,
+        reason: null,
+        status: 'earlyLeave',
+        penaltyCategory: 'regular',
+        durationBand: 'withinOneHour',
+      };
+    case 'EARLY_LEAVE_THREE_HOUR':
+      return {
+        membershipId,
+        reason: null,
+        status: 'earlyLeave',
+        penaltyCategory: 'regular',
+        durationBand: 'withinThreeHours',
+      };
+    case 'UNEXCUSED_EARLY_LEAVE_ONE_HOUR':
+      return {
+        membershipId,
+        reason: null,
+        status: 'earlyLeave',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinOneHour',
+      };
+    case 'UNEXCUSED_EARLY_LEAVE_THREE_HOUR':
+      return {
+        membershipId,
+        reason: null,
+        status: 'earlyLeave',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinThreeHours',
+      };
+    default:
+      throw new Error(`지원하지 않는 선택 출석 상태입니다: ${String(selectedStatus)}`);
+  }
+}
+
 function toAttendanceResult(row: AdminAttendanceListResponse['items'][number]) {
+  const selectedStatus = row.selectedStatuses[0];
+  const status = selectedStatus ?? row.status;
+  const selectedPenaltyCategory = selectedStatus?.startsWith('UNEXCUSED_')
+    ? ('unauthorized' as const)
+    : ('regular' as const);
   const common = {
     checkedInAt: row.checkedInAt,
     earlyLeaveAt: row.earlyLeaveAt,
@@ -190,7 +296,7 @@ function toAttendanceResult(row: AdminAttendanceListResponse['items'][number]) {
     explicitlyOverridden: false,
   } as const;
 
-  switch (row.status) {
+  switch (status) {
     case 'UNDECIDED':
       return attendanceResultSchema.parse({
         ...common,
@@ -209,14 +315,28 @@ function toAttendanceResult(row: AdminAttendanceListResponse['items'][number]) {
       return attendanceResultSchema.parse({
         ...common,
         status: 'late',
-        penaltyCategory: 'unknown',
+        penaltyCategory: selectedStatus === undefined ? 'unknown' : selectedPenaltyCategory,
         durationBand: 'withinOneHour',
       });
     case 'LATE_THREE_HOUR':
       return attendanceResultSchema.parse({
         ...common,
         status: 'late',
-        penaltyCategory: 'unknown',
+        penaltyCategory: selectedStatus === undefined ? 'unknown' : selectedPenaltyCategory,
+        durationBand: 'withinThreeHours',
+      });
+    case 'UNEXCUSED_LATE_ONE_HOUR':
+      return attendanceResultSchema.parse({
+        ...common,
+        status: 'late',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinOneHour',
+      });
+    case 'UNEXCUSED_LATE_THREE_HOUR':
+      return attendanceResultSchema.parse({
+        ...common,
+        status: 'late',
+        penaltyCategory: 'unauthorized',
         durationBand: 'withinThreeHours',
       });
     case 'EARLY_LEAVE':
@@ -230,21 +350,42 @@ function toAttendanceResult(row: AdminAttendanceListResponse['items'][number]) {
       return attendanceResultSchema.parse({
         ...common,
         status: 'earlyLeave',
-        penaltyCategory: 'unknown',
+        penaltyCategory: selectedStatus === undefined ? 'unknown' : selectedPenaltyCategory,
         durationBand: 'withinOneHour',
       });
     case 'EARLY_LEAVE_THREE_HOUR':
       return attendanceResultSchema.parse({
         ...common,
         status: 'earlyLeave',
-        penaltyCategory: 'unknown',
+        penaltyCategory: selectedStatus === undefined ? 'unknown' : selectedPenaltyCategory,
+        durationBand: 'withinThreeHours',
+      });
+    case 'UNEXCUSED_EARLY_LEAVE_ONE_HOUR':
+      return attendanceResultSchema.parse({
+        ...common,
+        status: 'earlyLeave',
+        penaltyCategory: 'unauthorized',
+        durationBand: 'withinOneHour',
+      });
+    case 'UNEXCUSED_EARLY_LEAVE_THREE_HOUR':
+      return attendanceResultSchema.parse({
+        ...common,
+        status: 'earlyLeave',
+        penaltyCategory: 'unauthorized',
         durationBand: 'withinThreeHours',
       });
     case 'ABSENT':
       return attendanceResultSchema.parse({
         ...common,
         status: 'absent',
-        penaltyCategory: 'unknown',
+        penaltyCategory: selectedStatus === undefined ? 'unknown' : selectedPenaltyCategory,
+        durationBand: null,
+      });
+    case 'UNEXCUSED_ABSENT':
+      return attendanceResultSchema.parse({
+        ...common,
+        status: 'absent',
+        penaltyCategory: 'unauthorized',
         durationBand: null,
       });
     case 'EXCUSED_ABSENCE':
@@ -255,7 +396,7 @@ function toAttendanceResult(row: AdminAttendanceListResponse['items'][number]) {
         durationBand: null,
       });
     default:
-      throw new Error(`지원하지 않는 출석 상태입니다: ${String(row.status)}`);
+      throw new Error(`지원하지 않는 출석 상태입니다: ${String(status)}`);
   }
 }
 
@@ -267,21 +408,25 @@ function toMemberViewModel(
     row.latestReportTypes.map(toReportType).find((type) => type !== null) ??
     null;
   const mockSelections = (row as MockAttendanceRow).mockSelections;
-  const attendanceEdits = mockSelections?.flatMap((selection) => {
-    const parsed = attendanceEditInputSchema.safeParse({
-      membershipId: String(row.membershipId),
-      reason: selection.reason ?? null,
-      ...selection,
-    });
-    return parsed.success ? [parsed.data] : [];
-  });
+  const attendanceEdits =
+    mockSelections?.flatMap((selection) => {
+      const parsed = attendanceEditInputSchema.safeParse({
+        membershipId: String(row.membershipId),
+        reason: selection.reason ?? null,
+        ...selection,
+      });
+      return parsed.success ? [parsed.data] : [];
+    }) ??
+    row.selectedStatuses.map((selectedStatus) =>
+      toAttendanceEditFromSelectedStatus(String(row.membershipId), selectedStatus),
+    );
   return {
     membershipId: String(row.membershipId),
     name: row.userName,
     part: toPosition(row.position),
     teamId: null,
     attendance: toAttendanceResult(row),
-    ...(attendanceEdits !== undefined && attendanceEdits.length > 0 ? { attendanceEdits } : {}),
+    ...(attendanceEdits.length > 0 ? { attendanceEdits } : {}),
     selectedStatuses: row.selectedStatuses,
     effectiveStatus: row.effectiveStatus,
     correctedAt: row.correctedAt,
