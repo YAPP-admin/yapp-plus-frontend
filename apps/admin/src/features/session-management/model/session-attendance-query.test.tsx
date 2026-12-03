@@ -127,7 +127,7 @@ it.each([
       () =>
         HttpResponse.json({
           ...attendanceResponse,
-          items: [{ ...attendanceResponse.items[0], status }],
+          items: [{ ...attendanceResponse.items[0], status, selectedStatuses: [status] }],
         }),
     ),
   );
@@ -141,6 +141,106 @@ it.each([
   expect(result.current.members[0]?.attendance).toMatchObject({
     status: 'earlyLeave',
     durationBand,
+  });
+});
+
+it('selectedStatuses가 있으면 기존 status보다 선택된 출석 상태를 우선 표시한다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+      () =>
+        HttpResponse.json({
+          ...attendanceResponse,
+          items: [
+            {
+              ...attendanceResponse.items[0],
+              status: 'PRESENT',
+              selectedStatuses: ['UNEXCUSED_LATE_ONE_HOUR'],
+            },
+          ],
+        }),
+    ),
+  );
+
+  const { result } = renderHook(() => useSessionAttendanceQuery(33, '101'), {
+    wrapper: createWrapper(),
+  });
+
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+
+  expect(result.current.members[0]?.attendance).toMatchObject({
+    status: 'late',
+    penaltyCategory: 'unauthorized',
+    durationBand: 'withinOneHour',
+  });
+});
+
+it('복수 selectedStatuses를 화면의 복수 출결 선택값으로 변환한다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+      () =>
+        HttpResponse.json({
+          ...attendanceResponse,
+          items: [
+            {
+              ...attendanceResponse.items[0],
+              status: 'LATE_ONE_HOUR',
+              selectedStatuses: ['UNEXCUSED_LATE_ONE_HOUR', 'UNEXCUSED_EARLY_LEAVE_ONE_HOUR'],
+            },
+          ],
+        }),
+    ),
+  );
+
+  const { result } = renderHook(() => useSessionAttendanceQuery(33, '101'), {
+    wrapper: createWrapper(),
+  });
+
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+
+  expect(result.current.members[0]?.attendanceEdits).toMatchObject([
+    {
+      status: 'late',
+      penaltyCategory: 'unauthorized',
+      durationBand: 'withinOneHour',
+    },
+    {
+      status: 'earlyLeave',
+      penaltyCategory: 'unauthorized',
+      durationBand: 'withinOneHour',
+    },
+  ]);
+});
+
+it('selectedStatuses가 비어 있으면 기존 status를 출석 상태로 표시한다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+      () =>
+        HttpResponse.json({
+          ...attendanceResponse,
+          items: [
+            {
+              ...attendanceResponse.items[0],
+              status: 'EARLY_LEAVE_THREE_HOUR',
+              selectedStatuses: [],
+            },
+          ],
+        }),
+    ),
+  );
+
+  const { result } = renderHook(() => useSessionAttendanceQuery(33, '101'), {
+    wrapper: createWrapper(),
+  });
+
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+
+  expect(result.current.members[0]?.attendance).toMatchObject({
+    status: 'earlyLeave',
+    penaltyCategory: 'unknown',
+    durationBand: 'withinThreeHours',
   });
 });
 
