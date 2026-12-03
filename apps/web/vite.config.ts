@@ -13,6 +13,10 @@ export default defineConfig({
   root: stackflowRoot,
   envDir: fileURLToPath(new URL('.', import.meta.url)),
   publicDir: publicPath,
+  // Vercel 빌드의 환경만 공개해 로컬·Preview가 운영 분석 프로젝트로 수집되지 않게 합니다.
+  define: {
+    'import.meta.env.VERCEL_ENV': JSON.stringify(process.env.VERCEL_ENV ?? 'development'),
+  },
   resolve: {
     alias: {
       '@': webSourcePath,

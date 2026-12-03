@@ -21,7 +21,9 @@
         "VITE_API_MOCKING",
         "VITE_JUSO_SEARCH_KEY",
         "VITE_JUSO_COORD_KEY",
-        "VITE_KAKAO_MAP_JS_KEY"
+        "VITE_KAKAO_MAP_JS_KEY",
+        "VITE_POSTHOG_*",
+        "VITE_STATIC_CONTENT"
       ]
     },
     "dev": {
@@ -32,7 +34,10 @@
         "VITE_API_BASE_URL",
         "VITE_JUSO_SEARCH_KEY",
         "VITE_JUSO_COORD_KEY",
-        "VITE_KAKAO_MAP_JS_KEY"
+        "VITE_KAKAO_MAP_JS_KEY",
+        "VITE_POSTHOG_*",
+        "VITE_STATIC_CONTENT",
+        "VERCEL_ENV"
       ],
       "persistent": true
     },

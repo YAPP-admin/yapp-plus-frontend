@@ -51,7 +51,7 @@ export function BottomNavigation({ activeTab }: { activeTab: TabName | null }) {
     const content = (
       <>
         <Icon width={24} height={24} aria-hidden="true" />
-        <Text textStyle="t2Bold" className={itemLabel}>
+        <Text textStyle="t2Bold" className={itemLabel} data-analytics-public={label}>
           {label}
         </Text>
       </>
