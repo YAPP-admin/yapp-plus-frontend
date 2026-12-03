@@ -1,7 +1,7 @@
 name: PR Labeler
 
 on:
-  pull_request_target:
+  pull_request:
     branches:
       - main
     types:
@@ -19,6 +19,8 @@ permissions:
 jobs:
   label:
     name: Label PR
+    # fork PR의 읽기 전용 토큰으로 라벨 쓰기를 시도하지 않습니다.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
