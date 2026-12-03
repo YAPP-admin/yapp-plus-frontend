@@ -168,7 +168,32 @@ describe('HomePage', () => {
       'href',
       '/notices/3',
     );
+    expect(screen.queryByText('아직 공지사항이 없어요')).not.toBeInTheDocument();
   });
+
+  it.each(['empty', 'past'] as const)(
+    '이번 주 공지가 없으면 장식 이미지와 안내를 표시한다 (%s)',
+    async (state) => {
+      const items = state === 'empty' ? [] : memberNoticeFixture.slice(4);
+      server.use(
+        http.get(`${apiBaseUrl}/api/posts`, () =>
+          HttpResponse.json({ totalPostCount: items.length, items, nextCursor: null }),
+        ),
+      );
+      renderHome();
+
+      const section = screen.getByRole('region', { name: '이번 주 공지' });
+      expect(await within(section).findByRole('status')).toHaveTextContent(
+        '아직 공지사항이 없어요',
+      );
+      const graphic = within(section).getByAltText('');
+      expect(graphic).toHaveAttribute('src', '/images/notices/graphic-none.svg');
+      expect(graphic).toHaveAttribute('width', '66');
+      expect(graphic).toHaveAttribute('height', '54');
+      expect(within(section).queryByRole('img')).not.toBeInTheDocument();
+      expect(within(section).queryByRole('link')).not.toBeInTheDocument();
+    },
+  );
 
   it('정기 세션과 팀 세션 모드를 토글할 수 있다', () => {
     renderDemo();
@@ -244,9 +269,9 @@ it('주간 API만 조회하고 서버 이름·한국 날짜·분과 세션 날�
   );
   renderHome();
   expect(
-    await screen.findByRole('heading', { level: 2, name: '이번 주는 설계 리뷰 세션이에요' }),
+    await screen.findByRole('heading', { level: 2, name: '오늘은 설계 리뷰 세션이에요' }),
   ).toBeVisible();
-  expect(screen.getByText('오후 1시 30분 시작')).toBeVisible();
+  expect(screen.queryByText('오후 1시 30분 시작')).not.toBeInTheDocument();
   const date = screen.getByLabelText('2026-11-07 세션 예정');
   expect(date).toHaveAttribute('aria-current', 'date');
   expect(date).toHaveClass(calendarDateBadgeActive);
@@ -398,7 +423,7 @@ it('로딩과 오류를 카드에 한정하고 키보드 재시도로 복구한�
     }),
   );
   renderHome();
-  expect(screen.getByText('이번 주 세션을 불러오고 있어요…')).toBeVisible();
+  expect(screen.getByRole('region', { name: '이번 주 세션을 불러오고 있어요' })).toBeVisible();
   expect(screen.getByRole('navigation', { name: '홈 바로가기' })).toBeVisible();
   expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
   server.use(http.get(url, () => HttpResponse.json(response)));
@@ -418,9 +443,7 @@ it('공지 조회 오류가 세션 카드를 막지 않고 재시도로 복구�
   );
   renderHome();
 
-  expect(
-    await screen.findByRole('heading', { name: '이번 주는 설계 리뷰 세션이에요' }),
-  ).toBeVisible();
+  expect(await screen.findByRole('heading', { name: '오늘은 설계 리뷰 세션이에요' })).toBeVisible();
   expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 공지를 불러오지 못했어요');
 
   server.use(
@@ -787,10 +810,8 @@ it('TEAM 사진을 불러오는 동안 주간 세션 카드와 사진 영역의 
   );
   renderHome({}, true);
 
-  expect(
-    await screen.findByRole('heading', { name: '이번 주는 설계 리뷰 세션이에요' }),
-  ).toBeVisible();
-  expect(screen.getByText('인증 사진을 확인하고 있어요…')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: '오늘은 설계 리뷰 세션이에요' })).toBeVisible();
+  expect(screen.getByRole('region', { name: '인증 사진을 확인하고 있어요' })).toBeInTheDocument();
 
   act(() => {
     releasePhoto();
@@ -849,4 +870,148 @@ it('TEAM 사진 재조회 실패는 사진 상태 오류 안내로 교체한다'
   expect(await screen.findByRole('alert')).toHaveTextContent('인증 사진 상태를 불러오지 못했어요');
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '인증 사진 올리기' })).not.toBeInTheDocument();
+});
+
+// 공지의 첫 대기·캐시 재시도 모두 세션과 탐색 영역을 유지해야 합니다.
+it.each([false, true])(
+  '공지 재시도는 캐시 유무에 따른 기본 표시를 유지한다 (cache=%s)',
+  async (cached) => {
+    const user = userEvent.setup();
+    const postsUrl = `${apiBaseUrl}/api/posts`;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    if (!cached) {
+      server.use(http.get(postsUrl, () => HttpResponse.json({}, { status: 500 })));
+    }
+    const { client } = renderHome();
+    if (cached) {
+      await screen.findByText('6주차 세션 안내');
+      server.use(http.get(postsUrl, () => HttpResponse.json({}, { status: 500 })));
+      await act(() =>
+        client.invalidateQueries({ queryKey: memberNoticeListQueryOptions('ALL').queryKey }),
+      );
+    }
+    await screen.findByRole('alert');
+    let finish: (() => void) | undefined;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    server.use(
+      http.get(postsUrl, async () => {
+        await pending;
+        return HttpResponse.json({
+          totalPostCount: memberNoticeFixture.length,
+          items: memberNoticeFixture,
+          nextCursor: null,
+        });
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    const content = cached
+      ? await screen.findByText('6주차 세션 안내')
+      : await screen.findByRole('region', { name: '이번 주 공지를 불러오고 있어요' });
+    expect(content).toBeVisible();
+    expect(screen.queryByLabelText('이번 주 공지를 불러오고 있어요') !== null).toBe(!cached);
+    expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
+    expect(screen.getByRole('navigation', { name: '홈 바로가기' })).toBeVisible();
+    await act(async () => {
+      finish?.();
+      await pending;
+    });
+    await waitFor(() =>
+      expect(client.getQueryState(memberNoticeListQueryOptions('ALL').queryKey)?.fetchStatus).toBe(
+        'idle',
+      ),
+    );
+    expect(await screen.findByText('6주차 세션 안내')).toBeVisible();
+    expect(screen.queryByLabelText('이번 주 공지를 불러오고 있어요')).not.toBeInTheDocument();
+  },
+);
+
+it('공지 최초 조회는 카드 스켈레톤을 표시하고 준비된 세션은 사용할 수 있다', async () => {
+  let finish: (() => void) | undefined;
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/api/posts`, async () => {
+      await pending;
+      return HttpResponse.json({
+        totalPostCount: memberNoticeFixture.length,
+        items: memberNoticeFixture,
+        nextCursor: null,
+      });
+    }),
+  );
+  renderHome();
+  const loading = await screen.findByRole('region', { name: '이번 주 공지를 불러오고 있어요' });
+  expect(loading).toHaveAttribute('aria-busy', 'true');
+  expect(loading.querySelector('.seed-skeleton')).toBeVisible();
+  expect(within(loading).queryByRole('link')).not.toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
+  expect(screen.getByRole('navigation', { name: '홈 바로가기' })).toBeVisible();
+  await act(async () => {
+    finish?.();
+    await pending;
+  });
+  expect(await screen.findByText('6주차 세션 안내')).toBeVisible();
+  expect(screen.queryByLabelText('이번 주 공지를 불러오고 있어요')).not.toBeInTheDocument();
+});
+
+it.each([
+  [
+    '2026-11-06T15:00:00Z',
+    ' 설계 리뷰 세션 ',
+    'REGULAR',
+    '교육장',
+    '오늘은 설계 리뷰 세션이에요',
+    '교육장',
+  ],
+  [
+    '2026-11-06T14:59:59Z',
+    '설계 리뷰',
+    'REGULAR',
+    ' ',
+    '이번 주는 설계 리뷰 세션이에요',
+    '장소 미정',
+  ],
+  ['2026-11-06T15:00:00Z', '세션', 'TEAM', null, '오늘은 세션이 있어요', '팀별 자율 장소'],
+])('한국 날짜와 장소를 표시한다: %s', async (now, name, type, location, title, venue) => {
+  vi.setSystemTime(new Date(now));
+  server.use(
+    http.get(url, () =>
+      HttpResponse.json({
+        ...response,
+        session: { ...response.session, name, type, location, latitude: null, longitude: null },
+      }),
+    ),
+  );
+  renderHome();
+  expect(await screen.findByRole('heading', { name: title })).toBeVisible();
+  expect(screen.getByText(venue)).toBeVisible();
+  expect(screen.queryByRole('link', { name: /카카오맵에서 보기/ })).not.toBeInTheDocument();
+});
+
+it('장소 행은 좌표 링크로 키보드 접근할 수 있다', async () => {
+  server.use(
+    http.get(url, () =>
+      HttpResponse.json({
+        ...response,
+        session: {
+          ...response.session,
+          location: '교육장',
+          roadAddress: '서울 중구 세종대로 110',
+          latitude: 37.5665,
+          longitude: 126.978,
+        },
+      }),
+    ),
+  );
+  renderHome();
+  const link = await screen.findByRole('link', { name: '교육장 카카오맵에서 보기' });
+  expect(link).toHaveAttribute(
+    'href',
+    `https://m.map.kakao.com/scheme/search?q=${encodeURIComponent('서울 중구 세종대로 110')}&p=37.5665,126.978`,
+  );
+  await userEvent.setup().tab();
+  expect(link).toHaveFocus();
 });

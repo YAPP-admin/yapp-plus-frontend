@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { getConfig } from 'expo/config';
 import { createFingerprintAsync } from 'expo/fingerprint';
-import { nativeWorkspaceConfig } from './native-workspace-config.ts';
+import { nativeEasConfig, nativeWorkspaceConfig } from './native-workspace-config.ts';
 
 // 검사기는 base에서 가져오고, 각 checkout의 의존성과 Expo 설정은 격리 설치합니다.
 const root = resolve(process.argv[2] ?? '.');
@@ -15,11 +15,11 @@ const app = resolve(root, 'apps/mobile');
 const { exp } = getConfig(app, { skipSDKVersionRequirement: true });
 if (
   typeof exp.runtimeVersion !== 'object' ||
-  exp.runtimeVersion.policy !== 'appVersion' ||
+  !['appVersion', 'fingerprint'].includes(exp.runtimeVersion.policy ?? '') ||
   exp.ios?.runtimeVersion ||
   typeof exp.version !== 'string'
 ) {
-  throw new Error('iOS runtime은 공통 appVersion 정책을 사용해야 합니다.');
+  throw new Error('iOS runtime은 공통 appVersion 또는 fingerprint 정책을 사용해야 합니다.');
 }
 const fingerprint = await createFingerprintAsync(app, { platforms: ['ios'], silent: true });
 // Expo는 autolinking 수집 실패를 빈 결과로 반환할 수 있습니다.
@@ -32,7 +32,8 @@ if (
   throw new Error('iOS 네이티브 수집 결과가 불완전합니다.');
 }
 // balanced 지문에서 제외되는 빌드 도구·patch·autolinking 설정을 보완합니다.
-// EAS 프로필을 직접 해석하지 않고 build 설정 전체의 변경을 보수적으로 취급합니다.
+// 루트 package.json 전체는 비교하지 않고 실제 네이티브 구성은 Expo 지문으로 확인합니다.
+// 운영 runtime 정책 전환 중에도 기존 빌드 입력을 비교합니다.
 const digest = createHash('sha256');
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -44,16 +45,16 @@ function readObject(file: string): Record<string, unknown> {
   }
   return value;
 }
-const eas = readObject('eas.json');
+const easSource = readFileSync(resolve(app, 'eas.json'), 'utf8');
+const eas = nativeEasConfig(easSource);
 const pkg = readObject('package.json');
-digest.update(JSON.stringify({ build: eas.build, cli: eas.cli, expo: pkg.expo }));
+digest.update(JSON.stringify({ eas, expo: pkg.expo }));
 const files = execFileSync(
   'git',
   [
     'ls-files',
     '-z',
     '--',
-    'package.json',
     'mise.toml',
     'mise.lock',
     'pnpm-workspace.yaml',

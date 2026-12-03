@@ -1,11 +1,16 @@
 name: EAS CLI 설치
 description: 설치 스크립트 정책을 명시한 임시 작업 공간에서 EAS CLI를 설치합니다.
+outputs:
+  entrypoint:
+    description: Node의 --env-file과 함께 실행할 EAS CLI 진입점입니다.
+    value: ${{ steps.install.outputs.entrypoint }}
 runs:
   using: composite
   steps:
     # Expo Action의 임시 설치에는 저장소의 allowBuilds가 전달되지 않습니다.
     # 앱 의존성과 분리하되 pnpm의 기본 공급망 보호는 유지합니다.
     - name: Install EAS CLI
+      id: install
       shell: bash
       run: |
         tool_dir="$RUNNER_TEMP/eas-cli"
@@ -21,3 +26,4 @@ runs:
         pnpm --dir "$tool_dir" install
         "$tool_dir/node_modules/.bin/eas" --version
         echo "$tool_dir/node_modules/.bin" >> "$GITHUB_PATH"
+        echo "entrypoint=$tool_dir/node_modules/eas-cli/bin/run" >> "$GITHUB_OUTPUT"

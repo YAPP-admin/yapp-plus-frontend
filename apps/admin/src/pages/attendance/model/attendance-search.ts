@@ -7,7 +7,9 @@ export const attendancePartSchema = z.enum([
   'android',
   'ios',
   'web',
+  'mobile',
   'server',
+  'ai-native',
 ]);
 export const attendanceSessionPartSchema = z.enum(['common', ...attendancePartSchema.options]);
 export type AttendancePart = z.infer<typeof attendancePartSchema>;
@@ -26,5 +28,7 @@ export const partLabels = {
   android: 'Android',
   ios: 'iOS',
   web: 'Web',
+  mobile: 'Mobile',
   server: 'Server',
+  'ai-native': 'AI Native',
 } satisfies Record<AttendanceSessionPart, string>;

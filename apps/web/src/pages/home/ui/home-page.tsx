@@ -1,5 +1,6 @@
 'use client';
 
+import { ActivityLink } from '@/app/navigation/activity-link';
 import { CurrentWeekCard } from './current-week-card';
 
 import { IconLocationpinFill } from '@karrotmarket/react-monochrome-icon';
@@ -16,7 +17,7 @@ import {
   HelpBubbleRoot,
   HelpBubbleTitle,
 } from '@seed-design/react';
-import { ActionButton, Badge } from '@yapp-plus/ui';
+import { ActionButton, Badge, Text } from '@yapp-plus/ui';
 import { useFlow } from '@stackflow/react';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from '@/app/navigation/image';
@@ -28,6 +29,10 @@ import { useState } from 'react';
 import { isAttendanceReportHelpBubbleOpen } from '../model/attendance-report-help-bubble';
 import { currentWeekQueryOptions } from '../model/current-week-query';
 import {
+  diningBanner,
+  diningBannerTitle,
+  diningBannerAction,
+  diningSessionGroup,
   attendanceButton,
   attendedBadge,
   attendedSessionButton,
@@ -153,9 +158,12 @@ function AttendanceReportQuickCard({
 export function HomePage({
   initialSession,
   initialAttendance,
+  dining,
 }: {
   initialSession?: 'team';
   initialAttendance?: 'attended';
+  /** 홈 노출 대상으로 선택된 회식입니다. 없으면 배너를 표시하지 않습니다. */
+  dining?: { id: string; title: string };
 } = {}) {
   const flow = useFlow();
   const { isNative } = useNativeAuthSession();
@@ -256,60 +264,80 @@ export function HomePage({
 
       <VStack gap="x10" className={content}>
         <VStack as="section" gap="x2_5" aria-label="세션 및 바로가기">
-          {showDemo ? (
-            <div className={sessionCard}>
-              <div className={sessionHeader}>
-                <div className={sessionHeaderTop}>
-                  <div className={locationRow}>
-                    <span className={locationPin} aria-hidden="true">
-                      <IconLocationpinFill width={14} height={14} />
-                    </span>
-                    <span className={locationText}>
-                      {isTeamSession ? '팀별 자율 장소' : 'DMC 첨단산업센터'}
-                    </span>
-                  </div>
-                  <ActionButton
-                    variant="ghost"
-                    size="small"
-                    type="button"
-                    className={sessionToggleChip}
-                    onClick={() => setInternalSessionMode(isTeamSession ? 'offline' : 'team')}
-                    aria-label={isTeamSession ? '정기 세션 화면으로 전환' : '팀 세션 화면으로 전환'}
-                  >
-                    {isTeamSession ? '정기 세션 보기' : '팀 세션 보기'}
-                  </ActionButton>
-                </div>
-                <h2 className={sessionTitle}>
-                  {isTeamSession
-                    ? '이번 주는 팀 세션이에요'
-                    : '이번 주는 유저 플로우 리뷰 세션이에요'}
-                </h2>
-              </div>
-
-              <div className={calendarWeek} aria-label="주간 일정">
-                {weekSchedule.map((item) => {
-                  const isAttended = item.isToday && attendanceState === 'attended';
-                  return (
-                    <div key={item.day} className={calendarDayItem}>
-                      <span className={calendarDayLabel}>{item.day}</span>
-                      <span className={item.isToday ? calendarDateBadgeActive : calendarDateBadge}>
-                        {item.date}
+          <div className={diningSessionGroup}>
+            {dining && (
+              <ActivityLink
+                activityName="DiningDetail"
+                activityParams={{ diningId: dining.id }}
+                className={diningBanner}
+              >
+                <Text textStyle="t3Bold" className={diningBannerTitle}>
+                  {dining.title}
+                </Text>
+                <Text textStyle="t2Regular" className={diningBannerAction}>
+                  투표하기
+                </Text>
+              </ActivityLink>
+            )}
+            {showDemo ? (
+              <div className={sessionCard}>
+                <div className={sessionHeader}>
+                  <div className={sessionHeaderTop}>
+                    <div className={locationRow}>
+                      <span className={locationPin} aria-hidden="true">
+                        <IconLocationpinFill width={14} height={14} />
                       </span>
-                      {isAttended && (
-                        <Badge variant="weak" tone="brand" className={attendedBadge}>
-                          출석
-                        </Badge>
-                      )}
+                      <span className={locationText}>
+                        {isTeamSession ? '팀별 자율 장소' : 'DMC 첨단산업센터'}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
+                    <ActionButton
+                      variant="ghost"
+                      size="small"
+                      type="button"
+                      className={sessionToggleChip}
+                      onClick={() => setInternalSessionMode(isTeamSession ? 'offline' : 'team')}
+                      aria-label={
+                        isTeamSession ? '정기 세션 화면으로 전환' : '팀 세션 화면으로 전환'
+                      }
+                    >
+                      {isTeamSession ? '정기 세션 보기' : '팀 세션 보기'}
+                    </ActionButton>
+                  </div>
+                  <h2 className={sessionTitle}>
+                    {isTeamSession
+                      ? '이번 주는 팀 세션이에요'
+                      : '이번 주는 유저 플로우 리뷰 세션이에요'}
+                  </h2>
+                </div>
 
-              {renderSessionActionButton()}
-            </div>
-          ) : (
-            <CurrentWeekCard />
-          )}
+                <div className={calendarWeek} aria-label="주간 일정">
+                  {weekSchedule.map((item) => {
+                    const isAttended = item.isToday && attendanceState === 'attended';
+                    return (
+                      <div key={item.day} className={calendarDayItem}>
+                        <span className={calendarDayLabel}>{item.day}</span>
+                        <span
+                          className={item.isToday ? calendarDateBadgeActive : calendarDateBadge}
+                        >
+                          {item.date}
+                        </span>
+                        {isAttended && (
+                          <Badge variant="weak" tone="brand" className={attendedBadge}>
+                            출석
+                          </Badge>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {renderSessionActionButton()}
+              </div>
+            ) : (
+              <CurrentWeekCard />
+            )}
+          </div>
 
           <HStack
             as="nav"

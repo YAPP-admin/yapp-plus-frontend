@@ -54,10 +54,8 @@ const runLocationCheck = async (operation: LocationCheckOperation): Promise<stri
         : `위치 수신 성공 · 정밀 권한: ${precisionLabels[result.location.precision]}`;
     }
     case 'settings': {
-      const result = await openAppSettings();
-      return result.status === 'ERROR'
-        ? describeFailure(result)
-        : '앱 설정을 열었습니다. 돌아온 뒤 권한을 다시 조회해 주세요.';
+      await openAppSettings();
+      return '앱 설정을 열었습니다. 돌아온 뒤 권한을 다시 조회해 주세요.';
     }
   }
 

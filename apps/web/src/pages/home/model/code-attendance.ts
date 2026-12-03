@@ -234,15 +234,9 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
     mutationKey: openLocationSettingsMutationKey,
     networkMode: 'always',
     mutationFn: async () => {
-      if (!getAppBridge().isNativeMethodAvailable('openAppSettings')) {
-        throw new AttendanceFlowError(
-          'LOCATION',
-          '앱 설정을 열지 못했어요. 기기 설정에서 위치 권한을 확인해 주세요.',
-          'OPEN_SETTINGS',
-        );
-      }
-      const result = await openAppSettings();
-      if (result.status === 'ERROR') {
+      try {
+        await openAppSettings();
+      } catch {
         throw new AttendanceFlowError(
           'LOCATION',
           '앱 설정을 열지 못했어요. 기기 설정에서 위치 권한을 확인해 주세요.',

@@ -1,4 +1,4 @@
-import '@yapp-plus/api/setup';
+import { configureApiBaseUrl } from '@yapp-plus/api/setup';
 
 import '@seed-design/css/base.css';
 import '@seed-design/css/recipes/app-bar.css';
@@ -54,6 +54,8 @@ function App() {
     </Providers>
   );
 }
+
+configureApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 createRoot(root).render(
   <AppErrorBoundary>

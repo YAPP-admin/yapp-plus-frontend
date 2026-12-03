@@ -2,7 +2,11 @@
 import { CancelledError, type QueryClient } from '@tanstack/react-query';
 import { AUTH_ERROR_CODE, type AuthResult } from '@yapp-plus/app-bridge';
 import { applyAccountBoundary } from './account';
-import { isAuthenticationError } from './auth-error';
+import {
+  RefreshedSessionRejectedError,
+  isAuthenticationError,
+  isAuthenticationRequiredResult,
+} from './auth-error';
 
 export const nativeSessionQueryKey = ['native-auth', 'session'] as const;
 export type AuthOperation = { generation: number; result?: AuthResult };
@@ -11,7 +15,6 @@ export type AuthOperationKind = 'authenticate' | 'signup' | 'logout' | 'withdraw
 type OperationState = {
   generation: number;
   authenticating?: AuthOperation;
-  refreshedAfter401: boolean;
 };
 
 export class AuthBusyError extends Error {
@@ -26,7 +29,7 @@ const states = new WeakMap<QueryClient, OperationState>();
 const stateFor = (client: QueryClient): OperationState => {
   let state = states.get(client);
   if (!state) {
-    state = { generation: 0, refreshedAfter401: false };
+    state = { generation: 0 };
     states.set(client, state);
   }
   return state;
@@ -86,6 +89,8 @@ export const markAuthRequired = (client: QueryClient): boolean => {
     return false;
   }
 
+  // 진행 중인 세션 조회·갱신이 재인증 요구를 이전 로그인 상태로 되돌리지 못하게 합니다.
+  stateFor(client).generation += 1;
   // native 자격을 지우지 않고 업무 cache만 계정 경계처럼 정리합니다.
   applyAccountBoundary(client, { status: 'SIGNED_OUT' });
   client.setQueryData(nativeSessionQueryKey, {
@@ -96,25 +101,15 @@ export const markAuthRequired = (client: QueryClient): boolean => {
   return true;
 };
 
-/** 갱신 성공 뒤 같은 조회가 다시 401을 반환할 때만 최종 인증 실패로 처리합니다. */
-export const rememberRefreshedSession = (client: QueryClient): void => {
-  stateFor(client).refreshedAfter401 = true;
-};
-
-/** 새 401의 갱신을 시작하면 이전 조회의 성공 기록은 더 이상 사용할 수 없습니다. */
-export const clearRefreshedSession = (client: QueryClient): void => {
-  stateFor(client).refreshedAfter401 = false;
-};
-
-/** 생성 Query의 오류 훅은 직전 갱신 뒤의 최종 401만 보호 화면 차단으로 바꿉니다. */
+/** 해당 요청의 최종 401만 처리하고 이전 계정의 응답은 현재 세션을 차단하지 않습니다. */
 export const handleQueryAuthenticationError = (client: QueryClient, error: unknown): boolean => {
-  if (!isAuthenticationError(error)) {
-    return false;
-  }
-  const state = stateFor(client);
-  const refreshed = state.refreshedAfter401;
-  state.refreshedAfter401 = false;
-  return refreshed ? markAuthRequired(client) : false;
+  const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
+  return error instanceof RefreshedSessionRejectedError &&
+    current?.status === 'SIGNED_IN' &&
+    current.session.userId === error.userId &&
+    current.session.sessionId === error.sessionId
+    ? markAuthRequired(client)
+    : false;
 };
 
 /** 업무 Mutation은 토큰 재전송 경로가 없으므로 최종 401을 즉시 재인증 필요로 처리합니다. */
@@ -183,6 +178,10 @@ export const readAuthSession = async (
   signal: AbortSignal,
   request: () => Promise<AuthResult | undefined>,
 ): Promise<AuthResult> => {
+  const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
+  if (isAuthenticationRequiredResult(current)) {
+    return current;
+  }
   const state = stateFor(client);
   const generation = state.generation;
 

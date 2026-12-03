@@ -23,9 +23,43 @@ export const container = style({
   minHeight: '100%',
 });
 
+/** 공지 빈 상태를 홈 본문의 남은 공간에 배치하며 작은 화면에서는 내용 높이를 보존한다. */
+export const noticesSection = style({ flexGrow: 1 });
+
+export const noticeEmpty = style({
+  flexGrow: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: vars.$dimension.x3_5,
+  paddingBlock: vars.$dimension.x6,
+});
+
 export const content = style({
-  padding: `14px ${vars.$dimension.x4} 56px`,
+  flexGrow: 1,
+  padding: `14px ${vars.$dimension.x4} ${vars.$dimension.spacingY.screenBottom}`,
   boxSizing: 'border-box',
+  selectors: {
+    // 빈 상태는 하단 메뉴 위의 남은 공간을 사용하므로 목록용 하단 여백을 더하지 않는다.
+    [`&:has(${noticeEmpty})`]: { paddingBottom: 0 },
+  },
+});
+
+export const noticeEmptyGraphic = style({
+  width: 66,
+  height: 54,
+  flexShrink: 0,
+  opacity: 0.5,
+});
+
+export const noticeEmptyText = style({
+  margin: 0,
+  fontSize: vars.$fontSize.t4,
+  lineHeight: vars.$lineHeight.t4,
+  fontWeight: vars.$fontWeight.regular,
+  color: vars.$color.fg.neutralSubtle,
+  textAlign: 'center',
 });
 
 export const sessionCard = style({
@@ -77,6 +111,7 @@ export const locationRow = style({
 });
 
 export const locationPin = style({
+  flexShrink: 0,
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -151,10 +186,19 @@ export const calendarDateBadgeActive = style([
   },
 ]);
 
-/** 운영 달력은 완료 문구 공간을 별도로 확보해 상태 변경 시 높이를 유지한다. */
+/** 운영 달력의 점선·높이는 Android 기준이며 완료 상태에서 문구 공간을 확보한다. */
 export const calendarDayItemWithStatus = style([
   calendarDayItem,
-  { gap: vars.$dimension.x0_5, paddingBottom: 0 },
+  {
+    gap: vars.$dimension.x1,
+    paddingBottom: 0,
+    minHeight: '54px',
+    selectors: {
+      '&:first-child': { borderLeft: `1px dashed ${vars.$color.stroke.neutralSubtle}` },
+      '&:last-child': { borderRight: `1px dashed ${vars.$color.stroke.neutralSubtle}` },
+      [`${calendarWeek}[data-attended="true"] &`]: { gap: vars.$dimension.x0_5, minHeight: '58px' },
+    },
+  },
 ]);
 
 /** 20px 오늘 표시와 24px 완료 배지를 같은 영역 중앙에 정렬한다. */
@@ -419,6 +463,9 @@ export const noticeCard = style({
   },
 });
 
+/** 로딩 카드는 탐색 동작이나 눌림 피드백을 제공하지 않습니다. */
+export const noticeLoadingCard = style([noticeCard, { pointerEvents: 'none' }]);
+
 export const noticeContent = style({
   minWidth: 0,
 });
@@ -594,6 +641,42 @@ export const sheetDescription = style({
   textAlign: 'left',
 });
 
+export const reportTypeGroup = style({ border: 0, padding: 0, margin: 0 });
+export const reportHandleArea = style({
+  display: 'flex',
+  justifyContent: 'center',
+  padding: '14px 10px',
+});
+export const reportTypeOption = style({
+  minHeight: vars.$dimension.x12,
+  width: '100%',
+  justifyContent: 'space-between',
+  padding: `${vars.$dimension.x3} ${vars.$dimension.x4_5}`,
+  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  borderRadius: vars.$radius.r2_5,
+});
+export const reportReasonTextarea = style({ minHeight: '94px' });
+export const reportReasonFooter = style({
+  display: 'flex',
+  justifyContent: 'flex-end',
+  gap: vars.$dimension.x2,
+  fontSize: vars.$fontSize.t4,
+  lineHeight: vars.$lineHeight.t4,
+  color: vars.$color.fg.neutralSubtle,
+  paddingInline: vars.$dimension.x0_5,
+});
+export const reportCount = style({
+  display: 'flex',
+  gap: '4px',
+  flexShrink: 0,
+});
+export const reportCountValue = style({ color: vars.$color.fg.neutral });
+export const reportForm = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.$dimension.x5,
+});
+
 export const codeInput = style({
   width: '54px',
   height: '54px',
@@ -747,4 +830,77 @@ export const sheetSecondaryButton = style({
   color: `${vars.$color.fg.neutralSubtle} !important`,
   fontSize: '16px !important',
   fontWeight: '700 !important',
+});
+
+/** 링크와 정적 장소의 핀·문구를 정렬하며 긴 장소명은 줄바꿈한다. */
+export const sessionVenue = style([
+  locationRow,
+  locationText,
+  {
+    overflowWrap: 'anywhere',
+  },
+]);
+
+/** 지도 링크에만 최소 44px 터치 영역과 키보드 포커스 표시를 제공한다. */
+export const sessionVenueLink = style([
+  sessionVenue,
+  {
+    minHeight: '44px',
+    textDecoration: 'none',
+    selectors: {
+      '&:focus-visible': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: '2px' },
+    },
+  },
+]);
+
+/** 오늘·출석 완료 표시가 없는 세션 예정일을 강조한다. */
+export const calendarDateBadgeScheduled = style([
+  calendarDateBadge,
+  { color: vars.$color.fg.brand },
+]);
+
+/** 정규 카드의 활성·비활성 버튼을 같은 크기로 유지하고 Android의 중립색을 사용한다. */
+export const regularSessionButton = style({
+  background: vars.$color.fg.neutral,
+  color: vars.$color.bg.layerDefault,
+  minHeight: '44px',
+  fontSize: vars.$fontSize.t4,
+  fontWeight: vars.$fontWeight.bold,
+  selectors: {
+    '&:disabled': {
+      background: vars.$color.fg.neutral,
+      color: vars.$color.bg.layerDefault,
+      opacity: 0.5,
+    },
+  },
+});
+
+/** 회식 배너와 세션 카드를 붙이되 배너 링크가 세션의 출석 버튼을 덮지 않도록 분리합니다. */
+export const diningSessionGroup = style({ width: '100%' });
+export const diningBanner = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.$dimension.x2,
+  minHeight: 44,
+  padding: `${vars.$dimension.x2_5} ${vars.$dimension.x4} ${vars.$dimension.x5} ${vars.$dimension.x5}`,
+  marginBottom: `calc(${vars.$dimension.x3} * -1)`,
+  background: vars.$color.bg.brandSolid,
+  color: vars.$color.fg.onBrandSolid,
+  borderRadius: `${vars.$radius.r3} ${vars.$radius.r3} 0 0`,
+  textDecoration: 'none',
+  selectors: {
+    '&:focus-visible': { outline: `2px solid ${vars.$color.stroke.focusRing}`, outlineOffset: 2 },
+  },
+});
+export const diningBannerTitle = style({
+  flex: 1,
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+export const diningBannerAction = style({
+  flexShrink: 0,
+  textDecoration: 'underline',
+  textUnderlineOffset: 2,
 });

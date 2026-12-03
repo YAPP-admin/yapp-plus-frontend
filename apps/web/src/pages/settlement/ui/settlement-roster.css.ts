@@ -1,0 +1,55 @@
+/** 명단의 검색·선택 영역만 배치합니다. safe-area는 상위 PageShell이 처리합니다. */
+import { vars } from '@seed-design/css/vars';
+import { style } from '@vanilla-extract/css';
+
+export const page = style({
+  minHeight: '100%',
+  display: 'flex',
+  flexDirection: 'column',
+  background: vars.$color.bg.layerDefault,
+});
+export const header = style({
+  display: 'grid',
+  gridTemplateColumns: '44px 1fr 44px',
+  alignItems: 'center',
+  minHeight: 54,
+  padding: `0 ${vars.$dimension.x4}`,
+  textAlign: 'center',
+});
+export const body = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.$dimension.x3,
+  padding: `${vars.$dimension.x3_5} ${vars.$dimension.x4} ${vars.$dimension.x6}`,
+});
+export const filters = style({ display: 'flex', gap: vars.$dimension.x2 });
+export const filter = style({
+  minHeight: 44,
+  borderRadius: vars.$radius.full,
+  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+});
+export const rows = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.$dimension.x3,
+  paddingTop: vars.$dimension.x3,
+});
+export const row = style({ width: '100%', minHeight: 44, gap: vars.$dimension.x3 });
+export const avatar = style({ flexShrink: 0, borderRadius: vars.$radius.full });
+export const member = style({
+  flex: 1,
+  minWidth: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: vars.$dimension.x0_5,
+});
+export const footer = style({
+  marginTop: 'auto',
+  position: 'sticky',
+  bottom: 0,
+  background: vars.$color.bg.layerDefault,
+  borderTop: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  padding: `${vars.$dimension.x3} ${vars.$dimension.x5}`,
+  display: 'grid',
+  gap: vars.$dimension.x2,
+});

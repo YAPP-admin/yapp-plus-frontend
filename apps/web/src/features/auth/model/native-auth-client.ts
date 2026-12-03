@@ -1,21 +1,14 @@
 import type { CreateClientConfig } from '@yapp-plus/api/generated';
 import type { QueryClient } from '@tanstack/react-query';
-import {
-  clearRefreshedSession,
-  markAuthRequired,
-  nativeSessionQueryKey,
-  readAuthSession,
-  rememberRefreshedSession,
-} from './operations';
-import type { AuthSession } from '@yapp-plus/app-bridge';
+import { markAuthRequired, nativeSessionQueryKey, readAuthSession } from './operations';
+import { ApiError } from '@yapp-plus/api';
+import type { AuthResult, AuthSession } from '@yapp-plus/app-bridge';
 import ky from 'ky';
 import { refreshNativeSession } from './native-auth';
-import { isAuthenticationRequiredResult } from './auth-error';
+import { RefreshedSessionRejectedError, isAuthenticationRequiredResult } from './auth-error';
 
 /** Provider가 제공하는 SDK 옵션입니다. 401 복구는 HTTP 응답 훅에서 한 번만 수행합니다. */
 export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryClient) => {
-  let retriedAfterRefresh = false;
-
   return {
     auth: session?.accessToken,
     retry: session ? { limit: 1, shouldRetry: () => false } : 0,
@@ -23,18 +16,26 @@ export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryCli
       // 오류 본문은 생성 SDK가 한 번만 읽고 throwOnError 정책에 따라 전달합니다.
       throwHttpErrors: false,
       hooks: {
-        afterResponse: [
-          async ({ request, response }) => {
-            if (retriedAfterRefresh) {
-              retriedAfterRefresh = false;
-              return response;
+        beforeRequest: [
+          () => {
+            // 화면 상태 반영이 늦어도 재인증 필요 이후에는 업무 요청을 보내지 않습니다.
+            if (
+              client &&
+              isAuthenticationRequiredResult(client.getQueryData<AuthResult>(nativeSessionQueryKey))
+            ) {
+              throw new ApiError(401, undefined);
             }
+          },
+        ],
+        afterResponse: [
+          async ({ request, response, retryCount }) => {
             if (!session || response.status !== 401 || request.method !== 'GET') {
               return response;
             }
             request.signal.throwIfAborted();
-            if (client) {
-              clearRefreshedSession(client);
+            if (retryCount > 0) {
+              // QueryCache의 오류 훅에서 처리해야 진행 중인 자기 조회를 취소하지 않습니다.
+              throw new RefreshedSessionRejectedError(session);
             }
             const refresh = async () => {
               const result = await refreshNativeSession({
@@ -71,10 +72,6 @@ export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryCli
             }
             const headers = new Headers(request.headers);
             headers.set('Authorization', `Bearer ${result.session.accessToken}`);
-            if (client) {
-              rememberRefreshedSession(client);
-            }
-            retriedAfterRefresh = true;
             return ky.retry({ request: new Request(request, { headers }), delay: 0 });
           },
         ],

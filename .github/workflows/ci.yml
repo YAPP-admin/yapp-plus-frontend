@@ -3,20 +3,70 @@ name: CI
 on:
   # 종속 PR도 검사하도록 병합 대상 브랜치를 제한하지 않습니다.
   pull_request:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 강제 개발 배포 대상 (main에서 실행)
+        type: choice
+        options: [all, web, admin]
+        default: all
+        required: true
   push:
     branches:
       - main
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # PR 검사는 새 커밋으로 교체하되 main 배포는 도중에 취소하지 않습니다.
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  mobile-impact:
+    name: Detect mobile changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      required: ${{ steps.changes.outputs.required }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.8.16
+          install_args: --locked
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # 모바일과 공용 의존성의 영향 범위는 기존 Turbo 그래프로 판정합니다.
+      - name: Detect mobile impact
+        id: changes
+        env:
+          TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TURBO_SCM_HEAD: ${{ github.sha }}
+        run: |
+          # 수동 실행은 push 비교 범위가 없으므로 모바일 검사도 실행합니다.
+          if [ -z "$TURBO_SCM_BASE" ]; then
+            echo 'required=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pnpm exec turbo ls --affected --filter=@yapp-plus/mobile --output=json > "$RUNNER_TEMP/mobile-affected.json"
+          required=$(jq -er '.packages.items | if type != "array" then error("잘못된 Turbo 출력") else any(.name == "@yapp-plus/mobile") | tostring end' "$RUNNER_TEMP/mobile-affected.json")
+          echo "required=$required" >> "$GITHUB_OUTPUT"
+          echo "모바일 영향 여부: $required (Turbo --affected)" >> "$GITHUB_STEP_SUMMARY"
+
   verify:
     name: Verify
+    needs: mobile-impact
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -57,22 +107,36 @@ jobs:
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: node --run test
 
-      - name: Build
+      - name: Install Doppler CLI
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
+
+      - name: Build with development configuration
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VITE_JUSO_SEARCH_KEY: ${{ secrets.VITE_JUSO_SEARCH_KEY }}
-          VITE_JUSO_COORD_KEY: ${{ secrets.VITE_JUSO_COORD_KEY }}
-          VITE_KAKAO_MAP_JS_KEY: ${{ secrets.VITE_KAKAO_MAP_JS_KEY }}
+        run: doppler run -- node --run build
+
+      # 외부 fork에는 secret 없이 공개 개발 API 설정으로 빌드를 검증합니다.
+      - name: Build fork
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        env:
+          VITE_API_BASE_URL: https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com
         run: node --run build
 
-      # 공용 의존성 변경도 빠짐없이 확인하도록 Doctor를 매번 실행합니다.
+      # 판정 job 실패·출력 누락도 모바일 검사 실행 대상으로 처리합니다.
       - name: Run Expo Doctor
+        if: needs.mobile-impact.result != 'success' || needs.mobile-impact.outputs.required != 'false'
         run: node --run expo:doctor
 
-  # 변경 경로와 관계없이 모든 PR에서 두 OS의 네이티브 호환성을 검사합니다.
+  # 명확히 무관한 변경만 생략하고, 판정 실패 시 두 OS 검사를 유지합니다.
   # secrets를 전달하지 않는 별도 job이므로 기존 Verify의 Turbo token을 공유하지 않습니다.
   mobile-native-linux:
-    if: github.event_name == 'pull_request'
+    needs: mobile-impact
+    if: >-
+      always() && !cancelled() && github.event_name == 'pull_request' &&
+      (needs.mobile-impact.result != 'success' || needs.mobile-impact.outputs.required != 'false')
     uses: ./.github/workflows/mobile-native-check.yml
     permissions:
       contents: read
@@ -82,7 +146,10 @@ jobs:
       runner: ubuntu-latest
 
   mobile-native-macos:
-    if: github.event_name == 'pull_request'
+    needs: mobile-impact
+    if: >-
+      always() && !cancelled() && github.event_name == 'pull_request' &&
+      (needs.mobile-impact.result != 'success' || needs.mobile-impact.outputs.required != 'false')
     uses: ./.github/workflows/mobile-native-check.yml
     permissions:
       contents: read
@@ -91,22 +158,162 @@ jobs:
       head: ${{ github.sha }}
       runner: macos-15
 
-  # 한쪽 검사 실패·건너뛰기 또는 OS별 지문 차이가 있으면 최종 검사를 실패시킵니다.
+  # 정상 생략만 허용하고, 판정 실패·예상 밖 생략·지문 불일치는 실패시킵니다.
   mobile-native:
     name: Mobile native compatibility
     if: always() && github.event_name == 'pull_request'
-    needs: [mobile-native-linux, mobile-native-macos]
+    needs: [mobile-impact, mobile-native-linux, mobile-native-macos]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Require matching results on both operating systems
         env:
+          IMPACT_RESULT: ${{ needs.mobile-impact.result }}
+          MOBILE_REQUIRED: ${{ needs.mobile-impact.outputs.required }}
           LINUX_RESULT: ${{ needs.mobile-native-linux.result }}
           MACOS_RESULT: ${{ needs.mobile-native-macos.result }}
           LINUX_KEY: ${{ needs.mobile-native-linux.outputs.native-key }}
           MACOS_KEY: ${{ needs.mobile-native-macos.outputs.native-key }}
         run: |
+          test "$IMPACT_RESULT" = success
+          if [ "$MOBILE_REQUIRED" = false ]; then
+            test "$LINUX_RESULT" = skipped
+            test "$MACOS_RESULT" = skipped
+            echo '모바일과 무관한 변경으로 두 OS 검사를 생략했습니다.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          test "$MOBILE_REQUIRED" = true
           test "$LINUX_RESULT" = success
           test "$MACOS_RESULT" = success
           test -n "$LINUX_KEY"
           test "$LINUX_KEY" = "$MACOS_KEY"
+
+  update-development-mobile:
+    name: Publish Dev OTA
+    needs: [mobile-impact, verify]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.mobile-impact.outputs.required == 'true'
+    # 수동 Dev 빌드·OTA와 EAS preview 설정을 동시에 변경하지 않습니다.
+    concurrency:
+      group: mobile-testflight-dev
+      cancel-in-progress: false
+    uses: ./.github/workflows/mobile-dev-update.yml
+    with:
+      sha: ${{ github.sha }}
+      automatic: true
+    secrets:
+      DOPPLER_TOKEN_DEV: ${{ secrets.DOPPLER_TOKEN_DEV }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+  update-production-mobile:
+    name: Publish Production OTA
+    needs: [mobile-impact, verify]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.mobile-impact.outputs.required == 'true'
+    concurrency:
+      group: mobile-testflight
+      cancel-in-progress: false
+    uses: ./.github/workflows/mobile-delivery.yml
+    with:
+      sha: ${{ github.sha }}
+    secrets:
+      DOPPLER_TOKEN_PRD: ${{ secrets.DOPPLER_TOKEN_PRD }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+  deploy-development:
+    name: Deploy ${{ matrix.app }} Development
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 배포 도중 취소하지 않습니다. 대기한 과거 실행은 게시 직전 main 비교로 제외합니다.
+    concurrency:
+      group: cloudflare-development-${{ matrix.app }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON((github.event_name != 'workflow_dispatch' || inputs.app == 'all') && '["web","admin"]' || inputs.app == 'web' && '["web"]' || '["admin"]') }}
+    env:
+      SOURCE_SHA: ${{ github.sha }}
+      DEPLOYMENT_URL: https://yapp-plus-${{ matrix.app }}-dev.yappplus-official.workers.dev
+      TURBO_TEAM: yapp-plus
+    steps:
+      - name: Checkout successful CI source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.8.16
+          install_args: --locked
+
+      - name: Detect affected application
+        id: affected
+        uses: ./.github/actions/turbo-affected
+        with:
+          workspace: '@yapp-plus/${{ matrix.app }}'
+          base: ${{ github.event.before }}
+          head: ${{ env.SOURCE_SHA }}
+          force-all: ${{ github.event_name == 'workflow_dispatch' || github.event.before == '0000000000000000000000000000000000000000' }}
+
+      - name: Install dependencies
+        if: steps.affected.outputs.affected == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Doppler CLI
+        if: steps.affected.outputs.affected == 'true'
+        uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
+
+      - name: Build development application
+        if: steps.affected.outputs.affected == 'true'
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
+          NITRO_PRESET: cloudflare_module
+          TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          WORKSPACE: '@yapp-plus/${{ matrix.app }}'
+        run: doppler run -- pnpm exec turbo run build --filter="$WORKSPACE"
+
+      - name: Check latest main before deployment
+        id: latest
+        if: steps.affected.outputs.affected == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$latest" = "$SOURCE_SHA" ]; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '이전 실행은 생략하고 최신 main CI 성공을 기다립니다.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Deploy to Cloudflare
+        id: deploy
+        if: steps.latest.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_CONFIG: ${{ matrix.app == 'web' && 'apps/web/wrangler.jsonc' || 'apps/admin/.output/server/wrangler.json' }}
+        # 공급망 예외는 고정 CLI의 두 설치 스크립트 버전으로 제한합니다.
+        run: >-
+          pnpm dlx --allow-build=esbuild@0.28.2 --allow-build=workerd@1.20261127.1
+          wrangler@4.169.1 deploy --config "$WRANGLER_CONFIG"
+          --message "main:$SOURCE_SHA run:$GITHUB_RUN_ID"
+
+      - name: Summarize deployment
+        if: steps.deploy.outcome == 'success'
+        run: |
+          {
+            printf 'Commit: %s\n' "$SOURCE_SHA"
+            echo "$DEPLOYMENT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Summarize unchanged application
+        if: steps.affected.outputs.affected == 'false'
+        run: echo '이번 push에 앱 빌드 입력 변경이 없어 생략했습니다.' >> "$GITHUB_STEP_SUMMARY"

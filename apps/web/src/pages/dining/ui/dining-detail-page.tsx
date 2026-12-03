@@ -3,6 +3,10 @@
 
 import { BackButton } from '@/app/navigation/back-button';
 import { koreanDateString } from '@/shared/lib/korean-date-time';
+import { isSettlementOpen } from '@/features/settlement';
+import { ActivityLink } from '@/app/navigation/activity-link';
+import { DiningSettlementSection, type DiningSettlementSummary } from './dining-settlement-section';
+import { DiningLiveSettlements } from './dining-live-settlements';
 import { Text } from '@yapp-plus/ui';
 import type { ReactNode } from 'react';
 import { getDiningDeadline, type Dining } from '../model/dining-model';
@@ -20,65 +24,13 @@ import {
 } from './dining-page.css';
 
 /** 회식 상세는 실제 서버 응답을 표시합니다. 차수별 응답·명단은 계약 확정 전 표시하지 않습니다. */
-export function DiningDetailPage({ diningId }: { diningId: string }) {
-  return (
-    <DiningQueryBoundary diningId={diningId}>
-      <DiningDetailContent diningId={diningId} />
-    </DiningQueryBoundary>
-  );
-}
-
-function DiningDetailContent({ diningId }: { diningId: string }) {
-  const query = useDiningDetail(diningId);
-  const dining = query.data;
-  return (
-    <DiningPageFrame
-      dining={{
-        title: dining.title,
-        description: dining.content,
-        startsAt: Date.parse(dining.startsAt),
-        surveyClosesAt: Date.parse(dining.deadline),
-      }}
-      now={query.dataUpdatedAt}
-    >
-      <section aria-label="참석 응답">
-        <Text as="h2" textStyle="t5Bold">
-          뒤풀이 참여 여부
-        </Text>
-        <Text as="p" textStyle="t4Regular">
-          {{ UNANSWERED: '미응답', ATTENDING: '참석', NOT_ATTENDING: '불참' }[dining.response]}
-        </Text>
-        {dining.attendingCount !== null && (
-          <Text as="p" textStyle="t4Regular">
-            참석 {dining.attendingCount}명
-          </Text>
-        )}
-        {dining.state === 'OPEN' && (
-          <Text as="p" textStyle="t4Regular">
-            참석 여부 변경은 준비 중이에요.
-          </Text>
-        )}
-        {dining.state !== 'OPEN' && (
-          <Text as="p" textStyle="t4Regular">
-            기한이 지났어요. 변경은 운영진에게 문의해 주세요.
-          </Text>
-        )}
-      </section>
-    </DiningPageFrame>
-  );
-}
-
-/** 회식 상세의 정보·뒤로가기 레이아웃입니다. */
-function DiningPageFrame({
-  dining,
-  now,
-  children,
+export function DiningDetailPage({
+  diningId,
+  settlements,
 }: {
-  dining: Pick<Dining, 'title' | 'description' | 'startsAt' | 'surveyClosesAt'>;
-  now: number;
-  children: ReactNode;
+  diningId: string;
+  settlements?: readonly DiningSettlementSummary[];
 }) {
-  const deadline = getDiningDeadline(dining.surveyClosesAt, now);
   return (
     <main className={[page, detailPage].join(' ')}>
       <header className={detailHeader}>
@@ -92,6 +44,81 @@ function DiningPageFrame({
         </Text>
       </header>
 
+      <DiningQueryBoundary diningId={diningId}>
+        <DiningDetailContent diningId={diningId} settlements={settlements} />
+      </DiningQueryBoundary>
+    </main>
+  );
+}
+
+function DiningDetailContent({
+  diningId,
+  settlements,
+}: {
+  diningId: string;
+  settlements?: readonly DiningSettlementSummary[];
+}) {
+  const query = useDiningDetail(diningId);
+  const dining = query.data;
+  const open = isSettlementOpen(Date.parse(dining.startsAt), query.dataUpdatedAt);
+  const hasProvidedSettlements = settlements !== undefined;
+  const showSettlement = open && (hasProvidedSettlements || import.meta.env.DEV);
+  return (
+    <DiningPageFrame
+      dining={{
+        title: dining.title,
+        description: dining.content,
+        startsAt: Date.parse(dining.startsAt),
+        surveyClosesAt: Date.parse(dining.deadline),
+      }}
+      now={query.dataUpdatedAt}
+    >
+      {showSettlement && hasProvidedSettlements && (
+        <DiningSettlementSection items={settlements} diningId={diningId} />
+      )}
+      {showSettlement && !hasProvidedSettlements && <DiningLiveSettlements diningId={diningId} />}
+      {!showSettlement && (
+        <section aria-label="참석 응답">
+          <Text as="h2" textStyle="t5Bold">
+            뒤풀이 참여 여부
+          </Text>
+          <Text as="p" textStyle="t4Regular">
+            {{ UNANSWERED: '미응답', ATTENDING: '참석', NOT_ATTENDING: '불참' }[dining.response]}
+          </Text>
+          {dining.attendingCount !== null && (
+            <Text as="p" textStyle="t4Regular">
+              참석 {dining.attendingCount}명
+            </Text>
+          )}
+          {dining.state === 'OPEN' && (
+            <ActivityLink activityName="DiningAttendance" activityParams={{ diningId }}>
+              참석 여부 확인
+            </ActivityLink>
+          )}
+          {dining.state !== 'OPEN' && (
+            <Text as="p" textStyle="t4Regular">
+              기한이 지났어요. 변경은 운영진에게 문의해 주세요.
+            </Text>
+          )}
+        </section>
+      )}
+    </DiningPageFrame>
+  );
+}
+
+/** 회식 상세의 조회 완료 정보와 참석 응답을 조합합니다. */
+function DiningPageFrame({
+  dining,
+  now,
+  children,
+}: {
+  dining: Pick<Dining, 'title' | 'description' | 'startsAt' | 'surveyClosesAt'>;
+  now: number;
+  children: ReactNode;
+}) {
+  const deadline = getDiningDeadline(dining.surveyClosesAt, now);
+  return (
+    <>
       <section className={detailInformation} aria-labelledby="dining-title">
         <Text as="h2" id="dining-title" textStyle="t8Bold">
           {dining.title}
@@ -115,7 +142,7 @@ function DiningPageFrame({
         </dl>
       </section>
       {children}
-    </main>
+    </>
   );
 }
 

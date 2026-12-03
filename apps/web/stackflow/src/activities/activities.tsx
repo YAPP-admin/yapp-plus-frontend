@@ -3,24 +3,29 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { find5Options } from '@yapp-plus/api/generated';
 import { teamAttendanceTargetSchema, type TeamAttendanceReceipt } from '@/features/team-attendance';
-import { useActivity, useActivityParams, useStepFlow } from '@stackflow/react';
+import { useActivity, useActivityParams, useStepFlow, useFlow } from '@stackflow/react';
 import { teamPhotoDevelopmentEnabled } from './team-photo-development';
 import { ActivityScreen } from './activity-screen';
 import { useSignupFunnel } from './use-signup-funnel';
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
-import { ActionButton, Icon } from '@yapp-plus/ui';
+import { ActionButton, Icon, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 import { AlertsPage } from '@/pages/alerts';
 import { AttendanceCompletePage } from '@/pages/attendance-complete';
 import { AttendancePage } from '@/pages/attendance';
 import { AttendanceRulesPage } from '@/pages/attendance-rules';
 import { DevRoutesPage } from '@/pages/dev-routes';
-import { DiningListPage, DiningDetailPage } from '@/pages/dining';
+import {
+  SettlementEditPage,
+  SettlementCreatePage,
+  SettlementSendPage,
+  SettlementStatusPage,
+} from '@/pages/settlement';
+import { DiningListPage, DiningDetailPage, DiningAttendancePage } from '@/pages/dining';
 import { HomePage, useAttendanceConfirmation } from '@/pages/home';
 import { LoginErrorPage } from '@/pages/login-error';
 import { LoginPage } from '@/pages/login';
 import { MyPage } from '@/pages/my';
 import { NotFoundPage } from '@/pages/not-found';
-import { NoticeDetailPage } from '@/pages/notice-detail';
 import { NoticesPage } from '@/pages/notices';
 import { SchedulePage } from '@/pages/schedule';
 import { SettingsPage } from '@/pages/settings';
@@ -32,6 +37,7 @@ import { TeamAttendanceCompletePage } from '@/pages/team-attendance-complete';
 import { TeamAttendanceErrorPage } from '@/pages/team-attendance-error';
 import {
   TeamAttendanceUploadPage,
+  TeamMembersLoading,
   useTeamAttendancePhotoDraft,
 } from '@/pages/team-attendance-upload';
 import { AuthLayout } from '@/app/layouts/auth-layout';
@@ -160,20 +166,6 @@ export function AlertsActivity() {
   );
 }
 
-export function NoticeDetailActivity() {
-  const { noticeId } = useActivityParams<'NoticeDetail'>();
-  return (
-    <ActivityScreen title="게시판 상세">
-      <PageShell header={null}>
-        {/* 상세 헤더와 본문이 셸의 단일 본문 행 안에서 함께 흐르도록 묶습니다. */}
-        <div>
-          <NoticeDetailPage noticeId={noticeId} />
-        </div>
-      </PageShell>
-    </ActivityScreen>
-  );
-}
-
 export function AttendanceActivity() {
   return (
     <ActivityScreen title="출석 내역" preventSwipeBack>
@@ -256,7 +248,7 @@ export function TeamAttendanceUploadActivity() {
   return activity.isTop && selectedPhoto ? (
     <ActivityScreen title="팀 세션 인증 사진 올리기" preventSwipeBack>
       <LocalErrorBoundary fallbackRender={renderTeamMembersError}>
-        <Suspense fallback={<output>팀원을 불러오고 있어요…</output>}>
+        <Suspense fallback={<TeamMembersLoading previewUrl={selectedPhoto.previewUrl} />}>
           <TeamPhotoSubmissionFlow
             sessionId={sessionId}
             onSubmitted={(result) => {
@@ -446,6 +438,16 @@ export function DevRoutesActivity() {
   );
 }
 
+export function DiningListActivity() {
+  return (
+    <ActivityScreen title="뒤풀이">
+      <PageShell header={null}>
+        <DiningListPage />
+      </PageShell>
+    </ActivityScreen>
+  );
+}
+
 export function DiningDetailActivity() {
   const { diningId } = useActivityParams<'DiningDetail'>();
   return (
@@ -456,12 +458,129 @@ export function DiningDetailActivity() {
     </ActivityScreen>
   );
 }
+export function DiningAttendanceActivity() {
+  const { diningId } = useActivityParams<'DiningAttendance'>();
+  return (
+    <ActivityScreen title="회식" snackbarPosition="safeArea">
+      <PageShell header={null} plain>
+        <DiningAttendancePage diningId={diningId} />
+      </PageShell>
+    </ActivityScreen>
+  );
+}
 
 export function NotFoundActivity() {
   return (
     <ActivityScreen title="페이지를 찾을 수 없어요">
       <PageShell>
         <NotFoundPage />
+      </PageShell>
+    </ActivityScreen>
+  );
+}
+
+/** 등록 API 연결 전까지 개발 환경에서만 명단 단계를 검수합니다. */
+export function SettlementCreateActivity() {
+  const flow = useFlow();
+  const snackbar = useSnackbarAdapter();
+  const { diningId } = useActivityParams<'SettlementCreate'>();
+  const activity = useActivity();
+  const stepFlow = useStepFlow('SettlementCreate');
+  const params = activity.steps.filter((item) => item.id !== activity.id).at(-1)?.params;
+  // URL 직접 진입은 명단부터 시작하고, 이 Activity에서 추가한 step만 금액 화면으로 복원합니다.
+  const step =
+    params && typeof params === 'object' && 'step' in params && params.step === 'amount'
+      ? 'amount'
+      : 'roster';
+  return (
+    <ActivityScreen title={step === 'roster' ? '정산할 사람' : '정산하기'} preventSwipeBack>
+      <PageShell header={null} plain>
+        {import.meta.env.DEV ? (
+          <SettlementCreatePage
+            diningId={diningId}
+            onCreated={(count) => {
+              snackbar.create({
+                render: () => <Snackbar message={`${count}명에게 정산을 요청했어요.`} />,
+              });
+              flow.replace('DiningDetail', { diningId });
+            }}
+            step={step}
+            onAmountStep={() =>
+              stepFlow.pushStep({ diningId, step: 'amount' }, { targetActivityId: activity.id })
+            }
+            onRosterStep={() => stepFlow.popStep({ targetActivityId: activity.id })}
+          />
+        ) : (
+          <NotFoundPage />
+        )}
+      </PageShell>
+    </ActivityScreen>
+  );
+}
+
+/** 운영 공개 전 개발 환경에서 회식별 송금 조회·상태 변경을 검수합니다. */
+export function SettlementSendActivity() {
+  const { diningId } = useActivityParams<'SettlementSend'>();
+  return (
+    <ActivityScreen title="뒤풀이 정산">
+      <PageShell header={null} plain>
+        {import.meta.env.DEV ? <SettlementSendPage diningId={diningId} /> : <NotFoundPage />}
+      </PageShell>
+    </ActivityScreen>
+  );
+}
+
+/** 정산자용 현황을 개발 환경에서 검수하며 기존 진입 화면의 탐색 이력을 유지합니다. */
+export function SettlementStatusActivity() {
+  const { diningId, settlementId } = useActivityParams<'SettlementStatus'>();
+  return (
+    <ActivityScreen title="정산 현황">
+      <PageShell header={null} plain>
+        {import.meta.env.DEV ? (
+          <SettlementStatusPage diningId={diningId} settlementId={settlementId} />
+        ) : (
+          <NotFoundPage />
+        )}
+      </PageShell>
+    </ActivityScreen>
+  );
+}
+
+/** 수정 초안은 Activity 수명에만 보관하고 저장·취소 후 원래 현황으로 복귀합니다. */
+export function SettlementEditActivity() {
+  const { diningId, settlementId } = useActivityParams<'SettlementEdit'>();
+  const activity = useActivity();
+  const steps = useStepFlow('SettlementEdit');
+  const flow = useFlow();
+  const snackbar = useSnackbarAdapter();
+  const params = activity.steps.filter((item) => item.id !== activity.id).at(-1)?.params;
+  const step =
+    params && typeof params === 'object' && 'step' in params && params.step === 'roster'
+      ? 'roster'
+      : 'amount';
+  return (
+    <ActivityScreen title="정산 수정" preventSwipeBack>
+      <PageShell header={null} plain>
+        {import.meta.env.DEV ? (
+          <SettlementEditPage
+            diningId={diningId}
+            settlementId={settlementId}
+            step={step}
+            onRosterStep={() =>
+              steps.pushStep(
+                { diningId, settlementId, step: 'roster' },
+                { targetActivityId: activity.id },
+              )
+            }
+            onAmountStep={() => steps.popStep({ targetActivityId: activity.id })}
+            onSaved={() => {
+              snackbar.create({ render: () => <Snackbar message="정산을 수정했어요." /> });
+              flow.pop();
+            }}
+          />
+        ) : (
+          <NotFoundPage />
+        )}
       </PageShell>
     </ActivityScreen>
   );

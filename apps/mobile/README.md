@@ -71,6 +71,42 @@ firebase.json과 네이티브 SDK 변경은 EAS Update만으로 반영되지 않
 `eas.json`에서 빌드 시점에 명시한다. 로컬 Metro 개발에서는 `MOBILE_WEB_URL`을 HTTPS 주소로
 지정하거나, 지정하지 않으면 기존처럼 iOS Simulator의 `localhost:3000`을 사용한다.
 
+## Dev TestFlight
+
+`testflight-dev`는 `YAPP+ Dev` / `org.yapp.yappplus.dev` / ASC `6840679190` 전용이다.
+기존 운영 프로필을 상속하지 않으며 `APP_VARIANT=dev`, OTA 채널 `dev`, EAS 환경 `preview`,
+APNs `production`을 사용한다. Dev runtime은 `fingerprint` 정책으로 Expo가 네이티브 구성에서
+자동 계산한다. 운영은 기존 `appVersion` 정책·버전·식별자를 유지한다.
+Dev 네이티브 변경에는 새 IPA가 필요하며, 기존 appVersion 기반 Dev 앱도 새 빌드를 설치해야 한다.
+빌드와 OTA에 같은 환경 설정을 전달해야 하며 네이티브 빌드·제출은 수동으로 유지한다.
+
+수동 `Mobile TestFlight manual` workflow에서 `profile=testflight-dev`를 선택한다.
+Doppler `yapp-plus/dev`에 `API_BASE_URL`, `MOBILE_WEB_URL`, `GOOGLE_IOS_CLIENT_ID`,
+`GOOGLE_WEB_CLIENT_ID`, `FIREBASE_IOS_GOOGLE_SERVICES_PLIST`가 필요하다. Dev의 누락 값을
+운영 OAuth·API로 대체하지 않는다. plist는 Firebase `yappplus-prod`의 Dev Bundle ID와 일치해야 한다.
+수동 Dev 빌드는 공개 API·웹뷰·OAuth 값과 APP_VARIANT·APNS_ENVIRONMENT를 EAS `preview`에
+동기화한 뒤 같은 값으로 빌드한다. 공개 설정 파일은 Doppler `--mount-template`으로 제공하고
+동기화와 빌드는 Node `--env-file`로 같은 파일을 읽는다. plist와 토큰은 동기화하지 않는다. 후속 OTA도 동일한 공개
+설정과 plist 입력으로 지문을 계산해야 한다. 제출 시에도 같은 프로필과 빌드 실행 ID·회차를 선택한다.
+
+fingerprint 정책으로 만든 새 Dev IPA를 설치한 뒤, 같은 수동 workflow에서
+`profile=testflight-dev`, `operation=update`를 선택해 OTA 수신을 검증한다. 빌드 실행 ID는
+입력하지 않는다. 실행 시점 main을 EAS `preview` 설정으로 `dev` 채널에 게시하며 운영 프로필의
+update는 거부한다. 새 네이티브 구성이 포함되면 기존 앱은 해당 OTA를 받지 않으므로 새 IPA가 필요하다.
+게시 성공과 기기 수신은 별도로 확인한다.
+
+`ci.yml`의 기존 `mobile-impact` 결과를 재사용한다. main push에서 모바일 영향이 있고
+`mobile-impact`·`verify`가 성공하면 `mobile-dev-update.yml`을 호출한다. PR과 CI 수동 실행은
+자동 OTA를 게시하지 않는다. 실기기 검증과 별개로 활성화되며 main 반영 후 적용된다.
+수동·자동은 동일 게시 절차를 사용하고 자동 실행만 최신 main을 확인한다.
+마지막 OTA 조회와 배포 쪽 중복 Turbo 감지는 하지 않는다. 이번 push만 비교하므로 이전 게시
+실패분을 다음 웹 전용 변경에서 자동 재시도하지 않는다. 실패 실행을 재실행하거나 최신 main에서
+`Mobile TestFlight manual`의 Dev update를 실행한다. Doppler만 변경한 경우에도 수동 update를 사용한다.
+최신 main 조회·동기화 실패는 게시를 중단한다. 게시 성공과 기기 수신 검증은 구분한다.
+빌드·제출은 자동화하지 않는다. 중단하려면 CI의 Dev OTA job 조건을 비활성화하고, 동일 runtime의
+이전 OTA 또는 수정 IPA로 복구한다.
+준비 항목과 운영 버전 유지 절차는 [Dev 설정 계획](../../specs/032-environment-delivery/dev-mobile-config.md)을 따른다.
+
 ## 최초 준비
 
 EAS 계정에 로그인한 뒤, 현재 설정이 조직의 기존 Expo 프로젝트를 가리키는지 확인한다. 이미
@@ -203,23 +239,20 @@ workflow에서 공급하는 경로까지 확인한다. plist의 형식·Bundle I
 
 [배포 흐름·복구 흐름·브랜치별 진행 상태](../../specs/019-mobile-testflight-delivery/overview.md)를 Mermaid 다이어그램으로 확인할 수 있다.
 
-main push의 CI 성공 후 `mobile-delivery.yml`이 Turbo로 모바일 영향을 확인하고 iOS `testflight` 채널로 OTA를 게시한다.
-EAS 공식 `update:list`·`update:view`로 마지막 iOS 게시 SHA를 읽고 현재 검증 SHA까지
-`turbo ls --affected`로 비교한다. 공용 패키지의 영향 전파는 Turbo가 처리한다.
-웹·관리자·루트 문서만 바뀌면 생략하며, 모바일 패키지 내부 문서는 게시 대상이다.
-루트 도구·workspace·patch·배포 설정은 `globalDependencies`에 포함한다.
-게시 기록 부재·rollback 기록·조회 또는 판정 실패 시 생략하지 않고 게시한다.
-조회·판정은 별도 Actions step이며 이 두 단계에만 `continue-on-error`를 적용한다.
-`outcome`으로 성공 여부를 확인하고 Summary에 비교 SHA·단계 결과·게시 여부를 남긴다.
-최신 main 확인과 실제 `eas update` 실패는 그대로 workflow 실패로 보고한다.
+운영 자동 OTA는 CI의 `update-production-mobile` job에서 `if: false`로 비활성화되어 있다.
+운영 1.0.11 fingerprint IPA의 TestFlight 검증과 심사·출시 후 별도 변경으로 활성화한다.
+활성화하면 main push의 CI 검증과 기존 Turbo 모바일 영향 판정이 성공한 뒤 최신 main을 확인하고
+iOS `testflight` 채널에 게시한다. 같은 fingerprint의 설치 앱만 해당 업데이트를 받는다.
+이번 push만 비교하므로 이전 OTA 실패 후 모바일 영향이 없는 변경은 자동 재시도하지 않는다.
+실패 실행을 재실행하거나 별도 수동 복구 절차를 사용한다.
 공통 `setup-eas` Action이 pnpm으로 EAS CLI 27.4.1을 임시 작업 공간에 설치한다.
 Expo Action의 임시 설치에 저장소의 스크립트 정책이 전달되지 않아 발생하는 오류를 피하도록
 `dtrace-provider@0.8.8`과 `protobufjs@7.6.6`의 설치 스크립트를 명시적으로 차단한다.
 EAS CLI 업그레이드 시 이 정책을 재검토한다. `EXPO_TOKEN`은 EAS 조회·배포 명령 단계에만 전달한다.
 설치 수정에 문제가 있으면 자동 OTA를 중지하고 수정 전 커밋으로 되돌린 뒤 재검증한다.
 PR의 `Mobile native compatibility` 검사를 필수 검사로 설정하고 main 직접 push를 제한한다.
-자동 빌드 분기·활성화 기준 파일·설치 확인 승인은 없다. 네이티브 변경 시 PR에서 앱 버전을
-증가시키고, 새 버전의 로컬 빌드와 TestFlight 제출은 운영자가 실행한다.
+네이티브 변경 시 새 빌드가 필요하며, 앱 버전은 출시 단위로 검토한다.
+로컬 빌드와 TestFlight 제출은 운영자가 실행한다.
 새 runtime의 OTA는 게시돼도 호환되는 설치본이 생기기 전에는 기존 앱에 전달되지 않는다.
 
 ```sh
@@ -247,10 +280,17 @@ GitHub에서는 **Actions → Mobile TestFlight manual → Run workflow**에서 
 2026-11-08에 앱 **1.0.1 / 빌드 20**의 빌드·제출이 성공했고 사용자가 사용 가능 메일 수신을 확인했다.
 이는 실기기 실행 확인과는 다르다. 실행 ID와 완료·미완료 항목은 [검증 이력](../../specs/019-mobile-testflight-delivery/validation.md)을 따른다.
 
-표준 `macos-26` runner에서 Xcode 26.6·Ruby 3.4.12·CocoaPods 1.17.0·fastlane 2.242.0을 확인한다.
+`xcode-27` runner에서 Xcode 27.2를 선택하고 iOS SDK가 27 이상인지 검사한다.
+Ruby 3.4.12는 mise로, CocoaPods 1.17.0과 fastlane 2.241.2는 해당 Ruby의 gem으로 직접 설치한다.
+도구 버전은 [Expo의 iOS 이미지 구성](https://docs.expo.dev/build-reference/infrastructure/#ios-server-images)의
+`macos-tahoe-26.6-xcode-27.2`를 기준으로 한다. macOS 이미지를 복제하는 것은 아니며,
+Node.js·pnpm은 저장소에 고정된 버전을 유지한다.
+따라서 runner에 기본 설치된 Ruby·gem 버전 변경은 빌드 도구 선택에 영향을 주지 않는다.
 검사 로그에 실제·기대 버전을 표시하며, Xcode 출력은 끝까지 받은 뒤 비교한다.
-이미지 갱신으로 버전이 달라지면 검사에서 실패하므로 workflow의 도구 버전을 검토한다.
-기대 버전은 runner에 설치된 도구를 검사하는 값이며, 도구를 해당 버전으로 설치하는 설정은 아니다.
+Xcode가 runner에서 제거되거나 지정 버전 설치에 실패하면 도구체인을 검토한다.
+Apple은 2027년 4월부터 iOS 27 SDK 이상으로 빌드한 바이너리를 요구한다.
+이 설정은 빌드 SDK를 변경하며 앱의 최소 지원 iOS 버전을 올리지 않는다.
+실제 네이티브 빌드와 App Store Connect 처리 결과로 호환성과 경고 해소를 확인한다.
 EAS에 iOS 배포 인증서·프로비저닝 프로필·원격 build number·제출용 App Store Connect API 키를
 사전에 준비하고 GitHub에 `EXPO_TOKEN`을 제공해야 한다. 비밀 파일을 artifact에 추가하지 않는다.
 공개 저장소의 artifact로 IPA가 공개되므로 앱에 비밀을 포함하지 않는다. 서명 키는 업로드하지 않는다.
@@ -325,3 +365,11 @@ Firebase 푸시 SDK·설정이 추가된 앱 runtime은 1.0.6이다. 1.0.5 기�
 exclude의 버전 범위는 설치 버전이 아닌 Expo가 제안하는 권장 범위에 적용된다. 다음
 네이티브 업데이트에서 의존성을 함께 검증할 때 이 8개 예외를 제거한다. 앱 버전과 runtime은
 1.0.8을 유지한다. 예외 적용은 기존 설치본의 OTA·실기기 검증을 대신하지 않는다.
+
+## 클립보드 브리지 runtime 1.0.10
+
+`copyClipboard`는 `expo-clipboard`로 텍스트를 복사한다. 이 모듈이 없는 1.0.9 이하 바이너리와 구분하기 위해
+앱 버전과 appVersion runtime을 1.0.10로 올렸다. 새 iOS 빌드 설치가 필요하며 OTA만으로 기존
+바이너리에 추가할 수 없다. 정산 화면 연결은 완료했고 실제 붙여넣기 검수는 남아 있다.
+
+공용 함수와 구버전·복구 정책은 [클립보드 계약](../../specs/029-dining-settlement-ui/contracts/clipboard.md)을 따른다.

@@ -3,12 +3,29 @@
 import type { ExpoConfig } from 'expo/config';
 import { existsSync } from 'node:fs';
 
+const variant = process.env.APP_VARIANT ?? 'production';
+if (variant !== 'production' && variant !== 'dev') {
+  throw new Error('APP_VARIANT는 production 또는 dev여야 합니다.');
+}
+const isDev = variant === 'dev';
+const bundleIdentifier = isDev ? 'org.yapp.yappplus.dev' : 'org.yapp.yappplus';
+const apiBaseUrl = isDev
+  ? (process.env.API_BASE_URL ?? '')
+  : 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com';
+const googleIosClientId: string = isDev
+  ? (process.env.GOOGLE_IOS_CLIENT_ID ?? '')
+  : '47093355379-s1gkq650qpgjhvsb2bev9h4na5mlmnsi.apps.googleusercontent.com';
+const googleWebClientId: string = isDev
+  ? (process.env.GOOGLE_WEB_CLIENT_ID ?? '')
+  : '47093355379-bl1tgba0nj3sn5610bn01aeqc7mm4ljb.apps.googleusercontent.com';
 const mobileWebUrl = process.env.MOBILE_WEB_URL;
 const configuredWebUrl = typeof mobileWebUrl === 'string' ? mobileWebUrl.trim() : '';
 const firebaseIosConfig = process.env.FIREBASE_IOS_GOOGLE_SERVICES_FILE;
 const firebaseIosConfigFile =
   typeof firebaseIosConfig === 'string' ? firebaseIosConfig.trim() : undefined;
-const isTestFlightBuild = process.env.EAS_BUILD_PROFILE === 'testflight';
+const isTestFlightBuild = ['testflight', 'testflight-dev'].includes(
+  process.env.EAS_BUILD_PROFILE ?? '',
+);
 const apnsEnvironment =
   process.env.APNS_ENVIRONMENT ?? (isTestFlightBuild ? 'production' : 'development');
 
@@ -19,6 +36,17 @@ const isHttpsUrl = (value: string): boolean => {
     return false;
   }
 };
+
+if (!isHttpsUrl(apiBaseUrl) || (isDev && !isHttpsUrl(configuredWebUrl))) {
+  throw new Error('API_BASE_URL과 Dev MOBILE_WEB_URL은 HTTPS URL이어야 합니다.');
+}
+if (
+  ![googleIosClientId, googleWebClientId].every((value) =>
+    /^[\w-]+\.apps\.googleusercontent\.com$/u.test(value),
+  )
+) {
+  throw new Error('Google iOS·Web OAuth client ID 설정을 확인하세요.');
+}
 
 if (configuredWebUrl.length > 0 && !isHttpsUrl(configuredWebUrl)) {
   throw new Error('MOBILE_WEB_URL은 HTTPS URL이어야 합니다.');
@@ -37,15 +65,15 @@ if (apnsEnvironment !== 'development' && apnsEnvironment !== 'production') {
 }
 
 const config: ExpoConfig = {
-  name: 'YAPP+',
+  name: isDev ? 'YAPP+ Dev' : 'YAPP+',
   slug: 'yapp-plus',
   owner: 'yapp-plus-official',
   // Expo Router의 앱 URL과 iOS Bundle ID를 같은 안정 식별자로 유지합니다.
-  scheme: 'org.yapp.yappplus',
-  // 사진 네이티브 모듈을 포함한 새 바이너리와 OTA runtime을 함께 구분한다.
-  version: '1.0.9',
+  scheme: bundleIdentifier,
+  // 새 운영 바이너리의 출시 버전입니다.
+  version: '1.0.11',
   runtimeVersion: {
-    policy: 'appVersion',
+    policy: 'fingerprint',
   },
   updates: {
     url: 'https://u.expo.dev/e34d595c-d553-4007-ac7c-8e85d6549e44',
@@ -54,7 +82,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   ios: {
-    bundleIdentifier: 'org.yapp.yappplus',
+    bundleIdentifier,
     supportsTablet: false,
     usesAppleSignIn: true,
     googleServicesFile: firebaseIosConfigFile,
@@ -100,7 +128,7 @@ const config: ExpoConfig = {
     [
       'react-native-nitro-google-signin',
       {
-        iosUrlScheme: 'com.googleusercontent.apps.47093355379-s1gkq650qpgjhvsb2bev9h4na5mlmnsi',
+        iosUrlScheme: `com.googleusercontent.apps.${googleIosClientId.split('.')[0]}`,
       },
     ],
   ],
@@ -108,6 +136,8 @@ const config: ExpoConfig = {
     typedRoutes: true,
   },
   extra: {
+    // 운영 manifest는 유지하고 Dev 앱에만 별도 공개 설정을 넣습니다.
+    ...(isDev ? { appVariant: variant, apiBaseUrl, googleIosClientId, googleWebClientId } : {}),
     mobileWebUrl: configuredWebUrl.length > 0 ? configuredWebUrl : null,
     eas: {
       projectId: 'e34d595c-d553-4007-ac7c-8e85d6549e44',

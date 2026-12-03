@@ -94,6 +94,30 @@ it('생성 SDK 출석 명단을 실제 체크인·조퇴 시각이 포함된 회
 });
 
 it.each([
+  ['MOBILE', 'mobile'],
+  ['AI_NATIVE', 'ai-native'],
+] as const)('API 직군 %s를 출석 화면 직군 %s로 변환한다', async (apiPosition, part) => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+      () =>
+        HttpResponse.json({
+          ...attendanceResponse,
+          items: [{ ...attendanceResponse.items[0], position: apiPosition }],
+        }),
+    ),
+  );
+
+  const { result } = renderHook(() => useSessionAttendanceQuery(33, '101'), {
+    wrapper: createWrapper(),
+  });
+
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+
+  expect(result.current.members[0]?.part).toBe(part);
+});
+
+it.each([
   ['EARLY_LEAVE_ONE_HOUR', 'withinOneHour'],
   ['EARLY_LEAVE_THREE_HOUR', 'withinThreeHours'],
 ] as const)('새 조퇴 상태 %s를 시간 구간으로 보존한다', async (status, durationBand) => {

@@ -12,3 +12,12 @@ export function nativeWorkspaceConfig(source: string): string {
   );
   return JSON.stringify(buildSettings);
 }
+
+/** 운영 비교에 쓰는 base·testflight만 추출합니다. 설정 유효성 검사는 EAS가 담당합니다. */
+export function nativeEasConfig(source: string): string {
+  const config: { build: Record<string, unknown>; cli?: unknown } = JSON.parse(source);
+  return JSON.stringify({
+    build: { base: config.build.base, testflight: config.build.testflight },
+    cli: config.cli,
+  });
+}

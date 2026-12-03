@@ -1,0 +1,99 @@
+/** 회식별 송금 대상 조회와 상태 변경을 생성 API에 연결합니다. 완료 날짜는 조회 계약 확정 전 제외합니다. */
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+  useSuspenseQueries,
+} from '@tanstack/react-query';
+import { z } from 'zod';
+import {
+  detailOptions,
+  detailQueryKey,
+  listInfiniteOptions,
+  listInfiniteQueryKey,
+  listQueryKey,
+  paymentMutation,
+  summaryQueryKey,
+  zSettlementListResponse,
+  zSettlementListItemResponse,
+  zSettlementDetailResponse,
+} from '@yapp-plus/api/generated';
+import { useNativeAuthSession } from '@/features/auth';
+import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+
+const SETTLEMENT_ID_SCHEMA = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const SETTLEMENT_LIST_SCHEMA = zSettlementListResponse.extend({
+  items: zSettlementListItemResponse.extend({ settlementId: SETTLEMENT_ID_SCHEMA }).array(),
+});
+const PAYABLE_SETTLEMENT_DETAIL_SCHEMA = zSettlementDetailResponse
+  .required({
+    creatorName: true,
+    bank: true,
+    accountNumber: true,
+    accountHolder: true,
+    photos: true,
+  })
+  .extend({
+    settlementId: SETTLEMENT_ID_SCHEMA,
+    myAmount: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    paymentStatus: z.enum(['PAID', 'UNPAID']),
+    isMe: z.literal(false),
+  });
+
+/** 불러온 페이지의 본인 송금 대상만 상세 조회합니다. 다음 페이지가 있으면 합계는 전체 금액이 아닙니다. */
+export function useSettlementSend(afterpartyId: number) {
+  const { apiOptions } = useNativeAuthSession();
+  const options = { ...apiOptions, path: { afterpartyId } };
+  const settlementListOptions = listInfiniteOptions(options);
+  const settlementListQuery = useSuspenseInfiniteQuery({
+    ...settlementListOptions,
+    queryFn:
+      typeof settlementListOptions.queryFn === 'function'
+        ? settlementListOptions.queryFn
+        : undefined,
+    initialPageParam: { path: { afterpartyId } },
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+  const payableSettlementItems = settlementListQuery.data.pages
+    .flatMap((page) => SETTLEMENT_LIST_SCHEMA.parse(page).items)
+    .filter((settlement) => !settlement.isMe && settlement.paymentStatus !== null);
+  const settlementDetailQueries = useSuspenseQueries({
+    queries: payableSettlementItems.map(({ settlementId }) => ({
+      ...detailOptions({ ...apiOptions, path: { afterpartyId, settlementId } }),
+      select: (data: unknown) => PAYABLE_SETTLEMENT_DETAIL_SCHEMA.parse(data),
+    })),
+  });
+  useRefetchOnScreenReturn({
+    isStale: settlementListQuery.isStale || settlementDetailQueries.some((query) => query.isStale),
+    refetch: async (refetchOptions) => {
+      await Promise.all(settlementDetailQueries.map((query) => query.refetch(refetchOptions)));
+      return settlementListQuery.refetch(refetchOptions);
+    },
+  });
+  return {
+    settlementListQuery,
+    payableSettlements: settlementDetailQueries.map(({ data }) => data),
+    hasSettlementDetailError: settlementDetailQueries.some((query) => query.isError),
+  };
+}
+
+/** 성공 후 생성 Query key를 무효화합니다. 조회 실패는 저장 실패로 바꾸지 않습니다. */
+export function useSettlementPayment(afterpartyId: number, settlementId: number) {
+  const { apiOptions } = useNativeAuthSession();
+  const queryClient = useQueryClient();
+  const options = { ...apiOptions, path: { afterpartyId, settlementId } };
+  return useMutation({
+    ...paymentMutation(apiOptions),
+    onSuccess: () => {
+      const listOptions = { ...apiOptions, path: { afterpartyId } };
+      [
+        detailQueryKey(options),
+        listQueryKey(listOptions),
+        listInfiniteQueryKey(listOptions),
+        summaryQueryKey(options),
+      ].forEach((queryKey) => {
+        void queryClient.invalidateQueries({ queryKey });
+      });
+    },
+  });
+}

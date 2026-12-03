@@ -4,14 +4,14 @@ import { createSessionHandlers, currentWeekFixture } from '@/mocks/session-handl
 import { createMemberAttendanceHandlers } from '@/mocks/member-attendance-handlers';
 import { find6QueryKey, find8Options } from '@yapp-plus/api/generated';
 import { getAppBridge } from '@yapp-plus/app-bridge/web';
-import type { LocationResult, OpenAppSettingsResult } from '@yapp-plus/app-bridge';
+import type { LocationResult } from '@yapp-plus/app-bridge';
 import type { CurrentWeekSessionResponse } from '@yapp-plus/api/generated';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { createAppQueryClient } from '@/app/providers';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { AttendanceCodeSheet } from './home-demo-sheets';
@@ -19,7 +19,7 @@ import { CurrentWeekCard } from './current-week-card';
 
 const nativeLocation = vi.hoisted(() => ({
   request: vi.fn<() => Promise<LocationResult>>(),
-  openSettings: vi.fn<() => Promise<OpenAppSettingsResult>>(),
+  openSettings: vi.fn<() => Promise<void>>(),
 }));
 vi.mock(import('@yapp-plus/app-bridge/web'), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -71,7 +71,7 @@ beforeEach(() => {
     (method) => method === 'requestCurrentLocation' || method === 'openAppSettings',
   );
   nativeLocation.request.mockReset().mockResolvedValue(locationSuccess);
-  nativeLocation.openSettings.mockReset().mockResolvedValue({ status: 'SUCCESS' });
+  nativeLocation.openSettings.mockReset().mockResolvedValue();
   server.use(http.get(weekUrl, () => HttpResponse.json(week)));
 });
 afterEach(() => {
@@ -325,10 +325,7 @@ it('앱 설정 실행 실패를 안내하고 설정 열기 재시도를 유지�
     code: 'PERMISSION_DENIED',
     canAskAgain: false,
   });
-  nativeLocation.openSettings.mockResolvedValue({
-    status: 'ERROR',
-    code: 'LOCATION_UNAVAILABLE',
-  });
+  nativeLocation.openSettings.mockRejectedValue(new Error('앱 설정 실행 실패'));
   setup();
   const user = await enter();
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
@@ -406,8 +403,8 @@ it('최초 조회 대기와 오류를 시트 안에 표시하고 재시도로 �
     }),
   );
   setup();
-  expect(await screen.findByText('세션을 불러오고 있어요…')).toBeVisible();
-  expect(screen.getByRole('button', { name: '확인' })).toBeDisabled();
+  expect(await screen.findByRole('region', { name: '출석 코드를 준비하고 있어요' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: '확인' })).not.toBeInTheDocument();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   await act(async () => {
     respond();
@@ -641,4 +638,22 @@ it('목업 출석 성공은 홈 완료 표시와 이미 조회한 출석 내역�
   expect(after.items.find(({ sessionId }) => sessionId === 39902)?.attendanceStatus).toBe(
     'PRESENT',
   );
+});
+
+it('조회 중 코드 입력을 숨기고 시트를 닫을 수 있다', async () => {
+  server.use(
+    http.get(weekUrl, async () => {
+      await delay('infinite');
+      return HttpResponse.json(week);
+    }),
+  );
+  const { onOpenChange } = setup();
+  expect(
+    await screen.findByRole('region', { name: '출석 코드를 준비하고 있어요' }),
+  ).toHaveAttribute('aria-busy', 'true');
+  expect(screen.getByRole('heading', { name: '출석 코드를 입력해 주세요' })).toBeInTheDocument();
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  screen.getByRole('dialog').style.transform = 'none';
+  await userEvent.keyboard('{Escape}');
+  expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(false);
 });

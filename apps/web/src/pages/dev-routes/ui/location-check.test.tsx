@@ -4,11 +4,7 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type {
-  LocationResult,
-  LocationPermissionResult,
-  OpenAppSettingsResult,
-} from '@yapp-plus/app-bridge';
+import type { LocationResult, LocationPermissionResult } from '@yapp-plus/app-bridge';
 import { LocationCheck } from './location-check';
 import { DevRoutesPage } from './dev-routes-page';
 
@@ -16,7 +12,7 @@ const bridge = vi.hoisted(() => ({
   isNativeLocationEnvironment: vi.fn<() => boolean>(),
   requestCurrentLocation: vi.fn<() => Promise<LocationResult>>(),
   getLocationPermission: vi.fn<() => Promise<LocationPermissionResult>>(),
-  openAppSettings: vi.fn<() => Promise<OpenAppSettingsResult>>(),
+  openAppSettings: vi.fn<() => Promise<void>>(),
 }));
 vi.mock('@yapp-plus/app-bridge/web', () => bridge);
 
@@ -52,7 +48,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   bridge.isNativeLocationEnvironment.mockReturnValue(true);
   bridge.requestCurrentLocation.mockResolvedValue(sample);
-  bridge.openAppSettings.mockResolvedValue({ status: 'SUCCESS' });
+  bridge.openAppSettings.mockResolvedValue();
 });
 afterEach(() => {
   onlineManager.setOnline(true);

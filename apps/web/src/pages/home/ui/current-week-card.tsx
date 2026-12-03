@@ -1,4 +1,5 @@
 /** 주간 조회의 세션·본인 출석 상태를 홈 달력과 출석 진입 UI에 반영한다. */
+import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import { staticContentEnabled } from '@/features/static-content';
 import { useRefetchOnScreenReturn, useScreenActiveContext } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
@@ -12,7 +13,7 @@ import { ActionButton } from '@yapp-plus/ui';
 import { HStack, Skeleton, VStack, VisuallyHidden } from '@seed-design/react';
 import { Suspense } from 'react';
 import { useFlow } from '@stackflow/react';
-import { IconCameraFill } from '@karrotmarket/react-monochrome-icon';
+import { IconCameraFill, IconLocationpinFill } from '@karrotmarket/react-monochrome-icon';
 import type { FallbackProps } from 'react-error-boundary';
 import { Image } from '@/app/navigation/image';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
@@ -24,6 +25,8 @@ import {
   koreanTimestamp,
   nextKoreanMidnight,
 } from '@/shared/lib/korean-date-time';
+import { getSessionMapUrl } from '../model/session-map';
+import { getSessionTitle, getSessionVenue } from '../model/session-label';
 import { currentWeekQueryOptions } from '../model/current-week-query';
 import {
   calendarDateBadge,
@@ -37,6 +40,11 @@ import {
   calendarAttendanceSlot,
   calendarWeek,
   locationText,
+  sessionVenue,
+  sessionVenueLink,
+  locationPin,
+  calendarDateBadgeScheduled,
+  regularSessionButton,
   sessionCard,
   sessionHeader,
   sessionTitle,
@@ -49,6 +57,24 @@ import {
   teamPhotoThumbnailImage,
   teamPhotoTitle,
 } from './home-page.css';
+
+function getCalendarBadgeClassName({
+  isCompleted,
+  isToday,
+  isScheduled,
+}: {
+  isCompleted: boolean;
+  isToday: boolean;
+  isScheduled: boolean;
+}): string {
+  if (isCompleted) {
+    return calendarDateBadgeCompleted;
+  }
+  if (isToday) {
+    return calendarDateBadgeActive;
+  }
+  return isScheduled ? calendarDateBadgeScheduled : calendarDateBadge;
+}
 
 const ATTENDANCE_STATUS_LABEL = {
   AVAILABLE: '출석하기',
@@ -89,21 +115,18 @@ export function CurrentWeekCard() {
 
 function CurrentWeekLoading() {
   return (
-    <>
-      <VisuallyHidden asChild>
-        <output>이번 주 세션을 불러오고 있어요…</output>
-      </VisuallyHidden>
+    <section aria-label="이번 주 세션을 불러오고 있어요" aria-busy="true">
       <VStack gap="x4" aria-hidden="true">
-        <Skeleton width="35%" height="lineHeight.t3" />
-        <Skeleton width="80%" height="lineHeight.t7" />
+        <Skeleton className={skeletonPlaceholder} width="35%" height="lineHeight.t3" />
+        <Skeleton className={skeletonPlaceholder} width="80%" height="lineHeight.t7" />
         <HStack justify="space-between" width="full">
           {Array.from({ length: 7 }, (_, day) => (
-            <Skeleton key={day} width="24px" height="48px" />
+            <Skeleton className={skeletonPlaceholder} key={day} width="24px" height="48px" />
           ))}
         </HStack>
-        <Skeleton width="full" height="40px" radius="8" />
+        <Skeleton className={skeletonPlaceholder} width="full" height="40px" radius="8" />
       </VStack>
-    </>
+    </section>
   );
 }
 
@@ -143,27 +166,45 @@ function CurrentWeekContent() {
     };
   });
   const session = data.session;
+  const venue = getSessionVenue(session);
+  const title = getSessionTitle(session, today);
+  const mapUrl = session ? getSessionMapUrl(session) : null;
+  const venueContent = (
+    <>
+      <IconLocationpinFill className={locationPin} width={14} height={14} aria-hidden="true" />
+      <span>{venue}</span>
+    </>
+  );
   return (
     <>
       <div className={sessionHeader}>
-        <span className={locationText}>{session?.location ?? '이번 주 세션'}</span>
-        <h2 className={sessionTitle}>
-          {session ? `이번 주는 ${session.name} 세션이에요` : '이번 주 예정된 세션이 없어요'}
-        </h2>
-        {session && session.attendanceStatus !== 'NOT_OPEN' ? (
+        {session && mapUrl ? (
+          <a className={sessionVenueLink} href={mapUrl} aria-label={`${venue} 카카오맵에서 보기`}>
+            {venueContent}
+          </a>
+        ) : null}
+        {session && !mapUrl ? <div className={sessionVenue}>{venueContent}</div> : null}
+        {session ? null : <span className={locationText}>이번 주 세션</span>}
+        <h2 className={sessionTitle}>{title}</h2>
+        {session?.type === 'TEAM' && session.attendanceStatus !== 'NOT_OPEN' ? (
           <p>{formatKoreanTime(session.startTime)} 시작</p>
         ) : null}
       </div>
-      <div className={calendarWeek} aria-label="주간 일정">
+      <div
+        className={calendarWeek}
+        aria-label="주간 일정"
+        data-attended={session?.attendanceStatus === 'CHECKED_IN'}
+      >
         {days.map(({ date, label }) => {
           const isCompleted = date === session?.date && session.attendanceStatus === 'CHECKED_IN';
           const dateLabel = isCompleted
             ? `${date} 출석 완료`
             : `${date}${date === session?.date ? ' 세션 예정' : ''}`;
-          let badgeClassName = date === today ? calendarDateBadgeActive : calendarDateBadge;
-          if (isCompleted) {
-            badgeClassName = calendarDateBadgeCompleted;
-          }
+          const badgeClassName = getCalendarBadgeClassName({
+            isCompleted,
+            isToday: date === today,
+            isScheduled: date === session?.date,
+          });
           return (
             <div key={date} className={calendarDayItemWithStatus}>
               <span className={calendarDayLabel}>{label}</span>
@@ -240,8 +281,9 @@ function SessionAttendanceAction({
     const disabled = session.attendanceStatus !== 'AVAILABLE';
     return (
       <ActionButton
-        variant="neutralWeak"
+        variant="neutralSolid"
         size="medium"
+        className={regularSessionButton}
         disabled={disabled}
         onClick={() => flow.push('AttendanceCode', {})}
       >
@@ -321,12 +363,19 @@ function TeamAttendanceAction({
 
 function TeamAttendancePhotoLoading() {
   return (
-    <div className={teamPhotoActionLoading}>
-      <VisuallyHidden asChild>
-        <output>인증 사진을 확인하고 있어요…</output>
-      </VisuallyHidden>
-      <Skeleton width="full" height="57px" radius="8" aria-hidden="true" />
-    </div>
+    <section
+      className={teamPhotoActionLoading}
+      aria-label="인증 사진을 확인하고 있어요"
+      aria-busy="true"
+    >
+      <Skeleton
+        className={skeletonPlaceholder}
+        width="full"
+        height="57px"
+        radius="8"
+        aria-hidden="true"
+      />
+    </section>
   );
 }
 

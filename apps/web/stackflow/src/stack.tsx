@@ -7,10 +7,13 @@ import { lazy, stackflow as createStackflow } from '@stackflow/react';
 import { seedPlugin } from '@seed-design/stackflow';
 import { type ComponentProps, type ReactNode } from 'react';
 import type { TabsState } from '@/app/navigation/tab';
+import type { SettlementListSelection } from '@/pages/settlement';
+import './settlement-params';
 import type { QueryClient } from '@tanstack/react-query';
 import { accountBoundaryPlugin, nativeEntryGuard } from './account-boundary';
 import { notificationNavigationPlugin } from './notification-navigation';
 import type { StackflowInitialContext } from './platform';
+import { NoticeDetailActivity } from './activities/notice-detail-activity';
 
 type TabsParams = ActivityBaseParams & TabsState;
 type TeamPhotoParams = ActivityBaseParams & {
@@ -58,6 +61,30 @@ declare module '@stackflow/config' {
 type EmptyActivityParams = ActivityBaseParams;
 
 export const activityComponents = {
+  SettlementEdit: lazy<{ diningId: string; settlementId: string; step?: 'roster' }>(() =>
+    import('./activities/activities').then(({ SettlementEditActivity }) => ({
+      default: SettlementEditActivity,
+    })),
+  ),
+  SettlementStatus: lazy<{ diningId: string; settlementId: string }>(() =>
+    import('./activities/activities').then(({ SettlementStatusActivity }) => ({
+      default: SettlementStatusActivity,
+    })),
+  ),
+  SettlementSend: lazy<{ diningId: string }>(() =>
+    import('./activities/activities').then(({ SettlementSendActivity }) => ({
+      default: SettlementSendActivity,
+    })),
+  ),
+  SettlementList: lazy<Partial<SettlementListSelection>>(() =>
+    import.meta.env.DEV
+      ? import('./development/settlement-list-preview').then(({ SettlementListPreview }) => ({
+          default: SettlementListPreview,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
   Tabs: lazy<TabsParams>(() =>
     import('./activities/activities').then(({ TabsActivity }) => ({
       default: TabsActivity,
@@ -68,11 +95,7 @@ export const activityComponents = {
       default: AlertsActivity,
     })),
   ),
-  NoticeDetail: lazy<{ noticeId: string }>(() =>
-    import('./activities/activities').then(({ NoticeDetailActivity }) => ({
-      default: NoticeDetailActivity,
-    })),
-  ),
+  NoticeDetail: NoticeDetailActivity,
   NotFound: lazy<EmptyActivityParams>(() =>
     import('./activities/activities').then(({ NotFoundActivity }) => ({
       default: NotFoundActivity,
@@ -164,9 +187,42 @@ export const activityComponents = {
       default: DevRoutesActivity,
     })),
   ),
+  HomeDiningPreview: lazy<EmptyActivityParams>(() =>
+    import.meta.env.DEV
+      ? import('./development/home-dining-preview').then(({ HomeDiningPreview }) => ({
+          default: HomeDiningPreview,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  DiningSettlementPreview: lazy<EmptyActivityParams>(() =>
+    import.meta.env.DEV
+      ? import('./development/dining-settlement-preview').then(({ DiningSettlementPreview }) => ({
+          default: DiningSettlementPreview,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  DiningList: lazy<EmptyActivityParams>(() =>
+    import('./activities/activities').then(({ DiningListActivity }) => ({
+      default: DiningListActivity,
+    })),
+  ),
   DiningDetail: lazy<{ diningId: string }>(() =>
     import('./activities/activities').then(({ DiningDetailActivity }) => ({
       default: DiningDetailActivity,
+    })),
+  ),
+  SettlementCreate: lazy<{ diningId: string; step?: 'amount' }>(() =>
+    import('./activities/activities').then(({ SettlementCreateActivity }) => ({
+      default: SettlementCreateActivity,
+    })),
+  ),
+  DiningAttendance: lazy<{ diningId: string }>(() =>
+    import('./activities/activities').then(({ DiningAttendanceActivity }) => ({
+      default: DiningAttendanceActivity,
     })),
   ),
 };
@@ -356,11 +412,77 @@ export const stackflowConfig = defineConfig({
     { name: 'SignupUnregistered', route: '/signup/unregistered' },
     { name: 'DevRoutes', route: '/dev/routes' },
     {
+      name: 'SettlementEdit',
+      route: {
+        path: '/my/settlements/:diningId/:settlementId/edit',
+        defaultHistory: initialHistory(({ diningId, settlementId }) => [
+          { activityName: 'Tabs', activityParams: { initialTab: 'my' } },
+          { activityName: 'SettlementList', activityParams: { tab: 'receive' } },
+          {
+            activityName: 'SettlementStatus',
+            activityParams: { diningId: diningId ?? '', settlementId: settlementId ?? '' },
+          },
+        ]),
+      },
+    },
+    {
+      name: 'SettlementStatus',
+      route: {
+        path: '/my/settlements/:diningId/:settlementId',
+        defaultHistory: initialHistory(() => [
+          { activityName: 'Tabs', activityParams: { initialTab: 'my' } },
+          { activityName: 'SettlementList', activityParams: { tab: 'receive' } },
+        ]),
+      },
+    },
+    {
+      name: 'SettlementSend',
+      route: {
+        path: '/my/settlements/:diningId',
+        defaultHistory: initialHistory(() => [
+          { activityName: 'Tabs', activityParams: { initialTab: 'my' } },
+          { activityName: 'SettlementList', activityParams: { tab: 'send' } },
+        ]),
+      },
+    },
+    {
+      name: 'SettlementList',
+      route: {
+        path: '/my/settlements',
+        defaultHistory: initialHistory(() => [
+          { activityName: 'Tabs', activityParams: { initialTab: 'my' } },
+        ]),
+      },
+    },
+    { name: 'HomeDiningPreview', route: '/dev/home-dining' },
+    { name: 'DiningSettlementPreview', route: '/dev/dining-settlement' },
+    { name: 'DiningList', route: '/dining' },
+    {
+      name: 'SettlementCreate',
+      route: {
+        path: '/dining/:diningId/settlements/new',
+        defaultHistory: initialHistory(({ diningId }) => [
+          { activityName: 'DiningList', activityParams: {} },
+          { activityName: 'DiningDetail', activityParams: { diningId: diningId ?? '' } },
+        ]),
+      },
+    },
+    {
       name: 'DiningDetail',
       route: {
         path: '/dining/:diningId',
         defaultHistory: initialHistory(() => [
           { activityName: 'Tabs', activityParams: { initialTab: 'community' } },
+        ]),
+      },
+    },
+    {
+      name: 'DiningAttendance',
+      route: {
+        path: '/dining/:diningId/attendance',
+        defaultHistory: initialHistory(({ diningId }) => [
+          { activityName: 'DiningList', activityParams: {} },
+          { activityName: 'DiningDetail', activityParams: { diningId: diningId ?? '' } },
         ]),
       },
     },

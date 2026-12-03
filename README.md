@@ -52,7 +52,8 @@ mise exec -- pnpm install
 | 명령어                   | 설명                                           |
 | ------------------------ | ---------------------------------------------- |
 | `node --run dev`         | 웹, 관리자, 모바일 개발 서버 시작              |
-| `node --run dev:web`     | 웹 앱 개발 서버만 시작                         |
+| `node --run dev:web`     | Doppler 개발 설정으로 웹 앱 시작               |
+| `node --run dev:admin`   | Doppler 개발 설정으로 관리자 앱 시작           |
 | `node --run build`       | 워크스페이스 패키지와 배포 가능한 앱 빌드      |
 | `node --run commitlint`  | 커밋 메시지 규칙 검사                          |
 | `node --run format`      | Oxfmt가 지원하는 파일 포맷팅                   |
@@ -85,6 +86,17 @@ Storybook 정적 문서는 [GitHub Pages](https://yapp-admin.github.io/yapp-plus
 최초 사용 시 저장소 Settings → Pages → Source를 **GitHub Actions**로 설정해야 합니다. Storybook은
 상대 asset 경로를 사용하므로 `/yapp-plus-frontend/` project site 하위 경로에서도 로드됩니다.
 제품 앱의 Vercel Preview·Production 배포와 Storybook Pages 배포는 서로 독립적으로 실행됩니다.
+
+웹·어드민은 `yapp-plus/dev` Doppler 접근 권한과 로컬 CLI 로그인이 필요합니다.
+빌드는 API 환경 설정을 명시하며, 아래처럼 Doppler config를 직접 주입합니다.
+
+```sh
+doppler run --project yapp-plus --config dev -- pnpm --filter @yapp-plus/web build
+doppler run --project yapp-plus --config dev -- pnpm --filter @yapp-plus/admin build
+```
+
+운영 설정 검증은 `dev` 대신 `prd`를 사용합니다. API 주소는 Doppler의 `VITE_API_BASE_URL`을 그대로 사용합니다.
+전체 빌드·CI 연결·미준비 자격은 [Doppler 앱 연결](specs/032-environment-delivery/doppler-app-config.md)을 참고합니다.
 
 ## Seed Design
 
@@ -171,43 +183,29 @@ mise exec -- node --run build
 
 Web 프로젝트의 Vercel 설정은 [`apps/web/vercel.json`](apps/web/vercel.json)에서 `vite`와 `dist`를 고정하고, SPA 공개 경로를 `index.html`로 rewrite합니다.
 
-`.github/workflows/ci.yml`은 Pull Request와 `main` push의 품질 검증만 담당합니다.
-`.github/workflows/deploy-preview.yml`은 내부 브랜치 Pull Request의 `CI`가 성공한 뒤 검증된
-commit을 Preview 환경으로 배포합니다. 외부 fork와 Dependabot Pull Request에서는 배포용 Secret을
-사용하지 않습니다. `.github/workflows/cd.yml`은 `main`의 CI가 성공하면 검증된 commit을
-Production 환경으로 배포합니다. `.github/workflows/deploy-manual.yml`은 GitHub Actions
-`Run workflow`에서 앱과 환경을 선택해 같은 Vercel 배포 절차를 수동 실행합니다. 각 앱은 독립된
-matrix job으로 배포되므로 한 앱의 실패가 다른 앱의 실행을 취소하지 않습니다. 배포 workflow는
-`.github/actions/vercel-deploy` 복합 액션을 사용해 같은 Vercel CLI 버전과 배포 절차를 공유합니다.
+`.github/workflows/ci.yml`은 PR·main push·수동 실행에서 품질을 검증합니다. main push의
+검증 성공 후에는 같은 workflow의 별도 job으로 Cloudflare 개발 웹뷰·어드민을 배포합니다.
+Turbo는 해당 push의 before/head를 비교하며 CI workflow와 영향 판정 Action도 빌드 입력에 포함합니다.
+앱별 job은 독립적으로 실행하며 같은 앱의 배포는 직렬화합니다.
 
-배포 전에 `turbo query affected`가 각 앱의 `build` task와 workspace 의존성 그래프를 기준으로
-변경 영향을 계산합니다. 앱 또는 앱이 의존하는 내부 패키지가 영향을 받지 않았다면 해당 앱의
-Vercel build와 배포를 생략합니다. 배포 절차 자체를 바꾸는 다음 파일은 앱 그래프와 무관하게
-Web/Admin 배포를 모두 실행해 workflow 회귀를 검증합니다.
+개발 배포 실패 또는 Doppler 설정 변경 시 Actions → CI → Run workflow에서 main과
+app(web/admin/all)을 선택합니다. 수동 실행은 검증 성공 후 선택한 앱을 강제 배포합니다.
+이전 실패분은 다음 push의 영향 판정에 자동 포함되지 않으므로 이 경로로 복구합니다.
+배포 직전 main이 바뀌면 생략하므로 최신 main에서 다시 실행합니다.
 
-- `.github/workflows/deploy-preview.yml`
-- `.github/workflows/cd.yml`
-- `.github/workflows/deploy-manual.yml`
-- `.github/actions/deployment-config-changed/action.yml`
-- `.github/actions/turbo-affected/action.yml`
-- `.github/actions/vercel-deploy/action.yml`
-- `apps/web/vercel.json`
-
-자동 배포 workflow는 `.github/actions/deployment-config-changed` 복합 액션으로 배포 설정 변경을
-먼저 확인하고, `.github/actions/turbo-affected` 복합 액션으로 앱별 Turbo build 영향 범위를
-계산합니다. 배포 설정이 바뀌면 `turbo-affected`의 `force-all` 입력으로 Web/Admin 배포를 모두
-검증하고, 그렇지 않으면 앱별 build 입력이 바뀐 경우에만 배포합니다. 실제 Preview 배포가 실행된
-경우에만 Pull Request의 Web 및 Admin 댓글을 작성하거나 갱신하며, 배포를 생략한 경우에는 Job
-Summary에만 생략 사유를 기록합니다. 생략 시 기존 sticky 댓글은 삭제하거나 수정하지 않습니다.
+운영 Vercel은 `deploy-manual.yml`에서 앱을 선택해 main 수동 배포합니다.
+기존 `deploy-preview.yml`의 Vercel Preview는 별도이며 Cloudflare Preview 전환은 후속 작업입니다.
+개발 배포 설정과 미검증 항목은 [Cloudflare 배포 안내](specs/032-environment-delivery/cloudflare-web.md)를 참고합니다.
 
 workflow를 사용하려면 저장소의 GitHub Actions 설정에 다음 값을 등록합니다.
 
 | 종류     | 이름                      | 값                                   |
 | -------- | ------------------------- | ------------------------------------ |
 | Secret   | `VERCEL_TOKEN`            | `yapp-plus` scope에 접근 가능한 토큰 |
-| Secret   | `VITE_JUSO_SEARCH_KEY`    | 관리자 세션 도로명주소 검색 승인키   |
-| Secret   | `VITE_JUSO_COORD_KEY`     | 관리자 세션 주소 좌표 조회 승인키    |
-| Secret   | `VITE_KAKAO_MAP_JS_KEY`   | 관리자 세션 카카오 JavaScript 키     |
+| Secret   | `DOPPLER_TOKEN_DEV`       | 통합 dev config 읽기 토큰            |
+| Secret   | `DOPPLER_TOKEN_PRD`       | 통합 prd config 읽기 토큰            |
+| Secret   | `CLOUDFLARE_API_TOKEN`    | 개발 Workers 배포 토큰               |
+| Variable | `CLOUDFLARE_ACCOUNT_ID`   | 개발 Workers 계정 ID                 |
 | Variable | `VERCEL_ORG_ID`           | `yapp-plus` scope ID                 |
 | Variable | `VERCEL_WEB_PROJECT_ID`   | `yapp-plus-web` 프로젝트 ID          |
 | Variable | `VERCEL_ADMIN_PROJECT_ID` | `yapp-plus-admin` 프로젝트 ID        |

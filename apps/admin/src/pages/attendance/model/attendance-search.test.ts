@@ -3,6 +3,7 @@ import {
   attendancePartSchema,
   attendanceSearchSchema,
   attendanceSessionSearchSchema,
+  partLabels,
 } from './attendance-search';
 
 describe('출석 쿼리', () => {
@@ -21,4 +22,9 @@ describe('출석 쿼리', () => {
       expect(attendanceSessionSearchSchema.parse({ part })).toEqual({ part: 'all' });
     },
   );
+
+  it('신규 직군의 필터 라벨을 제공한다', () => {
+    expect(partLabels.mobile).toBe('Mobile');
+    expect(partLabels['ai-native']).toBe('AI Native');
+  });
 });

@@ -4,7 +4,12 @@ import { currentWeekFixture } from '@/mocks/session-handlers';
 import { getAppBridge } from '@yapp-plus/app-bridge/web';
 import type { pickAttendancePhoto } from '@yapp-plus/app-bridge/web';
 import type * as AppBridgeWeb from '@yapp-plus/app-bridge/web';
-import { MutationObserver, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  notifyManager,
+  MutationObserver,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense, useEffect } from 'react';
@@ -462,6 +467,32 @@ it('최종 조회 401은 보호 내용을 숨기고 로그인으로 한 번 이�
   expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
 });
 
+it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로그인으로 위임한다', async () => {
+  // 인증 상태 알림이 늦어도 이전 화면이 401 요청을 반복하지 않아야 합니다.
+  notifyManager.setScheduler((callback) => setTimeout(callback, 100));
+  try {
+    const client = createAppQueryClient();
+    bridge.getSession.mockResolvedValue(session(1));
+    bridge.refreshSession.mockResolvedValue(session(1, 2));
+    const request = vi.fn<() => Response>(() =>
+      HttpResponse.json({ status: 401 }, { status: 401 }),
+    );
+    server.use(http.get(`${apiBaseUrl}/api/posts/2`, request));
+    window.history.replaceState(null, '', '/notices/2');
+    mount(client);
+
+    expect(
+      await screen.findByRole('button', { name: '구글로 계속하기' }, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('공지 상세를 불러오지 못했어요')).not.toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
+  } finally {
+    notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+  }
+});
+
 it('읽음 저장 401은 낙관적 상태를 남기지 않고 로그인으로 한 번 이동한다', async () => {
   const user = userEvent.setup();
   const client = createAppQueryClient();
@@ -848,4 +879,33 @@ it('위치 응답 전에 계정이 바뀌면 이전 계정의 출석을 전송�
   await waitFor(() => expect(verify).not.toHaveBeenCalled());
   view.unmount();
   client.clear();
+});
+
+it.each([
+  '/dining/4/settlements/new',
+  '/my/settlements?tab=receive',
+  '/my/settlements/4',
+  '/my/settlements/4/5',
+  '/my/settlements/4/7/edit',
+])('개발 모킹에서도 로그아웃한 앱의 정산 직접 진입을 보호한다: %s', async (path) => {
+  const client = new QueryClient();
+  await apply(client, { status: 'SIGNED_OUT' }, 'logout');
+  window.history.replaceState(null, '', path);
+  mount(client);
+  expect(await screen.findByRole('button', { name: '구글로 계속하기' })).toBeVisible();
+  await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
+  expect(
+    screen.queryByRole('heading', { name: /정산 현황|정산 수정|정산할 사람|뒤풀이 정산/ }),
+  ).toBeNull();
+});
+
+it('정산 수정 직접 진입에서 앱 세션 조회 실패는 폼 대신 복구 화면을 표시한다', async () => {
+  bridge.getSession.mockResolvedValue({ status: 'UNAVAILABLE', code: 'NETWORK', retryable: true });
+  window.history.replaceState(null, '', '/my/settlements/4/7/edit');
+  mount(new QueryClient());
+  expect(
+    await screen.findByRole('heading', { name: '로그인 상태를 확인하지 못했어요' }),
+  ).toBeVisible();
+  expect(screen.queryByLabelText('총 금액')).toBeNull();
+  expect(window.location.pathname).toBe('/my/settlements/4/7/edit');
 });

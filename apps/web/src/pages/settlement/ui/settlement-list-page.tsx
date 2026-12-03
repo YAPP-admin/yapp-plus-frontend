@@ -1,0 +1,151 @@
+/** 읽기 전용 목록 UI입니다. 데이터·탭·필터 수명은 공급부와 Activity가 소유합니다. */
+import { ActivityLink } from '@/app/navigation/activity-link';
+import { Box, Tabs, Grid } from '@seed-design/react';
+import { ActionButton, Badge, Text } from '@yapp-plus/ui';
+import { BackButton } from '@/app/navigation/back-button';
+import {
+  getSettlementListRows,
+  type SettlementListEntry,
+  type SettlementListSelection,
+} from '../model/settlement-list';
+import * as styles from './settlement-list-page.css';
+import { header, page } from './settlement-roster.css';
+
+/** 사용자 ID로 분류하고 보낼 돈 상세로 이동합니다. 받을 돈은 정산별 현황으로 이동합니다. */
+export function SettlementListPage({
+  entries,
+  userId,
+  selection,
+  onSelectionChange,
+}: {
+  entries: readonly SettlementListEntry[];
+  userId: number;
+  selection: SettlementListSelection;
+  onSelectionChange: (selection: SettlementListSelection) => void;
+}) {
+  const rows = getSettlementListRows(entries, userId, selection.tab);
+  const filter = selection.tab === 'send' ? selection.sendFilter : selection.receiveFilter;
+  const labels =
+    selection.tab === 'send' ? ['전체', '미송금', '송금 완료'] : ['전체', '정산 중', '정산 완료'];
+  const filtered = rows.filter(
+    (row) => filter === 'all' || row.completed === (filter === 'completed'),
+  );
+  const hasUnpaid = getSettlementListRows(entries, userId, 'send').some((row) => !row.completed);
+  const pendingTone = selection.tab === 'send' ? 'critical' : 'brand';
+  const completedTone = selection.tab === 'send' ? 'positive' : 'neutral';
+  return (
+    <Box as="main" className={`${page} ${styles.page}`}>
+      <Grid as="header" className={header}>
+        <BackButton
+          fallbackActivityName="Tabs"
+          fallbackActivityParams={{ initialTab: 'my' }}
+          iconOnly
+        />
+        <Text as="h1" textStyle="t6Bold">
+          뒤풀이 정산
+        </Text>
+      </Grid>
+      <Tabs.Root
+        value={selection.tab}
+        onValueChange={(tab) => {
+          if (tab === 'send' || tab === 'receive') {
+            onSelectionChange({ ...selection, tab });
+          }
+        }}
+      >
+        <Tabs.List className={styles.tabs} aria-label="정산 종류">
+          <Tabs.Trigger value="send" className={styles.tab}>
+            <Text as="span" className={styles.tabLabel}>
+              보낼 돈
+              {hasUnpaid && (
+                <img
+                  src="/images/settlement/notification.svg"
+                  className={styles.dot}
+                  width={6}
+                  height={6}
+                  alt="미송금 있음"
+                />
+              )}
+            </Text>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="receive" className={styles.tab}>
+            받을 돈
+          </Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value={selection.tab}>
+          <Box className={styles.content}>
+            <fieldset className={styles.filters} aria-label="정산 상태">
+              {(['all', 'pending', 'completed'] as const).map((value, index) => (
+                <ActionButton
+                  variant={filter === value ? 'neutralSolid' : 'neutralWeak'}
+                  size="small"
+                  type="button"
+                  key={value}
+                  className={styles.filter}
+                  aria-pressed={filter === value}
+                  onClick={() =>
+                    onSelectionChange({
+                      ...selection,
+                      [selection.tab === 'send' ? 'sendFilter' : 'receiveFilter']: value,
+                    })
+                  }
+                >
+                  {labels[index]}
+                </ActionButton>
+              ))}
+            </fieldset>
+            {filtered.length === 0 ? (
+              <Text as="p" className={styles.empty} color="fg.neutralSubtle">
+                해당하는 정산이 없어요.
+              </Text>
+            ) : (
+              <ul
+                className={styles.list}
+                aria-label={selection.tab === 'send' ? '보낼 돈 목록' : '받을 돈 목록'}
+              >
+                {filtered.map((row) => (
+                  <li key={row.key} className={styles.row}>
+                    <Badge tone={row.completed ? completedTone : pendingTone} variant="weak">
+                      {labels[row.completed ? 2 : 1]}
+                    </Badge>
+                    <Text as="h2" textStyle="t5Bold">
+                      {selection.tab === 'send' ? (
+                        <ActivityLink
+                          className={styles.titleLink}
+                          activityName="SettlementSend"
+                          activityParams={{ diningId: String(row.diningId) }}
+                        >
+                          {row.title}
+                        </ActivityLink>
+                      ) : (
+                        <ActivityLink
+                          className={styles.titleLink}
+                          activityName="SettlementStatus"
+                          activityParams={{
+                            diningId: String(row.diningId),
+                            settlementId: String(row.settlementId),
+                          }}
+                        >
+                          {row.title}
+                        </ActivityLink>
+                      )}
+                    </Text>
+                    <Box className={styles.meta}>
+                      <Text as="span" textStyle="t2Regular" className={styles.date}>
+                        <img src="/images/settlement/calendar.svg" width={14} height={14} alt="" />
+                        {row.dateLabel}
+                      </Text>
+                      <Text as="span" textStyle="t2Regular">
+                        {row.detail}
+                      </Text>
+                    </Box>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Box>
+        </Tabs.Content>
+      </Tabs.Root>
+    </Box>
+  );
+}
