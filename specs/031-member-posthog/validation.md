@@ -11,3 +11,7 @@
 - 제품 행동 테스트 추가는 의존성 준비에 해당하지 않는다. SDK 초기화·전송·녹화·native SDK는 아직 연결하지 않았다.
 - PostHog 실제 수신·마스킹·iOS 크래시·소스맵·배포는 미실행이며 후속 단계에서 검증한다.
 - 이슈 생성 이후 commit·push·PR·배포·브랜치 변경은 하지 않았다. 다음은 2b 설정·마스킹·Provider 연결이다.
+
+## 2026-12-03 정책 갱신
+
+최신 main `0a1a23e2`를 병합했다. 운영 앱 WebView만 수집하며 일반 브라우저·Dev·Preview·로컬 수집을 제외한다. Doppler prd와 운영 fingerprint runtime 정책에 맞춰 계약을 갱신했다. 2b 구현은 후속 PR이며 이 PR에서는 SDK를 초기화하지 않는다. 이전 전체 검증은 병합 전 결과다. 최신 main 병합 시 frozen lockfile 설치와 Expo Doctor 20/20을 신규 실행해 통과했으며 전체 게이트는 CI에서 확인한다.

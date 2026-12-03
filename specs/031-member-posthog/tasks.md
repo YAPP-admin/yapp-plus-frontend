@@ -18,11 +18,11 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 - [ ] T005 `apps/web/src/shared/lib/analytics/config.test.ts`에서 설정 누락·잘못된 host·로컬/Preview·모킹 비활성화를 검증한다.
 - [ ] T006 `apps/web/src/shared/lib/analytics/config.ts`, `apps/web/.env.example`, `turbo.json`에 웹 환경 검증·기본 비활성·캐시 입력을 연결한다.
 - [ ] T007 `apps/web/src/shared/lib/analytics/privacy.test.ts`와 `privacy.ts`에서 URL query/hash·동적 속성·입력·이미지 차단을 검증하고 마스킹 설정을 구현한다.
-- [ ] T008 `apps/web/src/app/analytics-provider.tsx`, `apps/web/src/app/providers.tsx`에 단일 초기화·Provider·전송 실패 격리를 연결한다. 마스킹 준비 전 자동 수집·녹화를 활성화하지 않는다.
+- [ ] T008 `apps/web/src/app/analytics.ts`, `apps/web/src/app/providers.tsx`, `apps/web/stackflow/src/main.tsx`에 단일 초기화·Provider·전송 실패 격리를 연결한다. 마스킹 준비 전 자동 수집·녹화를 활성화하지 않는다.
 - [ ] T009 `apps/web/src/app/analytics-identity.tsx`와 인접 테스트에서 회원 ID 식별·계정 전환·로그아웃·탈퇴 reset을 구현하고 기존 인증 계정 경계를 재사용한다.
 - [ ] T010 `packages/app-bridge/src/index.ts`와 인접 계약 테스트에 선택적 appLifecycleState를 추가하고 `apps/mobile/src/bridge.ts`에서 AppState 변화를 전달한다.
 - [ ] T011 `apps/web/src/shared/lib/screen-activity.ts`와 인접 테스트에 native 상태·visibility 합성을 연결하고 중복 전면 복귀·구형 native fallback을 검증한다.
-- [ ] T012 `specs/031-member-posthog/validation.md`에 2a/2b/2c별 check·build, 모바일 변경 시 doctor, 개발 프로젝트 개인정보 확인 결과를 기록한다.
+- [ ] T012 `specs/031-member-posthog/validation.md`에 2a/2b/2c별 check·build, 모바일 변경 시 doctor, 운영 WebView 개인정보 확인 결과를 기록한다.
 
 ## US1 — 인증·참여 분석 (계획 3·4단계, P1)
 
@@ -50,8 +50,8 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 
 독립 검증: 가짜 개인정보로 전송 데이터와 녹화를 확인하며 이 결과 전에는 운영 수집을 켜지 않는다.
 
-- [ ] T025 [US3] `apps/web/src/pages/`의 프로필·팀 인증·공지 이미지와 동적 속성에 차단 표시를 적용하고 실제 고정 버튼·메뉴만 노출한다.
-- [ ] T026 [US3] `specs/031-member-posthog/validation.md`에 개발/운영 프로젝트 분리·100% 초기 녹화율·실제 개인정보 마스킹·수집 off 결과를 기록한다. 비밀 값은 기록하지 않는다.
+- [ ] T025 [US3] `apps/web/src/shared/lib/analytics/privacy.ts`에서 프로필·팀 인증·공지 등을 포함한 모든 이미지와 동적 속성을 기본 차단하고, 하단 메뉴의 검토된 고정 문구만 노출한다.
+- [ ] T026 [US3] `specs/031-member-posthog/validation.md`에 운영 WebView만 수집·100% 초기 녹화율·실제 개인정보 마스킹·수집 off 결과를 기록한다. 비밀 값은 기록하지 않는다.
 
 ## US4 — iOS 오류 추적 (계획 6단계, P2)
 
@@ -59,7 +59,7 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 
 - [ ] T027 [US4] `apps/mobile/package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`에 Expo 호환 SDK·native plugin·필요 모듈만 추가한다.
 - [ ] T028 [US4] `apps/mobile/app/_layout.tsx`, `apps/mobile/src/analytics/`에 iOS 전용 오류 수집·회원 식별을 연결한다. native 행동·화면·생명주기 자동 수집·녹화·콘솔 수집은 끈다.
-- [ ] T029 [US4] `apps/mobile/app.config.ts`, `apps/mobile/metro.config.js`, `apps/mobile/eas.json`에 공개 환경·새 appVersion runtime·소스맵·dSYM 업로드를 구성한다.
+- [ ] T029 [US4] `apps/mobile/app.config.ts`, `apps/mobile/metro.config.js`, `apps/mobile/eas.json`에 공개 환경·fingerprint runtime 호환 새 바이너리·소스맵·dSYM 업로드를 구성한다.
 - [ ] T030 [US4] `.github/workflows/mobile-delivery.yml`, `.github/workflows/mobile-manual.yml`과 `apps/mobile/scripts/delivery-policy.test.ts`에 고정 CLI·비밀 업로드 키·실제 배포 산출물 업로드·실패 시 배포 중단을 연결한다.
 - [ ] T031 [US4] `apps/mobile/src/analytics/` 인접 테스트에서 iOS/Android 설정·회원 분리·raw 오류 부가 정보 제외·SDK 실패 격리를 확인한다.
 - [ ] T032 [US4] `specs/031-member-posthog/validation.md`에 새 릴리스 바이너리·OTA별 오류/크래시·심볼 해석 및 check·build·doctor 결과를 기록한다.
