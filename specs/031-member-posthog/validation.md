@@ -12,6 +12,33 @@
 - PostHog 실제 수신·마스킹·iOS 크래시·소스맵·배포는 미실행이며 후속 단계에서 검증한다.
 - 이슈 생성 이후 commit·push·PR·배포·브랜치 변경은 하지 않았다. 다음은 2b 설정·마스킹·Provider 연결이다.
 
-## 2026-12-03 정책 갱신
+## 2b: 웹 설정·마스킹·Provider
 
-최신 main `0a1a23e2`를 병합했다. 운영 앱 WebView만 수집하며 일반 브라우저·Dev·Preview·로컬 수집을 제외한다. Doppler prd와 운영 fingerprint runtime 정책에 맞춰 계약을 갱신했다. 2b 구현은 후속 PR이며 이 PR에서는 SDK를 초기화하지 않는다. 이전 전체 검증은 병합 전 결과다. 최신 main 병합 시 frozen lockfile 설치와 Expo Doctor 20/20을 신규 실행해 통과했으며 전체 게이트는 CI에서 확인한다.
+기준 HEAD 및 후속 PR 예정 base: `7f39bfad` (`origin/DongjaJ/posthog`, #670). 확인한 origin/main은 `b294e116`이다. #670은 아직 열려 있어 이번 변경을 별도 리뷰 단위로 준비했다.
+
+- T005–T008·T025 구현: 환경 검증, 단일 초기화와 Provider, URL·입력·속성 마스킹, 모든 이미지 차단, 고정 하단 메뉴 허용 목록을 연결했다.
+- Provider effect 대신 렌더 진입점에서 초기화해 초기 화면보다 늦게 설정되지 않도록 했다. 설정 누락·테스트·모킹에서는 초기화하지 않으며 SDK 초기화/저장소 오류는 제품 실행에 전파하지 않는다.
+- 최초 typecheck에서 녹화 URL 콜백의 필수 성능 필드 누락을 수정했다. 최초 lint의 조건문 중괄호·mock 타입 오류도 수정했다.
+- 설정·마스킹·초기화와 기존 Provider/탭 대상 테스트 5개 파일, 43개 테스트를 신규 실행해 통과했다.
+- build: 앱 3개 신규 실행 통과, 캐시 재사용 없음. 모바일 설정·의존성은 변경하지 않아 이번 단계 expo:doctor는 미실행이다.
+- PostHog 프로젝트/키 설정, 실제 payload·녹화 마스킹, 브라우저/iOS WebView 화면 재현 검증은 미실행이다. 속성·인라인 스타일 제거로 녹화 재현이 제한될 수 있어 실제 확인이 필요하다. T026은 미완료이며 운영 수집은 켜지 않았다.
+- 사용자 식별·앱 생명주기(T009–T012), 도메인 이벤트와 native SDK는 다음 리뷰 단위다. 이번 단계의 commit·push·PR·배포·브랜치 변경은 하지 않았다.
+
+- check: format 검사 통과. lint 7개·typecheck 7개 중 각각 웹 1개 신규 실행/6개 캐시, test 5개 중 웹 1개 신규 실행(87파일·773테스트)/4개 캐시(1,231테스트)로 통과했다.
+
+## 2026-12-03: 최신 main·운영 WebView 전용 정책
+
+- 사용자 승인에 따라 미커밋 2b 변경을 stash로 보존하고 origin/main `0a1a23e2`를 현재 브랜치에 병합했다. 병합 commit은 `04aaa726`이며 브랜치 이름과 기존 이력은 유지했다.
+- stash 적용 시 turbo.json 충돌은 main의 API·지도·빌드 입력과 PostHog 입력을 모두 보존해 해결했다. 복구용 stash는 남겨두었다.
+- 이전 개발 프로젝트 허용 정책을 폐기했다. 운영 Vercel 빌드·운영 API·기존 YAPPPlusWebView 식별자가 모두 필요하다. Dev 앱은 분리된 개발 웹을 사용하며 일반 브라우저·로컬·Preview·모킹에서는 초기화하지 않는다.
+- 환경은 기존 Doppler prd 설정을 사용한다. VITE_POSTHOG_ENVIRONMENT는 제거했고 공개 키·host·enabled만 추가한다. native 후속 계획은 운영 iOS만 수집하고 최신 fingerprint runtime·운영 OTA 정책을 유지한다.
+- 설정·마스킹·SDK 초기화 테스트 34개, 웹 타입 검사·빌드, 변경 코드 lint를 신규 실행해 통과했다. Expo Doctor도 신규 실행 20/20 통과했다. 빌드에는 500 kB 초과 청크 경고가 남는다.
+- 전체 check·전체 앱 build는 이번에 반복하지 않았다. 최신 저장소 정책에 따라 관련 검증을 실행했으며 전체 게이트는 CI에서 확인한다. 실제 PostHog 수신·WebView 녹화는 아직 검증하지 않았다.
+- main 병합만 commit되었고 정책 수정·2b 구현은 미커밋이다. push·원격 PR 갱신·운영 설정 변경은 하지 않았다.
+
+## PR 분리 준비
+
+- 기존 PR의 정책 수정은 `1e726885`에 기록했다. 후속 브랜치는 `DongjaJ/posthog-web-foundation`이며 실제 base는 `DongjaJ/posthog`다.
+- 과거 CI 실패를 조사한 뒤 전체 check를 신규 실행했다. lint 7개·typecheck 7개·test 5개 모두 캐시 없이 통과했고 테스트는 2,185개다. 과거 인증 화면 테스트 실패는 재현되지 않았다.
+- 모바일 CI는 core-js@3.51.0의 실행 차단 설정을 네이티브 보조 digest 변경으로 판단한다. 최신 base 비교에서도 해당 항목만 제거하면 설정 비교 결과가 같음을 확인했다. 차단 정책을 풀거나 앱 버전을 임의로 올리지 않았으며 별도 정책 수정 여부를 확인 중이다.
+- 이 CI 원인이 해결되기 전에는 push·원격 PR 갱신을 보류한다. 실제 수신·녹화와 전체 build는 이번 전체 check에 포함되지 않는다.
