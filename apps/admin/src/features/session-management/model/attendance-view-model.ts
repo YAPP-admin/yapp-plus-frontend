@@ -33,7 +33,7 @@ export type AttendanceMemberViewModel = {
   part: string | null;
   teamId: string | null;
   attendance: AttendanceResult;
-  /** mock API가 반환하는 복수 출결 선택 상태입니다. 실제 API 응답에는 없을 수 있습니다. */
+  /** 백엔드 또는 mock API가 반환한 복수 출결 선택 상태를 화면 선택값으로 변환한 결과입니다. */
   attendanceEdits?: AttendanceEditInput[];
   selectedStatuses: string[];
   effectiveStatus: string | null;
