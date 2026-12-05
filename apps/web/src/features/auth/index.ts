@@ -36,3 +36,10 @@ export {
 export { AuthErrorBoundary } from './ui/auth-error-boundary';
 
 export { NativeSessionRecovery } from './ui/native-session-recovery';
+
+export {
+  configureAuthAnalytics,
+  getLoginFailureType,
+  useAuthAnalytics,
+  type AuthAnalyticsEvent,
+} from './model/analytics';

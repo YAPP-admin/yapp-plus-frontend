@@ -1,3 +1,4 @@
+import type * as AuthFeature from '@/features/auth';
 import type { NativeAuthCallbacks } from '@/features/auth';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
@@ -34,7 +35,11 @@ const auth = vi.hoisted(() => {
   };
 });
 vi.mock('@stackflow/react', () => ({ useFlow: () => flow }));
-vi.mock('@/features/auth', () => auth);
+vi.mock('@/features/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof AuthFeature>()),
+  ...auth,
+  useAuthAnalytics: () => () => {},
+}));
 beforeEach(() => vi.clearAllMocks());
 
 function renderLoginPage() {

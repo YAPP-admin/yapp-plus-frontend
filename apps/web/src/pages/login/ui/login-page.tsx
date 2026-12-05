@@ -12,8 +12,13 @@ import {
 } from '@seed-design/react';
 import { ActionButton, PrefixIcon, Text } from '@yapp-plus/ui';
 import { useFlow } from '@stackflow/react';
-import { useState } from 'react';
-import { useNativeAuthSession, useNativeSignInMutation } from '@/features/auth';
+import { useRef, useState } from 'react';
+import {
+  getLoginFailureType,
+  useAuthAnalytics,
+  useNativeAuthSession,
+  useNativeSignInMutation,
+} from '@/features/auth';
 import {
   buttonGroup,
   container,
@@ -35,6 +40,8 @@ import { appleIcon, googleIcon } from './social-login-icons';
 
 export function LoginPage({ initialError = false }: { initialError?: boolean }) {
   const flow = useFlow();
+  const capture = useAuthAnalytics();
+  const loginMethod = useRef<'google' | 'apple' | undefined>(undefined);
   const { isNative } = useNativeAuthSession();
   const [isErrorOpen, setIsErrorOpen] = useState(initialError);
   const [errorMessage, setErrorMessage] = useState(
@@ -43,6 +50,12 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
   const signInMutation = useNativeSignInMutation({
     onSignupRequired: () => flow.replace('Signup', {}),
     onFailure: (result) => {
+      if (loginMethod.current) {
+        capture({
+          name: 'login_failed',
+          properties: { method: loginMethod.current, error_type: getLoginFailureType(result) },
+        });
+      }
       setErrorMessage(
         result
           ? '로그인 중 문제가 발생했어요. 잠시 후 다시 시도해 주세요.'
@@ -63,6 +76,7 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
       return;
     }
 
+    loginMethod.current = provider;
     signInMutation.mutate(provider);
   }
 
@@ -137,7 +151,13 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
                     href="https://pf.kakao.com/_aGxofd"
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => setIsErrorOpen(false)}
+                    onClick={() => {
+                      capture({
+                        name: 'support_contact_clicked',
+                        properties: { source_screen: 'login' },
+                      });
+                      setIsErrorOpen(false);
+                    }}
                   >
                     제보하기
                   </a>

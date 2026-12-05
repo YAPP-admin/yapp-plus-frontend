@@ -18,6 +18,7 @@ import { Image } from '@/app/navigation/image';
 import { useFlow } from '@stackflow/react';
 import { NotificationSetting } from './notification-setting';
 import {
+  useAuthAnalytics,
   useNativeAuthSession,
   useNativeSignOutMutation,
   useNativeWithdrawMutation,
@@ -59,6 +60,7 @@ const SETTINGS_LINKS = [
 
 export function SettingsPage() {
   const flow = useFlow();
+  const capture = useAuthAnalytics();
   const { isNative } = useNativeAuthSession();
   const snackbar = useSnackbarAdapter();
   const withdrawMutation = useNativeWithdrawMutation({
@@ -91,6 +93,10 @@ export function SettingsPage() {
       return;
     }
 
+    if (isAccountActionPending) {
+      return;
+    }
+    capture({ name: 'logged_out' });
     signOutMutation.mutate(undefined);
   };
 

@@ -38,7 +38,7 @@ const auth = vi.hoisted(() => {
   };
 });
 vi.mock('@stackflow/react', () => ({ useFlow: () => flow }));
-vi.mock('@/features/auth', () => auth);
+vi.mock('@/features/auth', () => ({ ...auth, useAuthAnalytics: () => () => {} }));
 
 function SignupHarness() {
   const [step, setStep] = useState<'name' | 'phone'>('name');

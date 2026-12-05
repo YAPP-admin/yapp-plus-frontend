@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useFlow } from '@stackflow/react';
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon } from '@yapp-plus/ui';
-import { useNativeAuthSession, useNativeSignOutMutation } from '@/features/auth';
+import { useAuthAnalytics, useNativeAuthSession, useNativeSignOutMutation } from '@/features/auth';
 import { iconBackButton } from '@/app/navigation/back-button.css';
 import { BackButton } from '@/app/navigation/back-button';
 import { Image } from '@/app/navigation/image';
@@ -26,6 +26,7 @@ const KAKAO_INQUIRY_URL = 'https://pf.kakao.com/_aGxofd';
 
 /** 문의 링크는 유지하며 native 제한 상태의 복귀는 로컬 정리가 끝날 때까지 기다립니다. */
 export function LoginErrorPage() {
+  const capture = useAuthAnalytics();
   const { isNative, phase } = useNativeAuthSession();
   const [failed, setFailed] = useState(false);
   return (
@@ -59,6 +60,12 @@ export function LoginErrorPage() {
 
       <footer className={bottomSection}>
         <a
+          onClick={() =>
+            capture({
+              name: 'support_contact_clicked',
+              properties: { source_screen: 'login_error' },
+            })
+          }
           href={KAKAO_INQUIRY_URL}
           target="_blank"
           rel="noopener noreferrer"

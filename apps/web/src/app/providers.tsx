@@ -1,13 +1,14 @@
 'use client';
 
 import { PostHogProvider } from '@posthog/react';
-import { analyticsClient } from './analytics';
+import { analyticsClient, isAnalyticsInitialized } from './analytics';
 import { connectAnalyticsIdentity } from './analytics-identity';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { installSafeAreaBridge } from '@yapp-plus/app-bridge/web';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  configureAuthAnalytics,
   handleQueryAuthenticationError,
   handleMutationAuthenticationError,
   isAuthenticationError,
@@ -39,6 +40,11 @@ export const createAppQueryClient = () => {
         throwOnError: (error) => isNativeWebView() && isAuthenticationError(error),
       },
     },
+  });
+  configureAuthAnalytics(client, (event) => {
+    if (isAnalyticsInitialized()) {
+      analyticsClient.capture(event.name, event.properties);
+    }
   });
   connectAnalyticsIdentity(client);
   return client;
