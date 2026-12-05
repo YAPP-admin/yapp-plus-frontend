@@ -32,6 +32,8 @@ import {
   calendarDateBadge,
   calendarDateBadgeActive,
   calendarDateBadgeCompleted,
+  calendarDateBadgeAbsent,
+  calendarAbsenceLabel,
   calendarDateBadgeImage,
   calendarDateSlot,
   calendarDayItemWithStatus,
@@ -76,11 +78,20 @@ function getCalendarBadgeClassName({
   return isScheduled ? calendarDateBadgeScheduled : calendarDateBadge;
 }
 
+const CALENDAR_ATTENDANCE_LABEL: Partial<
+  Record<CurrentWeekSessionDetailResponse['attendanceStatus'], string>
+> = {
+  CHECKED_IN: '출석 완료',
+  ABSENT: '결석',
+};
+
 const ATTENDANCE_STATUS_LABEL = {
   AVAILABLE: '출석하기',
   NOT_ELIGIBLE: '출석 대상이 아니에요',
   CHECKED_IN: '출석했어요!',
   PENDING_APPROVAL: '인증 사진 검토 중',
+  ABSENT: '결석했어요',
+  REJECTED: '인증 사진 업로드하기',
 } satisfies Record<
   Exclude<CurrentWeekSessionDetailResponse['attendanceStatus'], 'NOT_OPEN'>,
   string
@@ -197,9 +208,11 @@ function CurrentWeekContent() {
       >
         {days.map(({ date, label }) => {
           const isCompleted = date === session?.date && session.attendanceStatus === 'CHECKED_IN';
-          const dateLabel = isCompleted
-            ? `${date} 출석 완료`
-            : `${date}${date === session?.date ? ' 세션 예정' : ''}`;
+          const isAbsent = date === session?.date && session.attendanceStatus === 'ABSENT';
+          const dateLabel =
+            date === session?.date
+              ? `${date} ${CALENDAR_ATTENDANCE_LABEL[session.attendanceStatus] ?? '세션 예정'}`
+              : date;
           const badgeClassName = getCalendarBadgeClassName({
             isCompleted,
             isToday: date === today,
@@ -213,7 +226,7 @@ function CurrentWeekContent() {
                   dateTime={date}
                   aria-current={date === today ? 'date' : undefined}
                   aria-label={dateLabel}
-                  className={badgeClassName}
+                  className={isAbsent ? calendarDateBadgeAbsent : badgeClassName}
                 >
                   {isCompleted ? (
                     <Image
@@ -228,6 +241,7 @@ function CurrentWeekContent() {
               </div>
               <div className={calendarAttendanceSlot} aria-hidden="true">
                 {isCompleted ? <span className={calendarAttendanceLabel}>출석</span> : null}
+                {isAbsent ? <span className={calendarAbsenceLabel}>결석</span> : null}
               </div>
             </div>
           );
@@ -297,12 +311,13 @@ function SessionAttendanceAction({
       <TeamAttendanceAction disabled>인증 사진은 YAPP+ 앱에서 제출해 주세요</TeamAttendanceAction>
     );
   }
-  if (session.attendanceStatus === 'AVAILABLE') {
+  if (session.attendanceStatus === 'AVAILABLE' || session.attendanceStatus === 'REJECTED') {
     return (
       <TeamAttendanceAction
+        disabled={!session.canSubmitTeamPhoto}
         onClick={() => flow.push('TeamAttendanceGuide', { sessionId: String(session.sessionId) })}
       >
-        인증 사진 올리기
+        인증 사진 업로드하기
       </TeamAttendanceAction>
     );
   }

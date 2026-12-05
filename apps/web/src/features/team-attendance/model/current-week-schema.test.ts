@@ -1,14 +1,14 @@
+/** 현재 세션의 공용 검증과 Query 연결을 실제 응답 경계에서 검증한다. */
 import { QueryClient } from '@tanstack/react-query';
-import { find6Options } from '@yapp-plus/api/generated';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { currentWeekFixture } from '../../../mocks/session-handlers';
 import { currentWeekSchema } from './current-week-schema';
+import { currentWeekQueryOptions } from './current-week-query';
 
-const options = find6Options({
+const options = currentWeekQueryOptions({
   baseUrl: apiBaseUrl,
-  responseValidator: (data) => currentWeekSchema.parseAsync(data),
   retry: 0,
 });
 
@@ -40,13 +40,14 @@ it('null 세션과 장소를 그대로 유지한다', async () => {
 });
 
 it.each([
+  { session: { ...currentWeekFixture.session, canSubmitTeamPhoto: undefined } },
+  { session: { ...currentWeekFixture.session, canSubmitTeamPhoto: 'true' } },
   { session: { ...currentWeekFixture.session, sessionId: 0 } },
-  { weekEndDate: '2026-11-01' },
   { weekStartDate: '2026-02-30' },
   { session: { ...currentWeekFixture.session, startTime: '12:99' } },
   { session: { ...currentWeekFixture.session, endTime: '12:99' } },
   { session: { ...currentWeekFixture.session, type: 'UNKNOWN' } },
-  { session: { ...currentWeekFixture.session, date: '2026-11-08' } },
+  { session: { ...currentWeekFixture.session, sessionId: '42' } },
   { session: { ...currentWeekFixture.session, sessionId: Number.MAX_SAFE_INTEGER + 1 } },
 ])('잘못된 주간 응답 %j를 Zod로 거부한다', async (change) => {
   const response = { ...currentWeekFixture, ...change };
@@ -58,3 +59,33 @@ it.each([
   await expect(client.fetchQuery(options)).rejects.toMatchObject({ name: 'ZodError' });
   expect(client.getQueryData(options.queryKey)).toBeUndefined();
 });
+
+it('서버가 선택한 주간 밖 세션을 허용하고 ID를 number로 유지한다', () => {
+  const parsed = currentWeekSchema.parse({
+    ...currentWeekFixture,
+    session: { ...currentWeekFixture.session, date: '2026-11-08', endDate: '2026-11-08' },
+  });
+  expect(parsed.session?.date).toBe('2026-11-08');
+  expect(parsed.session?.sessionId).toBe(currentWeekFixture.session.sessionId);
+});
+
+it.each(['ABSENT', 'REJECTED'] as const)(
+  '새 TEAM 상태 %s와 제출 권한을 수용한다',
+  (attendanceStatus) => {
+    const response = {
+      ...currentWeekFixture,
+      session: {
+        ...currentWeekFixture.session,
+        type: 'TEAM',
+        attendanceStatus,
+        canSubmitTeamPhoto: attendanceStatus === 'REJECTED',
+      },
+    };
+    const parsed = currentWeekSchema.parse(response);
+    expect(parsed.session).toMatchObject({
+      type: 'TEAM',
+      attendanceStatus,
+      canSubmitTeamPhoto: attendanceStatus === 'REJECTED',
+    });
+  },
+);

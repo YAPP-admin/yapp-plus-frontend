@@ -875,6 +875,23 @@ export const regularSessionButton = style({
   },
 });
 
+/** 결석 날짜는 서버 출결 결과에 따라 위험 색상으로 표시한다. */
+export const calendarDateBadgeAbsent = style([
+  calendarDateBadge,
+  {
+    background: vars.$color.bg.criticalSolid,
+    color: vars.$color.fg.neutralInverted,
+  },
+]);
+
+/** 결석 문구는 날짜 열 전체에 표시한다. */
+export const calendarAbsenceLabel = style([
+  calendarAttendanceLabel,
+  {
+    background: vars.$color.bg.criticalWeak,
+    color: vars.$color.fg.critical,
+  },
+]);
 /** 회식 배너와 세션 카드를 붙이되 배너 링크가 세션의 출석 버튼을 덮지 않도록 분리합니다. */
 export const diningSessionGroup = style({ width: '100%' });
 export const diningBanner = style({

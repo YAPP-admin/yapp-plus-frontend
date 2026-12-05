@@ -8,7 +8,7 @@ import { createAppQueryClient } from '@/app/providers';
 import { NativeAuthSessionProvider } from '@/features/auth';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { memberNoticeDetailFixture } from '../../../mocks/member-notice-handlers';
@@ -130,20 +130,30 @@ it('읽음 저장 성공 뒤 서버 읽음 상태를 다시 조회하고 인원 
 it('저장 중 연속 클릭해도 읽음 PUT 요청은 한 번만 보낸다', async () => {
   const user = userEvent.setup();
   let requestCount = 0;
+  let releaseResponse!: () => void;
+  const response = new Promise<void>((resolve) => {
+    releaseResponse = resolve;
+  });
   server.use(
     http.put(`${apiBaseUrl}/api/posts/2/read`, async () => {
       requestCount += 1;
-      await delay(50);
+      await response;
       return new HttpResponse(null, { status: 204 });
     }),
   );
   renderPage();
 
   const button = await screen.findByRole('button', { name: '확인했어요' });
-  await user.click(button);
-  await user.click(button);
-
-  await waitFor(() => expect(requestCount).toBe(1));
+  try {
+    await user.click(button);
+    await waitFor(() => expect(requestCount).toBe(1));
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(requestCount).toBe(1);
+  } finally {
+    releaseResponse();
+  }
+  await waitFor(() => expect(button).toHaveTextContent('확인했어요'));
 });
 
 it('이미 읽은 공지는 확인 버튼을 비활성화하고 PUT을 보내지 않는다', async () => {
