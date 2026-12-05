@@ -24,16 +24,16 @@
 
 **독립 검증**: 개발 웹에서 실제 오류 한 건과 원본 스택·환경을 확인하고 기존 인증 복구를 확인한다.
 
-- [ ] T007 [US1] apps/web/src/app/monitoring/monitoring.test.ts에 설정·4xx/5xx·취소·중복·민감정보 제거 사례를 작성한다.
-- [ ] T008 [US1] apps/web/src/app/monitoring/index.ts와 apps/web/stackflow/src/main.tsx에 조기 초기화·정제·앱 내부 보고 진입점을 구현한다.
-- [ ] T009 [US1] apps/web/src/app/providers.tsx의 Query/Mutation과 app-error-boundary.tsx, shared/ui/error-boundary-policy.tsx의 기존 경계에 보고 정책을 연결한다.
-- [ ] T010 [US1] apps/web/src/app/providers.test.ts와 app-error-boundary.test.tsx, shared/ui/local-error-boundary.test.tsx에서 인증 복구·재전파·중복 방지를 검증한다.
+- [x] T007 [US1] apps/web/src/app/monitoring/monitoring.test.ts에 설정·4xx/5xx·취소·중복·민감정보 제거 사례를 작성한다.
+- [x] T008 [US1] apps/web/src/app/monitoring/index.ts와 apps/web/stackflow/src/main.tsx에 조기 초기화·정제·앱 내부 보고 진입점을 구현한다.
+- [x] T009 [US1] apps/web/src/app/providers.tsx의 Query/Mutation과 app-error-boundary.tsx, shared/ui/error-boundary-policy.tsx의 기존 경계에 보고 정책을 연결한다.
+- [x] T010 [US1] apps/web/src/app/providers.test.ts와 app-error-boundary.test.tsx, shared/ui/local-error-boundary.test.tsx에서 인증 복구·재전파·중복 방지를 검증한다.
 - [ ] T011 [US1] apps/web/vite.config.ts와 turbo.json에 debug ID·소스맵 생성·환경별 캐시 입력을 연결한다.
 - [ ] T012 [US1] .github/workflows/ci.yml과 .github/actions/vercel-deploy/action.yml에 웹 업로드→map 제거→게시를 연결하고 PR Preview를 비활성화한다.
 - [ ] T013 [US1] .github/scripts/sentry-upload.test.ts에 업로드 실패 시 게시 미호출과 Preview 설정 불필요를 검증하고 인접 배포 스크립트로 절차를 분리한다.
 - [ ] T014 [US1] 개발 웹 실제 오류·필터·소스맵 검증과 변경량·남은 운영 검증을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
 
-**리뷰 지점**: US1 결과 리뷰와 다음 단계 확인을 기다린다. 검증용 오류 trigger는 제출 전 제거한다.
+**리뷰 지점**: 웹 수집 로직(T007부터 T010)은 `DongjaJ/sentry-web`에서 먼저 리뷰한다. 소스맵·배포(T011부터 T014)는 후속 PR로 분리하며 개발 로컬 수신만으로 완료 표시하지 않는다. 검증용 오류 trigger는 제거했다.
 
 ## 4단계 — US2 관리자
 
@@ -74,7 +74,18 @@
 
 ## 의존성과 실행 전략
 
-`T001`부터 `T004` → 해당 앱의 `T005`와 `T006` → US1 → 리뷰 → US2 → 리뷰 → US3 → 리뷰 → 운영 확인.
+`T001`부터 `T004` → 해당 앱의 `T005`와 `T006` → US1(T035/T036 → T011부터 T014와 T037) → 리뷰 → US2(T038 포함) → 리뷰 → US3(T039 포함) → T040 운영 확인.
 MVP는 US1이며 관리자·모바일 파일을 미리 수정하지 않는다. 각 단계 내 테스트 fixture와 문서 보완은
 서로 독립적으로 준비할 수 있다. 예: US1 분류 테스트와 웹 배포 순서 시험 입력, US2 CSRF 사례와
 Worker 병렬 scope 사례, US3 정제 fixture와 배포 실패 fixture. 구현은 계약 확정 후 순차 결합한다.
+
+## 수집 범위 확대 — 2026-12-05 리뷰 반영
+
+T007부터 T010의 완료 표시는 이전 오류 전용 구현에 한한다. 아래 보완과 새 검증 전에는 확대 명세 충족으로 보고하지 않는다.
+
+- [ ] T035 [US1] 웹 monitoring에서 기본 integration·메시지·스택·cause를 복원하고 이벤트 전체 재구성을 민감 필드 정제로 교체한다. 별도 오류·SDK 기본 Dedupe 동작도 계약에 맞게 검증한다.
+- [ ] T036 [US1] 웹 tracing·Replay·profiling·로그를 개발/운영 1.0 정책으로 연결하고 Stackflow 탐색·Replay 마스킹·각 전송 경로 정제·수집 실패 격리를 시험한다. 확대 구현은 PR 크기를 확인한 뒤 별도 리뷰 단위로 분리한다.
+- [ ] T037 [US1] 웹 배포 응답의 Document-Policy·Replay CSP/worker 요구를 확인하고 실제 지원 브라우저에서 수신·마스킹·원본 스택을 검증한다. 소스맵/배포 PR에서 실행한다.
+- [ ] T038 [US2] 관리자 단계에서 브라우저 확대 기능·Node/Workers tracing/로그·서버 profiling 지원을 확인하고 요청 격리·CSRF·민감값 제거를 검증한다.
+- [ ] T039 [US3] 모바일 단계에서 새 바이너리의 tracing·Replay·Hermes/iOS profiling·로그를 연결하고 WebView 마스킹·중복 수집·실기기 지원을 검증한다.
+- [ ] T040 앱별 개발·운영의 설정 100%와 실제 수신, 미지원 사유·성능 영향·사용량을 validation.md에 기록한다. 이론상 설정만으로 검증 완료 처리하지 않는다.

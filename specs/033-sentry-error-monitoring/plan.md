@@ -8,7 +8,7 @@
 
 세 앱의 오류 수집·정제·배포 산출물 연결을 앱별로 도입한다. Sentry 프로젝트는 앱별 3개이고
 환경은 development·production 두 개다. PR Preview는 설정 필수 검사·전송·업로드에서 제외한다.
-조직·CLI·프로젝트 준비는 완료되었고, 이번 변경은 명세와 설계 문서만 작성한다.
+조직·CLI·프로젝트 준비와 웹 오류 전용 초기 구현은 완료했다. 2026-12-05 사용자 승인으로 Tracing·Replay·Profiling·진단 로그까지 확대했으며 기본 integration·메시지·스택 보존 보완은 미구현이다.
 
 ## 기술 맥락
 
@@ -64,10 +64,13 @@ origin/main `c9800764`까지 fast-forward하고 최신 앱·배포 지침을 재
   유효한 앱별 DSN·환경·release를 요구한다. NODE_ENV=production만으로 활성화하지 않는다.
 - ApiError·검증된 HTTP status로 4xx/5xx를 분류한다. 취소·인증·오프라인 판정은 기존 도메인 규칙을
   재사용하고 임의의 TypeError 전체를 오프라인으로 간주하지 않는다. 원본 응답 body는 읽거나 첨부하지 않는다.
-- 같은 Error 객체는 WeakSet으로 재보고를 막고 SDK의 미처리 예외·React 보고와 함께 통합 검증한다.
+- 같은 Error 객체의 중복 제거는 SDK에 맡기고 SDK의 미처리 예외·React 보고와 함께 통합 검증한다.
   서로 다른 요청·새 오류까지 메시지 문자열로 합치지 않는다.
-- 이벤트·breadcrumb는 계약의 허용 데이터만 남긴다. 기본 PII 옵션 외에 URL·exception·중첩 context를
-  정제하며 민감값 시험으로 검증한다. 원본 error 객체를 extra에 넣지 않는다.
+- SDK 기본 integration을 기준으로 필요한 설정만 변경한다. 오류 메시지·스택·cause를 보존하고 민감 필드만 정제하며 이벤트 전체 재구성을 제거한다. 네트워크·탐색 breadcrumb를 정제하고 콘솔·DOM 원문은 제외한다.
+- 개발·운영의 오류·trace·Replay 세션/오류·지원되는 profile 샘플링은 1.0이다. 명시적 진단 로그를 허용하며 오류·span·Replay·로그의 별도 전송 경로마다 민감값을 검증한다.
+- 웹 Browser Profiling은 Chromium과 Document-Policy: js-profiling이 필요하다. Safari·WKWebView에서는 미지원으로 기록한다. Stackflow 탐색의 trace 연결은 실제 전환으로 확인한다.
+- 관리자 Node/Workers의 tracing·로그를 검증한다. 서버 profiling은 런타임별 SDK 지원·추가 의존성을 해당 단계에서 확인하며 Workers에 Node profiler를 넣지 않는다.
+- 모바일은 Hermes JS·iOS native profiling과 Replay 지원·마스킹을 새 바이너리로 확인한다. WebView 내용은 웹 Replay가 담당하고 모바일 Replay의 WebView 영역은 차단·마스킹을 검증해 이중 원문 녹화를 막는다.
 - 웹 build는 hidden 소스맵을 만들고 배포 upload는 Turbo 캐시로 생략되지 않게 별도 실행한다.
   debug ID 주입이 최종 파일과 대응되는지 확인한 뒤 업로드하고 공개 .map을 제거한 후 게시한다.
 - 두 관리자 preset의 서버·클라이언트 산출물을 각각 업로드한다. release는 앱명과 checkout SHA로 고정한다.
@@ -95,7 +98,7 @@ origin/main `c9800764`까지 fast-forward하고 최신 앱·배포 지침을 재
 문서와 웹 SDK 의존성 준비만으로 650줄을 넘으므로 수집 구현과 배포 연동을 후속 PR로 분리한다.
 의존성은 `7f7497ee`에 먼저 커밋했고, 문서는 별도 커밋으로 관리한다.
 첫 PR은 문서와 고정 SDK 설치 검증만 포함하고 수집 활성화·배포 변경은 포함하지 않는다.
-후속 PR은 직전 병합 결과를 base로 오류 수집·정제·회귀 테스트, 소스맵·배포 순서로 나눈다.
+후속 PR은 오류 수집·정제·회귀 테스트, 관측 기능 확대, 소스맵·배포 순서로 나눈다. 확대 구현 전 누적 변경량을 계산하고 필요하면 별도 브랜치 생성을 승인받는다.
 각 PR은 실제 base와 lockfile·untracked를 포함해 다시 계산하며 800줄 미만을 유지한다.
 commit·push·PR 생성은 별도 승인 후 수행하고 같은 PR에서 commit만 나눠 크기를 회피하지 않는다.
 

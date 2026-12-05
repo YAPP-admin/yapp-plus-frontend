@@ -30,23 +30,26 @@ SENTRY_AUTH_TOKEN만 필요한 단계에 전달한다. 모바일 공개 env temp
 SENTRY_AUTH_TOKEN은 client prefix·Expo extra·캐시 키·배포 runtime binding에 넣지 않는다.
 Turbo에는 활성화 여부·공개 DSN·환경·release·preset을 입력으로 선언하고 업로드는 캐시와 분리한다.
 
-## 보고 허용 데이터
+## 관측 기능과 보고 데이터
 
-허용: 예외 유형·정제한 메시지·코드 스택, 앱·환경·release·실행 영역, 정적 오류 코드·HTTP 상태,
+개발·운영은 오류·trace·Replay 세션/오류·지원되는 profile의 샘플링을 1.0으로 설정한다. 명시적 진단 로그도 전송하며 로컬·테스트·PR Preview는 모두 비활성화한다.
+허용: 예외 유형·민감값만 정제한 원문 메시지·호출 스택·cause, 앱·환경·release·실행 영역, 오류 코드·HTTP 상태·실행 시간·마스킹된 Replay·진단 로그,
 정규화 경로, iOS 버전·빌드·variant·runtime·update ID, SDK 기본 비식별 기기·OS 정보.
 
 제외: user 객체·IP 추론, 쿠키·헤더·본문, Query/Mutation key·variables·응답 객체, 원본 브리지 메시지,
 console/DOM text breadcrumb, 사진·위치·푸시/설치 토큰·이름·이메일·계좌·로그인 자격.
-URL은 허용 origin과 경로 template만 남기고 query/hash·동적 ID를 제거한다. 네트워크·탐색 breadcrumb도 동일하다.
-SDK sendDefaultPii=false만으로 충족하지 않으며 beforeSend·beforeBreadcrumb와 해당 SDK의 수집 옵션을 적용한다.
+화면·API·네트워크·탐색 URL은 경로 template으로 정규화하고 query/hash·동적 ID를 제거한다. 코드 스택 URL은 query/hash·민감값만 정제하며 외부 origin 프레임·함수명·줄·열·debug ID를 보존한다.
+기본 integration을 복원하고 dataCollection과 각 전송 경로의 정제를 적용한다. Replay는 텍스트·입력 마스킹·미디어 차단을 유지하고 콘솔 원문·네트워크 본문은 기록하지 않는다. 오류 beforeSend만으로 trace·Replay·로그·profile까지 정제됐다고 간주하지 않는다.
 네이티브 자동 크래시·스코프·breadcrumb도 JS 필터만으로 보호된 것으로 간주하지 않는다.
-자유 형식 문자열은 토큰·이메일 등 정제 후에도 보장하기 어려우면 정적 메시지로 교체하고 스택을 유지한다.
+메시지를 일괄 정적 문구로 교체하지 않는다. 토큰·이메일·계좌 등 민감값은 치환하며 원본 body·사용자 입력을 오류나 로그 문자열에 삽입하지 않는다.
+웹 profiling은 Chromium에서만 활성화하고 서버·네이티브는 SDK/런타임별 지원을 확인한다. 지원하지 않는 기능의 미수신을 100% 수집 실패나 검증 성공으로 기록하지 않는다.
 
 ## 실패와 게시 순서
 
 - 설정 오류·업로드 실패: 수집 대상 배포를 실패시키고 새 버전 게시를 실행하지 않는다.
 - PR Preview: Sentry 관련 환경 변수·토큰이 없어도 기존 build/deploy가 성공해야 한다.
-- 런타임 전송 오류: 기존 화면·인증·HTTP 응답을 변경하지 않는다.
+- 런타임 설정 누락·잘못된 환경·SDK 초기화 및 전송 오류: 수집만 중단하고 기존 화면·인증·HTTP 응답을 변경하지 않는다.
+- 웹 런타임은 활성화·필수 문자열·development/production만 확인한다. DSN 해석은 SDK에 맡기고 release SHA 형식·대상 프로젝트·배포 환경 일치는 후속 빌드/배포 단계에서 검증한다.
 - OTA: export → 대응 bundle/map 업로드 → 동일 dist를 skip-bundler로 게시한다.
 - Native: SDK 추가에 따라 앱 버전을 증가시키고 fingerprint policy를 유지한다.
 - 일회성 SHA·CI ID·토큰 변경으로 native fingerprint가 바뀌면 게시 전에 원인을 해결한다.
