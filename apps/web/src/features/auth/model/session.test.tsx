@@ -1,10 +1,25 @@
-import { QueryClient, QueryObserver, focusManager, onlineManager } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+  focusManager,
+  onlineManager,
+} from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import { Suspense, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { AuthResult } from '@yapp-plus/app-bridge';
-import { nativeSessionQueryKey, nativeSessionQueryOptions } from './session';
+import {
+  NativeAuthSessionProvider,
+  nativeSessionQueryKey,
+  nativeSessionQueryOptions,
+  useNativeAuthSession,
+} from './session';
+import { applyAuthResult, beginAuthOperation } from './operations';
 
 const bridge = vi.hoisted(() => ({
   getNativeSession: vi.fn<() => Promise<AuthResult | undefined>>(),
+  isNativeWebView: () => true,
 }));
 vi.mock('./native-auth', () => bridge);
 let client: QueryClient;
@@ -66,4 +81,54 @@ it('정상 세션은 복귀와 온라인 전환에도 다시 조회하지 않는
   onlineManager.setOnline(true);
   await vi.advanceTimersByTimeAsync(10000);
   expect(bridge.getNativeSession).toHaveBeenCalledTimes(1);
+});
+
+it('인증 실패 화면 반영 중 새 로그인이 완료되면 새 계정의 업무 캐시를 보존한다', async () => {
+  vi.useRealTimers();
+  client.setQueryData(nativeSessionQueryKey, {
+    status: 'ERROR',
+    code: 'AUTH_REQUIRED',
+    retryable: false,
+  } satisfies AuthResult);
+  const signedIn = {
+    status: 'SIGNED_IN',
+    reviewTransition: 'NONE',
+    session: {
+      userId: 2,
+      sessionId: 'new-session',
+      tokenVersion: 1,
+      accessToken: 'test',
+      expiresAt: 999999,
+    },
+  } satisfies AuthResult;
+
+  function CompleteSignIn() {
+    const { phase } = useNativeAuthSession();
+    useLayoutEffect(() => {
+      if (phase === 'AUTH_REQUIRED') {
+        // 화면 반영과 Provider의 캐시 정리 사이에 도착한 새 로그인 결과를 재현합니다.
+        applyAuthResult(
+          client,
+          beginAuthOperation(client, 'authenticate'),
+          'authenticate',
+          signedIn,
+        );
+        client.setQueryData(['private-notice'], 'new-account');
+      }
+    }, [phase]);
+    return <p>{phase}</p>;
+  }
+
+  render(
+    <QueryClientProvider client={client}>
+      <Suspense fallback="로딩 중">
+        <NativeAuthSessionProvider>
+          <CompleteSignIn />
+        </NativeAuthSessionProvider>
+      </Suspense>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('SIGNED_IN')).toBeInTheDocument();
+  expect(client.getQueryData(['private-notice'])).toBe('new-account');
+  expect(client.getQueryData(nativeSessionQueryKey)).toEqual(signedIn);
 });

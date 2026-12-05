@@ -90,7 +90,8 @@ it('최종 인증 실패는 현재 로그인 상태를 재인증 필요로 전�
   client.setQueryData(['schedule'], 'private');
 
   expect(markAuthRequired(client)).toBe(true);
-  expect(client.getQueryData(['schedule'])).toBeUndefined();
+  // 화면 차단 전에는 Suspense query를 제거하지 않는다. Provider의 commit 뒤 정리한다.
+  expect(client.getQueryData(['schedule'])).toBe('private');
   expect(client.getQueryData(nativeSessionQueryKey)).toEqual({
     status: 'ERROR',
     code: 'AUTH_REQUIRED',
