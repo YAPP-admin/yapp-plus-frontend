@@ -106,3 +106,16 @@
 - observeAppForeground는 네이티브 브리지와 visibilitychange를 직접 구독하며 값이 바뀌면 분석 callback에만 알린다. React 상태를 저장하지 않아 전면 변화 추적 때문에 렌더를 요청하지 않는다.
 - useAttendanceCodeExposure가 준비된 폼의 callback ref에서 구독을 시작하고 React 19 ref 정리 함수에서 해제한다. 기존 화면 활성 Context는 읽기만 하며 새 분석 상태를 추가하지 않는다. 재연결·재조회 시 recorded ref로 같은 시트의 중복을 막고 명시적인 닫기 때 초기화한다.
 - 타입·포맷·린트와 기존 출석·탭·Stackflow 테스트 3개 파일 109개 신규 실행 통과. 새 테스트는 추가하지 않았다. 실환경 노출 수신과 구형 브리지 검증은 여전히 미실행이다. 이전 T010–T011 Provider 구현 기록은 변경 전 이력이다.
+
+## 사전보고 이벤트 — T017
+
+- 직전 코드 출석 구현 a08b35db와 문서 870dd023를 분리 커밋했다. 이번 사전보고 변경은 아직 미커밋·미푸시다.
+- 홈 클릭에 attendance_report_started, 생성·수정 API 성공에 attendance_report_submitted, 준비된 시트의 명시적 닫기에 attendance_report_abandoned를 연결했다. 이벤트 속성 변환은 attendance-report-analytics.ts의 이름 있는 함수로 분리했다.
+- report_types는 LATE/EARLY_LEAVE/ABSENT 순서로 중복 없이 전달한다. reason_length는 원문 코드포인트 수이며 원문·보고 ID는 전송하지 않는다. 날짜 차이는 한국 달력 날짜 기준이다. 홈에서 알 수 없는 수정 여부는 생략하고 제출·이탈에는 실제 초기 보고 ID의 유무를 사용한다.
+- 제출 속성·회원은 요청 문맥에 고정하며 계정 변경 뒤 도착한 성공 응답은 기록하지 않는다. 폼 소유 컴포넌트의 시트 닫기 handler에서 직접 이탈을 기록하며 새로운 분석용 useEffect·React 상태를 추가하지 않았다. 기존 제출 중 닫기 차단은 유지한다.
+- 웹 타입 검사·변경 파일 포맷·린트 통과. 기존 사전보고 모델·시트·홈 3개 파일 96개 테스트를 새로 실행해 통과했다. 모니터링 전용 테스트는 추가하지 않았으며 기존 모델 테스트의 인증 key mock만 보완했다. 실제 PostHog 수신·명시적 닫기·마스킹 확인은 미실행이다. 전체 check/build는 CI 대상이다.
+- 운영 수집은 실환경 확인 전 활성화하지 않는다. 문제 발생 시 VITE_POSTHOG_ENABLED=false로 중단한다. 다음 단위는 T018 팀 인증이다.
+
+- 사전보고 리뷰 반영: submitted/abandoned boolean ref와 추가한 useCallback을 제거했다. 제출 상태는 기존 mutation의 isPending/isSuccess를 사용한다. 완료 경로는 onComplete를 호출하고, 사용자 닫기 경로는 onOpenChange에서 현재 폼 값으로 이탈 여부를 판단한다. 이벤트 여부를 별도 상태로 중복 관리하지 않는다.
+
+- 후속 구조 리뷰: 폼 소유 컴포넌트가 ReportSheetShell과 onOpenChange도 직접 소유하도록 옮겼다. onDismiss ref·registerDismiss·등록용 callback ref와 제출 상태 전달용 state/effect를 제거했다. 준비 전 로딩·오류·제한 안내는 각각 시트 shell을 제공한다. DOM ref는 입력 검증 실패 시 포커스 이동 용도로만 유지한다.
