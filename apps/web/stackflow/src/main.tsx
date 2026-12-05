@@ -1,3 +1,5 @@
+import '@/app/monitoring/initialize';
+
 import { configureApiBaseUrl } from '@yapp-plus/api/setup';
 
 import '@seed-design/css/base.css';
