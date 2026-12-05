@@ -2,11 +2,12 @@
 
 import type { AuthResult, AuthSession } from '@yapp-plus/app-bridge';
 import { queryOptions, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { getNativeSession, isNativeWebView } from './native-auth';
 import { nativeAuthClientOptions } from './native-auth-client';
 import { nativeSessionQueryKey, readAuthSession } from './operations';
 import { isAuthenticationRequiredResult } from './auth-error';
+import { applyAccountBoundary } from './account';
 
 export { nativeSessionQueryKey } from './operations';
 
@@ -122,6 +123,16 @@ export function NativeAuthSessionProvider({ children }: { children: ReactNode })
   const state = isNative
     ? (resultToState(query.data) ?? { phase: 'UNAVAILABLE' as const })
     : { phase: 'BROWSER' as const };
+
+  useEffect(() => {
+    // 보호 화면이 차단된 commit 뒤에 정리하며, 그 사이 새 인증이 반영됐다면 건드리지 않습니다.
+    if (
+      state.phase === 'AUTH_REQUIRED' &&
+      client.getQueryData(nativeSessionQueryKey) === query.data
+    ) {
+      applyAccountBoundary(client, { status: 'SIGNED_OUT' });
+    }
+  }, [client, query.data, state.phase]);
 
   return (
     <NativeAuthSessionContext
