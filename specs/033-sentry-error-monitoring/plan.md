@@ -1,0 +1,108 @@
+# 구현 계획: 개발·운영 Sentry 오류 추적
+
+**브랜치**: `DongjaJ/sentry` | **작성일**: 2026-12-03 | **명세**: [spec.md](spec.md)
+
+**이슈**: [#720](https://github.com/YAPP-admin/yapp-plus-frontend/issues/720)
+
+## 요약
+
+세 앱의 오류 수집·정제·배포 산출물 연결을 앱별로 도입한다. Sentry 프로젝트는 앱별 3개이고
+환경은 development·production 두 개다. PR Preview는 설정 필수 검사·전송·업로드에서 제외한다.
+조직·CLI·프로젝트 준비는 완료되었고, 이번 변경은 명세와 설계 문서만 작성한다.
+
+## 기술 맥락
+
+- 언어·도구: TypeScript, Node.js 24.20.0, pnpm 12.3.4. mise 고정 버전을 사용한다.
+- 회원 웹: React·Vite·Stackflow·TanStack Query·react-error-boundary.
+- 관리자: TanStack Start 1.168.50·Router 1.170.33·Nitro 3.0.260903-beta.
+- iOS: Expo 58·React Native 0.88.1·Expo Router·fingerprint runtime.
+- 배포: Cloudflare 개발 웹·관리자, Vercel 운영, xcode-27 로컬 IPA·EAS dev/testflight OTA.
+- 저장소·성능: 신규 DB·공용 패키지 없음. 수집 장애가 사용자 응답을 기다리게 하지 않는다.
+- 검증: Vitest·Testing Library, 두 관리자 preset 빌드·Workers 실행, 실기기 TestFlight.
+- 의존성 후보: JS SDK 11.23.0, React Native SDK 8.37.0. 조사일 npm 조회 결과이며 구현 시
+  호환성·release age·설치 스크립트 정책을 확인하고 catalog에 정확한 버전으로 고정한다.
+
+## 헌법 점검
+
+기준 원문: origin/main `51201f3d6317845fe71c55c5ae11a4be29e6f5d2`의 AGENTS.md와
+현재 `.specify/memory/constitution.md`. 문서 작성 당시 작업 브랜치는 원격보다 69커밋 뒤였다. 2026-12-05 사용자 승인으로
+origin/main `c9800764`까지 fast-forward하고 최신 앱·배포 지침을 재확인했다.
+
+| 원칙                | 설계 전·후 판단과 근거                                                            |
+| ------------------- | --------------------------------------------------------------------------------- |
+| 제품 맥락·최소 범위 | 적용. 기존 회원·운영진 기능의 장애 진단만 추가하고 Preview를 제외한다.            |
+| 앱·공개 계약 경계   | 적용. 앱 내부 모듈을 사용하고 API·브리지·생성 코드는 변경하지 않는다.             |
+| 도구·의존성         | 적용. 기존 런타임을 유지하며 Sentry에 필요한 SDK만 고정한다.                      |
+| 가까운 검증         | 적용. 분류·정제·배포 순서는 단위 검사, SDK 전송·심볼은 실제 앱으로 검증한다.      |
+| 리뷰·복구·크기      | 적용. 문서·웹·관리자·모바일을 별도 리뷰 단위로 두고 650줄부터 PR 분리를 검토한다. |
+| 외부 변경           | 적용. #720이 기준이며 Git·계정·배포 변경은 승인 범위를 확인한다.                  |
+
+서버의 Cloudflare 어댑터는 공식 Nitro 통합 예제가 없으므로 관리자 단계 시작 시 호환성 검증을
+필수 통과 조건으로 둔다. 실패하면 플랫폼 변경이나 기능 누락으로 우회하지 않고 리뷰에 보고한다.
+
+## 구조와 인터페이스
+
+문서는 이 디렉터리의 spec·plan·research·data-model·contracts·quickstart·tasks·validation으로 구성한다.
+제품 코드는 `apps/web/src/app/monitoring`, `apps/admin/src/monitoring`, `apps/mobile/src/monitoring`에
+앱 내부 진입점을 둔다. 공통 API와 브리지 타입은 유지한다. 환경 변수 계약은
+[contracts/monitoring.md](contracts/monitoring.md)를 따른다.
+
+- 웹은 API setup·React root보다 먼저 초기화한다. Query/Mutation의 전역 오류 처리와 기존 오류 경계에
+  보고를 연결하며 shared UI에는 앱이 보고 callback을 주입한다. generated SDK는 수정하지 않는다.
+- 관리자는 Node·Worker 서버 모듈을 빌드 시 alias로 분리하고 브라우저에서 서버 코드를 import하지 않는다.
+  Start는 1.169.0 이상 호환 버전으로 최소 업그레이드하며 CSRF 기본 보호를 보존한다.
+- Vercel은 공식 TanStack SDK의 서버 시작 초기화·request/function middleware를 사용한다.
+- Cloudflare는 Nitro가 요청에 제공하는 runtime.cloudflare의 env·context를 검증해 Worker SDK의
+  withSentry에 전달하는 소스 관리 서버 어댑터를 사용한다. Start handler의 opts와 waitUntil을 보존한다.
+  request/function middleware는 보고 소유자를 정해 중복 초기화·보고를 피한다.
+- iOS는 초기화 모듈·Expo 플러그인·Metro 설정·루트 wrapper와 WebView 생명주기 오류를 연결한다.
+  SDK 기본 release/dist를 유지하고 variant·SHA·update ID·runtime을 진단 태그로 추가한다.
+
+## 수집과 배포 동작
+
+- 설정이 없거나 disabled이면 초기화·필수 검사·업로드를 생략한다. 수집 대상 배포는 명시적 enable과
+  유효한 앱별 DSN·환경·release를 요구한다. NODE_ENV=production만으로 활성화하지 않는다.
+- ApiError·검증된 HTTP status로 4xx/5xx를 분류한다. 취소·인증·오프라인 판정은 기존 도메인 규칙을
+  재사용하고 임의의 TypeError 전체를 오프라인으로 간주하지 않는다. 원본 응답 body는 읽거나 첨부하지 않는다.
+- 같은 Error 객체는 WeakSet으로 재보고를 막고 SDK의 미처리 예외·React 보고와 함께 통합 검증한다.
+  서로 다른 요청·새 오류까지 메시지 문자열로 합치지 않는다.
+- 이벤트·breadcrumb는 계약의 허용 데이터만 남긴다. 기본 PII 옵션 외에 URL·exception·중첩 context를
+  정제하며 민감값 시험으로 검증한다. 원본 error 객체를 extra에 넣지 않는다.
+- 웹 build는 hidden 소스맵을 만들고 배포 upload는 Turbo 캐시로 생략되지 않게 별도 실행한다.
+  debug ID 주입이 최종 파일과 대응되는지 확인한 뒤 업로드하고 공개 .map을 제거한 후 게시한다.
+- 두 관리자 preset의 서버·클라이언트 산출물을 각각 업로드한다. release는 앱명과 checkout SHA로 고정한다.
+- IPA는 빌드 시 JS 소스맵·dSYM 업로드 성공을 요구하며 업로드 비밀 없이 public config 평가가 가능해야 한다.
+- OTA는 기존 환경 동기화 뒤 같은 환경으로 expo export를 한 번 실행하고 해당 dist를 업로드한다.
+  성공 후 eas update --skip-bundler --input-dir로 같은 산출물만 게시한다. 환경·channel·runtime을 교차 확인한다.
+- 업로드 실패 시 게시하지 않는다. 동일 소스·산출물 재시도 절차를 기록하며 비밀 없는 산출물만
+  비공개 저장소에 제한 보관한다. 공개 GitHub artifact에는 소스맵을 올리지 않는다.
+
+## 리뷰 단위와 복구
+
+1. 연결·명세: 이 문서와 수집·설정 계약을 리뷰한다. 앱 코드는 아직 수정하지 않는다.
+2. 회원 웹: 개발 배포에서 실제 오류·정제·소스맵·업로드 실패를 검증한 뒤 리뷰한다.
+3. 관리자: Cloudflare 어댑터 검증 후 구현하고 두 preset·CSRF·요청 격리를 확인해 리뷰한다.
+4. 모바일: 네이티브 SDK 추가와 버전 증가, 두 새 바이너리, OTA 순서를 확인해 리뷰한다.
+5. 운영 확인: 검증된 main 배포 후 실제 원본 스택을 확인하고 임시 오류 trigger를 제거한다.
+
+각 리뷰 단위는 lockfile까지 계산해 PR 800줄 미만으로 분리한다. 최소 의존성 변경만으로 초과하면
+실제 줄 수와 이유를 먼저 보고한다. 브랜치·commit·push·PR·배포 승인을 리뷰 승인으로 대체하지 않는다.
+웹·서버는 이전 플랫폼 배포로 복구하고, 모바일은 동일 variant·fingerprint의 정상 OTA 또는
+내장 bundle로 복구한다. 네이티브 결함은 새 수정 바이너리가 필요하다.
+
+## 회원 웹 단계의 PR 분리
+
+문서와 웹 SDK 의존성 준비만으로 650줄을 넘으므로 수집 구현과 배포 연동을 후속 PR로 분리한다.
+의존성은 `7f7497ee`에 먼저 커밋했고, 문서는 별도 커밋으로 관리한다.
+첫 PR은 문서와 고정 SDK 설치 검증만 포함하고 수집 활성화·배포 변경은 포함하지 않는다.
+후속 PR은 직전 병합 결과를 base로 오류 수집·정제·회귀 테스트, 소스맵·배포 순서로 나눈다.
+각 PR은 실제 base와 lockfile·untracked를 포함해 다시 계산하며 800줄 미만을 유지한다.
+commit·push·PR 생성은 별도 승인 후 수행하고 같은 PR에서 commit만 나눠 크기를 회피하지 않는다.
+
+## 검증 계획
+
+[quickstart.md](quickstart.md)의 사례를 수행하고 [validation.md](validation.md)에 새 실행·캐시·미실행을 기록한다.
+단계별 관련 테스트·타입·포맷·린트, 두 preset 빌드와 Workers 실행, Expo Doctor를 포함한다.
+전체 check/build는 CI 결과를 확인하며 로컬 전체 실행은 광범위한 최종 변경 검증이 필요할 때 수행한다.
+현재 브랜치 AGENTS와 사용자가 제공한 지침의 전체 check/build 요구도 최종 검증 범위에 유지한다.
+이 문서 단계에서는 문서 구조·링크·작업 번호·포맷만 검사한다.
