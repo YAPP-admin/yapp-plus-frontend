@@ -26,7 +26,7 @@ REJECTED에서도 true이면 재제출한다. 날짜·AVAILABLE로 제출 권한
 ## 저장 이력과 스키마
 
 기존 v1 키는 userId와 generationId를 요구한다. 결정: v2는 userId와 전역 sessionId로 식별하고
-현재 사용자·현재 세션의 v1 기록만 필요할 때 이전한다. 기존 기록은 삭제하지 않는다.
+기존 v1 기록은 읽거나 이전하지 않는다. 배포 후 이미 본 모달의 1회 재표시는 사용자가 허용했다.
 생성 Zod의 int64는 bigint로 변환되지만 SDK DTO는 number다. 공용 Query 경계에서 소비 ID를
 안전한 양의 number로 검증해 카드·결과·Activity가 서로 다른 ID 타입을 캐시하지 않게 한다.
 

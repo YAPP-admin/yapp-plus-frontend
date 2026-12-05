@@ -23,8 +23,8 @@
 목표: 세션 없음·REGULAR·TEAM을 먼저 나누고 서버의 개인 상태를 표시한다.
 독립 검증: 홈 응답 조합과 팀 사진 호출 수를 확인한다.
 
-- [ ] T008 [US1] `apps/web/src/pages/home/ui/home-page.test.tsx`에 유형 분기·사진 조회 조건·개인 정정 우선 회귀 사례를 추가한다.
-- [ ] T009 [US1] `apps/web/src/pages/home/ui/current-week-card.tsx`의 최상위 유형 분기와 상태 표시·조건부 사진 조회를 갱신한다.
+- [x] T008 [US1] `apps/web/src/pages/home/ui/home-page.test.tsx`에 유형 분기·사진 조회 조건·개인 정정 우선 회귀 사례를 추가한다.
+- [x] T009 [US1] `apps/web/src/pages/home/ui/current-week-card.tsx`의 최상위 유형 분기와 상태 표시·조건부 사진 조회를 갱신한다.
 - [x] T010 [US1] `apps/web/src/features/team-attendance/model/current-week-schema.test.ts`의 새 계약·number ID·주간 범위 밖 유효 세션 사례를 공유 경계 테스트로 옮겨 검증한다.
 
 ## US2 — 반려와 제출 권한
@@ -32,21 +32,22 @@
 목표: 본인 선택 반려만 안내하고 서버 허용 값으로 제출·재제출 버튼을 제어한다.
 독립 검증: AVAILABLE·REJECTED의 true·false 조합과 종료 후 재업로드 비활성를 확인한다.
 
-- [ ] T011 [US2] `apps/web/src/pages/home/ui/team-attendance-result-sheet.test.tsx`에 고정 문구·권한 조합·종료 후 재업로드 비활성 회귀 사례를 추가한다.
-- [ ] T012 [US2] `apps/web/src/pages/home/ui/team-attendance-result-sheet.tsx`의 재업로드·확인 버튼을 서버 권한 모델에 연결한다.
+- [x] T011 [US2] `apps/web/src/pages/home/ui/team-attendance-result-sheet.test.tsx`에 고정 문구·권한 조합·종료 후 재업로드 비활성 회귀 사례를 추가한다.
+- [x] T012 [US2] `apps/web/src/pages/home/ui/team-attendance-result-sheet.tsx`의 재업로드·확인 버튼을 서버 권한 모델에 연결한다.
 
 T013·T014는 2026-11-30 사용자 합의로 제외했다. 사진 선택·최종 제출은 기존 서버 오류 처리를 유지하고 추가 권한 조회를 하지 않는다. 종료된 반려에는 새 문의 버튼을 추가하지 않는다.
 
 ## US3 — 현재 세션 결과와 표시 이력
 
-목표: 과거 탐색을 제거하고 현재 세션 결과의 자동 1회·수동 재열기를 제공한다.
+목표: 과거 탐색을 제거하고 현재 세션 결과를 자동으로 한 번 안내한다.
 독립 검증: 과거 API 호출 없음, 새 사진·기존 이력·계정 전환을 확인한다.
 
-- [ ] T015 [P] [US3] `apps/web/src/pages/home/model/team-attendance-result-storage.test.ts`에 이전·충돌·손상·계정 격리 사례를 추가하고 `team-attendance-result-storage.ts`를 v2로 변경한다.
-- [ ] T016 [US3] `apps/web/src/pages/home/model/team-attendance-result.ts`와 인접 테스트에서 현재 세션 상태·사진만으로 결과를 변환한다.
-- [ ] T017 [US3] `apps/web/src/pages/home/model/use-team-attendance-result.ts`와 인접 테스트에서 기수·내역·후보 탐색을 제거하고 최신 현재 세션·사진만 조합한다.
-- [ ] T018 [US3] `apps/web/src/pages/home/ui/team-attendance-result.tsx`와 `current-week-card.tsx`에 공통 결과 모델의 자동 안내·수동 재열기를 연결한다.
-- [ ] T019 [US3] `apps/web/src/pages/home/model/team-attendance-result-fixtures.ts`와 결과 미리보기·`home-result.test.tsx`에서 과거 세션 사례를 제거하고 수명·새 사진·이력을 검증한다.
+- [x] T015 [P] [US3] `apps/web/src/pages/home/model/team-attendance-result-storage.test.ts`에 v1 미이전·손상·계정 격리 사례를 추가하고 `team-attendance-result-storage.ts`를 v2로 변경한다.
+- [x] T016 [US3] `apps/web/src/pages/home/model/team-attendance-result.ts`와 인접 테스트에서 현재 세션 상태·사진만으로 결과를 변환한다.
+- [x] T017 [US3] `apps/web/src/pages/home/model/use-team-attendance-result.ts`와 인접 테스트에서 기수·내역·후보 탐색을 제거하고 최신 현재 세션·사진만 조합한다.
+- [x] T019 [US3] `apps/web/src/pages/home/model/team-attendance-result-fixtures.ts`와 결과 미리보기·`home-result.test.tsx`에서 과거 세션 사례를 제거하고 수명·새 사진·이력을 검증한다.
+
+T018은 2026-11-30 사용자 요청으로 제외했다. 결과 모달은 기존 자동 안내만 유지한다.
 
 ## 최종 검증
 
