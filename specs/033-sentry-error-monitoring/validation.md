@@ -48,3 +48,39 @@
 - 문서 포맷·상대 링크·placeholder·작업 ID 연속성·공백 검사 새 실행 통과. 문서 +580/-0줄, origin/main 대비 준비 PR 합계 +673/-0줄.
 - 런타임 오류 수집·개인정보 필터 구현·Doppler 연결·소스맵 업로드·실제 배포는 아직 시작하지 않았다.
 - 전체 check/build와 Expo Doctor는 이 문서 변경에서 실행하지 않는다. 웹 타입·빌드의 새 실행 결과는 위 준비 기록을 따른다.
+
+## 회원 웹 수집 로직 — 2026-12-05
+
+- 사용자 승인으로 70f1ef90에서 DongjaJ/sentry-web을 생성했다. 이 변경의 실제 base는 DongjaJ/sentry다.
+- T007부터 T010: 명시적 초기화·오류 분류·허용 목록 정제·중복 제거와 Query/Mutation·오류 경계를 연결했다.
+- SDK 11은 기존 sendDefaultPii·enableLogs 옵션 대신 dataCollection과 beforeSendLog·Metric을 사용한다.
+- 기본 integration은 끄고 전역 오류만 연결했다. 콘솔·DOM breadcrumb·사용자·본문·첨부는 전송하지 않는다.
+- 정책·SDK 전송·Provider·오류 경계·인증 회귀 8파일 28테스트와 웹 전체 101파일 912테스트 새 실행 통과.
+- 웹 타입·변경 파일 lint·웹 build·포맷·공백 검사 새 실행 통과. Turbo 캐시 재사용 없음.
+- 실제 앱 초기화 후 Chrome에서 임시 전역 예외를 발생시켜 YAPP-PLUS-WEB-1 한 건 수신을 확인했다.
+- 오류 제목·메시지: Error: 예상하지 못한 웹 오류. https://yapp-0k.sentry.io/issues/7883752117/
+- environment=development, app=web, runtime=browser, screen=/와 개발 번들 /src/main.tsx 스택을 확인했다.
+- 시험 release는 web@70f1ef90f8cf327a23604a2b94bad18103e70c93이며 미커밋 작업 트리의 검증용 값이다.
+- 개발 변환 번들 줄은 확인했지만 원본 줄 복원·프로덕션 소스맵·Doppler·배포·실기기는 아직 미검증이다.
+- 최초 로컬 모킹은 API base URL 미설정으로 실패했다. 가짜 URL을 명시해 홈 title 로드까지 확인했으며 시각 QA는 미완료다.
+- 임시 오류 trigger·로컬 수집 서버·시험 브라우저 탭은 정리했다. 제품 파일에 검증용 trigger는 남기지 않았다.
+- 기본 수집 비활성 상태다. PR Preview의 배포 변수 차단·소스맵 업로드는 후속 배포 단계에서 검증한다.
+- 전체 check/build·Expo Doctor는 이 웹 단계에서 실행하지 않았다. 기존 chunk 500 kB 경고가 남아 있다.
+- 예정 PR base는 DongjaJ/sentry(70f1ef90)이며 후속 소스맵·배포 연동은 별도 PR로 유지한다.
+
+## 2026-12-05 단순화 리뷰 반영
+
+- 웹 런타임 설정은 활성화·필수 문자열·환경만 확인하고 불완전하면 수집을 건너뛴다. 설정 읽기부터 SDK 초기화까지 try 안에서 실행한다.
+- 설정 누락 시 예외가 앱 시작으로 전파되는 회귀 테스트의 수정 전 실패·수정 후 통과를 확인했다.
+- DSN 구조·release SHA 정규식·SDK debug ID 형식 검사를 제거했다. DSN 해석은 SDK, 배포 대상·release 검증은 후속 배포 단계가 맡는다.
+- WeakSet 중복 제거는 SDK에 맡겼다. 예상 오류 판정은 beforeSend 한 곳으로 모으고 중복 beforeBreadcrumb 차단을 제거했다.
+- 개인정보 허용 목록·정규화 경로·코드 URL 제한은 유지하고 전역 오류의 onerror/onunhandledrejection 구분은 보존한다.
+- 인접 6파일 15테스트·웹 타입 검사·변경 파일 lint가 새 실행으로 통과했다. 캐시 재사용은 없다.
+- 전체 node --run check·node --run build도 새 실행으로 통과했다. 테스트 222파일 2,176개, lint/typecheck 각 7개·build 3개 작업 모두 Turbo 캐시 재사용은 0개다.
+- 전체 검증 중 관리자 Drawer 시험의 stderr와 기존 웹 chunk 경고가 출력됐으나 최종 exit code는 0이다. Expo Doctor·브라우저 시각 QA·Sentry 실수신 재검증은 이번 단순화에서 실행하지 않았다.
+
+## 2026-12-05 전체 관측 범위 명세 개정
+
+- 사용자 지시로 개발·운영 100% Tracing·Replay·지원 Profiling·진단 로그와 기본 integration·메시지·스택 보존을 명세·계획·계약·검증 안내에 반영했다. T035부터 T040을 미완료로 추가했다.
+- 앞선 검증은 오류 전용 구현의 결과다. 확대 기능의 제품 코드·실수신·Replay 마스킹은 아직 구현/검증하지 않았다.
+- 문서 포맷·상대 링크·중복 없는 작업 번호 40개·과거 제외 정책 제거와 명세 체크리스트를 확인했다. 이번 변경은 문서만 수정하므로 제품 테스트·빌드·실수신을 재실행하지 않았다.

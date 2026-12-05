@@ -69,9 +69,14 @@ SHA·CI ID를 Expo extra와 네이티브 plugin 설정에 넣지 않는다. DSN�
 
 ## 데이터 수집
 
-**결정**: 기본 PII 비활성화와 함께 정제된 허용 데이터만 전송한다. Query key·variables·Error body는
+**결정(2026-12-05 개정)**: 기본 integration·메시지·스택·cause를 보존하고 민감 필드만 정제한다. Query key·variables·Error body는
 전송하지 않고 URL template·status만 사용한다. SDK가 보내는 네이티브 데이터도 별도 확인한다.
 **이유**: 기본 PII 옵션은 자유 형식 메시지와 모든 자동 수집 데이터를 제거하지 않는다.
 **대안**: 모든 Error 객체를 extra에 첨부하거나 console 전체 수집은 하지 않는다.
 
 [수집 데이터](https://docs.sentry.io/platforms/javascript/guides/react/data-management/data-collected/).
+
+## 전체 관측 기능 확대 — 2026-12-05
+
+사용자 약 50명 규모에서 개발·운영 오류·Tracing·Replay·지원 Profiling을 100%로 시작하고 명시적 진단 로그를 허용한다. Replay 기본 마스킹과 각 전송 경로 정제는 유지한다. 브라우저 profiling은 Chromium 전용이며 React Native의 Hermes/iOS profiling은 새 바이너리에서 검증한다. 서버 profiling은 런타임별 지원 확인 전 완료로 간주하지 않는다.
+근거: [웹 profiling](https://docs.sentry.io/platforms/javascript/guides/react/profiling/), [Replay 개인정보](https://docs.sentry.io/platforms/javascript/guides/react/session-replay/privacy/), [React Native profiling](https://docs.sentry.io/platforms/react-native/profiling/).

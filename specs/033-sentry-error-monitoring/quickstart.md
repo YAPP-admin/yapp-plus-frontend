@@ -62,3 +62,9 @@ mise exec -- node --run expo:doctor
 수집 설정 문제는 해당 환경을 비활성화하고 웹·서버를 이전 정상 배포로 복구한다.
 OTA는 동일 variant·fingerprint의 정상 update 또는 embedded bundle로 복구하며 새 네이티브
 SDK 결함은 수정 바이너리를 배포한다. 운영 롤백 시험은 대상·테스터 영향을 정해 별도 승인 후 실행한다.
+
+## 확대 기능 검증
+
+- T035/T036 후 개발·운영의 오류·Tracing·Replay 세션/오류·지원 profile 샘플링 1.0과 진단 로그 수신을 확인한다. PR Preview·로컬·테스트 제외를 모든 전송 경로에 확인한다.
+- 일반 TypeError 메시지·외부 코드 프레임·함수명·cause 보존과 이벤트·span·로그·Replay의 민감값 제거를 각각 확인한다. Replay는 가짜 개인정보 화면으로 마스킹·미디어 차단·WebView 차단을 검증한다.
+- Chromium의 Document-Policy 응답과 실제 profile을 확인한다. Safari/WKWebView는 웹 profiling 미지원, 서버·네이티브는 단계별 SDK 지원과 실제 수신을 구분해 기록한다.
