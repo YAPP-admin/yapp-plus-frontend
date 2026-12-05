@@ -804,7 +804,7 @@ it.each([
           weekEndDate: koreanDateString(Date.now() + 6 * 86_400_000),
           session: {
             ...teamSession,
-            attendanceStatus: submitted ? 'PENDING_APPROVAL' : 'AVAILABLE',
+            attendanceStatus: submitted ? 'PENDING_APPROVAL' : 'REJECTED',
             canSubmitTeamPhoto: !submitted,
           },
         }),
@@ -875,7 +875,7 @@ it.each([
       { timeout: 5000 },
     );
     await waitFor(() =>
-      expect(localStorage.getItem('yapp-plus:team-attendance:shown:v1:1:28')).toContain('200'),
+      expect(localStorage.getItem('yapp-plus:team-attendance:shown:v2:1')).toContain('200'),
     );
     result.style.transform = 'none';
     await user.click(within(result).getByRole('button', { name: '다시 업로드하기' }));
@@ -913,7 +913,7 @@ it.each([
     expect(
       screen.queryByRole('dialog', { name: '팀 세션 인증이 반려됐어요' }),
     ).not.toBeInTheDocument();
-    expect(localStorage.getItem('yapp-plus:team-attendance:shown:v1:1:28')).toContain('200');
+    expect(localStorage.getItem('yapp-plus:team-attendance:shown:v2:1')).toContain('200');
     localStorage.clear();
     expect(
       returnedHome.queryByRole('button', { name: '인증 사진 업로드하기' }),
