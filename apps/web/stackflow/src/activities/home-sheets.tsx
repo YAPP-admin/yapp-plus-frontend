@@ -1,7 +1,10 @@
 import { useActivity, useActivityParams, useFlow, useStepFlow } from '@stackflow/react';
 import { Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 import { useTeamAttendancePhotoDraft } from '@/pages/team-attendance-upload';
-import { usePhotoPicker } from '@/shared/lib/use-photo-picker';
+import { useQueryClient } from '@tanstack/react-query';
+import { getTeamCertStartedProperties } from '@/features/team-attendance';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { getPhotoPickerFailureType, usePhotoPicker } from '@/shared/lib/use-photo-picker';
 import {
   AttendanceCodeSheet,
   AttendanceReportSheet,
@@ -86,7 +89,8 @@ function readAttendanceReportStep(params: unknown): AttendanceReportStep {
 }
 
 export function TeamAttendanceGuideActivity() {
-  const { phase } = useNativeAuthSession();
+  const { phase, apiOptions } = useNativeAuthSession();
+  const queryClient = useQueryClient();
   const { isActive } = useActivity();
   const { sessionId } = useActivityParams<'TeamAttendanceGuide'>();
   const flow = useFlow();
@@ -113,7 +117,33 @@ export function TeamAttendanceGuideActivity() {
           flow.pop();
         }
       }}
-      onPhotoSource={(source) => photo.pick({ source, maxFiles: 1 })}
+      onPhotoSource={(source) => {
+        captureAnalyticsEvent(queryClient, {
+          name: 'team_cert_started',
+          properties: getTeamCertStartedProperties(queryClient, apiOptions, Number(sessionId)),
+        });
+        photo.pick(
+          { source, maxFiles: 1 },
+          {
+            onSuccess: (failureMessage) => {
+              if (failureMessage) {
+                captureAnalyticsEvent(queryClient, {
+                  name: 'team_cert_upload_failed',
+                  properties: { error_type: 'processing_failed' },
+                });
+              }
+            },
+            onError: (error) => {
+              captureAnalyticsEvent(queryClient, {
+                name: 'team_cert_upload_failed',
+                properties: {
+                  error_type: getPhotoPickerFailureType(error),
+                },
+              });
+            },
+          },
+        );
+      }}
       isPhotoPending={photo.isPending}
       photoError={photo.error}
     />
