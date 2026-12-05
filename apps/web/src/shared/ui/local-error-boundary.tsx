@@ -15,12 +15,17 @@ export function LocalErrorBoundary({
   fallbackRender?: (props: FallbackProps) => ReactNode;
   resetKeys?: unknown[];
 }) {
-  const { shouldRethrow } = useErrorBoundaryPolicy();
+  const { shouldRethrow, reportError } = useErrorBoundaryPolicy();
 
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
         <ErrorBoundary
+          onError={(error) => {
+            if (!shouldRethrow(error)) {
+              reportError?.(error);
+            }
+          }}
           onReset={reset}
           resetKeys={resetKeys}
           fallbackRender={(props) => {
