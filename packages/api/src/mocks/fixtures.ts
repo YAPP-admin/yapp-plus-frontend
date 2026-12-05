@@ -468,6 +468,7 @@ export const currentWeek = {
     type: 'REGULAR',
     location: '개발용 교육장',
     attendanceStatus: 'AVAILABLE',
+    canSubmitTeamPhoto: false,
   },
 } satisfies CurrentWeekSessionResponse;
 

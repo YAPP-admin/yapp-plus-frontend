@@ -1266,7 +1266,7 @@ export const decide = <ThrowOnError extends boolean = false>(
 /**
  * 세션 출석 마감
  *
- * 판단 대기 TEAM 사진을 자동 승인하며 선택된 참여자는 정상 출석으로 확정한다. 거부된 사진은 바꾸지 않고 운영진 수동 정정이 우선한다.
+ * TEAM은 세션 종료 이후 PENDING 사진이 없을 때만 마감한다. 종료 전은 TEAM_ATTENDANCE_CLOSE_TOO_EARLY, 사진 심사 대기는 TEAM_ATTENDANCE_PENDING으로 거절한다.
  */
 export const close = <ThrowOnError extends boolean = false>(
   options: Options<CloseData, ThrowOnError>,
@@ -1717,7 +1717,7 @@ export const find5 = <ThrowOnError extends boolean = false>(
 /**
  * 이번 주 세션 조회
  *
- * 현재 활동 기수의 비삭제 REGULAR·TEAM을 요일과 무관하게 조회한다. 진행 중(startsAt<=now<endsAt)은 시작시각·ID 역순, 오늘 예정은 시작시각·ID 오름차순, 종료는 종료시각·시작시각·ID 역순으로 우선 선택한다. 오늘 세션이 없으면 가장 가까운 미래 세션을 시작시각·ID 오름차순으로 선택하며 주차 제한은 없다. 오늘은 KST 자정 이상 다음 날 자정 미만이다. 전날 시작한 세션도 아직 진행 중이면 우선 후보에 포함하며 endDate는 KST 종료 날짜다. weekStartDate/weekEndDate는 현재 KST 일요일~토요일이며 선택 세션은 이 범위 밖일 수 있다. 현재 기수 PLAYER가 아니면 NOT_ELIGIBLE이다. 운영진이 출석·지각·조퇴로 확정하면 실제 시각 없이도 CHECKED_IN이며, 결석·공결로 확정하면 보존된 실제 시각과 무관하게 NOT_OPEN으로 추가 인증을 막는다. 그 외에는 본인의 현재 체크인 기록이 있으면 CHECKED_IN을 우선 반환하며 세션 종료 후에도 유지한다. TEAM 최종 제출 사진에 본인이 참석자로 선택되어 PENDING 심사 중이면 PENDING_APPROVAL을 반환하며 종료 후에도 유지한다. REGULAR에는 적용하지 않는다. 개인 STAFF 정정과 CHECKED_IN이 확인 중보다 우선한다. 미인증·미마감 상태에서 REGULAR는 시작 20분 전부터, TEAM은 시작 정각부터 종료 직전까지 AVAILABLE이다. 그 외 미인증 상태는 NOT_OPEN이다. 사진 제출만으로 체크인이 완료되지는 않으며 운영진 승인 등으로 체크인 기록이 생성되어야 한다.
+ * 현재 활동 기수의 비삭제 REGULAR·TEAM을 요일과 무관하게 조회한다. 진행 중(startsAt<=now<endsAt)은 시작시각·ID 역순, 오늘 예정은 시작시각·ID 오름차순, 종료는 종료시각·시작시각·ID 역순으로 우선 선택한다. 오늘 세션이 없으면 가장 가까운 미래 세션을 시작시각·ID 오름차순으로 선택하며 주차 제한은 없다. 오늘은 KST 자정 이상 다음 날 자정 미만이다. 전날 시작한 세션도 아직 진행 중이면 우선 후보에 포함하며 endDate는 KST 종료 날짜다. weekStartDate/weekEndDate는 현재 KST 일요일~토요일이며 선택 세션은 이 범위 밖일 수 있다. 현재 기수 PLAYER가 아니면 NOT_ELIGIBLE이다. 운영진이 출석·지각·조퇴로 확정하면 실제 시각 없이도 CHECKED_IN이며, 결석·공결로 확정하면 보존된 실제 시각과 무관하게 NOT_OPEN으로 추가 인증을 막는다. 그 외에는 본인의 현재 체크인 기록이 있으면 CHECKED_IN을 우선 반환하며 세션 종료 후에도 유지한다. TEAM 최신 사진이 심사 중이면 제출 당시 선택·미선택 팀원 모두 PENDING_APPROVAL이다. 승인 사진 미선택은 ABSENT, 반려 사진 선택은 REJECTED이며 종료 후에도 유지한다. 제출 가능 여부는 canSubmitTeamPhoto를 확인한다. REGULAR에는 적용하지 않는다. 개인 STAFF 정정과 CHECKED_IN이 확인 중보다 우선한다. 미인증·미마감 상태에서 REGULAR는 시작 20분 전부터, TEAM은 시작 정각부터 종료 직전까지 AVAILABLE이다. 그 외 미인증 상태는 NOT_OPEN이다. 사진 제출만으로 체크인이 완료되지는 않으며 운영진 승인 등으로 체크인 기록이 생성되어야 한다.
  */
 export const find6 = <ThrowOnError extends boolean = false>(
   options?: Options<Find6Data, ThrowOnError>,

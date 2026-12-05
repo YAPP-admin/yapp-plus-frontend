@@ -11,7 +11,7 @@ const RECORDS = z.record(
   z.object({ photoId: ID.nullable(), result: z.enum(['REJECTED', 'ABSENT', 'COMPLETED']) }),
 );
 type Records = z.infer<typeof RECORDS>;
-type Scope = { userId: number; generationId: number };
+type Scope = { userId: number };
 type Identity = Pick<TeamAttendanceResult, 'sessionId' | 'photoId' | 'kind'>;
 
 /** SSR·접근 거부·쓰기 실패는 계정 수명의 메모리로 대체합니다. 호출만으로 기록하지 않습니다. */
@@ -20,7 +20,7 @@ export function createTeamAttendanceResultStorage(
 ) {
   const memory = new Map<string, Records>();
   function key(scope: Scope) {
-    return `yapp-plus:team-attendance:shown:v1:${ID.parse(scope.userId)}:${ID.parse(scope.generationId)}`;
+    return `yapp-plus:team-attendance:shown:v2:${ID.parse(scope.userId)}`;
   }
   function read(storageKey: string): Records {
     try {

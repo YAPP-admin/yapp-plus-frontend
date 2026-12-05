@@ -137,6 +137,7 @@ export const zErrorResponse = z.object({
     'ATTENDANCE_SESSION_NOT_FOUND',
     'ATTENDANCE_UNAVAILABLE',
     'TEAM_ATTENDANCE_PENDING',
+    'TEAM_ATTENDANCE_CLOSE_TOO_EARLY',
     'AUTHENTICATION_FAILED',
     'MEMBER_APPROVAL_REQUIRED',
     'MEMBER_APPROVAL_CHECK_UNAVAILABLE',
@@ -1672,6 +1673,7 @@ export const zUserTeamPhotoDetailResponse = z.object({
     .int()
     .gte(0)
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+  selectedMe: z.boolean(),
 });
 
 export const zUserTeamPhotoResponse = z.object({
@@ -1700,7 +1702,10 @@ export const zCurrentWeekSessionDetailResponse = z.object({
     'AVAILABLE',
     'CHECKED_IN',
     'PENDING_APPROVAL',
+    'ABSENT',
+    'REJECTED',
   ]),
+  canSubmitTeamPhoto: z.boolean(),
   roadAddress: z.string().nullable(),
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),

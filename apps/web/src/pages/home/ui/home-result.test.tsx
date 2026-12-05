@@ -34,7 +34,7 @@ const session = {
   ...fakeCurrentGenerationSessionItemResponse(),
   sessionId: 101,
   type: 'TEAM',
-  name: '과거 팀 세션',
+  name: '현재 팀 세션',
   date: '2026-11-26',
   endDate: '2026-11-26',
   startTime: '14:00',
@@ -46,10 +46,11 @@ const photo = {
   status: 'REJECTED',
   uploadedTime: '14:00',
   selectedMemberCount: 1,
+  selectedMe: true,
 };
-const storageKey = (userId = 7) => `yapp-plus:team-attendance:shown:v1:${userId}:28`;
+const storageKey = (userId = 7) => `yapp-plus:team-attendance:shown:v2:${userId}`;
 let photoId = 203;
-let status = 'UNDECIDED';
+let status = 'REJECTED';
 let failed = false;
 let slow = false;
 let queries = 0;
@@ -62,33 +63,34 @@ beforeEach(() => {
   localStorage.clear();
   auth.userId = 7;
   photoId = 203;
-  status = 'UNDECIDED';
+  status = 'REJECTED';
   failed = false;
   slow = false;
   queries = 0;
   server.use(
-    http.get(`${apiBaseUrl}/api/generations/current/sessions`, async () => {
-      queries++;
-      if (slow) {
-        await delay(100);
-      }
+    http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
       return HttpResponse.json({
         generationId: 28,
         generationNumber: 28,
         sessions: [session, { ...session, sessionId: 100 }],
       });
     }),
-    http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
-      HttpResponse.json({
+    http.get(`${apiBaseUrl}/api/sessions/current-week`, async () => {
+      queries++;
+      if (slow) {
+        await delay(100);
+      }
+      return HttpResponse.json({
         weekStartDate: '2026-11-22',
         weekEndDate: '2026-11-28',
         session: {
           ...fakeCurrentWeekSessionDetailResponse(),
           ...session,
-          attendanceStatus: 'AVAILABLE',
+          attendanceStatus: status,
+          canSubmitTeamPhoto: true,
         },
-      }),
-    ),
+      });
+    }),
     http.get(`${apiBaseUrl}/api/attendance-history`, () =>
       HttpResponse.json({
         summary: { totalSessionCount: 2, startedSessionCount: 2 },
@@ -157,13 +159,14 @@ it('숨은 홈은 조회·기록하지 않고 활성화 후 한 건을 표시한
   await shown();
 });
 
-it('홈 복귀 시 이미 본 현재 결과를 건너뛰고 과거 세션 한 건을 안내한다', async () => {
+it('홈 복귀 시 이미 본 현재 결과를 다시 안내하거나 과거 결과를 찾지 않는다', async () => {
   const view = setup();
   await shown();
   view.activate(false);
   view.activate(true);
-  await screen.findByText('2026-11-26 · 과거 팀 세션');
-  await waitFor(() => expect(localStorage.getItem(storageKey())).toContain('100'));
+  await waitFor(() => expect(view.client.isFetching()).toBe(0));
+  expect(screen.queryByRole('dialog', { name: /팀 세션|결석으로/ })).not.toBeInTheDocument();
+  expect(localStorage.getItem(storageKey())).not.toContain('100');
 });
 
 it('앱 복귀 시 같은 제출자의 새 사진 반려를 다시 안내한다', async () => {

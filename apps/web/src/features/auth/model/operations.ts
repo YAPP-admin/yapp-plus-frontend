@@ -82,7 +82,7 @@ export const isCurrentAuthOperation = (
 ): boolean =>
   stateFor(client).generation === operation.generation && !isOlderSession(client, result);
 
-/** 최종 업무 인증 실패를 보호 화면 차단 상태로 기록합니다. */
+/** 최종 인증 실패를 기록합니다. 업무 cache 정리는 Provider가 보호 화면을 숨긴 뒤 수행합니다. */
 export const markAuthRequired = (client: QueryClient): boolean => {
   const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
   if (current?.status !== 'SIGNED_IN') {
@@ -91,8 +91,7 @@ export const markAuthRequired = (client: QueryClient): boolean => {
 
   // 진행 중인 세션 조회·갱신이 재인증 요구를 이전 로그인 상태로 되돌리지 못하게 합니다.
   stateFor(client).generation += 1;
-  // native 자격을 지우지 않고 업무 cache만 계정 경계처럼 정리합니다.
-  applyAccountBoundary(client, { status: 'SIGNED_OUT' });
+  // 여기서 실패한 Suspense query를 제거하면 이전 인증 문맥이 같은 조회를 반복할 수 있습니다.
   client.setQueryData(nativeSessionQueryKey, {
     status: 'ERROR',
     code: AUTH_ERROR_CODE.authRequired,

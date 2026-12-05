@@ -32,7 +32,6 @@ export function TeamAttendanceResultPreview() {
       <output>{action}</output>
       <TeamAttendanceResultSheet
         result={fixture.result}
-        showSession={fixture.showSession}
         open={open}
         onOpenChange={setOpen}
         onReupload={(sessionId) => setAction(`${sessionId}번 세션 재업로드 선택`)}
