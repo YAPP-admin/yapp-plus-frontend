@@ -1,7 +1,9 @@
 /** 제출 mutation과 소유 폼의 수명을 연결한다. 계정·대상 전환은 폼을 다시 마운트한다. */
 import { revalidateLogic, useForm } from '@tanstack/react-form';
 import { useEffect, useRef } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { getTeamCertSubmittedProperties } from './analytics';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ApiError } from '@yapp-plus/api';
 import {
   createTeamAttendanceFormSchema,
@@ -26,6 +28,7 @@ export function useTeamAttendance(
   photo: File,
   onSubmitted: (receipt: TeamAttendanceReceipt) => void,
 ) {
+  const queryClient = useQueryClient();
   const { submitPhoto } = usePhotoSubmission(apiOptions);
   // 화면 이탈 시 HTTP와 후속 요청을 중단하고 성공·결과 불명 뒤 재전송을 막는다.
   const controllerRef = useRef<AbortController | null>(null);
@@ -74,6 +77,10 @@ export function useTeamAttendance(
       const current = new AbortController();
       controllerRef.current = current;
 
+      const properties = getTeamCertSubmittedProperties(queryClient, apiOptions, {
+        target,
+        selectedMembershipIds: value.selectedMembershipIds,
+      });
       const request = submitPhoto(
         { target, photo, selectedMembershipIds: value.selectedMembershipIds },
         current.signal,
@@ -83,7 +90,18 @@ export function useTeamAttendance(
         { request, signal: current.signal },
         {
           // 호출별 콜백은 폼이 해제된 뒤 실행하지 않는다.
-          onSuccess: (receipt) => onSubmitted(receipt),
+          onSuccess: (receipt) => {
+            captureAnalyticsEvent(queryClient, { name: 'team_cert_submitted', properties });
+            onSubmitted(receipt);
+          },
+          onError: (error) => {
+            if (!current.signal.aborted && error instanceof SubmissionError) {
+              captureAnalyticsEvent(queryClient, {
+                name: 'team_cert_upload_failed',
+                properties: { error_type: error.kind, file_size_mb: photo.size / 1_000_000 },
+              });
+            }
+          },
         },
       );
     },

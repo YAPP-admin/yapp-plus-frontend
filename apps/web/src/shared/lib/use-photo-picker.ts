@@ -4,6 +4,22 @@ import { useEffect, useRef } from 'react';
 import { isPhotoPickerSupported, pickAttendancePhoto, pickPhotos } from '@yapp-plus/app-bridge/web';
 import type { PickPhotosInput, PickPhotosResult } from '@yapp-plus/app-bridge';
 
+/** 실패 안내에 대응하는 고정 코드만 노출하며 사진 데이터는 포함하지 않는다. */
+class PhotoPickerError extends Error {
+  constructor(
+    readonly code: Extract<PickPhotosResult, { status: 'ERROR' }>['code'],
+    message: string,
+  ) {
+    super(message);
+    this.name = 'PhotoPickerError';
+  }
+}
+
+/** 화면 안내 원문 대신 검증된 브리지 실패 코드 또는 unknown만 반환한다. */
+export function getPhotoPickerFailureType(error: unknown): string {
+  return error instanceof PhotoPickerError ? error.code.toLowerCase() : 'unknown';
+}
+
 function failureMessage(failure: Extract<PickPhotosResult, { status: 'ERROR' }>): string {
   switch (failure.code) {
     case 'PERMISSION_DENIED':
@@ -50,7 +66,7 @@ export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | vo
         return null;
       }
       if (result.status === 'ERROR') {
-        throw new Error(failureMessage(result));
+        throw new PhotoPickerError(result.code, failureMessage(result));
       }
       try {
         const files = result.photos.map((photo) => {
@@ -62,7 +78,10 @@ export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | vo
         }
       } catch {
         // 원문 예외에 포함될 수 있는 사진 데이터·경로는 캐시에 남기지 않습니다.
-        throw new Error('사진을 준비하지 못했어요. 다시 시도해 주세요.');
+        throw new PhotoPickerError(
+          'PROCESSING_FAILED',
+          '사진을 준비하지 못했어요. 다시 시도해 주세요.',
+        );
       }
       const failure = result.failures[0];
       return failure

@@ -9,3 +9,5 @@ export {
   type TeamMember,
 } from './model/submission-input';
 export type { TeamAttendanceReceipt } from './model/use-photo-submission';
+
+export { getTeamCertStartedProperties } from './model/analytics';
