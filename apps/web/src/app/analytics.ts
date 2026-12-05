@@ -7,6 +7,12 @@ import { createPrivacyOptions } from '@/shared/lib/analytics/privacy';
 /** Provider와 초기화가 공유하는 SDK 인스턴스입니다. 설정이 없으면 초기화하지 않습니다. */
 export const analyticsClient = posthog;
 let initializationAttempted = false;
+let initialized = false;
+
+/** 운영 WebView에서 SDK 초기화가 완료된 경우에만 식별을 연결합니다. */
+export function isAnalyticsInitialized(): boolean {
+  return initialized;
+}
 
 /** 렌더 전에 한 번 호출합니다. 실패 시 수집을 중단하고 원래 앱 실행은 계속합니다. */
 export function initializeAnalytics(
@@ -31,6 +37,7 @@ export function initializeAnalytics(
       },
     });
     analyticsClient.register({ environment: config.environment });
+    initialized = true;
   } catch {
     try {
       analyticsClient.opt_out_capturing();

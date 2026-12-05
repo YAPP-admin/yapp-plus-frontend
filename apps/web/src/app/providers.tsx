@@ -2,6 +2,7 @@
 
 import { PostHogProvider } from '@posthog/react';
 import { analyticsClient } from './analytics';
+import { connectAnalyticsIdentity } from './analytics-identity';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { installSafeAreaBridge } from '@yapp-plus/app-bridge/web';
 import { SnackbarProvider } from '@yapp-plus/ui';
@@ -39,6 +40,7 @@ export const createAppQueryClient = () => {
       },
     },
   });
+  connectAnalyticsIdentity(client);
   return client;
 };
 
