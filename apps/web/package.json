@@ -18,6 +18,7 @@
     "@seed-design/css": "catalog:",
     "@seed-design/react": "catalog:",
     "@seed-design/stackflow": "catalog:",
+    "@sentry/react": "catalog:",
     "@stackflow/config": "catalog:",
     "@stackflow/core": "catalog:",
     "@stackflow/link": "catalog:",
