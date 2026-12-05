@@ -1,0 +1,80 @@
+# 작업 목록: 개발·운영 Sentry 오류 추적
+
+입력: [명세](spec.md), [계획](plan.md), [조사](research.md), [계약](contracts/monitoring.md).
+테스트는 명세의 성공 기준을 위해 포함한다. [P]는 독립 파일 작업 표시이며 리뷰 단계를 건너뛰지 않는다.
+
+## 1단계 — 연결과 문서 준비
+
+- [x] T001 조직·CLI·세 프로젝트의 준비 상태를 specs/033-sentry-error-monitoring/research.md에 기록한다.
+- [x] T002 환경·수집·제외 요구사항을 specs/033-sentry-error-monitoring/spec.md에 작성한다.
+- [x] T003 설계·설정 계약·검증·복구를 specs/033-sentry-error-monitoring/plan.md와 contracts/monitoring.md, quickstart.md에 작성한다.
+- [x] T004 문서 리뷰와 브랜치 동기화 승인·최신 기준 재확인을 specs/033-sentry-error-monitoring/validation.md에 기록한다.
+
+**리뷰 지점**: 문서 단계 검토 전에는 다음 단계 제품 코드를 구현하지 않는다.
+
+## 2단계 — 구현 공통 준비
+
+- [ ] T005 구현 시점 SDK·peer·설치 정책과 최소 버전을 pnpm-workspace.yaml, pnpm-lock.yaml에 반영하고 실제 PR 줄 수를 확인한다.
+- [ ] T006 수집 대상·disabled 설정과 토큰 격리 규칙을 specs/033-sentry-error-monitoring/contracts/monitoring.md 기준으로 각 배포 입력에 적용한다.
+
+웹 SDK 11.23.0의 설치·타입·빌드 검증은 완료했다. T005는 이후 앱별 의존성 확인도 포함하므로 미완료로 유지한다.
+각 앱에 필요한 의존성만 해당 단계에서 설치한다. 공용 관측 패키지·빈 앱 모듈을 미리 만들지 않는다.
+
+## 3단계 — US1 회원 웹 (MVP)
+
+**독립 검증**: 개발 웹에서 실제 오류 한 건과 원본 스택·환경을 확인하고 기존 인증 복구를 확인한다.
+
+- [ ] T007 [US1] apps/web/src/app/monitoring/monitoring.test.ts에 설정·4xx/5xx·취소·중복·민감정보 제거 사례를 작성한다.
+- [ ] T008 [US1] apps/web/src/app/monitoring/index.ts와 apps/web/stackflow/src/main.tsx에 조기 초기화·정제·앱 내부 보고 진입점을 구현한다.
+- [ ] T009 [US1] apps/web/src/app/providers.tsx의 Query/Mutation과 app-error-boundary.tsx, shared/ui/error-boundary-policy.tsx의 기존 경계에 보고 정책을 연결한다.
+- [ ] T010 [US1] apps/web/src/app/providers.test.ts와 app-error-boundary.test.tsx, shared/ui/local-error-boundary.test.tsx에서 인증 복구·재전파·중복 방지를 검증한다.
+- [ ] T011 [US1] apps/web/vite.config.ts와 turbo.json에 debug ID·소스맵 생성·환경별 캐시 입력을 연결한다.
+- [ ] T012 [US1] .github/workflows/ci.yml과 .github/actions/vercel-deploy/action.yml에 웹 업로드→map 제거→게시를 연결하고 PR Preview를 비활성화한다.
+- [ ] T013 [US1] .github/scripts/sentry-upload.test.ts에 업로드 실패 시 게시 미호출과 Preview 설정 불필요를 검증하고 인접 배포 스크립트로 절차를 분리한다.
+- [ ] T014 [US1] 개발 웹 실제 오류·필터·소스맵 검증과 변경량·남은 운영 검증을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
+
+**리뷰 지점**: US1 결과 리뷰와 다음 단계 확인을 기다린다. 검증용 오류 trigger는 제출 전 제거한다.
+
+## 4단계 — US2 관리자
+
+**독립 검증**: 두 preset의 브라우저·SSR·서버 함수 오류, CSRF·병렬 scope 격리를 확인한다.
+
+- [ ] T015 [US2] apps/admin/package.json과 pnpm-lock.yaml에서 Start 최소 호환 업그레이드를 적용한다.
+- [ ] T016 [US2] apps/admin/src/monitoring/server-cloudflare.ts에서 Nitro runtime env/context 보존과 Worker SDK 결합을 작은 검증으로 확인한다.
+- [ ] T017 [US2] apps/admin/vite.config.ts와 src/monitoring/server-node.ts에 Node/Worker alias를 분리하고 Node import가 Worker에 남지 않는지 실제 workerd로 확인한다.
+- [ ] T018 [US2] apps/admin/src/client.tsx, src/server.ts, src/start.ts에 초기화·SSR/server function capture를 연결하며 opts·CSRF 기본 보호를 보존한다.
+- [ ] T019 [US2] apps/admin/src/monitoring/monitoring.test.ts와 src/query-client.ts에 분류·정제·요청 격리·중복 보고를 적용하고 테스트한다.
+- [ ] T020 [US2] apps/admin/vite.config.ts, apps/admin/wrangler.json과 .github/workflows/ci.yml에 개발 서버 runtime 설정과 최종 서버 소스맵 업로드를 연결한다.
+- [ ] T021 [US2] .github/actions/vercel-deploy/action.yml과 .github/workflows/deploy-manual.yml에 운영 서버 runtime 설정·업로드·비밀 격리를 연결한다.
+- [ ] T022 [US2] 두 preset 새 빌드·workerd·CSRF·실제 오류와 PR 변경량을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
+
+**리뷰 지점**: Cloudflare 어댑터 gate 실패 시 완료로 표시하지 않는다. 플랫폼 변경은 별도 리뷰한다.
+
+## 5단계 — US3 모바일
+
+**독립 검증**: 개발·운영 새 iOS 설치본에서 JS·native·WebView 오류와 OTA 원본 스택을 확인한다.
+
+- [ ] T023 [US3] apps/mobile/src/monitoring/monitoring.test.ts에 variant·debug 비활성화·정제·예상 실패 제외를 검증한다.
+- [ ] T024 [US3] apps/mobile/src/monitoring/index.ts와 app/_layout.tsx에 조기 초기화·루트 wrapper·update 태그를 연결한다.
+- [ ] T025 [US3] apps/mobile/app/index.tsx와 src/bridge.ts에 WebView 생명주기 장애를 연결하고 웹 예외를 중복 전송하지 않는다.
+- [ ] T026 [US3] apps/mobile/metro.config.js, app.config.ts, package.json과 eas.json에 SDK·plugin·Metro를 연결하고 버전을 증가시키며 fingerprint 정책을 유지한다.
+- [ ] T027 [US3] .github/templates/mobile-dev.env.tmpl과 .github/workflows/mobile-manual.yml에 두 IPA의 공개 입력·업로드 비밀을 분리하고 JS map·dSYM 업로드 실패를 빌드 실패로 처리한다.
+- [ ] T028 [US3] .github/workflows/mobile-dev-update.yml과 mobile-delivery.yml에 동일 환경 export→업로드→skip-bundler 게시를 적용한다.
+- [ ] T029 [US3] apps/mobile/scripts/sentry-delivery.test.ts에 variant 혼용·설정 누락·업로드 실패 시 게시 미호출을 검증한다.
+- [ ] T030 [US3] apps/mobile/scripts/native-snapshot.ts로 SDK 추가 전후와 JS/SHA만 바꾼 지문을 비교하고 검증 결과를 specs/033-sentry-error-monitoring/validation.md에 남긴다.
+- [ ] T031 [US3] Expo Doctor·두 새 IPA·실기기 오류·OTA 격리·심볼 검증과 변경량을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
+
+**리뷰 지점**: 실기기·업로드 미검증 항목을 완료로 표시하지 않는다. 새 바이너리 제출은 별도 승인 대상이다.
+
+## 6단계 — 운영 확인과 정리
+
+- [ ] T032 검증된 main의 앱별 운영 적용·실제 원본 스택과 오류 URL을 specs/033-sentry-error-monitoring/validation.md에 기록한다.
+- [ ] T033 임시 trigger 제거·재시도·rollback·설정 안내를 apps/mobile/README.md와 specs/033-sentry-error-monitoring/quickstart.md에 갱신한다.
+- [ ] T034 전체 check/build·새 실행/캐시·미실행 결과와 이슈 완료 조건을 specs/033-sentry-error-monitoring/validation.md에 대조한다.
+
+## 의존성과 실행 전략
+
+`T001`부터 `T004` → 해당 앱의 `T005`와 `T006` → US1 → 리뷰 → US2 → 리뷰 → US3 → 리뷰 → 운영 확인.
+MVP는 US1이며 관리자·모바일 파일을 미리 수정하지 않는다. 각 단계 내 테스트 fixture와 문서 보완은
+서로 독립적으로 준비할 수 있다. 예: US1 분류 테스트와 웹 배포 순서 시험 입력, US2 CSRF 사례와
+Worker 병렬 scope 사례, US3 정제 fixture와 배포 실패 fixture. 구현은 계약 확정 후 순차 결합한다.
