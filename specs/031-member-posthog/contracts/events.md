@@ -105,7 +105,7 @@
 원문은 단일 report_type:S지만 최신 main은 LATE·EARLY_LEAVE 복수 선택, ABSENT 단독 선택과 기존 보고 수정이 가능하다.
 사용자 확인에 따라 submitted·abandoned의 report_type을 report_types:string[]로 변경하고, 선택 순서와 무관하게 LATE, EARLY_LEAVE, ABSENT 순서의 중복 없는 코드 배열로 보낸다.
 유형별로 이벤트를 여러 번 만들지 않아 제출 1회의 의미를 유지한다. 예를 들어 지각·조퇴 동시 제출은 report_types=["LATE", "EARLY_LEAVE"]인 이벤트 한 건이다. 위 표의 원문 속성은 출처 보존용이며 실제 구현에서는 report_type을 함께 보내지 않는다.
-started·submitted·abandoned에는 is_edit:boolean을 추가해 기존 보고 수정과 최초 제출을 구분한다. reportId가 있으면 true다.
+started·submitted·abandoned에는 확인 가능한 경우 is_edit:boolean을 추가해 기존 보고 수정과 최초 제출을 구분한다. reportId가 있으면 true다. 홈 클릭 시점에는 현재 보고를 조회하지 않으므로 started의 is_edit는 생략한다. 오래된 캐시로 추측하거나 분석을 위해 추가 조회하지 않는다.
 reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 코드포인트 수로 계산한다. 사유 원문은 보내지 않는다.
 
 ## 정산 화면 구현 반영
@@ -124,3 +124,5 @@ reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 
 | settlement_status_viewed  | settlement-status-content의 서버 요약이 준비된 활성 노출   | paid_ratio는 paidCount/debtorCount, 분모가 0이면 생략. 페이지에 불러온 명단 수로 계산하지 않음                                                       |
 
 조회 이벤트는 활성 구간당 1회이며 재조회·페이지 추가 로드로 중복 기록하지 않는다. 수정 필드의 고정 이름과 최초 비교 기준은 구현 시 실제 폼 계약에 맞춰 명시한다. 회식 참석 여부 제출 화면은 여전히 준비 안내뿐이므로 dining_rsvp_submitted는 보류한다. 소모임 4개와 서버·관리자 책임 3개도 보류를 유지한다.
+
+사전보고 started는 홈의 실제 출결 보고 클릭에서 entry=home으로 기록한다. submitted는 생성·수정 API 성공에서 요청 시작 때 고정한 속성으로 기록한다. abandoned는 준비된 폼이 있는 시트의 명시적 닫기 요청에서만 기록하며 단계 이동·백그라운드·단순 unmount·성공 후 닫기를 제외한다. 기존 성공 전에 닫기 불가인 제출 중 동작도 유지한다.

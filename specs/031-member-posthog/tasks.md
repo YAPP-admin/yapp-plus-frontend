@@ -36,7 +36,7 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 - [x] T014 [US1] `apps/web/src/pages/signup/ui/signup-page.tsx`와 인접 테스트에 단계 완료·가입 신청을 연결하고 입력 원문을 제외한다.
 - [x] T015 [US1] `apps/web/src/pages/login/`, `apps/web/src/pages/login-error/`, `apps/web/src/pages/settings/`의 실제 handler에 실패 안내·문의·로그아웃을 연결하고 탈퇴 완료는 인증 mutation의 reset 전에 기록한다. signup-status에는 문의 버튼이 없어 새 UI를 만들지 않는다.
 - [x] T016 [US1] `apps/web/src/pages/home/model/code-attendance.ts`에 출석 요청 시작 횟수·서버 응답 결과를 연결한다. 코드 시트 콘텐츠의 조회가 준비되고 전면에 노출될 때 열기를 1회 기록한다. 기존 제품 테스트만 재실행하며 분석 수신은 실환경에서 확인한다.
-- [ ] T017 [US1] `apps/web/src/pages/home/model/attendance-report.ts`와 `apps/web/src/pages/home/ui/attendance-report-sheet.tsx` 및 인접 테스트에 시작·성공·명시적 이탈, report_types·is_edit·코드포인트 길이를 연결한다.
+- [x] T017 [US1] `apps/web/src/pages/home/ui/home-page.tsx`의 실제 클릭, `model/attendance-report.ts`의 성공, `ui/attendance-report-sheet.tsx`의 명시적 닫기에 사전보고 이벤트를 연결한다. report_types·수정 여부·코드포인트 길이를 변환하며 시작 시점에 알 수 없는 is_edit는 생략한다. 기존 테스트만 재실행한다.
 - [ ] T018 [US1] `apps/web/src/pages/team-attendance-upload/`와 진입 안내 handler·인접 테스트에 시작·업로드 성공·실패를 연결하고 사진 주소·원문 오류를 제외한다.
 - [ ] T019 [US1] `specs/031-member-posthog/validation.md`에 인증 7개·출석 5개·팀 인증 3개 수신 및 중복 제외 증거를 기록한다.
 
