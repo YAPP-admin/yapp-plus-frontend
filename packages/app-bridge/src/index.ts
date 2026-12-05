@@ -242,8 +242,13 @@ export type SignInInput = z.infer<typeof signInInputSchema>;
 export type CompleteSignupInput = z.infer<typeof completeSignupInputSchema>;
 export type RefreshSessionInput = z.infer<typeof refreshSessionInputSchema>;
 
+/** 구형 앱의 필드 생략과 알 수 없는 플랫폼 상태는 웹 visibility로 대체합니다. */
+export const appLifecycleStateSchema = z.enum(['active', 'inactive', 'background', 'unknown']);
+
 /** safe-area 공유 상태와 native 인증 RPC의 공개 계약입니다. */
 export type AppBridgeState = {
+  /** 네이티브 전면 상태입니다. 구형 앱은 제공하지 않을 수 있습니다. */
+  appLifecycleState?: z.infer<typeof appLifecycleStateSchema>;
   /** 최신 탭 한 건이며 웹 처리 확인 또는 세션 종료 후 null로 돌아갑니다. */
   notificationOpen: NotificationOpen | null;
   /** 수신 갱신 신호입니다. 읽지 않은 개수와 무관합니다. */

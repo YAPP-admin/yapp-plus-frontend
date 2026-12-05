@@ -2,6 +2,7 @@
 
 import {
   INITIAL_SAFE_AREA_INSETS,
+  appLifecycleStateSchema,
   acknowledgeNotificationOpenInputSchema,
   normalizeSafeAreaInsets,
   completeSignupInputSchema,
@@ -13,6 +14,7 @@ import {
 } from '@yapp-plus/app-bridge';
 import { bridge, createWebView } from '@webview-bridge/react-native';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { traceNativeSessionBridge } from './auth/diagnostics';
@@ -39,6 +41,7 @@ export const pushNotificationState = new PushNotificationState();
 
 export const nativeAppBridge = bridge<AppBridgeState>(({ get, set }) => ({
   ...pushNotificationState.getNotificationBridgeState(),
+  appLifecycleState: appLifecycleStateSchema.safeParse(AppState.currentState).data ?? 'unknown',
   acknowledgeNotificationOpen: (input) => {
     const parsed = acknowledgeNotificationOpenInputSchema.safeParse(input);
     if (parsed.success) {
@@ -101,3 +104,17 @@ export const useSyncSafeAreaInsets = (insets: SafeAreaInsets): void => {
     });
   }, [top, right, bottom, left]);
 };
+
+/** WebView 화면 수명 동안 OS 전면 상태를 전달하고 언마운트 시 구독을 해제합니다. */
+export function useSyncAppLifecycleState(): void {
+  useEffect(() => {
+    const synchronize = (state: unknown) => {
+      nativeAppBridge.setState({
+        appLifecycleState: appLifecycleStateSchema.safeParse(state).data ?? 'unknown',
+      });
+    };
+    const subscription = AppState.addEventListener('change', synchronize);
+    synchronize(AppState.currentState);
+    return () => subscription.remove();
+  }, []);
+}

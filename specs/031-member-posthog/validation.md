@@ -62,3 +62,13 @@
 - 푸시 hook 타입 검사: 선행 브랜치 7개 중 4개 신규 실행·3개 캐시, 기반 브랜치 7개 중 웹 1개 신규 실행·6개 캐시 모두 통과했다.
 - 실환경 식별·계정 전환 수신과 앱 최초 복구 전 자동 수집의 귀속은 아직 확인하지 않았다. 전체 check·build는 이번 로컬 구현에서 실행하지 않았다. 운영 활성화는 T026 확인 전까지 보류한다.
 - T010–T011 네이티브 생명주기와 커스텀 행동 이벤트는 이번 구현에 포함하지 않는다. 롤백은 VITE_POSTHOG_ENABLED=false로 수집을 중단하며 인증 cache 정책은 변경하지 않는다.
+
+## 앱 전면 상태 연결 — T010–T011
+
+- 회원 식별 구현을 44c52eb9로 커밋했다. 이후 생명주기 구현은 아직 로컬 변경이다.
+- AppBridgeState에 선택적 appLifecycleState를 추가하고 AppState 초기값·변화를 전달한다. 웹은 enum 검증 후 document.visibilityState와 합성하며 inactive/background이면 전면으로 취급하지 않는다. 필드 생략·unknown·잘못된 값은 visibility로 대체한다.
+- 세션 Provider 안에서 브리지 저장소를 구독하고 visibility listener와 native AppState listener를 해제한다. 분석용 useScreenForeground는 기존 화면 활성 상태와 합성하되 제품의 조회 갱신 정책은 바꾸지 않는다. 홈 노출·읽기 시간 이벤트는 후속 단계다.
+- 전체 타입 검사 최종 7개 통과: 웹·모바일 2개 신규 실행, 5개 캐시. 브리지 타입은 앞선 실행에서 신규 통과했다. 변경 코드 포맷·린트 통과. 기존 브리지 테스트 132개, 모바일 알림 브리지 2개, 웹 인증·탭·탐색 81개를 새로 실행해 통과했다.
+- 모바일 알림 테스트는 AppState import로 React Native Flow 파싱이 실패하여 기존 테스트의 OS mock만 보완했다. 새 모니터링 테스트는 추가하지 않았다.
+- 실기기 전면 전환·구형 앱 hydration fallback 검증과 PostHog 수신 검증은 미실행이다. 앱 설정·의존성 변경이 없어 expo:doctor는 실행하지 않았다. 전체 check·build는 CI 대상이다.
+- 복구 시 이전 웹 배포와 호환 OTA로 되돌릴 수 있다. 필드는 선택적이며 구형 웹은 무시하고 구형 앱에서는 웹 visibility를 사용한다.

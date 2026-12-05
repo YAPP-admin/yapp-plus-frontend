@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BridgeWebView, useSyncSafeAreaInsets } from '../src/bridge';
+import { BridgeWebView, useSyncSafeAreaInsets, useSyncAppLifecycleState } from '../src/bridge';
 import { useWebViewBackHandler } from '../src/use-webview-back-handler';
 import { resolveMobileWebUrl } from '../src/web-url';
 import { createExternalNavigation } from '../src/external-navigation';
@@ -33,6 +33,7 @@ export default function WebViewScreen() {
   const { handleNavigationStateChange, webViewRef } = useWebViewBackHandler();
 
   useSyncSafeAreaInsets(safeAreaInsets);
+  useSyncAppLifecycleState();
 
   const handleShouldStartLoadWithRequest = useCallback((request: { url: string }): boolean => {
     if (shouldKeepNavigationInWebView(request.url)) {
