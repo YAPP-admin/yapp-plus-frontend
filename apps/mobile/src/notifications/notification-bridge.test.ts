@@ -19,6 +19,8 @@ vi.mock('@webview-bridge/react-native', () => ({
   },
   createWebView: () => ({ WebView: () => null }),
 }));
+// 브리지 초기 상태가 OS 상태를 읽으므로 기존 알림 검증에서도 native 런타임을 격리합니다.
+vi.mock('react-native', () => ({ AppState: { currentState: 'active' } }));
 vi.mock('react-native-safe-area-context', () => ({ initialWindowMetrics: null }));
 vi.mock('../auth/native-auth-runtime', () => ({ authActions: {} }));
 vi.mock('../location/native-location-runtime', () => ({ locationActions: {} }));
