@@ -5,7 +5,7 @@
 원문: [이벤트 트래킹 설계](https://app.notion.com/p/yapp-workspace/4212106a0e8480b684ebe0beb6f8c7d6?source=copy_link).
 노션 내보내기 대신 사용자가 제공한 2026-11-28 16:56:37·45·51·58 스크린샷 4장을 확인했다. 원문 우선순위는 P0 14개·P1 17개·P2 9개다.
 아래는 원문 이름·속성·트리거를 옮기고 별도로 합의된 수정·누락을 명시한 계약이다. S=string, N=number, B=boolean, 없음=사용자 정의 속성 없음.
-`대상`은 이번 구현 24개, `보류`는 미구현·서버 책임 16개다. 표의 원문 속성이 모두 현재 전송 가능하다는 뜻은 아니다.
+`대상`은 이번 구현 32개, `보류`는 미구현·서버 책임 8개다. 표의 원문 속성이 모두 현재 전송 가능하다는 뜻은 아니다.
 
 ## P0 — 14개
 
@@ -21,9 +21,9 @@
 | team_cert_reviewed          | session_id:S, team_id:S, result:S, reject_reason_code:S, review_minutes:N                                                                                     | 관리자 승인·반려·결석 처리     | 보류: 서버·관리자                                   |
 | attendance_report_submitted | session_id:S, report_type:S, days_before_session:N, is_before_deadline:B, reason_length:N                                                                     | 제출 성공 응답                 | 대상: report_types 배열로 변경 확정                 |
 | notice_read_confirmed       | notice_id:S, category:S, hours_since_posted:N, read_seconds:N, scrolled_to_bottom:B                                                                           | 확인 버튼 탭                   | 대상                                                |
-| settlement_created          | settlement_id:S, dining_id:S, participant_count:N, per_person_amount:N, is_amount_edited:B, proof_photo_count:N, roster_added_count:N, roster_removed_count:N | 등록 성공 응답                 | 보류: 미구현                                        |
-| settlement_list_viewed      | entry:S, pending_count:N, pending_amount:N                                                                                                                    | 보낼 금액 화면 노출            | 보류: 미구현                                        |
-| settlement_marked_paid      | settlement_id:S, hours_since_created:N                                                                                                                        | 송금 완료 탭 성공              | 보류: 미구현                                        |
+| settlement_created          | settlement_id:S, dining_id:S, participant_count:N, per_person_amount:N, is_amount_edited:B, proof_photo_count:N, roster_added_count:N, roster_removed_count:N | 등록 성공 응답                 | 대상: 정산 구현 확인                                |
+| settlement_list_viewed      | entry:S, pending_count:N, pending_amount:N                                                                                                                    | 보낼 금액 화면 노출            | 대상: 정산 구현 확인                                |
+| settlement_marked_paid      | settlement_id:S, hours_since_created:N                                                                                                                        | 송금 완료 탭 성공              | 대상: 정산 구현 확인                                |
 | dining_rsvp_submitted       | dining_id:S, round1:S, round2:S, is_edit:B, hours_before_close:N                                                                                              | 제출 성공 응답                 | 보류: 실제 제출 미연결                              |
 
 ## P1 — 17개
@@ -38,9 +38,9 @@
 | attendance_report_started   | session_id:S, entry:S, days_before_session:N                                 | 출결 보고 미리하기 탭         | 대상                                |
 | attendance_report_abandoned | report_type:S, step:S                                                        | 미제출 상태에서 시트 닫기     | 대상: report_types 배열로 변경 확정 |
 | notice_opened               | notice_id:S, category:S, source:S, hours_since_posted:N                      | 공지 상세 노출                | 대상                                |
-| settlement_create_started   | dining_id:S, existing_settlement_count:N                                     | 정산 입력 화면 노출           | 보류: 미구현                        |
-| settlement_account_copied   | settlement_id:S                                                              | 계좌 복사 버튼 탭             | 보류: 미구현                        |
-| settlement_status_viewed    | settlement_id:S, paid_ratio:N                                                | 내 정산 현황 화면 노출        | 보류: 미구현                        |
+| settlement_create_started   | dining_id:S, existing_settlement_count:N                                     | 정산 입력 화면 노출           | 대상: 정산 구현 확인                |
+| settlement_account_copied   | settlement_id:S                                                              | 계좌 복사 버튼 탭             | 대상: 정산 구현 확인                |
+| settlement_status_viewed    | settlement_id:S, paid_ratio:N                                                | 내 정산 현황 화면 노출        | 대상: 정산 구현 확인                |
 | dining_viewed               | dining_id:S, survey_status:S, source:S                                       | 회식 상세 노출                | 대상                                |
 | home_viewed                 | session_state:S, session_type:S, days_to_session:N                           | 홈 노출·앱 전면 복귀          | 대상                                |
 | notification_opened         | notification_id:S, notification_type:S, channel:S, minutes_since_sent:N      | 알림 목록 항목 클릭·푸시 열기 | 대상                                |
@@ -53,8 +53,8 @@
 | 이벤트                   | 원문 속성                               | 원문 발생 조건       | 적용                                           |
 | ------------------------ | --------------------------------------- | -------------------- | ---------------------------------------------- |
 | notice_link_clicked      | notice_id:S, link_type:S                | 공지 내 외부 링크 탭 | 대상                                           |
-| settlement_edited        | settlement_id:S, edited_fields:S        | 수정 저장            | 보류: 미구현                                   |
-| settlement_paid_reverted | settlement_id:S, seconds_since_marked:N | 되돌리기 탭          | 보류: 미구현                                   |
+| settlement_edited        | settlement_id:S, edited_fields:S        | 수정 저장            | 대상: 정산 구현 확인                           |
+| settlement_paid_reverted | settlement_id:S, seconds_since_marked:N | 되돌리기 탭          | 대상: 정산 구현 확인                           |
 | schedule_tab_viewed      | 없음                                    | 일정 탭 노출         | 대상: 현재 실제 일정 화면 기준                 |
 | attendance_rules_viewed  | source:S                                | 출석 규칙 노출       | 대상: 실제 규칙 콘텐츠만                       |
 | logged_out               | 없음                                    | 로그아웃 확인        | 대상: 확인 클릭, reset은 실제 로그아웃 완료 후 |
@@ -66,6 +66,8 @@
 
 - login_completed: 직접 signIn의 유효한 서버 결과 수신 시 1회. SIGNUP_REQUIRED는 is_new_user=true, REVIEW_REQUIRED·SIGNED_IN은 false다. method는 google/apple. 소셜 SDK 성공만으로 기록하지 않으며 취소·실패·복원·갱신·가입 정보 후속 제출은 제외한다.
 - signup_step_completed: step은 name/phone. 해당 단계 검증 후 다음 단계 또는 성공 결과로 전환할 때 기록한다. 마지막 제출 실패는 완료가 아니다. 회원이 이전 단계로 돌아갔다 다시 완료한 실제 행동은 별도 기록한다.
+- login_failed.error_type은 unavailable/error/unknown으로 제한한다. 복원 오류의 초기 화면은 직접 로그인 시도가 아니므로 제외한다.
+- support_contact_clicked.source_screen은 실제 링크가 있는 login/login_error다. 승인 대기 화면에 새 문의 UI를 만들지 않는다.
 - signup_requested: 이번 가입 제출 성공으로 첫 승인 대기 진입 시 1회. 기존 대기 회원의 재로그인·재조회·화면 재방문은 제외한다.
 - attendance_submitted: 같은 시트의 실제 서버 제출 시작마다 attempt_count를 1부터 증가시킨다. 코드 제출 성공·오류 응답에서 is_success를 기록한다. 로컬 검증·위치 실패는 제외하고 응답 없는 네트워크 오류는 서버 결과로 추정하지 않는다.
 - team_cert_submitted: 선택한 참가자 수·조회된 팀 인원 수·기존 인증 유무로 속성을 계산한다. 재시도·재조회는 성공 기록을 추가하지 않는다.
@@ -105,3 +107,20 @@
 유형별로 이벤트를 여러 번 만들지 않아 제출 1회의 의미를 유지한다. 예를 들어 지각·조퇴 동시 제출은 report_types=["LATE", "EARLY_LEAVE"]인 이벤트 한 건이다. 위 표의 원문 속성은 출처 보존용이며 실제 구현에서는 report_type을 함께 보내지 않는다.
 started·submitted·abandoned에는 is_edit:boolean을 추가해 기존 보고 수정과 최초 제출을 구분한다. reportId가 있으면 true다.
 reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 코드포인트 수로 계산한다. 사유 원문은 보내지 않는다.
+
+## 정산 화면 구현 반영
+
+정산 8개를 기존 보류에서 구현 대상으로 전환한다. 이벤트 이름을 미리 정의하되 준비·실패·fixture 화면을 실제 행동으로 전송하지 않는다. 계좌번호·예금주·참가자 이름·사진 URL·수정 원문은 보내지 않는다.
+
+| 이벤트                    | 연결 지점과 조건                                           | 속성 처리                                                                                                                                            |
+| ------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| settlement_create_started | settlement-create-page의 실제 입력 화면이 준비된 활성 진입 | dining_id는 afterpartyId. existing_settlement_count는 전체 건수가 확인될 때만 전달                                                                   |
+| settlement_created        | use-settlement-submission의 create 성공 응답 검증 직후     | 응답 settlementId를 보존하고 제출 값에서 인원·금액·사진 수를 계산. 최초 명단·자동 계산 금액과 비교할 수 있을 때만 추가/제외 수와 금액 수정 여부 전달 |
+| settlement_edited         | 같은 hook의 update 성공 직후                               | edited_fields:S는 기존 값과 비교한 고정 필드명 목록을 쉼표로 연결. 값·이름·계좌 원문은 제외                                                          |
+| settlement_list_viewed    | settlement-send-page의 실제 보낼 금액 화면 활성 노출       | 페이지 일부만 조회했으면 pending_count/pending_amount 생략. 로드한 일부 합계를 전체 값으로 사용하지 않음                                             |
+| settlement_marked_paid    | use-settlement-send의 paymentMutation PAID 성공            | 실제 settlement_id. 정확한 생성 시각이 없으면 hours_since_created 생략                                                                               |
+| settlement_paid_reverted  | settlement-send-card의 되돌리기 확인 클릭                  | 원문의 클릭 기준 유지. 서버 성공과 혼동하지 않음. 원래 송금 완료 시각이 없으면 seconds_since_marked 생략                                             |
+| settlement_account_copied | settlement-send-card의 계좌 복사 클릭                      | 원문의 클릭 기준 유지, settlement_id만 전달. 클립보드 원문 제외                                                                                      |
+| settlement_status_viewed  | settlement-status-content의 서버 요약이 준비된 활성 노출   | paid_ratio는 paidCount/debtorCount, 분모가 0이면 생략. 페이지에 불러온 명단 수로 계산하지 않음                                                       |
+
+조회 이벤트는 활성 구간당 1회이며 재조회·페이지 추가 로드로 중복 기록하지 않는다. 수정 필드의 고정 이름과 최초 비교 기준은 구현 시 실제 폼 계약에 맞춰 명시한다. 회식 참석 여부 제출 화면은 여전히 준비 안내뿐이므로 dining_rsvp_submitted는 보류한다. 소모임 4개와 서버·관리자 책임 3개도 보류를 유지한다.
