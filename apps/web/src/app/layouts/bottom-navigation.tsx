@@ -63,6 +63,7 @@ export function BottomNavigation({ activeTab }: { activeTab: TabName | null }) {
           <VStack asChild align="center" justify="center" gap="x1">
             <BottomTabLink
               tab={tab}
+              data-ph-capture-attribute-ui_action={`nav_${tab}`}
               className={item}
               aria-current={activeTab === tab ? 'page' : undefined}
             >
@@ -75,7 +76,7 @@ export function BottomNavigation({ activeTab }: { activeTab: TabName | null }) {
 
     return (
       <VStack key={tab} asChild align="center" justify="center" gap="x1">
-        <TabLink tab={tab} className={item}>
+        <TabLink tab={tab} data-ph-capture-attribute-ui_action={`nav_${tab}`} className={item}>
           {content}
         </TabLink>
       </VStack>

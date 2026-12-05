@@ -1,9 +1,10 @@
 /** 도메인 이벤트와 분리된 SDK 개인정보 경계입니다. 자동 수집·녹화에 각각 마스킹을 적용합니다. */
+import { maskReplayAttribute, publicClickIds, publicLabels } from './public-ui';
 import type { CaptureResult, PostHogConfig } from 'posthog-js';
 
 const hiddenProperties = new Set(['$title', '$el_text', '$elements', '$elements_chain']);
 const blockedElements = [
-  'img',
+  'img:not([src^="/images/"])',
   'image',
   'picture',
   'video',
@@ -33,6 +34,9 @@ export function stripAnalyticsUrl(value: string): string {
 function redactProperties(properties: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(properties).flatMap(([key, value]) => {
+      if (key === 'ui_action' && (typeof value !== 'string' || !publicClickIds.has(value))) {
+        return [];
+      }
       if (hiddenProperties.has(key)) {
         return [];
       }
@@ -60,9 +64,8 @@ export function redactAnalyticsEvent(event: CaptureResult | null): CaptureResult
   };
 }
 
-/** publicLabels에는 검토한 고정 UI 문구만 전달합니다. 사용자·API 문자열은 허용하지 않습니다. */
-export function createPrivacyOptions(publicLabels: readonly string[] = []) {
-  const allowedLabels = new Set(publicLabels);
+/** 검토한 고정 UI만 노출하며 입력·업무 데이터는 계속 마스킹합니다. */
+export function createPrivacyOptions() {
   return {
     mask_all_text: true,
     mask_all_element_attributes: true,
@@ -88,18 +91,12 @@ export function createPrivacyOptions(publicLabels: readonly string[] = []) {
       maskInputFn: maskText,
       maskTextFn: (text: string, element?: HTMLElement) => {
         const label = text.trim();
-        return allowedLabels.has(label) && element?.dataset.analyticsPublic === label
+        return publicLabels.has(label) &&
+          Boolean(element?.closest('button,a,h1,h2,h3,[role=heading],[data-analytics-public]'))
           ? text
           : maskText(text);
       },
-      // 렌더링 클래스만 유지합니다. Markdown 코드 언어는 사용자 입력이므로 클래스에서도 제외합니다.
-      maskAttributeFn: (name: string, value: string) =>
-        name === 'class'
-          ? value
-              .split(/\s+/)
-              .filter((token) => !token.startsWith('language-'))
-              .join(' ')
-          : '',
+      maskAttributeFn: maskReplayAttribute,
       recordHeaders: false,
       recordBody: false,
       recordCrossOriginIframes: false,

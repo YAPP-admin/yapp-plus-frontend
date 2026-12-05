@@ -299,6 +299,7 @@ function SessionAttendanceAction({
         size="medium"
         className={regularSessionButton}
         disabled={disabled}
+        data-ph-capture-attribute-ui_action="attendance_code_open"
         onClick={() => flow.push('AttendanceCode', {})}
       >
         {attendanceLabel}

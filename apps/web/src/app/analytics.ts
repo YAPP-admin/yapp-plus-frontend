@@ -20,7 +20,7 @@ export function initializeAnalytics(
   initializationAttempted = true;
   try {
     analyticsClient.init(config.key, {
-      ...createPrivacyOptions(['홈', '일정', '게시판', '커뮤니티', 'MY']),
+      ...createPrivacyOptions(),
       api_host: config.host,
       defaults: '2025-05-24',
       capture_pageview: 'history_change',
