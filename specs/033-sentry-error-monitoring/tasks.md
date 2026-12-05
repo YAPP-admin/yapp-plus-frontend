@@ -83,8 +83,8 @@ Worker 병렬 scope 사례, US3 정제 fixture와 배포 실패 fixture. 구현�
 
 T007부터 T010의 완료 표시는 이전 오류 전용 구현에 한한다. 아래 보완과 새 검증 전에는 확대 명세 충족으로 보고하지 않는다.
 
-- [ ] T035 [US1] 웹 monitoring에서 기본 integration·메시지·스택·cause를 복원하고 이벤트 전체 재구성을 민감 필드 정제로 교체한다. 별도 오류·SDK 기본 Dedupe 동작도 계약에 맞게 검증한다.
-- [ ] T036 [US1] 웹 tracing·Replay·profiling·로그를 개발/운영 1.0 정책으로 연결하고 Stackflow 탐색·Replay 마스킹·각 전송 경로 정제·수집 실패 격리를 시험한다. 확대 구현은 PR 크기를 확인한 뒤 별도 리뷰 단위로 분리한다.
+- [x] T035 [US1] 웹 monitoring에서 기본 integration·메시지·스택·cause를 복원하고 이벤트 전체 재구성을 민감 필드 정제로 교체한다. 별도 오류·SDK 기본 Dedupe 동작도 계약에 맞게 검증한다.
+- [ ] T036 [US1] 웹 tracing·Replay·profiling·로그를 개발/운영 1.0 정책으로 연결한다. BrowserSession은 세션 전송 전 사용자 식별값(did)·IP 제거를 연결한 뒤 복원하고 최초·갱신 세션 envelope의 민감값 미포함을 검증한다. Stackflow 탐색·Replay 마스킹·각 전송 경로 정제·수집 실패 격리를 시험하며 확대 구현은 별도 리뷰 단위로 분리한다.
 - [ ] T037 [US1] 웹 배포 응답의 Document-Policy·Replay CSP/worker 요구를 확인하고 실제 지원 브라우저에서 수신·마스킹·원본 스택을 검증한다. 소스맵/배포 PR에서 실행한다.
 - [ ] T038 [US2] 관리자 단계에서 브라우저 확대 기능·Node/Workers tracing/로그·서버 profiling 지원을 확인하고 요청 격리·CSRF·민감값 제거를 검증한다.
 - [ ] T039 [US3] 모바일 단계에서 새 바이너리의 tracing·Replay·Hermes/iOS profiling·로그를 연결하고 WebView 마스킹·중복 수집·실기기 지원을 검증한다.
