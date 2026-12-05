@@ -119,3 +119,12 @@
 - 사전보고 리뷰 반영: submitted/abandoned boolean ref와 추가한 useCallback을 제거했다. 제출 상태는 기존 mutation의 isPending/isSuccess를 사용한다. 완료 경로는 onComplete를 호출하고, 사용자 닫기 경로는 onOpenChange에서 현재 폼 값으로 이탈 여부를 판단한다. 이벤트 여부를 별도 상태로 중복 관리하지 않는다.
 
 - 후속 구조 리뷰: 폼 소유 컴포넌트가 ReportSheetShell과 onOpenChange도 직접 소유하도록 옮겼다. onDismiss ref·registerDismiss·등록용 callback ref와 제출 상태 전달용 state/effect를 제거했다. 준비 전 로딩·오류·제한 안내는 각각 시트 shell을 제공한다. DOM ref는 입력 검증 실패 시 포커스 이동 용도로만 유지한다.
+
+### T018 팀 인증 이벤트
+
+- 안내의 앨범·촬영 버튼에 team_cert_started, 검증된 서버 접수 성공에 team_cert_submitted, 사진 준비·제출 실패 안내에 team_cert_upload_failed를 연결했다.
+- 제출 직전 허용 속성을 고정한다. 사진·URL·파일명·회원 명단·오류 원문은 제외하고, 조회되지 않은 팀·시각·이전 사진 정보는 생략한다. 파일 크기는 제출 실패에서만 전송한다.
+- 기존 mutation의 호출별 콜백·AbortSignal·화면 수명을 사용한다. 분석용 useEffect·state·ref·useCallback과 모니터링 전용 테스트는 추가하지 않았다.
+- 기존 사진 선택·팀 제출 모델·업로드 화면·Stackflow 탐색 4개 파일의 테스트 84개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 웹 타입 검사·변경 코드 포맷·린트·diff 공백 검사도 통과했다.
+- 실제 운영 PostHog 수신·WebView 수동 동작·마스킹 확인은 미실행이다. 전체 check/build는 CI 대상이다. T019의 실환경 증거는 아직 완료하지 않았다.
+- 수집 문제 시 VITE_POSTHOG_ENABLED=false로 중단한다. 최신 main의 사진 제출 버튼 로딩·세션 없는 출결 보고 카드 수정 2건은 이번 브랜치에 병합하지 않았다.
