@@ -75,3 +75,28 @@ describe('LocalErrorBoundary', () => {
     expect(screen.getByText('정상 콘텐츠')).toBe(content);
   });
 });
+
+it('지역에서 처리한 오류만 앱 보고 callback으로 전달한다', () => {
+  const error = new Error('지역 실패');
+  const reportError = vi.fn<(error: unknown) => void>();
+  const { unmount } = render(
+    <ErrorBoundaryPolicyProvider policy={{ shouldRethrow: () => false, reportError }}>
+      <LocalErrorBoundary fallback={<p>지역 오류</p>}>
+        <Thrower error={error} />
+      </LocalErrorBoundary>
+    </ErrorBoundaryPolicyProvider>,
+  );
+  expect(reportError).toHaveBeenCalledExactlyOnceWith(error);
+  unmount();
+  reportError.mockClear();
+  render(
+    <ErrorBoundary fallback={<p>상위 오류</p>}>
+      <ErrorBoundaryPolicyProvider policy={{ shouldRethrow: () => true, reportError }}>
+        <LocalErrorBoundary fallback={<p>지역 오류</p>}>
+          <Thrower error={error} />
+        </LocalErrorBoundary>
+      </ErrorBoundaryPolicyProvider>
+    </ErrorBoundary>,
+  );
+  expect(reportError).not.toHaveBeenCalled();
+});

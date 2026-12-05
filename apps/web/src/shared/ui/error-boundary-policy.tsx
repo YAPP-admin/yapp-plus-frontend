@@ -1,7 +1,11 @@
 /** 앱이 주입하는 오류 위임 규칙을 제공한다. shared UI는 인증 도메인을 직접 알지 않는다. */
 import { createContext, useContext, type ReactNode } from 'react';
 
-export type ErrorBoundaryPolicy = { shouldRethrow: (error: unknown) => boolean };
+/** 상위로 넘기는 오류와 지역에서 처리한 오류의 보고 책임을 앱이 주입합니다. */
+export type ErrorBoundaryPolicy = {
+  shouldRethrow: (error: unknown) => boolean;
+  reportError?: (error: unknown) => void;
+};
 
 const DEFAULT_ERROR_BOUNDARY_POLICY: ErrorBoundaryPolicy = { shouldRethrow: () => false };
 const ErrorBoundaryPolicyContext = createContext<ErrorBoundaryPolicy>(

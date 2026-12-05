@@ -16,6 +16,7 @@ import {
 import { ErrorBoundaryPolicyProvider } from '@/shared/ui/error-boundary-policy';
 import { configureAnalyticsCapture } from '@/shared/lib/analytics/capture';
 import { MockApiBoundary } from '../mocks/mock-api-boundary';
+import { reportWebError } from './monitoring';
 
 /** 앱과 Stackflow 가드가 동일한 인증 cache를 읽도록 client를 공유합니다. */
 export const createAppQueryClient = () => {
@@ -23,6 +24,7 @@ export const createAppQueryClient = () => {
     queryCache: new QueryCache({
       onError: (error) => {
         handleQueryAuthenticationError(client, error);
+        reportWebError(error);
       },
     }),
     mutationCache: new MutationCache({
@@ -30,6 +32,7 @@ export const createAppQueryClient = () => {
         // native 인증 작업은 AuthResult를 직접 처리하므로 업무 Mutation 정책에서 제외합니다.
         if (!mutation.options.meta?.authOperation) {
           handleMutationAuthenticationError(client, error);
+          reportWebError(error);
         }
       },
     }),
@@ -61,6 +64,7 @@ export function Providers({ children, client }: { children: ReactNode; client?: 
         <ErrorBoundaryPolicyProvider
           policy={{
             shouldRethrow: (error) => isNativeWebView() && isAuthenticationError(error),
+            reportError: reportWebError,
           }}
         >
           <MockApiBoundary>

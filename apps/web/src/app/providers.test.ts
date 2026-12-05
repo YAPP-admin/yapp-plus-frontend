@@ -4,6 +4,9 @@ import { ApiError } from '@yapp-plus/api';
 import { afterEach, expect, it, vi } from 'vitest';
 import { nativeSessionQueryKey } from '@/features/auth';
 import { createAppQueryClient } from './providers';
+import { reportWebError } from './monitoring';
+
+vi.mock('./monitoring', () => ({ reportWebError: vi.fn<typeof reportWebError>() }));
 
 const signedInSession = {
   status: 'SIGNED_IN' as const,
@@ -37,4 +40,27 @@ it('업무 Mutation의 401만 인증 상태를 갱신하고 상위 전파 대상
   const throwOnError = client.getDefaultOptions().mutations?.throwOnError;
   expect(typeof throwOnError === 'function' && throwOnError(error)).toBe(true);
   expect(typeof throwOnError === 'function' && throwOnError(new ApiError(403, {}))).toBe(false);
+});
+
+it('조회와 업무 변경 실패를 보고 경계로 전달하되 native 인증 작업은 그대로 처리한다', async () => {
+  const client = createAppQueryClient();
+  const queryError = new ApiError(503, {});
+  await expect(
+    client.fetchQuery({ queryKey: ['failing-query'], queryFn: () => Promise.reject(queryError) }),
+  ).rejects.toBe(queryError);
+  expect(reportWebError).toHaveBeenCalledWith(queryError);
+  const mutationError = new Error('변경 실패');
+  await expect(
+    new MutationObserver(client, { mutationFn: () => Promise.reject(mutationError) }).mutate(),
+  ).rejects.toBe(mutationError);
+  expect(reportWebError).toHaveBeenCalledWith(mutationError);
+  vi.mocked(reportWebError).mockClear();
+  await expect(
+    new MutationObserver(client, {
+      meta: { authOperation: true },
+      mutationFn: () => Promise.reject(mutationError),
+    }).mutate(),
+  ).rejects.toBe(mutationError);
+  expect(reportWebError).not.toHaveBeenCalled();
+  client.clear();
 });
