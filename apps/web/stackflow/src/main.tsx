@@ -1,4 +1,3 @@
-import { AppForegroundProvider } from '@/app/app-foreground';
 import { configureApiBaseUrl } from '@yapp-plus/api/setup';
 
 import '@seed-design/css/base.css';
@@ -50,11 +49,9 @@ function App() {
         }
       >
         <NativeAuthSessionProvider>
-          <AppForegroundProvider>
-            <TeamAttendancePhotoDraftProvider>
-              <Stack initialContext={initialContext} />
-            </TeamAttendancePhotoDraftProvider>
-          </AppForegroundProvider>
+          <TeamAttendancePhotoDraftProvider>
+            <Stack initialContext={initialContext} />
+          </TeamAttendancePhotoDraftProvider>
         </NativeAuthSessionProvider>
       </Suspense>
     </Providers>

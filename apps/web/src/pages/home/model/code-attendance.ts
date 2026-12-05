@@ -1,4 +1,8 @@
 /** 코드 출석의 위치 확인과 서버 제출을 순차적으로 연결합니다. */
+import { useCallback, useRef } from 'react';
+import { z } from 'zod';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { getAttendanceAnalyticsProperties } from './attendance-analytics';
 import { ApiError } from '@yapp-plus/api';
 import {
   onlineManager,
@@ -15,9 +19,9 @@ import {
   zVerifyAttendanceCodeResponse,
   zErrorResponse,
 } from '@yapp-plus/api/generated';
-import type { LocationFailure } from '@yapp-plus/app-bridge';
+import type { AuthResult, LocationFailure } from '@yapp-plus/app-bridge';
 import { getAppBridge, openAppSettings, requestCurrentLocation } from '@yapp-plus/app-bridge/web';
-import { useNativeAuthSession } from '@/features/auth';
+import { useNativeAuthSession, nativeSessionQueryKey } from '@/features/auth';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { currentWeekQueryOptions } from './current-week-query';
 import { staticContentEnabled } from '@/features/static-content';
@@ -31,9 +35,17 @@ import {
 export function useAttendanceConfirmation() {
   const confirmations = useMutationState({
     filters: { mutationKey: verifyMutationKey(), status: 'success' },
-    select: ({ state }) => (typeof state.context === 'number' ? state.context : null),
+    select: ({ state }) => getConfirmationSessionId(state.context),
   });
   return confirmations.at(-1) ?? null;
+}
+
+function getConfirmationSessionId(context: unknown): number | null {
+  if (typeof context === 'number') {
+    return context;
+  }
+  const parsed = z.object({ sessionId: z.number() }).safeParse(context);
+  return parsed.success ? parsed.data.sessionId : null;
 }
 
 type AttendanceIssueKind = 'LOCATION' | 'SESSION' | 'SUBMISSION';
@@ -150,12 +162,16 @@ const getAttendanceErrorCode = (error: unknown): string | null => {
 const validateSuccessfulAttendanceResponse = async (value: unknown): Promise<void> => {
   const response = await zVerifyAttendanceCodeResponse.parseAsync(value);
   if (!response.verified) {
-    throw new AttendanceFlowError(
-      'SUBMISSION',
-      '출석 결과를 확인하지 못했어요. 다시 시도해 주세요.',
-    );
+    throw new AttendanceVerificationRejectedError();
   }
 };
+
+/** 서버의 verified=false와 응답 없는 전송 오류를 구분합니다. */
+class AttendanceVerificationRejectedError extends AttendanceFlowError {
+  constructor() {
+    super('SUBMISSION', '출석 결과를 확인하지 못했어요. 다시 시도해 주세요.');
+  }
+}
 
 /** 위치 확인에 필요한 코드와 출석 세션 스냅샷입니다. */
 type AttendanceLocationCheckInput = Readonly<{
@@ -163,14 +179,46 @@ type AttendanceLocationCheckInput = Readonly<{
   sessionSnapshot: AttendanceSessionSnapshot;
 }>;
 
+type AttendanceSubmissionContext = {
+  sessionId: number;
+  userId: number | undefined;
+  attemptCount: number;
+  properties: ReturnType<typeof getAttendanceAnalyticsProperties>;
+};
+
 /** 위치 확인을 통과한 뒤 같은 세션과 코드로 서버 제출을 이어서 실행합니다. */
 export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) {
-  const { apiOptions } = useNativeAuthSession();
+  const { apiOptions, session: authSession } = useNativeAuthSession();
   const client = useQueryClient();
   const options = currentWeekQueryOptions(apiOptions);
   const week = useSuspenseQuery(options);
   useThrowQueryError(week);
   const session = week.data.session;
+  const attemptCount = useRef(0);
+  const resetAttemptCount = useCallback(() => {
+    attemptCount.current = 0;
+  }, []);
+
+  const recordSubmission = (
+    isSuccess: boolean,
+    context: AttendanceSubmissionContext | undefined,
+  ) => {
+    if (!context) {
+      return;
+    }
+    const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
+    if (current?.status !== 'SIGNED_IN' || current.session.userId !== context.userId) {
+      return;
+    }
+    captureAnalyticsEvent(client, {
+      name: 'attendance_submitted',
+      properties: {
+        ...context.properties,
+        is_success: isSuccess,
+        attempt_count: context.attemptCount,
+      },
+    });
+  };
 
   const attendanceMutation = useMutation({
     ...verifyMutation({
@@ -181,8 +229,22 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
     gcTime: Infinity,
     retry: false,
     networkMode: 'always',
-    onMutate: ({ body }) => body.sessionId,
-    onSuccess: () => {
+    onMutate: ({ body }): AttendanceSubmissionContext => ({
+      sessionId: body.sessionId,
+      userId: authSession?.userId,
+      attemptCount: ++attemptCount.current,
+      properties:
+        session?.sessionId === body.sessionId
+          ? getAttendanceAnalyticsProperties(session)
+          : { session_id: String(body.sessionId) },
+    }),
+    onError: (error, _variables, context) => {
+      if (error instanceof ApiError || error instanceof AttendanceVerificationRejectedError) {
+        recordSubmission(false, context);
+      }
+    },
+    onSuccess: (_result, _variables, context) => {
+      recordSubmission(true, context);
       for (const queryKey of [options.queryKey, find8QueryKey(), mineQueryKey()]) {
         void client.invalidateQueries({ queryKey });
       }
@@ -289,6 +351,8 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
     ) ?? null;
 
   return {
+    target: session,
+    resetAttemptCount,
     isPending,
     checkingLocation: locationCheckMutation.isPending,
     submittingAttendance: attendanceMutation.isPending,

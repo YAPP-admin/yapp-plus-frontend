@@ -9,6 +9,7 @@ import { useNativeAuthSession } from '@/features/auth';
 import type { FallbackProps } from 'react-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { useAttendanceCodeExposure } from '../model/use-attendance-code-exposure';
 import { useCodeAttendance } from '../model/code-attendance';
 import { IconExclamationmarkCircleFill } from '@karrotmarket/react-monochrome-icon';
 import {
@@ -163,6 +164,11 @@ function AttendanceCodeContent({
     onSubmit: ({ value }) => submitAttendanceCode(value.code.join('')),
   });
   const attendance = useCodeAttendance(onComplete, isSheetOpen);
+  const exposureRef = useAttendanceCodeExposure(
+    attendance.target,
+    isSheetOpen,
+    attendance.resetAttemptCount,
+  );
   const flowIssue = attendance.issue;
 
   useEffect(() => {
@@ -187,6 +193,7 @@ function AttendanceCodeContent({
 
   return (
     <VStack
+      ref={exposureRef}
       as="form"
       gap="x5"
       className={sheetContainer}

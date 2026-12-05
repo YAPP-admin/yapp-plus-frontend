@@ -8,13 +8,13 @@ import { installSafeAreaBridge } from '@yapp-plus/app-bridge/web';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  configureAuthAnalytics,
   handleQueryAuthenticationError,
   handleMutationAuthenticationError,
   isAuthenticationError,
   isNativeWebView,
 } from '@/features/auth';
 import { ErrorBoundaryPolicyProvider } from '@/shared/ui/error-boundary-policy';
+import { configureAnalyticsCapture } from '@/shared/lib/analytics/capture';
 import { MockApiBoundary } from '../mocks/mock-api-boundary';
 
 /** 앱과 Stackflow 가드가 동일한 인증 cache를 읽도록 client를 공유합니다. */
@@ -41,7 +41,7 @@ export const createAppQueryClient = () => {
       },
     },
   });
-  configureAuthAnalytics(client, (event) => {
+  configureAnalyticsCapture(client, (event) => {
     if (isAnalyticsInitialized()) {
       analyticsClient.capture(event.name, event.properties);
     }
