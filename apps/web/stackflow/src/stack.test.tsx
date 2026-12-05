@@ -805,6 +805,7 @@ it.each([
           session: {
             ...teamSession,
             attendanceStatus: submitted ? 'PENDING_APPROVAL' : 'AVAILABLE',
+            canSubmitTeamPhoto: !submitted,
           },
         }),
       ),
@@ -823,6 +824,7 @@ it.each([
                 submittedAt: '2026-11-24T05:00:00Z',
                 uploader: { userId: 1, name: '김야뿌' },
                 selectedMemberCount: 2,
+                selectedMe: true,
               }
             : {
                 photoId: 200,
@@ -837,6 +839,7 @@ it.each([
                 submittedAt: '2026-11-26T05:00:00Z',
                 uploader: { userId: 1, name: '김야뿌' },
                 selectedMemberCount: 2,
+                selectedMe: true,
               },
         }),
       ),
@@ -913,7 +916,7 @@ it.each([
     expect(localStorage.getItem('yapp-plus:team-attendance:shown:v1:1:28')).toContain('200');
     localStorage.clear();
     expect(
-      returnedHome.queryByRole('button', { name: '인증 사진 올리기' }),
+      returnedHome.queryByRole('button', { name: '인증 사진 업로드하기' }),
     ).not.toBeInTheDocument();
   },
   15000,
@@ -942,6 +945,7 @@ it('팀원 조회 실패는 사진 선택을 유지한 채 화면 안 오류 UI�
           sessionId: 42,
           type: 'TEAM',
           attendanceStatus: 'AVAILABLE',
+          canSubmitTeamPhoto: true,
         },
       }),
     ),
@@ -952,7 +956,7 @@ it('팀원 조회 실패는 사진 선택을 유지한 채 화면 안 오류 UI�
   const user = userEvent.setup();
   renderStack({ native: true, staleTime: Infinity });
   const home = await waitForTopHeading('홈');
-  await user.click(await home.findByRole('button', { name: '인증 사진 올리기' }));
+  await user.click(await home.findByRole('button', { name: '인증 사진 업로드하기' }));
   (await screen.findByRole('dialog')).style.transform = 'none';
   await user.click(await screen.findByRole('button', { name: '앨범에서 선택하기' }));
 

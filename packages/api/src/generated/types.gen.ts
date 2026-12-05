@@ -104,6 +104,7 @@ export type ErrorResponse = {
     | 'ATTENDANCE_SESSION_NOT_FOUND'
     | 'ATTENDANCE_UNAVAILABLE'
     | 'TEAM_ATTENDANCE_PENDING'
+    | 'TEAM_ATTENDANCE_CLOSE_TOO_EARLY'
     | 'AUTHENTICATION_FAILED'
     | 'MEMBER_APPROVAL_REQUIRED'
     | 'MEMBER_APPROVAL_CHECK_UNAVAILABLE'
@@ -1097,6 +1098,10 @@ export type UserTeamPhotoDetailResponse = {
    * 제출 당시 참석자로 선택한 인원 수
    */
   selectedMemberCount: number;
+  /**
+   * 본인이 사진의 참석자로 선택됐는지 여부
+   */
+  selectedMe: boolean;
 };
 
 export type UserTeamPhotoResponse = {
@@ -1142,9 +1147,20 @@ export type CurrentWeekSessionDetailResponse = {
    */
   location: string | null;
   /**
-   * 출석 UI 상태. PLAYER 아님(NOT_ELIGIBLE)을 먼저 판정하고, 현재 체크인 기록이 있으면 시간과 관계없이 CHECKED_IN, TEAM의 본인 선택 사진이 심사 중이고 개인 수동 정정이 없으면 PENDING_APPROVAL이며 REGULAR에서는 반환하지 않는다. 그 외 미인증이면 NOT_OPEN 또는 AVAILABLE이다. CHECKED_IN은 인증 완료이며 정상 출석·점수 판정과는 다르다.
+   * 출석 UI 상태. PLAYER 아님(NOT_ELIGIBLE)을 먼저 판정하고, 현재 체크인 기록이 있으면 시간과 관계없이 CHECKED_IN, TEAM 사진 제출 당시 팀원은 검토 중 PENDING_APPROVAL, 승인 사진 미선택 시 ABSENT, 반려 사진 선택 시 REJECTED이다. 그 외 미인증이면 NOT_OPEN 또는 AVAILABLE이다. CHECKED_IN은 인증 완료이며 정상 출석·점수 판정과는 다르다.
    */
-  attendanceStatus: 'NOT_ELIGIBLE' | 'NOT_OPEN' | 'AVAILABLE' | 'CHECKED_IN' | 'PENDING_APPROVAL';
+  attendanceStatus:
+    | 'NOT_ELIGIBLE'
+    | 'NOT_OPEN'
+    | 'AVAILABLE'
+    | 'CHECKED_IN'
+    | 'PENDING_APPROVAL'
+    | 'ABSENT'
+    | 'REJECTED';
+  /**
+   * 지금 팀 사진 제출 또는 재제출 가능 여부. REGULAR에서는 false
+   */
+  canSubmitTeamPhoto: boolean;
   /**
    * 도로명주소. legacy/TEAM이면 null
    */
@@ -3806,6 +3822,10 @@ export type CloseErrors = {
    * ATTENDANCE_SESSION_NOT_FOUND
    */
   404: ErrorResponse;
+  /**
+   * TEAM_ATTENDANCE_CLOSE_TOO_EARLY|TEAM_ATTENDANCE_PENDING
+   */
+  409: ErrorResponse;
   /**
    * ATTENDANCE_UNAVAILABLE
    */

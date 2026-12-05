@@ -2,20 +2,18 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   find1Options,
-  find6Options,
   find7Options,
   find8InfiniteOptions,
   zAttendanceHistoryItemResponse,
   zAttendanceHistoryResponse,
   zCurrentGenerationSessionItemResponse,
   zCurrentGenerationSessionsResponse,
-  zCurrentWeekSessionDetailResponse,
-  zCurrentWeekSessionResponse,
   zUserTeamPhotoDetailResponse,
   zUserTeamPhotoResponse,
 } from '@yapp-plus/api/generated';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { currentWeekQueryOptions } from '@/features/team-attendance';
 import { koreanTimestamp } from '@/shared/lib/korean-date-time';
 import { type TeamAttendanceResult, toTeamAttendanceResult } from './team-attendance-result';
 import type { TeamAttendanceResultStorage } from './team-attendance-result-storage';
@@ -31,9 +29,6 @@ const SESSION_SCHEMA = zCurrentGenerationSessionItemResponse.extend({
 const SCHEDULE_SCHEMA = zCurrentGenerationSessionsResponse.extend({
   generationId: ID,
   sessions: SESSION_SCHEMA.array(),
-});
-const WEEK_SCHEMA = zCurrentWeekSessionResponse.extend({
-  session: zCurrentWeekSessionDetailResponse.extend({ sessionId: ID }).nullable(),
 });
 const HISTORY_SCHEMA = zAttendanceHistoryResponse.extend({
   items: zAttendanceHistoryItemResponse.extend({ sessionId: ID }).array(),
@@ -71,7 +66,7 @@ export function useTeamAttendanceResult({
     ...fresh,
   });
   const week = useQuery({
-    ...find6Options({ ...apiOptions, responseValidator: (value) => WEEK_SCHEMA.parseAsync(value) }),
+    ...currentWeekQueryOptions(apiOptions),
     ...fresh,
   });
   const history = useInfiniteQuery({

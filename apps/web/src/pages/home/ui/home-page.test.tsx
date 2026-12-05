@@ -67,6 +67,7 @@ const teamResponse = {
   session: {
     ...response.session,
     type: 'TEAM' as const,
+    canSubmitTeamPhoto: true,
     location: null,
     roadAddress: null,
     latitude: null,
@@ -76,7 +77,11 @@ const teamResponse = {
 };
 const pendingTeamResponse = {
   ...teamResponse,
-  session: { ...teamResponse.session, attendanceStatus: 'PENDING_APPROVAL' },
+  session: {
+    ...teamResponse.session,
+    attendanceStatus: 'PENDING_APPROVAL',
+    canSubmitTeamPhoto: false,
+  },
 };
 const submittedPhoto = (status: 'PENDING' | 'APPROVED' | 'REJECTED') => ({
   photo: {
@@ -91,6 +96,7 @@ const submittedPhoto = (status: 'PENDING' | 'APPROVED' | 'REJECTED') => ({
     submittedAt: '2026-11-07T05:00:00Z',
     uploader: { userId: 1, name: '김야뿌' },
     selectedMemberCount: 3,
+    selectedMe: true,
   },
 });
 beforeEach(() => {
@@ -751,7 +757,7 @@ it('기본 목업은 정규 세션의 코드 출석으로 진입하고 팀 사�
   renderHome();
   await user.click(await screen.findByRole('button', { name: '출석하기' }));
   expect(mockPush).toHaveBeenCalledWith('AttendanceCode', {});
-  expect(screen.queryByRole('button', { name: '인증 사진 올리기' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '인증 사진 업로드하기' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: '팀 세션 화면으로 전환' })).not.toBeInTheDocument();
 });
 
@@ -767,13 +773,14 @@ it('AVAILABLE 팀 세션은 사진 조회 없이 팀 사진 안내로 이동한�
   const user = userEvent.setup();
   renderHome({}, true);
 
-  await user.click(await screen.findByRole('button', { name: '인증 사진 올리기' }));
+  await user.click(await screen.findByRole('button', { name: '인증 사진 업로드하기' }));
 
   expect(mockPush).toHaveBeenCalledWith('TeamAttendanceGuide', { sessionId: '42' });
   expect(photoRequest).not.toHaveBeenCalled();
 });
 
 it.each([
+  ['ABSENT', '결석했어요'],
   ['CHECKED_IN', '출석했어요!'],
   ['NOT_ELIGIBLE', '출석 대상이 아니에요'],
 ])('TEAM %s는 사진 조회 없이 출석 상태를 표시한다', async (attendanceStatus, label) => {
@@ -833,7 +840,7 @@ it.each([
   expect(await screen.findByRole('status')).toHaveTextContent(
     `${title}14:00 김야뿌 업로드 (참석 3명)`,
   );
-  expect(screen.queryByRole('button', { name: '인증 사진 올리기' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '인증 사진 업로드하기' })).not.toBeInTheDocument();
   expect(mockPush).not.toHaveBeenCalled();
 });
 
@@ -849,7 +856,7 @@ it.each([
   renderHome({}, true);
 
   expect(await screen.findByRole('alert')).toHaveTextContent('인증 사진 상태를 불러오지 못했어요');
-  expect(screen.queryByRole('button', { name: '인증 사진 올리기' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '인증 사진 업로드하기' })).not.toBeInTheDocument();
   expect(mockPush).not.toHaveBeenCalled();
 });
 
@@ -869,7 +876,7 @@ it('TEAM 사진 재조회 실패는 사진 상태 오류 안내로 교체한다'
 
   expect(await screen.findByRole('alert')).toHaveTextContent('인증 사진 상태를 불러오지 못했어요');
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: '인증 사진 올리기' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '인증 사진 업로드하기' })).not.toBeInTheDocument();
 });
 
 // 공지의 첫 대기·캐시 재시도 모두 세션과 탐색 영역을 유지해야 합니다.
@@ -1015,3 +1022,45 @@ it('장소 행은 좌표 링크로 키보드 접근할 수 있다', async () => 
   await userEvent.setup().tab();
   expect(link).toHaveFocus();
 });
+
+it.each([
+  ['AVAILABLE', true],
+  ['AVAILABLE', false],
+  ['REJECTED', true],
+  ['REJECTED', false],
+])(
+  '%s 카드의 제출 가능 여부는 서버 권한 %s를 따른다',
+  async (attendanceStatus, canSubmitTeamPhoto) => {
+    server.use(
+      http.get(url, () =>
+        HttpResponse.json({
+          ...teamResponse,
+          session: { ...teamResponse.session, attendanceStatus, canSubmitTeamPhoto },
+        }),
+      ),
+    );
+    renderHome({}, true);
+    const button = await screen.findByRole('button', { name: '인증 사진 업로드하기' });
+    expect(button).toHaveProperty('disabled', !canSubmitTeamPhoto);
+  },
+);
+
+it.each([null, { ...response.session, type: 'REGULAR', attendanceStatus: 'PENDING_APPROVAL' }])(
+  '세션이 없거나 정기 세션이면 팀 사진을 조회하지 않는다: %j',
+  async (session) => {
+    const photoRequest = vi.fn<() => void>();
+    server.use(
+      http.get(url, () => HttpResponse.json({ ...response, session })),
+      http.get(teamPhotoUrl, () => {
+        photoRequest();
+        return HttpResponse.json(submittedPhoto('PENDING'));
+      }),
+    );
+    renderHome({}, true);
+    await waitFor(() =>
+      expect(screen.queryByLabelText('이번 주 세션을 불러오고 있어요')).not.toBeInTheDocument(),
+    );
+    expect(photoRequest).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: '인증 사진 업로드하기' })).not.toBeInTheDocument();
+  },
+);

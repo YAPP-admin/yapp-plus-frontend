@@ -1,4 +1,6 @@
-/** 팀 사진 제출의 화면 입력·접수 결과와 화면 수명에 연결된 훅만 공개한다. */
+/** 현재 세션 조회 계약과 팀 사진 제출의 화면 입력·접수 결과·수명 훅을 공개한다. */
+export { currentWeekQueryOptions } from './model/current-week-query';
+export { currentWeekSchema } from './model/current-week-schema';
 export { useTeamAttendance } from './model/use-team-attendance';
 export {
   SubmissionError,
