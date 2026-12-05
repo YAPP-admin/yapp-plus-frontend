@@ -407,6 +407,7 @@ function AttendanceReportContent({
             variant="brandSolid"
             size="large"
             className={sheetPrimaryButton}
+            data-ph-capture-attribute-ui_action="attendance_report_submit"
             type="submit"
             loading={report.pending}
             disabled={report.pending}
@@ -418,6 +419,7 @@ function AttendanceReportContent({
             variant="ghost"
             className={sheetSecondaryButton}
             disabled={report.pending}
+            data-ph-capture-attribute-ui_action="attendance_report_previous"
             onClick={onTypeStep}
           >
             이전

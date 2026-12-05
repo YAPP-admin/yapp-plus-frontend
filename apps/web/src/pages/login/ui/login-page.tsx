@@ -86,6 +86,7 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
             variant="neutralOutline"
             className={socialButton}
             disabled={isAuthenticating}
+            data-ph-capture-attribute-ui_action="login_google"
             onClick={() => handleLogin('google')}
           >
             <PrefixIcon svg={googleIcon} />
@@ -98,6 +99,7 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
             variant="neutralSolid"
             className={socialButton}
             disabled={isAuthenticating}
+            data-ph-capture-attribute-ui_action="login_apple"
             onClick={() => handleLogin('apple')}
           >
             <PrefixIcon svg={appleIcon} />

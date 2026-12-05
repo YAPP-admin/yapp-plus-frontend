@@ -10,6 +10,7 @@ import { ProgressCircle, VStack } from '@seed-design/react';
 import { Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Providers, createAppQueryClient } from '@/app/providers';
+import { initializeAnalytics } from '@/app/analytics';
 import { AppErrorBoundary } from '@/app/app-error-boundary';
 import { NativeAuthSessionProvider } from '@/features/auth';
 import { TeamAttendancePhotoDraftProvider } from '@/pages/team-attendance-upload';
@@ -21,6 +22,8 @@ const root = document.getElementById('root');
 if (!root) {
   throw new Error('YAPP+ 웹 앱의 root 요소를 찾을 수 없습니다.');
 }
+
+initializeAnalytics();
 
 const initialContext = {
   platform: detectPlatform(),

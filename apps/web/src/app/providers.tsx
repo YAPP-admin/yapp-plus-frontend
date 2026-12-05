@@ -1,5 +1,7 @@
 'use client';
 
+import { PostHogProvider } from '@posthog/react';
+import { analyticsClient } from './analytics';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { installSafeAreaBridge } from '@yapp-plus/app-bridge/web';
 import { SnackbarProvider } from '@yapp-plus/ui';
@@ -46,16 +48,18 @@ export function Providers({ children, client }: { children: ReactNode; client?: 
   useEffect(() => installSafeAreaBridge(), []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ErrorBoundaryPolicyProvider
-        policy={{
-          shouldRethrow: (error) => isNativeWebView() && isAuthenticationError(error),
-        }}
-      >
-        <MockApiBoundary>
-          <SnackbarProvider>{children}</SnackbarProvider>
-        </MockApiBoundary>
-      </ErrorBoundaryPolicyProvider>
-    </QueryClientProvider>
+    <PostHogProvider client={analyticsClient}>
+      <QueryClientProvider client={queryClient}>
+        <ErrorBoundaryPolicyProvider
+          policy={{
+            shouldRethrow: (error) => isNativeWebView() && isAuthenticationError(error),
+          }}
+        >
+          <MockApiBoundary>
+            <SnackbarProvider>{children}</SnackbarProvider>
+          </MockApiBoundary>
+        </ErrorBoundaryPolicyProvider>
+      </QueryClientProvider>
+    </PostHogProvider>
   );
 }
