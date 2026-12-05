@@ -143,7 +143,6 @@ function PhotoForm({ target, photo, previewUrl, onSubmitted }: Props & TeamAtten
       </VStack>
 
       {error && <p role="alert">{error.message}</p>}
-      {isPending && <output>인증 사진을 제출하고 있어요.</output>}
       {error?.kind === 'unknown' && (
         <ActionButton asChild>
           <TabLink tab="home">홈으로 돌아가기</TabLink>
@@ -155,9 +154,10 @@ function PhotoForm({ target, photo, previewUrl, onSubmitted }: Props & TeamAtten
           size="large"
           className={confirmButton}
           type="submit"
+          loading={isPending}
           disabled={isPhotoSubmissionFormDisabled}
         >
-          {isPending ? '제출 중' : '인증 사진 제출하기'}
+          인증 사진 제출하기
         </ActionButton>
       </VStack>
     </VStack>
