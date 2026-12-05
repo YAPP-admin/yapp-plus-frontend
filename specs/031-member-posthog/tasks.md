@@ -54,7 +54,7 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 
 독립 검증: 가짜 개인정보로 전송 데이터와 녹화를 확인하며 이 결과 전에는 운영 수집을 켜지 않는다.
 
-- [x] T025 [US3] `apps/web/src/shared/lib/analytics/privacy.ts`에서 프로필·팀 인증·공지 등을 포함한 모든 이미지와 동적 속성을 기본 차단하고, 하단 메뉴의 검토된 고정 문구만 노출한다.
+- [x] T025 [US3] `apps/web/src/shared/lib/analytics/privacy.ts`에서 사용자 이미지와 동적 속성을 기본 차단하고, 검토한 고정 UI 문구·앱 기본 이미지·표현 속성과 허용 목록의 클릭 식별자만 노출한다.
 - [ ] T026 [US3] `specs/031-member-posthog/validation.md`에 운영 WebView만 수집·100% 초기 녹화율·실제 개인정보 마스킹·수집 off 결과를 기록한다. 비밀 값은 기록하지 않는다.
 
 ## US4 — iOS 오류 추적 (계획 6단계, P2)
