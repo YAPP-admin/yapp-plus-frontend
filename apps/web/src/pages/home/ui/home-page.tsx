@@ -83,7 +83,10 @@ const weekSchedule = [
 
 type AttendanceState = 'available' | 'attended';
 
-function getReportCardCopy(canOpenReport: boolean) {
+function getReportCardCopy(canOpenReport: boolean, hasNoSession: boolean) {
+  if (canOpenReport && hasNoSession) {
+    return { actionLabel: '출결 보고 · 보고할 세션 없음', subtitle: '보고할 세션 없음' };
+  }
   if (canOpenReport) {
     return { actionLabel: '출결 보고하기', subtitle: '보고하기' };
   }
@@ -100,16 +103,18 @@ function AttendanceReportQuickCard({
   const active = useScreenActiveContext();
   const { apiOptions } = useNativeAuthSession();
   const week = useQuery({ ...currentWeekQueryOptions(apiOptions), enabled: canOpenReport });
+  const hasNoSession = week.isSuccess && week.data.session === null;
+  const disabled = !canOpenReport || hasNoSession;
   const shouldShowHelpBubble =
-    canOpenReport && active && week.data && isAttendanceReportHelpBubbleOpen(week.data);
-  const reportCopy = getReportCardCopy(canOpenReport);
+    !disabled && active && week.data && isAttendanceReportHelpBubbleOpen(week.data);
+  const reportCopy = getReportCardCopy(canOpenReport, hasNoSession);
   const button = (
     <ActionButton
       variant="ghost"
       size="small"
       type="button"
       className={reportCardButton}
-      disabled={!canOpenReport}
+      disabled={disabled}
       onClick={onOpenReport}
       aria-label={reportCopy.actionLabel}
       data-testid="report-attendance-button"
