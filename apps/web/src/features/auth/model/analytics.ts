@@ -1,4 +1,5 @@
 /** 인증 이벤트의 허용 속성과 전송 주입을 소유합니다. SDK는 app 레이어가 연결합니다. */
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import type { AuthResult } from '@yapp-plus/app-bridge';
 import type { AuthOperationKind } from './operations';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -14,23 +15,9 @@ export type AuthAnalyticsEvent =
   | { name: 'support_contact_clicked'; properties: { source_screen: 'login' | 'login_error' } }
   | { name: 'signup_requested' | 'logged_out' | 'account_deleted'; properties?: never };
 
-const observers = new WeakMap<QueryClient, (event: AuthAnalyticsEvent) => void>();
-
-/** 앱 생성 시 연결합니다. QueryClient별로 격리하며 미설정 환경에서는 전송하지 않습니다. */
-export function configureAuthAnalytics(
-  client: QueryClient,
-  capture: (event: AuthAnalyticsEvent) => void,
-): void {
-  observers.set(client, capture);
-}
-
-/** 분석 실패가 인증 결과나 화면 동작을 바꾸지 않도록 격리합니다. */
+/** 인증 슬라이스의 허용 이벤트만 공통 전송 경계로 전달합니다. */
 export function captureAuthEvent(client: QueryClient, event: AuthAnalyticsEvent): void {
-  try {
-    observers.get(client)?.(event);
-  } catch {
-    // 분석 전송을 기다리거나 제품 오류로 전파하지 않습니다.
-  }
+  captureAnalyticsEvent(client, event);
 }
 
 /** 실제 사용자 handler에서 호출하며 렌더·상태 변경만으로 이벤트를 생성하지 않습니다. */

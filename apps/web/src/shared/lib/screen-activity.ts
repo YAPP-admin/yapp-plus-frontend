@@ -5,16 +5,6 @@ import { createContext, useContext, useEffect, useEffectEvent, useRef } from 're
 /** 화면 셸이 제공하는 활성 상태입니다. 셸 밖의 단독 화면은 활성 상태로 취급합니다. */
 export const ScreenActiveContext = createContext(true);
 
-/** 앱 셸에서 제공하는 전면 상태입니다. 단독 화면은 웹 기본 활성 정책을 유지합니다. */
-export const AppForegroundContext = createContext(true);
-
-/** 분석용 화면 노출 판단입니다. 기존 조회 갱신 정책과 별도로 전면 상태를 합성합니다. */
-export function useScreenForeground(): boolean {
-  const active = useContext(ScreenActiveContext);
-  const foreground = useContext(AppForegroundContext);
-  return active && foreground;
-}
-
 /** 화면 셸의 활성 상태를 읽는다. Provider 밖에서는 활성 상태를 반환한다. */
 export function useScreenActiveContext() {
   return useContext(ScreenActiveContext);
