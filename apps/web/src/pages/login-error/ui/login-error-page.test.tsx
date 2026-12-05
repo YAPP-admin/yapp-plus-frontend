@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   replace: vi.fn<(activityName: string, params: object) => void>(),
 }));
 vi.mock('@/features/auth', () => ({
+  useAuthAnalytics: () => () => {},
   useNativeAuthSession: () => ({ isNative: state.limited, phase: 'REVIEW_REQUIRED' }),
   useNativeSignOutMutation: (callbacks: NativeAuthCallbacks) => {
     state.callbacks = callbacks;

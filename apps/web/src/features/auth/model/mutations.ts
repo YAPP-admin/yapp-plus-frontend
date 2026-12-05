@@ -1,4 +1,5 @@
 /** React Query의 작업 문맥으로 인증 결과를 검증하고 현재 화면에만 알립니다. */
+import { captureAuthEvent, getCompletedAuthEvents } from './analytics';
 import type { AuthResult } from '@yapp-plus/app-bridge';
 import {
   mutationOptions,
@@ -93,12 +94,27 @@ const authMutationOptions = <Input>(
   request: (input: Input) => Promise<AuthResult | undefined>,
   callbacks: NativeAuthCallbacks = {},
 ) => {
-  const complete = (result: AuthResult | undefined, operation: AuthOperation | undefined) => {
+  const complete = (
+    result: AuthResult | undefined,
+    operation: AuthOperation | undefined,
+    input?: Input,
+  ) => {
     if (!operation) {
       return;
     }
 
+    // 식별 초기화 전에 탈퇴 완료를 기록합니다. 늦은 계정 응답은 제외합니다.
+    if (
+      kind === 'withdraw' &&
+      result?.status === 'WITHDRAWN' &&
+      isCurrentAuthOperation(client, operation, result)
+    ) {
+      captureAuthEvent(client, { name: 'account_deleted' });
+    }
     operation.result = applyAuthResult(client, operation, kind, result);
+    for (const event of getCompletedAuthEvents(kind, operation.result, input)) {
+      captureAuthEvent(client, event);
+    }
   };
 
   return mutationOptions<AuthResult | undefined, Error, AuthInput<Input>, AuthOperation>({
@@ -115,7 +131,7 @@ const authMutationOptions = <Input>(
       operation && isCurrentAuthOperation(client, operation)
         ? request(input)
         : Promise.resolve({ status: 'CANCELLED' }),
-    onSuccess: (result, _input, operation) => complete(result, operation),
+    onSuccess: (result, variables, operation) => complete(result, operation, variables.input),
     onError: (error, _input, operation) => {
       if (error instanceof AuthBusyError) {
         return;
