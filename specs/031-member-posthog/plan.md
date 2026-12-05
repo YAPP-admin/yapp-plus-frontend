@@ -4,8 +4,8 @@
 
 ## 요약
 
-웹은 행동 이벤트 24개·자동 클릭·페이지뷰·마스킹된 녹화, iOS는 별도 단계에서 오류·크래시만 담당한다.
-원문 40개를 계약으로 보존하며 미구현·서버 이벤트 16개는 보류한다.
+웹은 행동 이벤트 32개·자동 클릭·페이지뷰·마스킹된 녹화, iOS는 별도 단계에서 오류·크래시만 담당한다.
+원문 40개를 계약으로 보존하며 미구현·서버 이벤트 8개는 보류한다.
 관련 이슈는 [#669](https://github.com/YAPP-admin/yapp-plus-frontend/issues/669)이며 정식 명세 경로는 `specs/031-member-posthog/`다.
 
 ## 기술 맥락
@@ -81,3 +81,7 @@
 - 브리지: 필드는 선택적이므로 이전 native에서 visibility fallback을 유지한다.
 - iOS: 수집을 끈 호환 runtime OTA 또는 이전의 정상 호환 OTA로 복구한다. native 시작 크래시는 OTA가 적용되기 전에 발생할 수 있으므로 수정 바이너리 배포 경로도 유지한다.
 - 데이터: API·DB 마이그레이션은 없다. 잘못 수집된 이벤트의 분석 제외·삭제는 별도 영향 확인과 승인 후 수행한다.
+
+## 정산 범위 갱신
+
+현재 정산 생성·수정·송금 상태 변경·복사·목록·현황에 실제 API와 handler가 있으므로 기존 보류 8개를 대상에 추가한다. 인증 이벤트 PR에 구현을 섞지 않고 US2 탐색 다음 별도 정산 PR로 진행한다. 근거는 pages/settlement/model/use-settlement-submission.ts, use-settlement-send.ts, use-settlement-status.ts와 실제 create/send/status 화면이다. 회식 참석 제출은 준비 상태이며 소모임·서버 이벤트는 보류한다. 전체 대상은 32개, 보류는 8개다.

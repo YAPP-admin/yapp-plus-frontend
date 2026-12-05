@@ -72,3 +72,19 @@
 - 모바일 알림 테스트는 AppState import로 React Native Flow 파싱이 실패하여 기존 테스트의 OS mock만 보완했다. 새 모니터링 테스트는 추가하지 않았다.
 - 실기기 전면 전환·구형 앱 hydration fallback 검증과 PostHog 수신 검증은 미실행이다. 앱 설정·의존성 변경이 없어 expo:doctor는 실행하지 않았다. 전체 check·build는 CI 대상이다.
 - 복구 시 이전 웹 배포와 호환 OTA로 되돌릴 수 있다. 필드는 선택적이며 구형 웹은 무시하고 구형 앱에서는 웹 visibility를 사용한다.
+
+## 인증 이벤트 — T013–T015
+
+- 기반 생명주기 구현은 b676cadf로 커밋했다. 사용자 승인으로 DongjaJ/posthog-auth-events 브랜치를 만들었으며 다음 PR의 base는 DongjaJ/posthog-web-foundation이다. 이번 인증 이벤트 변경은 아직 미커밋·미푸시다.
+- 인증 슬라이스에 이벤트별 속성 계약과 QueryClient별 전송 콜백을 두고 app Provider에서 운영 WebView 초기화 여부를 확인하여 SDK로 전달한다. 하위 슬라이스는 SDK나 app 내부 모듈에 의존하지 않는다.
+- 직접 인증의 유효한 SIGNED_IN/REVIEW_REQUIRED/SIGNUP_REQUIRED만 login_completed로 기록한다. 토큰 갱신·세션 복원에는 연결하지 않는다. 가입 마지막 단계 성공은 phone 완료, 이번 요청의 PENDING 결과는 signup_requested다. 이름 단계는 검증 후 다음 단계 이동 handler에서 기록한다.
+- 로그인 실패 안내와 문의 링크, 설정의 로그아웃 확인 handler에 이벤트를 연결했다. 탈퇴는 현재 요청의 WITHDRAWN 결과에 한해 식별 reset 전에 기록한다. 가입일을 알 수 없으므로 days_since_signup은 생략한다.
+- 오류 원문·이름·전화번호·토큰은 전달하지 않는다. source_screen은 login/login_error, error_type은 unavailable/error/unknown으로 제한한다. 승인 대기 화면에는 문의 링크가 없어 새 기능을 만들지 않았다.
+- 기존 인증·로그인·가입·설정·로그인 오류 화면 테스트 6개 파일 58개를 새로 실행해 통과했다. 새로운 모니터링 테스트는 추가하지 않았고 기존 화면 mock의 새 hook만 보완했다. 변경 파일 포맷·린트와 웹 타입 검사를 새로 실행해 통과했다.
+- 실환경 7종 수신·회원 귀속·중복 제외 검증(T019), 전체 check·build는 미실행이다. 운영 수집은 개인정보·귀속 검증 전 활성화하지 않는다. 문제 발생 시 VITE_POSTHOG_ENABLED=false로 수집을 중단할 수 있다.
+
+## 정산 이벤트 계획 갱신
+
+현재 코드에서 정산 8개에 대응하는 화면과 생성·수정·송금 API를 확인해 대상 32개·보류 8개로 갱신했다. 구현은 T035–T038로 분리하며 아직 이벤트를 연결하거나 PostHog에 전송하지 않았다. 기존 체크리스트의 24개/16개 표시는 초기 범위 검토의 과거 기록이며 확장 범위의 검토 완료를 뜻하지 않는다.
+
+- 사용자 리뷰에 따라 오류 분류를 getLoginFailureType, 인증 결과 이벤트 변환을 getCompletedAuthEvents로 분리했다. handler에는 전송 의도만 남기고 변환 함수는 SDK 부수 효과를 갖지 않는다. 변경 파일 타입·린트·포맷 통과, 기존 6개 파일 58개 테스트 재실행 통과 후 최종 분기 정리의 관련 로그인·mutation 테스트를 다시 확인했다.

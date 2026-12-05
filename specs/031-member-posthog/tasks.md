@@ -10,7 +10,7 @@
 ## 준비 — 계획 1단계
 
 - [x] T001 `specs/031-member-posthog/spec.md`와 설계 산출물을 #669에 연결하고 사용자 결정·구현 범위를 반영한다.
-- [x] T002 `specs/031-member-posthog/contracts/events.md`에 원문 40개·대상 24개·보류 16개 및 report_types 배열을 확정한다.
+- [x] T002 `specs/031-member-posthog/contracts/events.md`에 원문 40개·대상 32개·보류 8개 및 report_types 배열을 확정한다.
 - [x] T003 `specs/031-member-posthog/validation.md`에 품질 게이트·문서 구조·변경량을 기록한다.
 
 ## 기반 — 계획 2단계
@@ -32,9 +32,9 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 
 독립 검증: 직접 인증 결과별 1회, 취소·복원·갱신 0회, 실제 서버 제출만 시도로 집계한다. 인증과 출석은 각각 별도 리뷰 단위다.
 
-- [ ] T013 [US1] `apps/web/src/features/auth/model/mutations.test.ts`에서 직접 인증 3종·취소·복원·늦은 계정 결과를 검증한 뒤 `mutations.ts`에 분석 콜백을 주입한다.
-- [ ] T014 [US1] `apps/web/src/pages/signup/ui/signup-page.tsx`와 인접 테스트에 단계 완료·가입 신청을 연결하고 입력 원문을 제외한다.
-- [ ] T015 [US1] `apps/web/src/pages/login/`, `apps/web/src/pages/signup-status/`, `apps/web/src/pages/settings/`의 기존 handler·테스트에 실패 안내·문의·로그아웃·탈퇴를 연결한다.
+- [x] T013 [US1] `apps/web/src/features/auth/model/mutations.ts`에 QueryClient별 분석 콜백을 연결한다. 직접 인증 3종만 기록하고 취소·복원·늦은 계정 결과는 제외한다. 기존 인증 테스트를 재실행하며 분석 수신은 T019에서 확인한다.
+- [x] T014 [US1] `apps/web/src/pages/signup/ui/signup-page.tsx`와 인접 테스트에 단계 완료·가입 신청을 연결하고 입력 원문을 제외한다.
+- [x] T015 [US1] `apps/web/src/pages/login/`, `apps/web/src/pages/login-error/`, `apps/web/src/pages/settings/`의 실제 handler에 실패 안내·문의·로그아웃을 연결하고 탈퇴 완료는 인증 mutation의 reset 전에 기록한다. signup-status에는 문의 버튼이 없어 새 UI를 만들지 않는다.
 - [ ] T016 [US1] `apps/web/src/pages/home/model/code-attendance.ts`와 인접 테스트에 서버 제출 횟수·응답 성공 여부를 연결한다. 코드 시트 열기는 `apps/web/src/pages/home/ui/`에서 연결한다.
 - [ ] T017 [US1] `apps/web/src/pages/home/model/attendance-report.ts`와 `apps/web/src/pages/home/ui/attendance-report-sheet.tsx` 및 인접 테스트에 시작·성공·명시적 이탈, report_types·is_edit·코드포인트 길이를 연결한다.
 - [ ] T018 [US1] `apps/web/src/pages/team-attendance-upload/`와 진입 안내 handler·인접 테스트에 시작·업로드 성공·실패를 연결하고 사진 주소·원문 오류를 제외한다.
@@ -49,6 +49,13 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 - [ ] T022 [US2] `apps/web/src/pages/alerts/ui/alerts-page.tsx`, `apps/web/stackflow/src/notification-navigation.tsx`와 인접 테스트에 in_app/push 구분·요청 중복 처리·ID 생략을 연결한다.
 - [ ] T023 [US2] `apps/web/src/pages/dining/`, `apps/web/src/pages/my/`, `apps/web/src/pages/schedule/`의 활성 화면과 실제 규칙 표시 handler·테스트에 나머지 조회 이벤트를 연결한다.
 - [ ] T024 [US2] `specs/031-member-posthog/validation.md`에 공지 3개·홈/알림/기타 조회 6개 수신 결과와 소스 경로를 기록한다.
+
+## US2 확장 — 정산 이벤트 (별도 리뷰 단위)
+
+- [ ] T035 정산 생성 시작·목록·현황 노출을 기존 활성 화면에 연결한다. 전체 합계 미확보·분모 0은 속성을 생략한다.
+- [ ] T036 정산 생성·수정 성공을 use-settlement-submission에 연결한다. 응답 ID를 보존하고 제출 원문 없이 수치와 고정 수정 필드명만 전달한다.
+- [ ] T037 송금 완료 성공·되돌리기 확인 클릭·계좌 복사 클릭을 기존 handler에 연결한다. 클릭과 성공의 원문 기준을 구분한다.
+- [ ] T038 정산 8종 수신·중복 제외·속성 생략·계좌/사진 마스킹을 실환경에서 확인한다. 모니터링 전용 테스트는 추가하지 않는다.
 
 ## US3 — 안전한 녹화·환경 분리 (기반의 개인정보 검증, P1)
 
@@ -75,8 +82,8 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 
 ## 의존성과 실행 순서
 
-T001–T003 → 2a(T004) → 2b(T005–T008, T025) → 2c(T009–T012) → US1 인증 → US1 출석 → US2 → US4 → 통합 순서다.
+T001–T003 → 2a(T004) → 2b(T005–T008, T025) → 2c(T009–T012) → US1 인증 → US1 출석 → US2 → 정산 확장(T035–T038) → US4 → 통합 순서다.
 US3의 마스킹 구현은 기반 단계에서 수행하고 실제 수신 검증 T026은 각 기능 수신 검증과 함께 확인한다. 개인정보 검증 없이 운영 수집을 시작하지 않는다.
-최소 사용 가능한 분석은 기반·US3 검증·US1 인증까지다. 전체 완료 조건은 구현 대상 24개와 iOS 오류 검증이다.
+최소 사용 가능한 분석은 기반·US3 검증·US1 인증까지다. 전체 완료 조건은 구현 대상 32개와 iOS 오류 검증이다.
 
 별도 작업자가 있다면 US1의 인증/출석 테스트, US2의 공지/알림 테스트, US3의 이미지/입력 점검, US4의 오류/배포 정책 테스트는 파일 경계를 나눠 병행할 수 있다. 현재는 단계별 리뷰 순서대로 진행하며 자동으로 다른 에이전트를 시작하지 않는다.
