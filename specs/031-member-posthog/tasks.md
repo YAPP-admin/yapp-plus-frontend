@@ -23,7 +23,7 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 - [x] T006 `apps/web/src/shared/lib/analytics/config.ts`, `apps/web/.env.example`, `turbo.json`에 웹 환경 검증·기본 비활성·캐시 입력을 연결한다.
 - [x] T007 `apps/web/src/shared/lib/analytics/privacy.ts`에서 URL query/hash·동적 속성·입력·이미지 차단과 마스킹 설정을 구현한다.
 - [x] T008 `apps/web/src/app/analytics.ts`, `apps/web/src/app/providers.tsx`, `apps/web/stackflow/src/main.tsx`에 단일 초기화·Provider·전송 실패 격리를 연결한다. 마스킹 준비 전 자동 수집·녹화를 활성화하지 않는다.
-- [ ] T009 `apps/web/src/app/analytics-identity.tsx`와 인접 테스트에서 회원 ID 식별·계정 전환·로그아웃·탈퇴 reset을 구현하고 기존 인증 계정 경계를 재사용한다.
+- [x] T009 `apps/web/src/app/analytics-identity.ts`에서 인증 cache에 확정된 결과로 회원 ID 식별·계정 전환·로그아웃·탈퇴 reset을 연결한다. 사용자 결정에 따라 전용 테스트는 추가하지 않으며 실제 수신 검증은 T026에 남긴다.
 - [ ] T010 `packages/app-bridge/src/index.ts`와 인접 계약 테스트에 선택적 appLifecycleState를 추가하고 `apps/mobile/src/bridge.ts`에서 AppState 변화를 전달한다.
 - [ ] T011 `apps/web/src/shared/lib/screen-activity.ts`와 인접 테스트에 native 상태·visibility 합성을 연결하고 중복 전면 복귀·구형 native fallback을 검증한다.
 - [ ] T012 `specs/031-member-posthog/validation.md`에 2a/2b/2c별 check·build, 모바일 변경 시 doctor, 운영 WebView 개인정보 확인 결과를 기록한다.
