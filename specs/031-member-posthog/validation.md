@@ -88,3 +88,21 @@
 현재 코드에서 정산 8개에 대응하는 화면과 생성·수정·송금 API를 확인해 대상 32개·보류 8개로 갱신했다. 구현은 T035–T038로 분리하며 아직 이벤트를 연결하거나 PostHog에 전송하지 않았다. 기존 체크리스트의 24개/16개 표시는 초기 범위 검토의 과거 기록이며 확장 범위의 검토 완료를 뜻하지 않는다.
 
 - 사용자 리뷰에 따라 오류 분류를 getLoginFailureType, 인증 결과 이벤트 변환을 getCompletedAuthEvents로 분리했다. handler에는 전송 의도만 남기고 변환 함수는 SDK 부수 효과를 갖지 않는다. 변경 파일 타입·린트·포맷 통과, 기존 6개 파일 58개 테스트 재실행 통과 후 최종 분기 정리의 관련 로그인·mutation 테스트를 다시 확인했다.
+
+## 코드 출석 이벤트 — T016
+
+- 사용자 승인으로 DongjaJ/posthog-attendance-events를 a960ba84에서 생성했다. 다음 PR base는 DongjaJ/posthog-auth-events이며 현재 변경은 미커밋·미푸시다.
+- 인증 이벤트와 출석 이벤트가 실제로 함께 사용하는 QueryClient별 전송 주입만 shared/lib/analytics/capture.ts로 이동했다. 인증의 허용 이벤트·분류 함수는 인증 슬라이스에 유지한다.
+- 코드 시트 콘텐츠가 조회에 성공하고 전면 활성 상태일 때 attendance_code_opened를 열린 시트당 1회 기록한다. 재조회·전면 복귀로 같은 시트를 중복 기록하지 않는다. 화면 노출 동기화이며 로그인·제출 같은 사용자 행동 이벤트는 handler/mutation에 유지한다.
+- 위치 검사 통과 뒤 출석 mutation을 시작할 때 attempt_count를 증가시키고 요청 문맥에 시각·회원·세션을 고정한다. verified=true는 성공, verified=false 또는 명시적 HTTP 오류 응답은 실패로 기록한다. 응답 없는 네트워크 실패·해석 불가능한 응답을 실패로 추정하지 않는다. 계정이 바뀌거나 인증이 해제된 이전 응답은 기록하지 않는다.
+- 제출 문맥에 분석 속성을 함께 저장하도록 내부 구조를 변경했다. 완료 화면은 숫자 형태의 이전 문맥과 새 sessionId 문맥 모두 읽어 기존 복구 의미를 유지한다. 출석 코드·좌표·오류 원문은 분석 속성에 포함하지 않는다.
+- 웹 타입 검사·변경 파일 포맷·린트 통과. 기존 출석 입력·인증 mutation·로그인 3개 파일 60개 테스트를 새로 실행해 통과했다. 새 테스트는 추가하지 않았다.
+- PostHog 실환경 수신·시도 횟수·마스킹 검증은 미실행이다. 전체 check/build는 CI 대상이며 모바일 설정·의존성 변경은 없다. 문제 시 VITE_POSTHOG_ENABLED=false로 수집을 중단한다.
+- 이번 리뷰 단위는 T016이다. T017 사전보고·T018 팀 인증은 다음 단위로 남긴다.
+
+## 전면 상태 추적 방식 변경
+
+- 사용자 리뷰에 따라 AppForegroundProvider·AppForegroundContext·분석용 useSyncExternalStore를 제거했다. useCodeAttendance 안의 분석용 useEffect도 제거했다.
+- observeAppForeground는 네이티브 브리지와 visibilitychange를 직접 구독하며 값이 바뀌면 분석 callback에만 알린다. React 상태를 저장하지 않아 전면 변화 추적 때문에 렌더를 요청하지 않는다.
+- useAttendanceCodeExposure가 준비된 폼의 callback ref에서 구독을 시작하고 React 19 ref 정리 함수에서 해제한다. 기존 화면 활성 Context는 읽기만 하며 새 분석 상태를 추가하지 않는다. 재연결·재조회 시 recorded ref로 같은 시트의 중복을 막고 명시적인 닫기 때 초기화한다.
+- 타입·포맷·린트와 기존 출석·탭·Stackflow 테스트 3개 파일 109개 신규 실행 통과. 새 테스트는 추가하지 않았다. 실환경 노출 수신과 구형 브리지 검증은 여전히 미실행이다. 이전 T010–T011 Provider 구현 기록은 변경 전 이력이다.
