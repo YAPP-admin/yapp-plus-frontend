@@ -17,10 +17,16 @@ import {
 } from '@tanstack/react-query';
 import { z } from 'zod';
 import { useState } from 'react';
-import { useNativeAuthSession } from '@/features/auth';
+import type { AuthResult } from '@yapp-plus/app-bridge';
+import { useNativeAuthSession, nativeSessionQueryKey } from '@/features/auth';
 import { staticContentEnabled } from '@/features/static-content';
 import { koreanTimestamp } from '@/shared/lib/korean-date-time';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import {
+  getReportSubmittedProperties,
+  getReportAbandonedProperties,
+} from './attendance-report-analytics';
 import { currentWeekQueryOptions } from './current-week-query';
 
 const reportMessages: Record<string, string> = {
@@ -107,7 +113,7 @@ export function isAttendanceReportOpen(session: AttendanceReportSession | null, 
 
 /** 현재 주간 세션에 대한 사전 출결 보고 mutation과 오류 상태를 제공합니다. `submit`은 요청을 시작하지 못하면 안내 문구를 반환합니다. */
 export function useAttendanceReport(onComplete: () => void) {
-  const { apiOptions, isNative } = useNativeAuthSession();
+  const { apiOptions, isNative, session: authSession } = useNativeAuthSession();
   const queryClient = useQueryClient();
   const options = currentWeekQueryOptions(apiOptions);
   const week = useSuspenseQuery(options);
@@ -125,16 +131,47 @@ export function useAttendanceReport(onComplete: () => void) {
   };
   const session = week.data.session;
   const reportable = isAttendanceReportOpen(session);
-  const onSuccess = () => {
+  const onMutate = (variables: { body: unknown }) => {
+    const input = attendanceReportInputSchema.safeParse(variables.body);
+    return input.success
+      ? {
+          userId: authSession?.userId,
+          properties: getReportSubmittedProperties(session, initialReport.reportId, input.data),
+        }
+      : undefined;
+  };
+  const onSuccess = (
+    _result: unknown,
+    _variables: unknown,
+    context: ReturnType<typeof onMutate>,
+  ) => {
+    const current = queryClient.getQueryData<AuthResult>(nativeSessionQueryKey);
+    if (context && current?.status === 'SIGNED_IN' && current.session.userId === context.userId) {
+      captureAnalyticsEvent(queryClient, {
+        name: 'attendance_report_submitted',
+        properties: context.properties,
+      });
+    }
     void queryClient.invalidateQueries({ queryKey: options.queryKey });
     void queryClient.invalidateQueries({ queryKey: reportOptions.queryKey });
   };
-  const create = useMutation({ ...submit1Mutation(apiOptions), onSuccess });
-  const update = useMutation({ ...replaceMutation(apiOptions), onSuccess });
+  const create = useMutation({ ...submit1Mutation(apiOptions), onMutate, onSuccess });
+  const update = useMutation({ ...replaceMutation(apiOptions), onMutate, onSuccess });
   const mutation = initialReport.reportId === null ? create : update;
+
+  const recordAbandon = (types: AttendanceReportInput['types'], step: 'type' | 'reason') => {
+    if (mutation.isPending || mutation.isSuccess) {
+      return;
+    }
+    captureAnalyticsEvent(queryClient, {
+      name: 'attendance_report_abandoned',
+      properties: getReportAbandonedProperties(types, step, initialReport.reportId !== null),
+    });
+  };
 
   return {
     initialValues,
+    recordAbandon,
     editing: initialReport.reportId !== null,
     target: session,
     reportable,
