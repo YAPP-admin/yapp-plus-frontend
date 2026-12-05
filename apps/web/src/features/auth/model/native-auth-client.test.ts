@@ -205,7 +205,7 @@ it('브리지의 AUTH_REQUIRED 갱신 결과도 재인증 필요로 전환한다
 
   await expect(
     client.fetchQuery(find6Options(nativeAuthClientOptions(session, client))),
-  ).rejects.toSatisfy(isCancelledError);
+  ).rejects.toMatchObject({ status: 401 });
   expect(calls).toBe(1);
   expect(client.getQueryData(nativeSessionQueryKey)).toEqual({
     status: 'ERROR',

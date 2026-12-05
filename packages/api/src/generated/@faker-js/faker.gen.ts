@@ -487,6 +487,7 @@ export const fakeErrorResponse = (options?: Options): ErrorResponse => {
       'ATTENDANCE_SESSION_NOT_FOUND',
       'ATTENDANCE_UNAVAILABLE',
       'TEAM_ATTENDANCE_PENDING',
+      'TEAM_ATTENDANCE_CLOSE_TOO_EARLY',
       'AUTHENTICATION_FAILED',
       'MEMBER_APPROVAL_REQUIRED',
       'MEMBER_APPROVAL_CHECK_UNAVAILABLE',
@@ -1842,6 +1843,7 @@ export const fakeUserTeamPhotoDetailResponse = (options?: Options): UserTeamPhot
     submittedAt: f.date.recent().toISOString(),
     uploader: fakeUserTeamPhotoUploaderResponse(options),
     selectedMemberCount: f.number.int({ min: 0 }),
+    selectedMe: f.datatype.boolean(),
   };
 };
 
@@ -1871,7 +1873,10 @@ export const fakeCurrentWeekSessionDetailResponse = (
       'AVAILABLE',
       'CHECKED_IN',
       'PENDING_APPROVAL',
+      'ABSENT',
+      'REJECTED',
     ]),
+    canSubmitTeamPhoto: f.datatype.boolean(),
     roadAddress: f.datatype.boolean() ? f.string.sample() : null,
     latitude: f.datatype.boolean() ? f.number.float() : null,
     longitude: f.datatype.boolean() ? f.number.float() : null,
@@ -3802,6 +3807,9 @@ export const fakeCloseResponse401 = (options?: Options): CloseErrors[401] =>
   fakeErrorResponse(options);
 
 export const fakeCloseResponse404 = (options?: Options): CloseErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeCloseResponse409 = (options?: Options): CloseErrors[409] =>
   fakeErrorResponse(options);
 
 export const fakeCloseResponse503 = (options?: Options): CloseErrors[503] =>

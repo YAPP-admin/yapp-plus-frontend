@@ -1,4 +1,4 @@
-/** 실제 생성 SDK와 Query의 커서·우선순위·실패 경계를 검증하며 UI 표시 기록은 하지 않습니다. */
+/** 실제 생성 SDK로 현재 세션 조회와 과거 API 미호출·실패 경계를 검증합니다. */
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -29,6 +29,7 @@ const PHOTO = {
   status: 'REJECTED' as const,
   uploadedTime: '14:00',
   selectedMemberCount: 1,
+  selectedMe: true,
 };
 const API = { baseUrl: apiBaseUrl, retry: 0 };
 const NOW = Date.parse('2026-11-26T06:00:00Z');
@@ -40,9 +41,12 @@ function setup({
   priority = false,
   empty = false,
   invalidPhoto = false,
+  regular = false,
+  available = false,
 } = {}) {
   const calls: number[] = [];
   const cursors: (string | null)[] = [];
+  let scheduleRequests = 0;
   const storage = createTeamAttendanceResultStorage(() => ({
     getItem: () => null,
     setItem: () => {},
@@ -60,26 +64,26 @@ function setup({
     staffDecisionStatus: 'REJECTED' as const,
   }));
   if (shown) {
-    storage.markShown(
-      { userId: 7, generationId: 28 },
-      { sessionId: 3, photoId: 203, kind: 'REJECTED' },
-    );
+    storage.markShown({ userId: 7 }, { sessionId: 3, photoId: 203, kind: 'REJECTED' });
   }
   server.use(
-    http.get(`${apiBaseUrl}/api/generations/current/sessions`, () =>
-      HttpResponse.json({ generationId: 28, generationNumber: 28, sessions }),
-    ),
+    http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
+      scheduleRequests++;
+      return HttpResponse.json({ generationId: 28, generationNumber: 28, sessions });
+    }),
     http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
       HttpResponse.json({
         weekStartDate: '2026-11-22',
         weekEndDate: '2026-11-28',
-        session: priority
-          ? {
+        session: empty
+          ? null
+          : {
               ...fakeCurrentWeekSessionDetailResponse(),
-              ...sessions[1],
-              attendanceStatus: 'AVAILABLE',
-            }
-          : null,
+              ...sessions[priority ? 1 : 0],
+              type: regular ? 'REGULAR' : 'TEAM',
+              attendanceStatus: available ? 'AVAILABLE' : 'REJECTED',
+              canSubmitTeamPhoto: true,
+            },
       }),
     ),
     http.get(`${apiBaseUrl}/api/attendance-history`, ({ request }) => {
@@ -111,38 +115,46 @@ function setup({
       ),
     },
   );
-  return { ...hook, calls, cursors, storage, client };
+  return {
+    ...hook,
+    calls,
+    cursors,
+    storage,
+    client,
+    get scheduleRequests() {
+      return scheduleRequests;
+    },
+  };
 }
 
-it('첫 미표시 결과에서 다음 페이지와 사진 탐색을 중단하고 기록하지 않는다', async () => {
+it('현재 세션 사진만 조회하고 과거 출석 내역을 조회하거나 기록하지 않는다', async () => {
   const hook = setup();
   await waitFor(() => {
     expect(hook.result.current.error).toBeNull();
     expect(hook.result.current.result?.sessionId).toBe(3);
   });
   expect(hook.calls).toEqual([3]);
-  expect(hook.cursors).toEqual([null]);
+  expect(hook.cursors).toEqual([]);
+  expect(hook.scheduleRequests).toBe(0);
   expect(
-    hook.storage.hasShown(
-      { userId: 7, generationId: 28 },
-      { sessionId: 3, photoId: 203, kind: 'REJECTED' },
-    ),
+    hook.storage.hasShown({ userId: 7 }, { sessionId: 3, photoId: 203, kind: 'REJECTED' }),
   ).toBe(false);
   hook.rerender({ enabled: false });
   expect(hook.result.current.result).toBeNull();
 });
 
-it('이미 본 사진을 건너뛰고 커서 다음 페이지의 결과를 찾는다', async () => {
+it('이미 본 현재 결과에서 과거 사진을 찾지 않는다', async () => {
   const hook = setup({ shown: true });
-  await waitFor(() => expect(hook.result.current.result?.sessionId).toBe(2));
-  expect(hook.cursors).toEqual([null, 'next']);
-  expect(hook.calls).toEqual([3, 2]);
+  await waitFor(() => expect(hook.result.current.isComplete).toBe(true));
+  expect(hook.result.current.result).toBeNull();
+  expect(hook.cursors).toEqual([]);
+  expect(hook.calls).toEqual([3]);
 });
 
-it('더 최신 세션보다 재업로드 가능한 반려를 먼저 찾는다', async () => {
+it('목록의 최신 세션과 무관하게 current-week 세션만 안내한다', async () => {
   const hook = setup({ priority: true });
   await waitFor(() =>
-    expect(hook.result.current.result).toMatchObject({ sessionId: 2, reupload: 'AVAILABLE' }),
+    expect(hook.result.current.result).toMatchObject({ sessionId: 2, canSubmitTeamPhoto: true }),
   );
   expect(hook.calls).toEqual([2]);
 });
@@ -186,16 +198,16 @@ it('홈 비활성화 뒤 도착한 사진 응답은 반환하거나 기록하지
   await waitFor(() => expect(hook.client.isFetching()).toBe(0));
   expect(hook.result.current.result).toBeNull();
   expect(
-    hook.storage.hasShown(
-      { userId: 7, generationId: 28 },
-      { sessionId: 3, photoId: 203, kind: 'REJECTED' },
-    ),
+    hook.storage.hasShown({ userId: 7 }, { sessionId: 3, photoId: 203, kind: 'REJECTED' }),
   ).toBe(false);
 });
 
-it('시작 전 내역이 잘못 제공되어도 사진 조회와 안내를 하지 않는다', async () => {
-  const hook = setup({ future: true });
-  await waitFor(() => expect(hook.client.isFetching()).toBe(0));
-  expect(hook.result.current.result).toBeNull();
-  expect(hook.calls).toEqual([]);
-});
+it.each([{ future: true }, { regular: true }, { available: true }])(
+  '결과 대상이 아니면 사진 조회와 안내를 하지 않는다: %j',
+  async (options) => {
+    const hook = setup(options);
+    await waitFor(() => expect(hook.client.isFetching()).toBe(0));
+    expect(hook.result.current.result).toBeNull();
+    expect(hook.calls).toEqual([]);
+  },
+);

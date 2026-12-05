@@ -474,9 +474,10 @@ it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로�
     const client = createAppQueryClient();
     bridge.getSession.mockResolvedValue(session(1));
     bridge.refreshSession.mockResolvedValue(session(1, 2));
-    const request = vi.fn<() => Response>(() =>
-      HttpResponse.json({ status: 401 }, { status: 401 }),
-    );
+    const request = vi.fn<() => Response>(() => {
+      client.setQueryData(['private-notice'], 'private');
+      return HttpResponse.json({ status: 401 }, { status: 401 });
+    });
     server.use(http.get(`${apiBaseUrl}/api/posts/2`, request));
     window.history.replaceState(null, '', '/notices/2');
     mount(client);
@@ -486,6 +487,7 @@ it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로�
     ).toBeInTheDocument();
     expect(request).toHaveBeenCalledTimes(2);
     expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(['private-notice'])).toBeUndefined();
     expect(screen.queryByText('공지 상세를 불러오지 못했어요')).not.toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
   } finally {

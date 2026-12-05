@@ -48,7 +48,6 @@ function ResultEntry({
     <TeamAttendanceResultSheet
       result={query.result}
       open
-      showSession={query.result.sessionId !== query.currentSessionId}
       onShown={query.markShown}
       onOpenChange={(open) => {
         if (!open) {
