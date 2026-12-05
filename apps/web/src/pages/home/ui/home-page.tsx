@@ -19,7 +19,7 @@ import {
 } from '@seed-design/react';
 import { ActionButton, Badge, Text } from '@yapp-plus/ui';
 import { useFlow } from '@stackflow/react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from '@/app/navigation/image';
 import { TabLink } from '@/app/navigation/tab-link';
 import { useNativeAuthSession } from '@/features/auth';
@@ -27,6 +27,8 @@ import { staticContentEnabled } from '@/features/static-content';
 import { useScreenActiveContext } from '@/shared/lib/screen-activity';
 import { useState } from 'react';
 import { isAttendanceReportHelpBubbleOpen } from '../model/attendance-report-help-bubble';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { getReportStartProperties } from '../model/attendance-report-analytics';
 import { currentWeekQueryOptions } from '../model/current-week-query';
 import {
   diningBanner,
@@ -102,7 +104,18 @@ function AttendanceReportQuickCard({
 }) {
   const active = useScreenActiveContext();
   const { apiOptions } = useNativeAuthSession();
+  const client = useQueryClient();
   const week = useQuery({ ...currentWeekQueryOptions(apiOptions), enabled: canOpenReport });
+  const handleOpenReport = () => {
+    captureAnalyticsEvent(client, {
+      name: 'attendance_report_started',
+      properties: {
+        ...getReportStartProperties(week.data?.session, undefined),
+        entry: 'home',
+      },
+    });
+    onOpenReport();
+  };
   const hasNoSession = week.isSuccess && week.data.session === null;
   const disabled = !canOpenReport || hasNoSession;
   const shouldShowHelpBubble =
@@ -115,7 +128,7 @@ function AttendanceReportQuickCard({
       type="button"
       className={reportCardButton}
       disabled={disabled}
-      onClick={onOpenReport}
+      onClick={handleOpenReport}
       aria-label={reportCopy.actionLabel}
       data-testid="report-attendance-button"
     >

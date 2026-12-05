@@ -29,6 +29,7 @@ const currentWeek = { ...currentWeekFixture, session };
 const reportUrl = `${apiBaseUrl}/api/attendance-reports`;
 
 vi.mock('@/features/auth', () => ({
+  nativeSessionQueryKey: ['native-auth', 'session'],
   useNativeAuthSession: () => auth,
 }));
 

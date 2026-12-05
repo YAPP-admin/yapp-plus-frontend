@@ -12,15 +12,7 @@ import {
   TextFieldTextarea,
   type BottomSheetRootProps,
 } from '@yapp-plus/ui';
-import {
-  Suspense,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react';
+import { Suspense, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { useNativeAuthSession } from '@/features/auth';
 import { staticContentEnabled } from '@/features/static-content';
@@ -70,14 +62,6 @@ type AttendanceReportSheetProps = BottomSheetRootProps & {
   onComplete: () => void;
 };
 
-type AttendanceReportContentProps = {
-  titleId: string;
-  step: AttendanceReportStep;
-  onReasonStep: () => void;
-  onTypeStep: () => void;
-  onComplete: () => void;
-};
-
 function validateReportType(value: AttendanceReportInput['types']) {
   const parsed = attendanceReportInputSchema.shape.types.safeParse(value);
   return parsed.success ? undefined : parsed.error.issues[0]?.message;
@@ -97,8 +81,6 @@ export function AttendanceReportSheet({
   ...props
 }: AttendanceReportSheetProps) {
   const { isNative } = useNativeAuthSession();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const titleId = useId();
 
   if (staticContentEnabled()) {
     return (
@@ -116,20 +98,23 @@ export function AttendanceReportSheet({
   }
 
   return (
-    <ReportSheetShell {...props} step={step} titleId={titleId} dismissible={!isSubmitting}>
-      <LocalErrorBoundary fallbackRender={renderReportError}>
-        <Suspense fallback={<AttendanceReportLoading step={step} />}>
-          <AttendanceReportContent
-            titleId={titleId}
-            step={step}
-            onReasonStep={onReasonStep}
-            onTypeStep={onTypeStep}
-            onComplete={onComplete}
-            onSubmittingChange={setIsSubmitting}
-          />
-        </Suspense>
-      </LocalErrorBoundary>
-    </ReportSheetShell>
+    <LocalErrorBoundary fallbackRender={(error) => renderReportError({ ...props, step }, error)}>
+      <Suspense
+        fallback={
+          <ReportSheetShell {...props} step={step}>
+            <AttendanceReportLoading step={step} />
+          </ReportSheetShell>
+        }
+      >
+        <AttendanceReportContent
+          {...props}
+          step={step}
+          onReasonStep={onReasonStep}
+          onTypeStep={onTypeStep}
+          onComplete={onComplete}
+        />
+      </Suspense>
+    </LocalErrorBoundary>
   );
 }
 
@@ -172,26 +157,32 @@ function ReportSheetMessage({ message }: { message: string }) {
   );
 }
 
-function renderReportError({ resetErrorBoundary }: FallbackProps) {
+function renderReportError(
+  props: BottomSheetRootProps & { step: AttendanceReportStep },
+  { resetErrorBoundary }: FallbackProps,
+) {
   return (
-    <ErrorState
-      variant="section"
-      title="출결 보고 정보를 불러오지 못했어요"
-      titleAs="h2"
-      retryLabel="보고 다시 확인"
-      onRetry={resetErrorBoundary}
-    />
+    <ReportSheetShell {...props}>
+      <ErrorState
+        variant="section"
+        title="출결 보고 정보를 불러오지 못했어요"
+        titleAs="h2"
+        retryLabel="보고 다시 확인"
+        onRetry={resetErrorBoundary}
+      />
+    </ReportSheetShell>
   );
 }
 
+/** 입력 폼과 시트 닫기 처리를 함께 소유하여 handler 등록 단계를 없앱니다. */
 function AttendanceReportContent({
-  titleId,
   step,
   onReasonStep,
   onTypeStep,
   onComplete,
-  onSubmittingChange,
-}: AttendanceReportContentProps & { onSubmittingChange: (isSubmitting: boolean) => void }) {
+  ...props
+}: AttendanceReportSheetProps) {
+  const titleId = useId();
   const report = useAttendanceReport(onComplete);
   const [submissionMessage, setSubmissionMessage] = useState('');
   const reasonCharacterCountId = useId();
@@ -209,27 +200,28 @@ function AttendanceReportContent({
     },
   });
 
-  useEffect(() => {
-    onSubmittingChange(report.pending);
-    return () => onSubmittingChange(false);
-  }, [onSubmittingChange, report.pending]);
-
   if (!report.target) {
-    return <ReportSheetMessage message="이번 주에는 보고할 세션이 없어요." />;
+    return (
+      <ReportSheetShell {...props} step={step}>
+        <ReportSheetMessage message="이번 주에는 보고할 세션이 없어요." />
+      </ReportSheetShell>
+    );
   }
   if (!report.reportable) {
     return (
-      <VStack gap="x5" className={sheetContainer}>
-        <VStack gap="x1_5" width="full">
-          <h2 className={sheetTitle}>사전 출결 보고가 마감됐어요</h2>
-          <p className={sheetDescription}>
-            {report.target.name}은(는) {formatKoreanTime(report.target.startTime)}에 시작했어요.
-          </p>
+      <ReportSheetShell {...props} step={step}>
+        <VStack gap="x5" className={sheetContainer}>
+          <VStack gap="x1_5" width="full">
+            <h2 className={sheetTitle}>사전 출결 보고가 마감됐어요</h2>
+            <p className={sheetDescription}>
+              {report.target.name}은(는) {formatKoreanTime(report.target.startTime)}에 시작했어요.
+            </p>
+          </VStack>
+          <ActionButton variant="brandSolid" size="large" className={sheetPrimaryButton} disabled>
+            확인
+          </ActionButton>
         </VStack>
-        <ActionButton variant="brandSolid" size="large" className={sheetPrimaryButton} disabled>
-          확인
-        </ActionButton>
-      </VStack>
+      </ReportSheetShell>
     );
   }
 
@@ -253,7 +245,7 @@ function AttendanceReportContent({
     }
   }
 
-  return (
+  const content = (
     <form
       className={`${sheetContainer} ${reportForm}`}
       ref={formRef}
@@ -427,5 +419,25 @@ function AttendanceReportContent({
         </VStack>
       )}
     </form>
+  );
+
+  return (
+    <ReportSheetShell
+      {...props}
+      step={step}
+      titleId={titleId}
+      dismissible={!report.pending}
+      onOpenChange={(open) => {
+        if (!open) {
+          if (report.pending) {
+            return;
+          }
+          report.recordAbandon(form.state.values.types, step);
+        }
+        props.onOpenChange?.(open);
+      }}
+    >
+      {content}
+    </ReportSheetShell>
   );
 }
