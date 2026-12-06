@@ -220,3 +220,11 @@
 - 복원 후 pnpm install --frozen-lockfile이 통과했다. 공급망 정책 검사는 약 1시간 전 캐시를 재사용했으며 이번에 새로 검사한 것으로 보고하지 않는다. Doctor 20/20, 모바일 타입 검사, 기존 테스트 24개 파일·339개는 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다.
 - 이전과 같은 공개 환경(MOBILE_WEB_URL 미지정)으로 iOS snapshot을 새로 생성했고 복원 전 결과와 완전히 일치했다. fingerprint는 c358fede6518b5929c62247bb41eb1edfdcb76ff다. 보관한 선행 snapshot을 재사용해 최신 main의 정책으로 로컬 비교한 결과 nativeChanged=true·needsBuild=true로 통과했다. 이 비교는 실제 PR CI·빌드/OTA runtime 검증을 뜻하지 않는다. 바이너리·실기기 검증은 미실행이다.
 - #725의 Verify·양 OS native 검사·PR 정책 검사는 성공했고 배포 job은 정상 생략됐다. 사용자가 main에 병합한 것을 확인했다. T040 구현·로컬 검증은 완료하며 실제 PR CI·스택 base 동기화와 T041 Expo 본체 업데이트는 후속으로 남긴다.
+
+### T041 Expo 본체 업데이트
+
+- T040 의존성은 73278395, 문서는 6f62f030으로 커밋하고 승인된 DongjaJ/expo-58-core 브랜치로 분리했다. 이 단계의 base는 DongjaJ/expo-58-tooling이다.
+- pnpm으로 expo 58.1.0→58.1.1을 적용해 expo-modules-core도 58.2.0→58.2.1로 갱신됐다. lockfile은 직접 편집하지 않았다. Expo 본체의 오래된 install.exclude 항목을 제거하고 앱 버전 1.0.12는 유지했다.
+- 설치는 통과했으며 공급망 정책 검사는 약 1시간 전 캐시를 재사용했다. 최종 Doctor 20/20, expo install --check, 모바일 타입 검사, 기존 테스트 24개 파일·339개는 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. install --check는 남은 기존 제외 항목 4개를 검사하지 않는다.
+- 같은 공개 환경으로 새 iOS fingerprint 4251a0a2fccee1e7a1c004e39172b270ea305187을 생성했다. 최신 main 정책을 임시 파일로 읽어 선행 도구 단계와 비교하면 nativeChanged=true·needsBuild=true다. 현재 스택의 정책 파일을 수정하거나 main을 병합하지 않았다.
+- 사용자 요청으로 이번 Expo 업데이트의 실제 IPA·실기기 검증은 생략한다. CocoaPods/SPM·OTA 수신도 미검증이며 로컬 검사 통과를 네이티브 빌드 성공으로 간주하지 않는다. 전체 check/build는 CI 대상이다.
