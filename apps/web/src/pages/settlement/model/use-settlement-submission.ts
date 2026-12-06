@@ -1,4 +1,6 @@
 /** 생성 API로 사진을 순서대로 업로드한 뒤 정산을 저장합니다. PUT에는 회원 인증을 전달하지 않습니다. */
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { getSettlementSavedEvent, type SettlementAnalyticsOriginal } from './settlement-analytics';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { calculateFileChecksum, useFileUpload } from '@/shared/lib/use-file-upload';
@@ -32,7 +34,11 @@ const RECEIPT = zSettlementDetailResponse.pick({ settlementId: true }).extend({
 export function useSettlementSubmission(
   afterpartyId: number,
   apiOptions: ReturnType<CreateClientConfig>,
-  editing?: { settlementId: number; expectedRevision: number },
+  editing?: {
+    settlementId: number;
+    expectedRevision: number;
+    original?: SettlementAnalyticsOriginal;
+  },
 ) {
   const queryClient = useQueryClient();
   const { uploadFile } = useFileUpload();
@@ -96,7 +102,7 @@ export function useSettlementSubmission(
 
     try {
       signal.throwIfAborted();
-      RECEIPT.parse(
+      const receipt = RECEIPT.parse(
         editing
           ? await update.mutateAsync({
               signal,
@@ -110,6 +116,16 @@ export function useSettlementSubmission(
             }),
       );
       signal.throwIfAborted();
+      captureAnalyticsEvent(
+        queryClient,
+        getSettlementSavedEvent(
+          afterpartyId,
+          receipt.settlementId,
+          { ...body, imageIds },
+          !!editing,
+          editing?.original,
+        ),
+      );
     } catch (cause) {
       if (signal.aborted) {
         return false;
