@@ -30,7 +30,7 @@ it('Nitro 바인딩과 실행 컨텍스트를 SDK에 전달하고 Start 옵션�
   const { request, env, context } = createRequest();
   const response = new Response('ok');
   const entry = { fetch: vi.fn<Entry['fetch']>().mockResolvedValue(response) };
-  const options = vi.fn<() => CloudflareOptions>(() => ({ enabled: false }));
+  const options = vi.fn<() => CloudflareOptions>(() => ({ enabled: true }));
   const sdkFetch = vi.fn<SdkFetch>();
   sdk.wrap.mockImplementation((_options, handler) => {
     sdkFetch.mockImplementation(handler.fetch);
@@ -45,7 +45,7 @@ it('Nitro 바인딩과 실행 컨텍스트를 SDK에 전달하고 Start 옵션�
 
 it('Nitro 컨텍스트가 없으면 SDK를 시작하지 않고 기존 요청을 처리한다', async () => {
   const entry = { fetch: vi.fn<Entry['fetch']>().mockResolvedValue(new Response('ok')) };
-  await wrapCloudflareHandler(entry, () => ({ enabled: false })).fetch(
+  await wrapCloudflareHandler(entry, () => ({ enabled: true })).fetch(
     new Request('https://admin.invalid'),
   );
   expect(sdk.wrap).not.toHaveBeenCalled();
@@ -59,7 +59,7 @@ it.each(['config', 'sdk'])('%s 초기화가 실패해도 요청을 한 번 처�
     if (failure === 'config') {
       throw new Error('config');
     }
-    return { enabled: false };
+    return { enabled: true };
   };
   if (failure === 'sdk') {
     sdk.wrap.mockImplementation(() => {
@@ -74,8 +74,16 @@ it('앱에서 발생한 오류를 재시도하거나 수집 실패로 삼키지 
   const { request } = createRequest();
   const failure = new Error('application');
   const entry = { fetch: vi.fn<Entry['fetch']>().mockRejectedValue(failure) };
-  await expect(
-    wrapCloudflareHandler(entry, () => ({ enabled: false })).fetch(request),
-  ).rejects.toBe(failure);
+  await expect(wrapCloudflareHandler(entry, () => ({ enabled: true })).fetch(request)).rejects.toBe(
+    failure,
+  );
+  expect(entry.fetch).toHaveBeenCalledTimes(1);
+});
+
+it('명시적 비활성 설정에서는 Worker SDK도 초기화하지 않는다', async () => {
+  const { request } = createRequest();
+  const entry = { fetch: vi.fn<Entry['fetch']>().mockResolvedValue(new Response('ok')) };
+  await wrapCloudflareHandler(entry, () => ({ enabled: false })).fetch(request);
+  expect(sdk.wrap).not.toHaveBeenCalled();
   expect(entry.fetch).toHaveBeenCalledTimes(1);
 });
