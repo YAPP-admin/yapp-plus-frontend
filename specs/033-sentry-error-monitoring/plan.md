@@ -123,3 +123,13 @@ commit·push·PR 생성은 별도 승인 후 수행하고 같은 PR에서 commit
 - Replay는 성능·설정 이벤트 구조를 보존하며 URL과 알려진 민감 필드만 정제한다. 콘솔·DOM breadcrumb 원문 제외는 유지한다. 메타데이터의 SDK context·태그·정규화한 탐색 이름도 보존한다. 이 필드 기반 처리는 임의의 중첩 개인정보를 모두 탐지하는 장치가 아니다.
 
 - 앱 Provider에서 인증 cache를 구독해 최초 복원·계정 전환·승인 대기의 내부 회원 ID만 setUser로 연결한다. 로그아웃·탈퇴·재인증 필요·cache 제거·구독 해제는 식별값을 지우고 일시 실패는 유지한다. 인증 feature·브리지 계약은 변경하지 않는다. 오류·Replay는 user.id만, span·로그는 user.id 속성만 허용하며 다른 사용자 정보와 인증·본문 제외는 유지한다. 롤백 시 사용자 연결을 해제하고 기존 사용자 필드 제거 정책으로 복구한다.
+
+## T011부터 T014 웹 배포 구현 경계
+
+- hidden map은 활성 웹 빌드에만 생성한다. 기존 GitHub Actions에서 공개 환경·SHA release를 직접 주입하고 env -u SENTRY_AUTH_TOKEN으로 빌드에서 업로드 토큰을 제거한다. 신규 SDK/plugin 의존성은 추가하지 않고 고정 @sentry/cli@4.6.0으로 최종 산출물에 debug ID를 주입한다.
+- 업로드는 Turbo 밖에서 처리하며 CLI 처리 완료 확인 후 map을 삭제한다. Cloudflare는 업로드 뒤 최신 main을 다시 확인하고 게시한다. Vercel 웹은 prebuilt static 산출물을 처리한 뒤 게시하며 관리자 경로는 유지한다.
+- 두 웹 호스팅에 Document-Policy: js-profiling을 연결한다. 저장소에 기존 웹 CSP 제한은 없어 새 CSP는 만들지 않는다. 실제 플랫폼 응답의 CSP·worker 실행과 지원 브라우저 수신은 T037에서 확인한다.
+
+- 웹 배포용 별도 실행 스크립트·테스트·TypeScript 설정은 두지 않는다. 기존 Actions에 고정 CLI inject·upload·map 삭제를 직접 연결하며 업로드 실패는 기본 셸 오류 전파로 게시를 중단한다.
+
+- 2026-12-07 사용자 지시로 deploy-preview.yml과 해당 workflow만 사용하던 deployment-config-changed action을 제거한다. Vercel action의 Preview 분기·전용 입력도 제거하고 운영 배포만 지원한다. 개발·운영·PR CI·Storybook 배포와 EAS preview 환경은 유지한다.

@@ -9,8 +9,7 @@
 
 ## 자동 검사
 
-구현된 앱에 대해 저장소 루트에서 고정 도구체인으로 실행한다. 문서만 작성한 현재 단계에서는
-아래 제품 검사를 실행하지 않는다.
+구현된 앱에 대해 저장소 루트에서 고정 도구체인으로 실행한다. 아직 구현하지 않은 앱의 검증은 해당 단계에서 수행한다.
 
 ```sh
 mise exec -- pnpm --filter @yapp-plus/web test
@@ -68,3 +67,13 @@ SDK 결함은 수정 바이너리를 배포한다. 운영 롤백 시험은 대�
 - T035/T036 후 개발·운영의 오류·Tracing·Replay 세션/오류·지원 profile 샘플링 1.0과 진단 로그 수신을 확인한다. PR Preview·로컬·테스트 제외를 모든 전송 경로에 확인한다.
 - 일반 TypeError 메시지·외부 코드 프레임·함수명·cause 보존과 이벤트·span·로그·Replay의 민감값 제거를 각각 확인한다. Replay는 가짜 개인정보 화면으로 마스킹·미디어 차단·WebView 차단을 검증한다.
 - Chromium의 Document-Policy 응답과 실제 profile을 확인한다. Safari/WKWebView는 웹 profiling 미지원, 서버·네이티브는 단계별 SDK 지원과 실제 수신을 구분해 기록한다.
+
+## 웹 배포 설정·재시도
+
+- Doppler dev/prd에 VITE_SENTRY_WEB_DSN과 업로드 권한의 SENTRY_AUTH_TOKEN을 준비한다. 값은 출력하지 않는다. 저장소 구현만으로 외부 설정 완료를 의미하지 않는다.
+- 개발·운영 활성화·환경·web@<GITHUB_SHA> release는 기존 GitHub Actions의 빌드 명령에 직접 주입한다. 공통 Doppler dev 설정에 VITE_SENTRY_ENABLED=true를 넣어 로컬 개발까지 활성화하지 않는다.
+- 빌드 자식 프로세스에서는 SENTRY_AUTH_TOKEN을 제거한다. 업로드 단계만 토큰을 받으며 SENTRY_ORG=yapp-0k·SENTRY_PROJECT=yapp-plus-web을 고정한다. Vercel 공개/런타임 환경에 업로드 토큰을 등록하지 않는다.
+- Cloudflare는 apps/web/dist, Vercel은 .vercel/output/static을 고정 CLI @sentry/cli@4.6.0으로 inject→upload --no-rewrite --wait=300→map 삭제 순서로 처리한다. 실패하면 후속 배포를 실행하지 않는다.
+- 실패한 업로드는 map을 보존하므로 같은 산출물로 재시도할 수 있다. 이미 map을 삭제한 성공 산출물은 빌드/cache에서 원본을 복구해 업로드 단계를 다시 수행한다. 업로드는 Turbo cache 밖에서 매번 실행한다.
+- PR Preview 배포 workflow는 제거하고 PR CI 검증은 유지한다. 검사용 CI 빌드의 Sentry 수집은 비활성화한다. Vercel Preview는 프로젝트에 활성화 값이 남아 있어도 Vite에서 비활성화를 강제한다.
+- 업로드 실패·Preview 제외·토큰 격리는 실제 Actions 셸 명령을 가짜 CLI로 치환한 격리 검증으로 확인한다. 별도 배포 스크립트·테스트·타입 설정은 두지 않는다. 실제 지원 브라우저의 Replay·프로파일 수신과 운영 원본 스택은 별도 검증한다.
