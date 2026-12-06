@@ -1,3 +1,4 @@
+import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
 import { Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
 /** 정산 등록의 명단 단계입니다. 조회 실패 복구와 페이지 수명의 선택 초안을 연결합니다. */
@@ -141,6 +142,11 @@ function SettlementCreateContent({
       },
       { ...find3Options(apiOptions), select: (data: unknown) => zUserProfileResponse.parse(data) },
     ],
+  });
+
+  useScreenExposure({
+    name: 'settlement_create_started',
+    properties: { dining_id: diningId },
   });
 
   return (
