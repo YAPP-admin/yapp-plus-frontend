@@ -1,4 +1,6 @@
 /** 네이티브 알림 상태를 인증된 Stackflow 탐색과 알림함 재조회에 연결합니다. */
+import { useQueryClient } from '@tanstack/react-query';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import type { Activity } from '@stackflow/core';
 import { useFlow, useStack, type StackflowReactPlugin } from '@stackflow/react';
 import { notificationOpenSchema, type NotificationDestination } from '@yapp-plus/app-bridge';
@@ -78,6 +80,7 @@ function acknowledgeOpenOnce(
 }
 
 function NotificationConsumer({ bridge }: { bridge: LinkedAppBridge }) {
+  const queryClient = useQueryClient();
   const snapshot = useSyncExternalStore(bridge.store.subscribe, bridge.store.getState);
   const stack = useStack();
   const flow = useFlow();
@@ -101,6 +104,13 @@ function NotificationConsumer({ bridge }: { bridge: LinkedAppBridge }) {
     }
 
     const { eventId, destination } = parsed.data;
+    // 같은 요청의 재처리·ack 재시도는 기존 이동 ID로 제외하며 알림 ID로 전송하지 않는다.
+    if (navigatedEventId.current !== eventId) {
+      captureAnalyticsEvent(queryClient, {
+        name: 'notification_opened',
+        properties: { channel: 'push' },
+      });
+    }
     if (isNotificationDestination(top, destination)) {
       navigatedEventId.current = eventId;
       acknowledgeOpenOnce(bridge, eventId, acknowledgedEventId);
@@ -113,7 +123,7 @@ function NotificationConsumer({ bridge }: { bridge: LinkedAppBridge }) {
     navigatedEventId.current = eventId;
 
     pushNotificationDestination(flow, destination);
-  }, [snapshot.notificationOpen, isNavigationReady, top, flow, bridge]);
+  }, [snapshot.notificationOpen, isNavigationReady, top, flow, bridge, queryClient]);
 
   return null;
 }
