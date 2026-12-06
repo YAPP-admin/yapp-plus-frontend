@@ -156,3 +156,10 @@ reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 
 - schedule_tab_viewed는 일정 조회가 준비된 활성·전면 구간마다 기록한다. 정상 빈 목록은 포함하고 준비 안내·로딩·오류는 제외한다.
 - attendance_rules_viewed는 마이페이지의 실제 규칙 Dialog가 열릴 때 source=my로 기록한다. 닫기는 기록하지 않는다.
 - 홈·회식·출석 내역·일정은 공용 useScreenExposure에서 활성·전면 구독과 해제를 관리한다. useEffectEvent로 최신 속성을 읽고, ref로 동일 활성 구간의 재조회를 중복 집계하지 않는다. 분석용 React state는 추가하지 않는다.
+
+## 정산 노출 수집 경계
+
+- settlement_create_started는 후보 명단·본인 프로필 조회가 준비된 생성 폼에서 기록한다. 단계 변경·재조회는 새 노출이 아니다. 기존 정산 전체 건수는 이 화면에서 조회하지 않아 existing_settlement_count를 생략한다.
+- settlement_list_viewed는 회식별 보낼 금액 화면이 준비된 활성·전면 구간마다 기록한다. pending_count·pending_amount는 해당 회식의 전체 정산 페이지를 읽고 모든 송금 상세 조회가 성공했을 때만 미송금 건수·합계로 전달한다. 페이지가 남으면 속성을 생략한다. entry는 실제 진입 경로가 전달되지 않아 생략한다.
+- settlement_status_viewed는 서버 요약·회식 조회가 준비되면 기록한다. paid_ratio는 paidCount/debtorCount이며 분모 0은 생략한다. 명단 필터·페이지 로드·재조회는 새 노출이 아니다.
+- 세 화면은 useScreenExposure를 재사용한다. 오류·준비 화면·로딩을 정상 노출로 기록하지 않고 계좌·이름·사진·명단 원문은 전달하지 않는다.
