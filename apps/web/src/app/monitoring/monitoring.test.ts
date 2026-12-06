@@ -142,7 +142,7 @@ it('일반 메시지·진단 필드를 보존하고 민감값·중첩 데이터�
   expect(result?.user).toBeUndefined();
   expect(result?.request).toBeUndefined();
   expect(result?.extra).toBeUndefined();
-  expect(result?.breadcrumbs).toBeUndefined();
+  expect(result?.breadcrumbs).toEqual([]);
 });
 
 it('SDK로 직접 보고한 예외에도 HTTP 제외 정책을 적용한다', () => {
@@ -206,5 +206,5 @@ it('원문 오류 메시지·외부 코드 URL·함수명·in_app·debug ID를 �
     in_app: false,
   });
   expect(result?.debug_meta?.images?.[0]?.debug_id).toBe('sdk-generated');
-  expect(result?.tags?.screen).toBe('/:screen');
+  expect(result?.tags?.screen).toBe('/:path');
 });

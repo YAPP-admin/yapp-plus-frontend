@@ -12,11 +12,11 @@ vi.mock('@sentry/react', async (importOriginal) => {
   const sdk = await importOriginal<typeof Sentry>();
   return {
     ...sdk,
-    init: (options: Parameters<typeof sdk.init>[0]) =>
+    init: (options: Parameters<typeof Sentry.init>[0]) =>
       sdk.init({
         ...options,
         transport: () => ({
-          send: (envelope) => {
+          send: (envelope: [unknown, [{ type: string }, unknown][]]) => {
             envelopes.push(envelope);
             return Promise.resolve({ statusCode: 200 });
           },
@@ -26,6 +26,7 @@ vi.mock('@sentry/react', async (importOriginal) => {
   };
 });
 afterEach(async () => {
+  await Sentry.getReplay()?.stop();
   await Sentry.close(1000);
   Sentry.setUser(null);
   Sentry.getCurrentScope().setExtras({});
@@ -33,21 +34,31 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-it('정제된 예외만 전송하고 같은 Error와 예상된 실패·첨부·로그·지표는 전송하지 않는다', async () => {
+it('오류·세션·span·로그의 실제 전송에서 민감값과 중복·예상 오류를 제거한다', async () => {
   const secret = 'private@example.com token=secret-token';
+  window.history.replaceState(null, '', '/my/123?token=private-token#private-hash');
+  Sentry.setUser({ email: secret, id: '101', ip_address: '192.0.2.123' });
   initializeWebMonitoring({
     VITE_SENTRY_ENABLED: 'true',
     VITE_SENTRY_ENVIRONMENT: 'development',
     VITE_SENTRY_RELEASE: `web@${'a'.repeat(40)}`,
     VITE_SENTRY_WEB_DSN: 'https://public@example.ingest.sentry.io/123',
   });
-  Sentry.setUser({ email: secret });
+  Sentry.setUser({ email: secret, id: '202', ip_address: '192.0.2.124' });
   Sentry.setExtra('secret', secret);
   Sentry.addBreadcrumb({ message: secret });
   Sentry.getCurrentScope().addAttachment({ filename: 'private.txt', data: secret });
-  Sentry.logger.info(secret);
+  Sentry.logger.info(`일정 조회 성공 ${secret}`, { operation: 'schedule.load', body: { secret } });
   Sentry.metrics.count('private.metric', 1);
-  Sentry.startSpan({ name: 'private.span' }, () => undefined);
+  Sentry.startSpan(
+    {
+      name: '일정 조회',
+      op: 'ui.action',
+      attributes: { 'user.email': secret, 'http.response.status_code': 200 },
+    },
+    () => undefined,
+  );
+  Sentry.captureSession();
   const error = new Error(`readMember failed: ${secret}`, {
     cause: new TypeError('원인 속성 오류'),
   });
@@ -69,7 +80,14 @@ it('정제된 예외만 전송하고 같은 Error와 예상된 실패·첨부·�
   expect(JSON.stringify(events)).toContain('LinkedErrors');
   expect(JSON.stringify(envelopes)).not.toContain(secret);
   expect(JSON.stringify(envelopes)).not.toContain('private@example.com');
-  expect(JSON.stringify(envelopes)).not.toContain('private.span');
+  expect(envelopes.flatMap(([, items]) => items).map(([header]) => header.type)).toEqual(
+    expect.arrayContaining(['session', 'span', 'log']),
+  );
+  for (const value of ['private-user', '192.0.2.', 'private-token', 'private-hash']) {
+    expect(JSON.stringify(envelopes)).not.toContain(value);
+  }
+  expect(JSON.stringify(envelopes)).toContain('일정 조회');
+  expect(JSON.stringify(envelopes)).toContain('schedule.load');
   expect(JSON.stringify(envelopes)).not.toContain('private.metric');
   expect(JSON.stringify(envelopes)).not.toContain('private.txt');
   for (const envelope of events) {
@@ -79,6 +97,15 @@ it('정제된 예외만 전송하고 같은 Error와 예상된 실패·첨부·�
     expect(body).toContain('"runtime":"browser"');
   }
   expect(JSON.stringify(events[0])).toContain('/assets/app.js');
+  expect(JSON.stringify(events[0])).toContain('"id":"202"');
+  expect(JSON.stringify(envelopes)).toContain('"did":"202"');
   expect(JSON.stringify(events[0])).toContain('원인 속성 오류');
   expect(JSON.stringify(events[0])).toContain('readMember failed:');
+  Sentry.setUser(null);
+  Sentry.captureSession();
+  await Sentry.flush(2000);
+  const sessions = envelopes.flatMap(([, items]) =>
+    items.filter(([header]) => header.type === 'session'),
+  );
+  expect(JSON.stringify(sessions.at(-1))).not.toContain('"did"');
 });

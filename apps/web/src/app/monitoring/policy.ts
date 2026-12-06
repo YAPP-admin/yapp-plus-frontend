@@ -1,5 +1,5 @@
 /** Sentry 설정·예외·이벤트를 검증하고 제품의 민감한 데이터를 수집 경계에서 제거합니다. */
-import type { ErrorEvent, EventHint } from '@sentry/react';
+import type { Breadcrumb, ErrorEvent, EventHint } from '@sentry/react';
 import { ApiError } from '@yapp-plus/api';
 import { AUTH_ERROR_CODE } from '@yapp-plus/app-bridge';
 import { isHTTPError, isNetworkError } from 'ky';
@@ -72,7 +72,8 @@ export function shouldReportWebError(error: unknown, online: boolean): boolean {
   );
 }
 
-function scrubDiagnosticText(value: string | undefined): string | undefined {
+/** 진단 문구는 보존하고 URL 자격 증명·query/hash·알려진 민감값만 치환합니다. */
+export function scrubDiagnosticText(value: string | undefined): string | undefined {
   return value
     ?.replace(
       /https?:\/\/[^\s"'<>]+/g,
@@ -105,23 +106,17 @@ export function createWebEventFilter(config: {
     }
     hint.attachments = [];
     const status = httpStatus(hint.originalException);
-    const [root, ...rest] = config.pathname().split('/').filter(Boolean);
-    let screen = '/:screen';
-    if (root === undefined) {
-      screen = '/';
-    } else if (SCREEN_ROOTS.has(root)) {
-      screen = `/${root}${rest.length ? '/:detail' : ''}`;
-    }
+    const screen = normalizeMonitoringUrl(config.pathname());
     return {
       ...event,
-      user: undefined,
+      user: event.user?.id === undefined ? undefined : { id: event.user.id },
       request: undefined,
       extra: undefined,
-      breadcrumbs: undefined,
+      breadcrumbs: event.breadcrumbs?.map(scrubWebBreadcrumb).filter((value) => value !== null),
       // 사용자 정의 context 대신 SDK의 비식별 실행 환경·trace 연결만 유지합니다.
       contexts: Object.fromEntries(
         Object.entries(event.contexts ?? {}).filter(([key]) =>
-          ['browser', 'device', 'os', 'runtime', 'trace'].includes(key),
+          ['browser', 'device', 'os', 'runtime', 'trace', 'profile'].includes(key),
         ),
       ),
       environment: config.environment,
@@ -168,4 +163,56 @@ export function createWebEventFilter(config: {
       },
     };
   };
+}
+
+/** origin·query/hash·식별자를 제거하고 화면 경로 또는 API 공통 경로로 표시합니다. */
+export function normalizeMonitoringUrl(value: string): string {
+  try {
+    const parts = new URL(value, 'https://monitoring.invalid').pathname.split('/').filter(Boolean);
+    const [root, ...rest] = parts;
+    if (root === 'api') {
+      return '/api/:path';
+    }
+    if (!root) {
+      return '/';
+    }
+    return SCREEN_ROOTS.has(root) ? `/${root}${rest.length ? '/:detail' : ''}` : '/:path';
+  } catch {
+    return '/:path';
+  }
+}
+
+/** 네트워크·탐색 이력의 상태와 정규화 경로만 남기고 콘솔·DOM 원문은 제외합니다. */
+export function scrubWebBreadcrumb(breadcrumb: Breadcrumb) {
+  if (breadcrumb.category === 'navigation') {
+    return {
+      ...breadcrumb,
+      message: undefined,
+      data: Object.fromEntries(
+        Object.entries(breadcrumb.data ?? {})
+          .filter(([key, value]) => ['from', 'to'].includes(key) && typeof value === 'string')
+          .map(([key, value]) => [key, normalizeMonitoringUrl(String(value))]),
+      ),
+    };
+  }
+  if (['fetch', 'xhr'].includes(breadcrumb.category ?? '')) {
+    const data = breadcrumb.data ?? {};
+    return {
+      ...breadcrumb,
+      message: undefined,
+      data: {
+        method:
+          typeof data.method === 'string' &&
+          /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(data.method)
+            ? data.method
+            : undefined,
+        status_code:
+          typeof data.status_code === 'number' && data.status_code >= 100 && data.status_code <= 599
+            ? data.status_code
+            : undefined,
+        url: typeof data.url === 'string' ? normalizeMonitoringUrl(data.url) : undefined,
+      },
+    };
+  }
+  return null;
 }
