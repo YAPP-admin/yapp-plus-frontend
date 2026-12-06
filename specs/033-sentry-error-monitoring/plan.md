@@ -133,3 +133,5 @@ commit·push·PR 생성은 별도 승인 후 수행하고 같은 PR에서 commit
 - 웹 배포용 별도 실행 스크립트·테스트·TypeScript 설정은 두지 않는다. 기존 Actions에 고정 CLI inject·upload·map 삭제를 직접 연결하며 업로드 실패는 기본 셸 오류 전파로 게시를 중단한다.
 
 - 2026-12-07 사용자 지시로 deploy-preview.yml과 해당 workflow만 사용하던 deployment-config-changed action을 제거한다. Vercel action의 Preview 분기·전용 입력도 제거하고 운영 배포만 지원한다. 개발·운영·PR CI·Storybook 배포와 EAS preview 환경은 유지한다.
+
+- 웹 실제 수신 검증에서 서버 추정 지역 정보가 남는 것을 확인해 프로젝트의 IP 저장 차단과 $user.geo.** 제거 규칙을 적용한다. SDK의 전송 전 정제만으로 서버 추정 값까지 제거됐다고 간주하지 않는다. 이후 앱 단계에도 같은 서버 설정을 확인한다.

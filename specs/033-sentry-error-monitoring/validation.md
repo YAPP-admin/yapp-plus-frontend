@@ -155,3 +155,21 @@
 - 웹 타입·Vite lint와 활성/Preview 빌드를 새 실행해 통과했다. 활성 빌드는 map 4개, Preview는 map 0개·수집 false를 확인했다. 변경 workflow actionlint·셸 검사가 경고 없이 통과했고 기존 Preview SC2129 경고도 workflow 제거로 사라졌다.
 - 전체 check/build는 앞 단계 결과이며 이번 단순화/Preview 제거 뒤에는 재실행하지 않았다. Turbo 캐시를 재사용한 검증은 없다. 실제 업로드·플랫폼 수신은 Doppler 설정 부재로 여전히 미검증이며 원격 설정·배포·commit·push는 수행하지 않았다.
 - 전체 workflow actionlint도 확인했으나 변경하지 않은 모바일 3개 workflow의 기존 xcode-27 사용자 정의 runner 라벨을 인식하지 못해 실패했다. 이번 변경 대상 CI·Deploy Manual 검사는 통과했으며 모바일 설정은 수정하지 않았다.
+
+## 2026-12-07 커밋 후 웹 설정·실제 소스맵 업로드
+
+- c6a52734(배포 설정)·fc6cd413(문서)로 커밋했고 Git hook이 통과했다. DongjaJ/sentry-observability 대비 변경은 423줄이며 push·PR·제품 배포는 수행하지 않았다.
+- Sentry의 기존 yapp-plus-web 활성 공개 DSN을 확인하고 Doppler yapp-plus의 dev/prd에 VITE_SENTRY_WEB_DSN을 연결했다. 재조회해 프로젝트와 값이 일치하는지 확인했으며 값은 저장소·로그에 기록하지 않았다.
+- Doppler dev/prd에는 SENTRY_AUTH_TOKEN이 없어 사용자에게 CI용 조직 토큰 등록을 요청했다. 현재 CLI의 조직 토큰 관리 API는 404였으며 새 토큰을 생성하거나 기존 개인 로그인 토큰을 복사하지 않았다.
+- CI 토큰과 별개로 기존 CLI 로그인으로 실제 개발 웹을 빌드하고 @sentry/cli@4.6.0으로 inject→upload --no-rewrite --wait=60을 실행해 yapp-0k/yapp-plus-web에 소스맵 4개 업로드를 확인했다. release는 web@fc6cd4139175fb2242ac6569995e98a12e5fdf4d다. JS/map debug ID 4쌍 일치 후 공개 dist의 map을 삭제했다.
+- 앞 절의 실제 업로드 미검증 상태는 이 결과로 대체한다. GitHub Actions의 CI 전용 토큰 업로드·배포 플랫폼 수신·브라우저 오류의 원본 위치·Replay/profile·회원별 연결은 아직 미검증이며 T014/T037은 미완료로 유지한다. 이번 작업은 새 실행이며 Turbo 캐시를 사용하지 않았다.
+
+## 2026-12-07 CI 토큰·실제 브라우저 수신 검증
+
+- 사용자가 Doppler dev/prd에 등록한 SENTRY_AUTH_TOKEN의 존재를 값 출력 없이 확인했다. 각 환경에서 빌드 토큰을 제외한 새 빌드→고정 CLI inject→등록 토큰으로 upload --no-rewrite --wait=60을 실행해 환경별 4개 업로드 성공과 공개 map 삭제를 확인했다. 개인 CLI 로그인으로만 성공한 이전 결과와 구분한다. 실제 GitHub runner/Vercel prebuilt/제품 배포 검증은 남아 있다.
+- 로컬 실제 웹 앱의 Sentry 초기화 로그 2건과 pageload trace 2건(/, 약 368ms·1,188ms), development·동일 release의 Replay 1건(3구간·49이벤트)을 Sentry API에서 확인했다. trace ID는 57a6cd004aa44ab4a664a0b1c7294742와 6adb4b9acbec4221aded667921d0586b이며 Replay ID는 5a82e1a45f7a43a09c2cd2dae85ce49e다.
+- 실제 rrweb 녹화를 내려받아 가짜 이메일/입력 원문 미포함, input 2개의 별표 마스킹, 미디어 차단 placeholder 24개를 확인했다. 이 검증은 실제 고객 데이터 대신 정적 fixture·가짜 개인정보만 사용했다. 시각 재생 품질은 확인하지 못했다.
+- Chrome 별도 검증 창은 열었으나 자동화 화면의 앱 본문이 검게 표시되고 입력 제어가 불안정했다. 이후 native 제어도 timeout/noWindowsAvailable로 중단돼 오류 trigger·원본 스택·profile·실제 계정 전환 확인을 완료하지 못했다. 이를 수신 성공으로 대체하지 않으며 T014/T037은 미완료다.
+- 임시 main.tsx trigger는 빌드 직후 원본으로 복원했고 Git diff 없음으로 확인했다. 최종 dist도 검증 코드·map 없는 비활성 정상 빌드로 복원하고 로컬 서버를 종료했다. 네이티브 제어 오류로 검증 창 종료 확인은 완료하지 못했다.
+- Replay 메타데이터의 user 식별값·이메일·IP는 비어 있었지만 서버 추정 geo 값이 존재했다. 값은 출력/기록하지 않았다. 공식 서버 개인정보 문서에 따라 yapp-plus-web의 scrubIPAddresses를 false→true로 변경하고, 기존 null이던 relayPiiConfig에 $user.geo.**의 anything/remove 규칙만 추가해 API 재조회로 설정을 확인했다. user.id와 다른 진단 필드는 유지한다. 신규 이벤트에서의 효과 재검증과 기존 검증 Replay의 비소급 상태는 남아 있다.
+- 위 검증은 모두 새 실행이며 Turbo 캐시를 사용하지 않았다. 제품 코드는 변경하지 않았으므로 전체 check/typecheck/test를 반복하지 않았다. 실제 배포·push·PR·추가 commit은 수행하지 않았다.
