@@ -1,3 +1,4 @@
+import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
 /** 회식 정보와 서버 집계를 표시하고 선택한 송금 상태를 명단에 전달합니다. */
 import { useState } from 'react';
 import { Chip, Grid, HStack, RadioGroup, VStack } from '@seed-design/react';
@@ -31,6 +32,17 @@ export function SettlementStatusContent({
   const summary = summaryQuery.data;
   const dining = diningQuery.data;
   const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'UNPAID'>('UNPAID');
+  useScreenExposure(
+    summaryQuery.isError || diningQuery.isError
+      ? null
+      : {
+          name: 'settlement_status_viewed',
+          properties: {
+            settlement_id: String(settlementId),
+            ...(summary.debtorCount > 0 && { paid_ratio: summary.paidCount / summary.debtorCount }),
+          },
+        },
+  );
   const completed = summary.paidCount === summary.debtorCount;
   const remainingAmount =
     summary.expectedReceivableAmount - summary.paidCount * summary.perPersonAmount;
