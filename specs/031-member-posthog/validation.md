@@ -135,3 +135,11 @@
 - DOM callback ref와 기존 전면 구독을 사용한다. 분석용 useEffect·React state를 추가하지 않았으며, 시간 구간의 불필요한 재연결을 막는 callback에만 useCallback을 사용한다. 누적값은 렌더링에 사용하지 않는 ref에 보관한다.
 - 기존 상세·Markdown·상세 query 3개 파일의 테스트 21개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 모니터링 전용 테스트는 추가하지 않았다.
 - 실제 운영 PostHog 수신·WebView 전면 전환·스크롤 노출·마스킹은 미실행이다. T019·T024·T026의 실환경 증거는 남아 있으며 운영 수집은 해당 확인 전 활성화하지 않는다.
+
+### T021 홈 노출 이벤트
+
+- 현재 주 조회가 준비된 홈에서 최초 노출·화면 복귀·앱 전면 복귀를 연결했다. 동일 활성 구간의 조회 갱신은 추가 기록하지 않는다. 숨겨진 홈은 구독을 해제한다.
+- session_state는 attendanceStatus 또는 NO_SESSION, session_type은 실제 유형, days_to_session은 행동 시점의 한국 달력 날짜 차이다. 세션 없음·해석 불가 속성은 생략한다.
+- 사용자 리뷰에 따라 useEffect에서 활성 상태별 전면 구독·해제를 관리하고 useEffectEvent로 최신 세션을 읽는다. DOM callback ref·useCallback을 제거했으며 분석용 state·타이머는 추가하지 않았다. hasRecordedCurrentExposure ref는 동일 활성 구간의 중복 수집을 막으며 렌더링에는 사용하지 않는다.
+- 기존 홈 화면·Stackflow 탐색 2개 파일의 테스트 133개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 웹 타입 검사·변경 코드 린트·포맷·diff 공백 검사도 통과했다. 모니터링 전용 테스트는 추가하지 않았다.
+- 실제 운영 PostHog 수신·WebView 전면 전환은 미실행이며 T024·T026에 남긴다. 전체 check/build는 CI 대상이다. 다음 구현 단위는 T022 알림 경로다.
