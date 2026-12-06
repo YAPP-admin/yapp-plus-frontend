@@ -143,3 +143,11 @@
 - 사용자 리뷰에 따라 useEffect에서 활성 상태별 전면 구독·해제를 관리하고 useEffectEvent로 최신 세션을 읽는다. DOM callback ref·useCallback을 제거했으며 분석용 state·타이머는 추가하지 않았다. hasRecordedCurrentExposure ref는 동일 활성 구간의 중복 수집을 막으며 렌더링에는 사용하지 않는다.
 - 기존 홈 화면·Stackflow 탐색 2개 파일의 테스트 133개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 웹 타입 검사·변경 코드 린트·포맷·diff 공백 검사도 통과했다. 모니터링 전용 테스트는 추가하지 않았다.
 - 실제 운영 PostHog 수신·WebView 전면 전환은 미실행이며 T024·T026에 남긴다. 전체 check/build는 CI 대상이다. 다음 구현 단위는 T022 알림 경로다.
+
+### T022 알림 열기 이벤트
+
+- 클릭 가능한 공지 알림 링크에서 notification_opened를 channel=in_app과 실제 알림 ID·종류로 기록한다. 비활성 알림에 새 동작은 추가하지 않았다. 발송 시각이 날짜만 있으므로 minutes_since_sent는 생략한다.
+- 푸시는 인증·탐색 준비 후 기존 navigatedEventId와 다른 요청일 때 channel=push로 기록한다. 목적 화면이 이미 열린 경우도 포함하며 이동 완료·ack 실패 재시도·재렌더의 같은 eventId는 중복 기록하지 않는다. 새 ref·state·구독은 추가하지 않았다.
+- eventId·푸시 알림 ID 추정값·목적지·본문은 전송하지 않는다. 현재 브리지에 실제 알림 ID·종류가 없어 푸시의 해당 속성은 생략한다. 프로세스·WebView 재마운트를 넘는 exactly-once 보장은 추가하지 않았다.
+- 기존 알림 목록·푸시 탐색 2개 파일의 테스트 15개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 웹 타입 검사·변경 코드 포맷·린트·diff 공백 검사도 통과했다. 모니터링 전용 테스트는 추가하지 않았다.
+- 실제 운영 PostHog 수신·실기기 푸시·마스킹 확인은 미실행이며 T024·T026에 남긴다. 전체 check/build는 CI 대상이다. 다음 구현 단위는 T023 기타 조회 이벤트다.
