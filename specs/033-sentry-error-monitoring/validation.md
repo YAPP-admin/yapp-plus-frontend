@@ -173,3 +173,12 @@
 - 임시 main.tsx trigger는 빌드 직후 원본으로 복원했고 Git diff 없음으로 확인했다. 최종 dist도 검증 코드·map 없는 비활성 정상 빌드로 복원하고 로컬 서버를 종료했다. 네이티브 제어 오류로 검증 창 종료 확인은 완료하지 못했다.
 - Replay 메타데이터의 user 식별값·이메일·IP는 비어 있었지만 서버 추정 geo 값이 존재했다. 값은 출력/기록하지 않았다. 공식 서버 개인정보 문서에 따라 yapp-plus-web의 scrubIPAddresses를 false→true로 변경하고, 기존 null이던 relayPiiConfig에 $user.geo.**의 anything/remove 규칙만 추가해 API 재조회로 설정을 확인했다. user.id와 다른 진단 필드는 유지한다. 신규 이벤트에서의 효과 재검증과 기존 검증 Replay의 비소급 상태는 남아 있다.
 - 위 검증은 모두 새 실행이며 Turbo 캐시를 사용하지 않았다. 제품 코드는 변경하지 않았으므로 전체 check/typecheck/test를 반복하지 않았다. 실제 배포·push·PR·추가 commit은 수행하지 않았다.
+
+## 2026-12-07 관리자 프레임워크 준비 — T015
+
+- 사용자 승인으로 웹 검증 문서 3개를 e1fddfb0으로 커밋하고 Git hook 통과를 확인했다. 해당 커밋에서 DongjaJ/sentry-admin을 생성·전환했으며 후속 PR base는 DongjaJ/sentry-web-delivery다. origin/main은 6c6edebb로 확인했으며 merge/rebase는 수행하지 않았다.
+- 공식 Sentry TanStack Start 안내의 최소 Start 1.169.0을 적용했다. Router는 Start가 직접 사용하는 1.170.43으로 맞추고 Nitro 3.0.260903-beta·기존 진입점·CSRF 설정을 유지했다. SDK 의존성과 관측 코드는 아직 추가하지 않았다.
+- 두 SDK 11.23.0을 격리된 lockfile에서 추가 검토한 결과, Start 업그레이드까지 합친 lockfile 변경만 추가 773줄·삭제 30줄이었다. 800줄 제한을 지키도록 T015를 먼저 리뷰하고 SDK 설치·연결은 후속 PR로 분리한다. 격리 검토 결과는 저장소 lockfile에 반영하지 않았다.
+- node --run typecheck의 7태스크 모두 새 실행·캐시 0건으로 통과했다. 관리자 Vitest 81파일·783테스트와 관리자 oxlint --deny-warnings도 새 실행으로 통과했다.
+- Doppler dev 입력으로 업로드 토큰을 제외하고 Vercel·Cloudflare preset을 각각 새 빌드해 통과했다. Vercel 생성 handler를 Node에서 실행하고 Cloudflare 생성 산출물을 wrangler 4.169.1의 로컬 workerd에서 실행해 각각 /login 200·없는 경로 404와 HTML 응답을 확인한 뒤 종료했다. 제품 배포나 소스맵 업로드는 수행하지 않았다.
+- Sentry 결합 후 CSRF·요청 scope 격리·Node import의 Worker 유입·실제 오류 수신은 T016 이후 검증으로 남긴다. 전체 check/build는 CI 대상이므로 반복하지 않았고 모바일 변경이 없어 Expo Doctor는 실행하지 않았다. 이번 관리자 변경은 아직 미커밋·미푸시·PR 미생성이다. 의존성 업그레이드 실패 시 이 준비 변경을 되돌려 기존 버전으로 복구한다.

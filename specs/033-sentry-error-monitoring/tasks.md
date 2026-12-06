@@ -39,7 +39,7 @@
 
 **독립 검증**: 두 preset의 브라우저·SSR·서버 함수 오류, CSRF·병렬 scope 격리를 확인한다.
 
-- [ ] T015 [US2] apps/admin/package.json과 pnpm-lock.yaml에서 Start 최소 호환 업그레이드를 적용한다.
+- [x] T015 [US2] apps/admin/package.json과 pnpm-lock.yaml에서 Start 최소 호환 업그레이드를 적용한다.
 - [ ] T016 [US2] apps/admin/src/monitoring/server-cloudflare.ts에서 Nitro runtime env/context 보존과 Worker SDK 결합을 작은 검증으로 확인한다.
 - [ ] T017 [US2] apps/admin/vite.config.ts와 src/monitoring/server-node.ts에 Node/Worker alias를 분리하고 Node import가 Worker에 남지 않는지 실제 workerd로 확인한다.
 - [ ] T018 [US2] apps/admin/src/client.tsx, src/server.ts, src/start.ts에 초기화·SSR/server function capture를 연결하며 opts·CSRF 기본 보호를 보존한다.
@@ -48,7 +48,7 @@
 - [ ] T021 [US2] .github/actions/vercel-deploy/action.yml과 .github/workflows/deploy-manual.yml에 운영 서버 runtime 설정·업로드·비밀 격리를 연결한다.
 - [ ] T022 [US2] 두 preset 새 빌드·workerd·CSRF·실제 오류와 PR 변경량을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
 
-**리뷰 지점**: Cloudflare 어댑터 gate 실패 시 완료로 표시하지 않는다. 플랫폼 변경은 별도 리뷰한다.
+**리뷰 지점**: T015는 `DongjaJ/sentry-admin`에서 먼저 리뷰한다. Start 업그레이드와 두 SDK 설치를 합치면 lockfile만 803줄이므로 SDK 설치·연결은 후속 PR로 분리한다. Cloudflare 어댑터 gate 실패 시 완료로 표시하지 않는다. 플랫폼 변경은 별도 리뷰한다.
 
 ## 5단계 — US3 모바일
 
