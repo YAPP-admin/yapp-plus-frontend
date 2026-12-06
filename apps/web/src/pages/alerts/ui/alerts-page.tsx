@@ -9,7 +9,8 @@ import { useNativeAuthSession } from '@/features/auth';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { useSuspenseInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { ActionButton } from '@yapp-plus/ui';
 import { alertSentDateLabel } from '../model/alerts-display';
@@ -65,6 +66,7 @@ export function AlertsPage() {
 }
 
 function AlertsList() {
+  const queryClient = useQueryClient();
   const { apiOptions } = useNativeAuthSession();
   const alerts = useSuspenseInfiniteQuery(alertsInfiniteQueryOptions(apiOptions));
   useRefetchOnScreenReturn(alerts);
@@ -89,6 +91,16 @@ function AlertsList() {
             {item.type === 'POST' && item.postId !== null ? (
               <List.Content asChild gap="x2">
                 <ActivityLink
+                  onClick={() =>
+                    captureAnalyticsEvent(queryClient, {
+                      name: 'notification_opened',
+                      properties: {
+                        channel: 'in_app',
+                        notification_id: String(item.id),
+                        notification_type: item.type,
+                      },
+                    })
+                  }
                   activityName="NoticeDetail"
                   activityParams={{ noticeId: String(item.postId) }}
                   aria-label={`공지 알림: ${item.content}`}
