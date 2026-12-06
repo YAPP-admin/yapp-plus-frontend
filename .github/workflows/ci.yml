@@ -116,7 +116,7 @@ jobs:
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: doppler run -- node --run build
+        run: doppler run -- env VITE_SENTRY_ENABLED=false node --run build
 
       # 외부 fork에는 secret 없이 공개 개발 API 설정으로 빌드를 검증합니다.
       - name: Build fork
@@ -278,7 +278,21 @@ jobs:
           NITRO_PRESET: cloudflare_module
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           WORKSPACE: '@yapp-plus/${{ matrix.app }}'
-        run: doppler run -- pnpm exec turbo run build --filter="$WORKSPACE"
+        run: |
+          if [ "$WORKSPACE" = '@yapp-plus/web' ]; then
+            doppler run -- env -u SENTRY_AUTH_TOKEN VITE_SENTRY_ENABLED=true VITE_SENTRY_ENVIRONMENT=development VITE_SENTRY_RELEASE="web@$GITHUB_SHA" pnpm exec turbo run build --filter="$WORKSPACE"
+          else
+            doppler run -- env -u SENTRY_AUTH_TOKEN pnpm exec turbo run build --filter="$WORKSPACE"
+          fi
+
+      - name: Upload web sourcemaps before publishing
+        if: steps.affected.outputs.affected == 'true' && matrix.app == 'web'
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
+        run: |
+          pnpm dlx --allow-build=@sentry/cli@4.6.0 @sentry/cli@4.6.0 sourcemap inject apps/web/dist
+          doppler run -- env SENTRY_ORG=yapp-0k SENTRY_PROJECT=yapp-plus-web pnpm dlx --allow-build=@sentry/cli@4.6.0 @sentry/cli@4.6.0 sourcemap upload apps/web/dist --release "web@$GITHUB_SHA" --no-rewrite --wait=300
+          find apps/web/dist -name '*.map' -delete
 
       - name: Check latest main before deployment
         id: latest

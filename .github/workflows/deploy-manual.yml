@@ -88,7 +88,7 @@ jobs:
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
         with:
-          environment: production
+          app-id: ${{ matrix.app_id }}
           org-id: ${{ vars.VERCEL_ORG_ID }}
           project-id: ${{ matrix.app_id == 'web' && vars.VERCEL_WEB_PROJECT_ID || vars.VERCEL_ADMIN_PROJECT_ID }}
           token: ${{ secrets.VERCEL_TOKEN }}
