@@ -76,7 +76,7 @@ firebase.json과 네이티브 SDK 변경은 EAS Update만으로 반영되지 않
 `testflight-dev`는 `YAPP+ Dev` / `org.yapp.yappplus.dev` / ASC `6840679190` 전용이다.
 기존 운영 프로필을 상속하지 않으며 `APP_VARIANT=dev`, OTA 채널 `dev`, EAS 환경 `preview`,
 APNs `production`을 사용한다. Dev runtime은 `fingerprint` 정책으로 Expo가 네이티브 구성에서
-자동 계산한다. 운영은 기존 `appVersion` 정책·버전·식별자를 유지한다.
+자동 계산한다. 운영도 `fingerprint` 정책으로 호환성을 구분하며 사용자 표시 버전은 출시 단위로 정한다.
 Dev 네이티브 변경에는 새 IPA가 필요하며, 기존 appVersion 기반 Dev 앱도 새 빌드를 설치해야 한다.
 빌드와 OTA에 같은 환경 설정을 전달해야 하며 네이티브 빌드·제출은 수동으로 유지한다.
 
@@ -91,7 +91,7 @@ Doppler `yapp-plus/dev`에 `API_BASE_URL`, `MOBILE_WEB_URL`, `GOOGLE_IOS_CLIENT_
 
 fingerprint 정책으로 만든 새 Dev IPA를 설치한 뒤, 같은 수동 workflow에서
 `profile=testflight-dev`, `operation=update`를 선택해 OTA 수신을 검증한다. 빌드 실행 ID는
-입력하지 않는다. 실행 시점 main을 EAS `preview` 설정으로 `dev` 채널에 게시하며 운영 프로필의
+입력하지 않는다. 실행 시점 main의 CI 성공과 지정 IPA의 runtime 호환성을 확인한 뒤 EAS `preview` 설정으로 `dev` 채널에 게시하며 운영 프로필의
 update는 거부한다. 새 네이티브 구성이 포함되면 기존 앱은 해당 OTA를 받지 않으므로 새 IPA가 필요하다.
 게시 성공과 기기 수신은 별도로 확인한다.
 
@@ -156,8 +156,7 @@ TestFlight 배포가 필요한 경우 별도 승인으로 실행한다.
 
 ## EAS Update
 
-`testflight` 프로필은 `testflight` 채널을 사용하고, runtime version은 앱의 `version`을 그대로
-쓴다. EAS Update는 같은 채널·runtime version을 가진 설치본에 JavaScript와 asset만 배포한다.
+`testflight` 프로필은 `testflight` 채널과 `fingerprint` runtime 정책을 사용한다. EAS Update는 같은 채널·runtime version을 가진 설치본에 JavaScript와 asset만 배포한다.
 
 ```sh
 MOBILE_WEB_URL=https://yapp-plus-web.vercel.app \
@@ -176,9 +175,9 @@ MOBILE_WEB_URL=https://yapp-plus-web.vercel.app \
 - `app.config.ts`, Expo config plugin, iOS capability, bundle identifier, URL scheme
 - 네이티브 세션·로그인 SDK처럼 JavaScript bundle만 바꿔서는 반영되지 않는 변경
 
-현재 runtime policy가 `appVersion`이므로 위와 같은 native 변경을 배포할 때는 build number만
-올리지 말고 `app.config.ts`의 `version`도 새 값으로 올린 뒤 새 build를 만든다. 같은 runtime에
-호환되지 않는 update가 전달되는 일을 막기 위한 기준이다.
+native 변경은 새 fingerprint의 IPA로 검증한다. 기능 PR마다 version을 올리지 않고 출시 준비를
+마치는 기능 PR에서 version을 확정할 수 있다. 별도 릴리스 PR은 필수가 아니다. 같은 출시 버전의
+시험 IPA는 기존 autoIncrement buildNumber로 구분한다.
 
 TestFlight 운영 제출은 지정 IPA의 `--path`를 사용한다. 별도로 EAS 클라우드에서 만든 빌드를
 제출할 때에만 다음처럼 정확한 build ID를 지정한다. `--latest`는 사용하지 않는다.
@@ -204,10 +203,14 @@ Firebase 자체가 항상 네이티브인 것은 아니지만 이 앱의 `@react
 알림 처리 JS 로직만 수정하면 OTA로 배포할 수 있다. 사용자 수나 팀 규모는 이 기술적 구분을 바꾸지 않는다.
 OTA도 스토어 정책을 준수해야 하며, 새 runtime의 OTA 게시 성공을 기존 설치본의 업데이트 성공으로 보고하지 않는다.
 
-현재 `appVersion` 정책은 표시 버전과 runtime을 연결한다. 네이티브 변경을 여러 PR로 분리하기 전에
-각 PR의 호환성 검사와 최종 배포 단위를 함께 계획한다. PR 개수만큼 앱을 빌드해야 하는 것은 아니지만,
-현재 검사에서는 각 base 대비 네이티브 변경에 버전 증가가 필요하다. 표시 버전을 유지하려면 runtime
-정책과 검사기를 함께 변경하는 별도 설계가 필요하며, 검사만 우회하지 않는다.
+PR 검사는 native 변경·새 빌드 필요 여부와 버전 형식·역행을 확인한다. 같은 version의 native 변경은
+허용하며 OTA 수신 호환성은 Expo fingerprint runtime으로 구분한다. main CI 성공 후 모바일 영향이
+있으면 기존 자동 운영·Dev OTA를 게시한다. 수동 빌드·Dev OTA는 실행 시점 main을 사용하며 CI 성공 여부는 운영자가 확인한다.
+
+호환 IPA가 아직 없어도 새 runtime의 OTA를 게시할 수 있다. 다른 runtime의 기존 설치본에는 전달되지
+않으며 새 네이티브 기능을 사용하려면 새 IPA를 설치해야 한다. IPA 존재 여부를 조회하거나 OTA 대상을
+별도 등록하지 않는다. 빌드·제출은 기존 수동 흐름과 선택 실행·회차·checksum 검사를 유지한다.
+상세 정책·복구는 [iOS 출시·OTA 계약](../../specs/031-member-posthog/contracts/mobile-release.md)을 따른다.
 
 로컬 실행 확인과 배포 서버 준비 확인을 구분한다. Firebase 파일 등 로컬에만 있는 입력은 배포
 workflow에서 공급하는 경로까지 확인한다. plist의 형식·Bundle ID뿐 아니라 Firebase 프로젝트와
@@ -269,7 +272,7 @@ Secret 누락 또는 형식 오류는 빌드 전에 실패하며, 원본 plist�
 
 GitHub에서는 **Actions → Mobile TestFlight manual → Run workflow**에서 branch `main`을 선택한다.
 
-1. `operation=build`: 선택된 main SHA의 push CI가 성공했을 때 macOS 로컬 빌드를 실행한다.
+1. 실행할 main SHA의 CI 성공 여부를 확인한 뒤 `operation=build`로 macOS 로컬 빌드를 실행한다. workflow가 CI 결과를 자동 조회하지는 않는다.
 2. 성공한 실행의 Summary에서 실행 ID·회차와 IPA를 확인한다. artifact는 30일 보관한다.
 3. 새 실행에서 `operation=submit`을 선택하고 `build_run_id`와 `build_attempt`에 해당 값을 입력한다.
 4. 해당 회차의 성공·main 출처·checksum이 확인된 IPA만 제출한다.

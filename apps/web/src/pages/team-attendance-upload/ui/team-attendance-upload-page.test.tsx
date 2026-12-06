@@ -1,6 +1,6 @@
 /** 사진 미리보기와 참석자 선택을 유지하고 최종 확인에서 접수한다. */
 import userEvent from '@testing-library/user-event';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -66,9 +66,8 @@ function setup() {
   };
 }
 
-beforeEach(() => vi.clearAllMocks());
-
-it('선택한 사진을 미리보기로 유지하고 확인 때 명단과 함께 접수한다', async () => {
+beforeEach(() => {
+  vi.clearAllMocks();
   server.use(
     http.post(`${apiBaseUrl}/api/sessions/1/team-attendance-photos/presign`, () =>
       HttpResponse.json({
@@ -86,6 +85,9 @@ it('선택한 사진을 미리보기로 유지하고 확인 때 명단과 함께
       ),
     ),
   );
+});
+
+it('선택한 사진을 미리보기로 유지하고 확인 때 명단과 함께 접수한다', async () => {
   const { user } = setup();
   expect((await screen.findByAltText('선택한 팀 인증 사진')).getAttribute('src')).toMatch(/^blob:/);
   expect(screen.getByRole('checkbox', { name: /김야뿌/ })).toBeChecked();
@@ -97,4 +99,79 @@ it('선택한 사진을 미리보기로 유지하고 확인 때 명단과 함께
       expect.objectContaining({ teamName: '검증 팀', status: 'PENDING' }),
     ),
   );
+});
+
+function holdUpload(status: number) {
+  let release: (() => void) | undefined;
+  const upload = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const onUpload = vi.fn<() => void>();
+  server.use(
+    http.put('https://storage.test/photo', async () => {
+      onUpload();
+      await upload;
+      return new HttpResponse(null, { status });
+    }),
+  );
+  return { onUpload, release: () => release?.() };
+}
+
+it('업로드 중 버튼에 로딩을 표시하고 중복 제출을 막은 뒤 완료한다', async () => {
+  const upload = holdUpload(200);
+  const { user } = setup();
+  const button = await screen.findByRole('button', { name: '인증 사진 제출하기' });
+
+  try {
+    await user.click(button);
+    await waitFor(() => expect(upload.onUpload).toHaveBeenCalledOnce());
+    expect(within(button).getByRole('progressbar', { name: '처리 중' })).toBeInTheDocument();
+    expect(button).toHaveAccessibleName(/인증 사진 제출하기/);
+    expect(button).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: /강야뿌/ })).toBeDisabled();
+    expect(screen.queryByText('인증 사진을 제출하고 있어요.')).not.toBeInTheDocument();
+    expect(screen.queryByText('제출 중')).not.toBeInTheDocument();
+
+    await user.click(button);
+    await user.keyboard('{Enter}');
+    expect(upload.onUpload).toHaveBeenCalledOnce();
+    expect(onSubmitted).not.toHaveBeenCalled();
+  } finally {
+    upload.release();
+  }
+
+  await waitFor(() => expect(onSubmitted).toHaveBeenCalledOnce());
+  expect(button).toBeDisabled();
+  expect(within(button).queryByRole('progressbar')).not.toBeInTheDocument();
+});
+
+it('업로드 실패 시 로딩을 해제하고 사진과 명단을 유지해 재시도한다', async () => {
+  const upload = holdUpload(400);
+  const { user } = setup();
+  const button = await screen.findByRole('button', { name: '인증 사진 제출하기' });
+  await user.click(screen.getByRole('checkbox', { name: /강야뿌/ }));
+  const previewUrl = screen.getByAltText('선택한 팀 인증 사진').getAttribute('src');
+
+  try {
+    await user.click(button);
+    expect(await within(button).findByRole('progressbar', { name: '처리 중' })).toBeInTheDocument();
+    expect(button).toBeDisabled();
+  } finally {
+    upload.release();
+  }
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    '사진을 제출하지 못했어요. 다시 시도해 주세요.',
+  );
+  expect(button).toBeEnabled();
+  expect(within(button).queryByRole('progressbar')).not.toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: /강야뿌/ })).toBeEnabled();
+  expect(screen.getByRole('checkbox', { name: /강야뿌/ })).toBeChecked();
+  expect(screen.getByAltText('선택한 팀 인증 사진')).toHaveAttribute('src', previewUrl);
+  expect(onSubmitted).not.toHaveBeenCalled();
+
+  server.use(http.put('https://storage.test/photo', () => new HttpResponse(null, { status: 200 })));
+  await user.click(button);
+  await waitFor(() => expect(onSubmitted).toHaveBeenCalledOnce());
+  expect(within(button).queryByRole('progressbar')).not.toBeInTheDocument();
 });

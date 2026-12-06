@@ -38,7 +38,7 @@ function matchesSnapshot(snapshot: NativeSnapshot, expected: NativeSnapshot) {
   );
 }
 
-/** Expo가 계산한 지문과 Git 빌드 입력을 프로젝트의 버전 규칙에 연결합니다. */
+/** 소스 간 네이티브 변경·새 빌드 필요 여부와 버전 역행을 검사한다. 사용자 표시 버전은 출시 단위로 확정한다. */
 export function compareNative(base: NativeSnapshot, head: NativeSnapshot) {
   const previous = versionParts(base.version);
   const next = versionParts(head.version);
@@ -59,9 +59,6 @@ export function compareNative(base: NativeSnapshot, head: NativeSnapshot) {
     matchesSnapshot(head, approvedRuntimeRestore.head);
   if (difference < 0 && !approvedRestore) {
     throw new Error('앱 버전을 감소시킬 수 없습니다.');
-  }
-  if (nativeChanged && difference === 0) {
-    throw new Error('네이티브 구성이 변경됐습니다. 앱 버전을 증가시키세요.');
   }
   return { nativeChanged, needsBuild: nativeChanged || difference > 0 };
 }
