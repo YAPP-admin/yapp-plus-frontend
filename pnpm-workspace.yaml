@@ -10,6 +10,8 @@ pmOnFail: ignore
 # 장기간 유지할 minimumReleaseAgeExclude를 추가하지 말고 충분히 검증된 버전을 사용합니다.
 catalog:
   '@sentry/react': 11.23.0
+  '@sentry/tanstackstart-react': 11.23.0
+  '@sentry/cloudflare': 11.23.0
   p-mutex: 1.0.0
   '@faker-js/faker': 10.6.0
   '@tiptap/core': 3.32.0

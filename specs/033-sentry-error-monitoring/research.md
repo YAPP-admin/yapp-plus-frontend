@@ -13,7 +13,7 @@ Sentry CLI·조직·세 프로젝트는 앞선 단계에서 생성·조회되었
 
 **결정**: React·React Native 전용 SDK, 관리자 Node에는 TanStack Start SDK,
 Cloudflare에는 Worker SDK를 사용한다. npm 조회: JS 11.23.0, React Native 8.37.0.
-Start 최소 1.169.0 요구에 맞춰 현재 1.168.50을 최소 업그레이드한다.
+Start 최소 1.169.0 요구에 맞춰 1.168.50에서 1.169.0으로 업그레이드했고 Router는 직접 의존 버전인 1.170.43으로 맞췄다.
 **이유**: 네이티브 크래시·프레임워크 서버 오류는 단순 fetch만으로 대체할 수 없다.
 **대안**: wizard 자동 변경과 프레임워크 전체 최신 업그레이드는 사용하지 않는다.
 
@@ -25,7 +25,7 @@ Start 최소 1.169.0 요구에 맞춰 현재 1.168.50을 최소 업그레이드�
 **결정**: 두 서버 어댑터를 build alias로 분리한다. Nitro request의 runtime.cloudflare를 검증해
 실제 env·ExecutionContext를 Worker withSentry에 전달하고 Start handler opts를 보존한다.
 **이유**: 현재 Nitro 3.0.260903-beta의 Worker handler는 앱 호출 전 해당 runtime과 waitUntil을
-요청에 붙인다. 이를 Start 진입점에서 사용할 수 있다는 것은 소스 기반 추론이며 결합 실행은 미검증이다.
+요청에 붙인다. 임시 Start 진입점과 Worker SDK를 결합한 로컬 workerd에서 바인딩 값 전달·waitUntil 실행·병렬 요청의 오류 태그 격리를 확인했다. 실제 수집 어댑터·서버 함수·CSRF 결합 검증은 남아 있다.
 공식 Sentry Cloudflare 예제는 @cloudflare/vite-plugin 전용이다.
 **대안**: 생성 Worker 편집·Nitro 제거·Node 전역 scope로 대체하는 방식은 사용하지 않는다.
 
@@ -39,6 +39,8 @@ Cloudflare에서는 Start handler를 감싸고, Start가 소비하는 서버 함
 CSRF를 검증하는 것이다. env/context가 없거나 Node import가 남으면 해당 단계를 실패 처리하고
 어댑터 결합을 수정한다. 플랫폼 변경이 필요하면 사용자에게 별도 리뷰를 요청한다.
 nodejs_compat 필요 여부도 실제 고정 버전 import graph와 Workers 실행으로 확인한다.
+
+2026-12-07 호환성 검증에서 Nitro 생성 Wrangler 설정은 nodejs_compat을 포함했고 Worker SDK 11.23.0이 실제 workerd에서 실행됐다. SDK는 env/context를 프록시로 감싸므로 객체 동일성 대신 바인딩·waitUntil 동작을 검증한다. 같은 SDK 클라이언트가 전송기를 재사용하므로 격리 검증은 요청마다 별도 전송기를 기대하지 않고 공통 테스트 전송기의 캡처 이벤트 태그를 비교한다. 이 전송기는 임시 검증 전용이며 제품에는 SDK 기본 전송기를 사용한다.
 
 [Cloudflare 공식 설정](https://docs.sentry.io/platforms/javascript/guides/tanstackstart-react/manual-setup/cloudflare/),
 [Nitro Worker runtime](https://github.com/nitrojs/nitro/blob/main/src/presets/cloudflare/runtime/_module-handler.ts),
