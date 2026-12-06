@@ -171,3 +171,11 @@ reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 
 - 생성 폼은 기본 선택 명단이 없어 roster_added_count·roster_removed_count의 비교 기준을 확보하지 못하므로 생략한다. 명단 원문은 보내지 않는다.
 - 수정의 edited_fields는 편집 시작 시 고정한 원본과 실제 전송 본문을 비교한 bank,accountNumber,accountHolder,totalAmount,perPersonAmount,recipientIds,imageIds 중 변경된 이름을 이 순서로 쉼표 연결한다. 명단·증빙 순서만 바뀌면 변경으로 보지 않는다. 변경 없음은 빈 문자열이며 원본이 없는 호출에서는 속성을 생략한다.
 - 계좌·예금주·사진·참가자 ID는 로컬 비교에만 사용하고 이벤트에는 실제 정산 ID와 허용 수치·필드 이름만 전달한다.
+
+## 정산 송금 행동 수집 경계
+
+- settlement_marked_paid는 정산 카드의 PAID 변경 요청 성공 콜백에서 기록한다. 클릭·실패·재조회는 성공으로 기록하지 않는다. 기존 호출별 mutation 콜백이 화면 해제 후 실행되지 않는 수명을 사용한다.
+- hours_since_created는 조회된 서버 createdAt이 있을 때 행동 시각과의 차이/3,600,000이다. 날짜를 추정하지 않으며 없으면 생략한다.
+- settlement_paid_reverted는 되돌리기 Dialog의 최종 확인 클릭마다 기록한다. Dialog 열기·취소·UNPAID 성공 응답에는 추가 기록하지 않는다. 과거 송금 완료 시각은 없어 seconds_since_marked를 생략한다.
+- settlement_account_copied는 복사 버튼 클릭마다 기록한다. 복사 실패도 원문 기준인 클릭에 포함하며 성공 알림·재렌더에는 추가 기록하지 않는다.
+- 세 이벤트에는 실제 settlement_id와 확인 가능한 시간 차이만 전달한다. 계좌·예금주·사진·클립보드 원문은 보내지 않는다. 새 분석용 state·ref·effect·useCallback은 추가하지 않는다.
