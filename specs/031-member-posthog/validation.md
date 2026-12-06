@@ -202,3 +202,21 @@
 - Expo 공식 upgrade 안내의 설치 후 호환성 검사 순서를 적용했다. 기존 공급망 보호와 release age 정책을 유지했으며 새 예외는 추가하지 않았다.
 - 업데이트 후 doctor 20/20, expo install --check(남은 기존 제외 항목 5개는 검사하지 않음), 모바일 타입 검사와 기존 모바일 테스트 24개 파일·339개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 변경 코드 포맷·린트·diff 공백 검사도 통과했다.
 - iOS fingerprint는 69babd73db4adcc831650aef85ea97153f94bd8d로 다시 계산했다. 앱 버전은 1.0.12이며 로컬 결과는 .context/posthog-ios-native.json에 보관한다. 실제 IPA·CocoaPods/SPM·인증·위치·사진·라우터 실기기 흐름과 최종 통합 바이너리는 미검증이다.
+
+### T040 Expo 빌드 도구·기존 예외 패키지 업데이트
+
+- 선행 iOS 준비 코드를 fcbff165, 문서를 82918b22로 나누어 커밋한 뒤 승인된 DongjaJ/expo-58-tooling을 생성했다. 현재 base는 DongjaJ/posthog-ios-foundation이다.
+- Expo CLI·Metro config·Babel preset과 허용 범위의 전이 도구를 갱신했다. 사용자 요청으로 minimumReleaseAgeExclude의 모든 55개 패키지·110개 버전을 확인하고 불필요한 예외 목록을 제거했다. 출시 대기 시간이나 설치 스크립트 보호를 비활성화하지 않았다.
+- 공급망 검증은 예외 제거 직후 lockfile 1,504개 항목을 새로 검사해 통과했다. 추가 구버전 정리 후 frozen-lockfile 설치도 통과했다. 최종 doctor 20/20, 모바일 타입 검사, 기존 모바일 테스트 24개 파일·339개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다.
+- native 버전 정책 비교는 실패했다. base·head 모두 1.0.12이며 예외 목록 제거로 nativeBuildDigest가 달라진다. 추가 config-plugins·plist·require-utils 갱신 후 fingerprint도 69babd73db4adcc831650aef85ea97153f94bd8d에서 c358fede6518b5929c62247bb41eb1edfdcb76ff로 바뀌었다. 초기 CLI 갱신만의 snapshot에서는 fingerprint가 같았으나 최종 상태에서는 같지 않다.
+- 실제 검사기 compareNative가 '네이티브 구성이 변경됐습니다. 앱 버전을 증가시키세요.'로 거부하는 것을 확인했다. CI는 base의 검사기 파일을 사용하므로 현재 PR에서만 검사기를 수정해도 선행 정책 수정 전에는 해결되지 않는다. 공동 1.0.12 릴리스에 맞는 검사 기준은 사용자와 별도 결정하며 실패를 숨기거나 버전을 다시 올리지 않는다.
+- 실제 IPA·CocoaPods/SPM 빌드·실기기 동작과 PostHog 수신은 미실행이다. 전체 check/build는 CI 대상이다. T040은 검사 정책 해결 전 완료로 표시하지 않으며 커밋·푸시하지 않았다.
+
+### T043 공동 출시 정책과 T040 복원
+
+- 선행 CI 작업은 별도 PR #725로 분리했다. Expo 작업의 의존성·예외 목록 제거와 문서만 선택해 복원했으며 stash 원본은 유지했다. CI 정책 코드와 제거한 IPA 게이트는 이번 PR에 포함하지 않는다.
+- 공동 1.0.12는 유지한다. 사용자 최종 결정에 따라 IPA 기록·조회·대상 등록·수동 CI 조회·별도 릴리스 PR 강제를 계획에서 제거했다. 기존 Expo fingerprint 수신 호환성과 자동 OTA·수동 IPA 제출을 유지한다.
+- 기존 T040의 버전 검사 실패는 과거 검증 결과다. #725는 main 85f32f64에 병합됐다. 현재 작업 브랜치·선행 스택에는 main을 임의로 merge/rebase하지 않았다. 실제 후속 PR 검사 전 base 동기화 상태를 확인한다.
+- 복원 후 pnpm install --frozen-lockfile이 통과했다. 공급망 정책 검사는 약 1시간 전 캐시를 재사용했으며 이번에 새로 검사한 것으로 보고하지 않는다. Doctor 20/20, 모바일 타입 검사, 기존 테스트 24개 파일·339개는 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다.
+- 이전과 같은 공개 환경(MOBILE_WEB_URL 미지정)으로 iOS snapshot을 새로 생성했고 복원 전 결과와 완전히 일치했다. fingerprint는 c358fede6518b5929c62247bb41eb1edfdcb76ff다. 보관한 선행 snapshot을 재사용해 최신 main의 정책으로 로컬 비교한 결과 nativeChanged=true·needsBuild=true로 통과했다. 이 비교는 실제 PR CI·빌드/OTA runtime 검증을 뜻하지 않는다. 바이너리·실기기 검증은 미실행이다.
+- #725의 Verify·양 OS native 검사·PR 정책 검사는 성공했고 배포 job은 정상 생략됐다. 사용자가 main에 병합한 것을 확인했다. T040 구현·로컬 검증은 완료하며 실제 PR CI·스택 base 동기화와 T041 Expo 본체 업데이트는 후속으로 남긴다.
