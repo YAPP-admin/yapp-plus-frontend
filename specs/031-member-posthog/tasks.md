@@ -64,16 +64,9 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 - [x] T025 [US3] `apps/web/src/shared/lib/analytics/privacy.ts`에서 사용자 이미지와 동적 속성을 기본 차단하고, 검토한 고정 UI 문구·앱 기본 이미지·표현 속성과 허용 목록의 클릭 식별자만 노출한다.
 - [ ] T026 [US3] `specs/031-member-posthog/validation.md`에 운영 WebView만 수집·100% 초기 녹화율·실제 개인정보 마스킹·수집 off 결과를 기록한다. 비밀 값은 기록하지 않는다.
 
-## US4 — iOS 오류 추적 (계획 6단계, P2)
+## US4 — Sentry 작업으로 이관
 
-독립 검증: 릴리스 오류·native crash를 다음 실행 후 수신하고 OTA 전후 원본 코드 위치를 각각 확인한다.
-
-- [x] T027 [US4] `apps/mobile/package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`에 Expo 호환 SDK·native plugin·필요 모듈만 추가한다.
-- [ ] T028 [US4] `apps/mobile/app/_layout.tsx`, `apps/mobile/src/analytics/`에 iOS 전용 오류 수집·회원 식별을 연결한다. native 행동·화면·생명주기 자동 수집·녹화·콘솔 수집은 끈다.
-- [ ] T029 [US4] `apps/mobile/app.config.ts`, `apps/mobile/metro.config.js`, `apps/mobile/eas.json`에 공개 환경·fingerprint runtime 호환 새 바이너리·소스맵·dSYM 업로드를 구성한다.
-- [ ] T030 [US4] `.github/workflows/mobile-delivery.yml`, `.github/workflows/mobile-manual.yml`과 `apps/mobile/scripts/delivery-policy.test.ts`에 고정 CLI·비밀 업로드 키·실제 배포 산출물 업로드·실패 시 배포 중단을 연결한다.
-- [ ] T031 [US4] `apps/mobile/src/analytics/` 인접 테스트에서 iOS/Android 설정·회원 분리·raw 오류 부가 정보 제외·SDK 실패 격리를 확인한다.
-- [ ] T032 [US4] `specs/031-member-posthog/validation.md`에 새 릴리스 바이너리·OTA별 오류/크래시·심볼 해석 및 check·build·doctor 결과를 기록한다.
+사용자 결정으로 T027의 PostHog 네이티브 의존성을 제거하고 T028~T032의 초기화·식별·맵·심볼·테스트·실기기 검증은 이 작업에서 취소한다. 네이티브 오류·크래시 수집은 별도 033-sentry-error-monitoring 작업의 책임이며 완료로 간주하지 않는다. PostHog는 운영 WebView 행동 분석·녹화만 담당한다.
 
 ## 사용자 추가 요청 — Expo SDK 58 호환 업데이트
 

@@ -130,11 +130,10 @@ check는 기본 게이트다. build는 배포 가능한 앱·빌드 설정 변�
 - 복사 버튼의 성공·실패에서 모두 settlement_account_copied 클릭이 1회 기록되는지 확인한다. 이벤트에 계좌·클립보드·예금주 원문은 없어야 한다.
 - 요청 중 화면 이탈·계정 전환 후 늦은 송금 성공 콜백이 이벤트를 기록하지 않는지 확인한다.
 
-### iOS 의존성 준비 상태
+### 네이티브 모니터링 책임
 
-- posthog-react-native 5.0.2·@posthog/react-native-plugin 3.0.0과 Expo application/device/localization을 설치했다. SDK 초기화·환경 변수·오류 수집·심볼 업로드는 아직 연결하지 않았다.
-- 새 native 모듈이 포함되므로 공동 릴리스 버전은 1.0.12로 통일하고 fingerprint runtime 정책을 유지한다. PostHog·Expo 및 다른 세션의 변경을 함께 포함하며 작업별로 추가 증가시키지 않는다. 기존 1.0.11 바이너리에는 새 모듈을 사용하는 JS를 OTA로 전달하지 않는다.
-- SDK를 초기화하지 않은 이 단계에서는 오류 수신을 검증할 수 없다. 다음 단계에서 운영 iOS 한정·기본 비활성·콘솔/행동/replay 차단과 식별을 연결한 뒤 실제 릴리스 바이너리로 검증한다.
+- 네이티브 오류·크래시는 Sentry 작업으로 이관했다. PostHog 네이티브 SDK·plugin과 전용 Expo 직접 의존성을 제거한다. PostHog 검증 범위는 운영 WebView 행동 분석·마스킹된 녹화다.
+- Sentry 구현 완료와 공동 1.0.12 출시 준비는 별도로 확인한다.
 
 ### Expo SDK 58 호환 업데이트
 

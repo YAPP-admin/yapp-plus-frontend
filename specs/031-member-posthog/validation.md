@@ -228,3 +228,10 @@
 - 설치는 통과했으며 공급망 정책 검사는 약 1시간 전 캐시를 재사용했다. 최종 Doctor 20/20, expo install --check, 모바일 타입 검사, 기존 테스트 24개 파일·339개는 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. install --check는 남은 기존 제외 항목 4개를 검사하지 않는다.
 - 같은 공개 환경으로 새 iOS fingerprint 4251a0a2fccee1e7a1c004e39172b270ea305187을 생성했다. 최신 main 정책을 임시 파일로 읽어 선행 도구 단계와 비교하면 nativeChanged=true·needsBuild=true다. 현재 스택의 정책 파일을 수정하거나 main을 병합하지 않았다.
 - 사용자 요청으로 이번 Expo 업데이트의 실제 IPA·실기기 검증은 생략한다. CocoaPods/SPM·OTA 수신도 미검증이며 로컬 검사 통과를 네이티브 빌드 성공으로 간주하지 않는다. 전체 check/build는 CI 대상이다.
+
+### 모니터링 역할 분리 — 사용자 결정
+
+- PostHog는 운영 WebView 행동 분석·녹화, Sentry는 네이티브 JS 오류·크래시·회원 식별·소스맵/dSYM을 담당한다. 기존 T027 SDK 준비는 철회하고 T028~T032는 Sentry 작업으로 이관했다. Sentry 구현이 완료됐다는 뜻은 아니다.
+- 앱 코드 사용처가 없는 posthog-react-native·@posthog/react-native-plugin·expo-application·expo-device·expo-localization 직접 의존성과 전용 catalog 항목을 제거했다. pnpm으로 lockfile을 갱신했으며 다른 Expo 패키지의 전이 의존성은 유지한다. 네이티브 초기화 코드는 추가하지 않았다.
+- 제거 후 Doctor 20/20, 모바일 타입 검사, 기존 테스트 24개 파일·339개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 설치 공급망 검사는 기존 캐시를 재사용했다. 포맷·diff 공백 검사도 통과했다.
+- 사용자 요청에 따라 실제 IPA·실기기 검증은 생략했다. 네이티브 빌드·OTA 수신 성공을 주장하지 않는다. 다른 Sentry 워크스페이스는 읽기만 했으며 변경하지 않았다.
