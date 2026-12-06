@@ -1,9 +1,9 @@
-name: Deploy to Vercel
-description: Vercel 프로젝트 설정을 가져와 빌드하고 배포합니다.
+name: Deploy Production to Vercel
+description: Vercel 운영 프로젝트 설정을 가져와 빌드하고 배포합니다.
 
 inputs:
-  environment:
-    description: 배포할 Vercel 환경입니다. preview 또는 production을 사용합니다.
+  app-id:
+    description: 웹 소스맵 처리를 적용할 앱입니다. web 또는 admin을 사용합니다.
     required: true
   org-id:
     description: Vercel 조직 ID입니다.
@@ -14,10 +14,6 @@ inputs:
   token:
     description: Vercel 배포 토큰입니다.
     required: true
-  git-branch:
-    description: Preview 배포에 연결할 Git 브랜치입니다.
-    required: false
-    default: ''
   cli-version:
     description: 실행할 Vercel CLI 버전입니다.
     required: false
@@ -35,8 +31,7 @@ runs:
       id: deploy
       shell: bash
       env:
-        DEPLOYMENT_ENVIRONMENT: ${{ inputs.environment }}
-        GIT_BRANCH: ${{ inputs.git-branch }}
+        APP_ID: ${{ inputs.app-id }}
         VERCEL_CLI_VERSION: ${{ inputs.cli-version }}
         VERCEL_ORG_ID: ${{ inputs.org-id }}
         VERCEL_PROJECT_ID: ${{ inputs.project-id }}
@@ -52,25 +47,17 @@ runs:
           exit 1
         fi
 
-        case "$DEPLOYMENT_ENVIRONMENT" in
-          preview)
-            vercel pull --yes --environment=preview --git-branch="$GIT_BRANCH" --token="$VERCEL_TOKEN"
-            # GitHub Actions에서 실행하는 prebuilt 빌드는 Vercel 환경 자동 감지에 의존하지 않습니다.
-            # Nitro 공식 CI/CD 설정 방식으로 Vercel Functions용 preset을 빌드 시점에 명시합니다.
-            NITRO_PRESET=vercel VERCEL_ENV="$DEPLOYMENT_ENVIRONMENT" vercel build --token="$VERCEL_TOKEN"
-            deployment_url="$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")"
-            ;;
-          production)
-            vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
-            # Production도 동일하게 Vercel preset으로 빌드한 뒤 prebuilt 산출물을 업로드합니다.
-            NITRO_PRESET=vercel VERCEL_ENV="$DEPLOYMENT_ENVIRONMENT" \
-              doppler run -- pnpm dlx --allow-build=esbuild "vercel@$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
-            deployment_url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
-            ;;
-          *)
-            echo "::error title=Invalid Input::지원하지 않는 배포 환경입니다: $DEPLOYMENT_ENVIRONMENT"
-            exit 1
-            ;;
-        esac
+        vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+        # Production도 동일하게 Vercel preset으로 빌드한 뒤 prebuilt 산출물을 업로드합니다.
+        if [ "$APP_ID" = web ]; then
+          VERCEL_ENV=production doppler run -- env -u SENTRY_AUTH_TOKEN VITE_SENTRY_ENABLED=true VITE_SENTRY_ENVIRONMENT=production VITE_SENTRY_RELEASE="web@$GITHUB_SHA" pnpm dlx --allow-build=esbuild "vercel@$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
+          pnpm dlx --allow-build=@sentry/cli@4.6.0 @sentry/cli@4.6.0 sourcemap inject .vercel/output/static
+          doppler run -- env SENTRY_ORG=yapp-0k SENTRY_PROJECT=yapp-plus-web pnpm dlx --allow-build=@sentry/cli@4.6.0 @sentry/cli@4.6.0 sourcemap upload .vercel/output/static --release "web@$GITHUB_SHA" --no-rewrite --wait=300
+          find .vercel/output/static -name '*.map' -delete
+        else
+          NITRO_PRESET=vercel VERCEL_ENV=production \
+            doppler run -- env -u SENTRY_AUTH_TOKEN pnpm dlx --allow-build=esbuild "vercel@$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
+        fi
+        deployment_url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
 
         echo "deployment-url=$deployment_url" >> "$GITHUB_OUTPUT"

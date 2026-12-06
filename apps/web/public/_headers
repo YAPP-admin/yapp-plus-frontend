@@ -1,0 +1,3 @@
+# Chromium의 브라우저 프로파일링을 허용합니다. Safari·WKWebView는 미지원입니다.
+/*
+  Document-Policy: js-profiling
