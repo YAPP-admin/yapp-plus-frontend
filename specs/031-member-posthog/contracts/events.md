@@ -148,3 +148,11 @@ reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 
 - home_viewed는 현재 주 세션 조회가 준비된 홈의 최초 활성·전면 노출, 다른 화면·탭에서 복귀, 앱 전면 복귀마다 1회 기록한다. 로딩·조회 실패·준비 안내와 정적 시연 전용 카드는 기록하지 않는다.
 - session_state는 서버 attendanceStatus 코드이며 세션이 없으면 NO_SESSION이다. session_type은 실제 세션의 REGULAR/TEAM 코드다. days_to_session은 행동 시점의 한국 달력 날짜와 세션 date의 차이로, 지난 세션은 음수다.
 - 동일 활성 구간의 조회 갱신은 추가 노출로 세지 않는다. 갱신된 세션은 다음 실제 복귀 이벤트에서 사용한다. 별도 API 요청·React state 없이 준비된 홈의 활성 상태에 따라 useEffect에서 전면 구독을 관리한다. useEffectEvent로 최신 세션을 읽어 조회 갱신 때문에 구독을 재연결하지 않는다.
+
+## 기타 조회 수집 경계
+
+- dining_viewed는 실제 회식 상세 응답이 준비된 활성·전면 구간마다 기록한다. dining_id는 afterpartyId, survey_status는 서버의 state(OPEN/CLOSED/ENDED)다. 진입 경로 source는 실제로 전달되지 않아 생략한다.
+- my_attendance_viewed는 출석 내역 화면의 점수·경고 조회가 available일 때 기록한다. 마이페이지 요약 카드는 대상이 아니다. total_score·absence_count는 서버 점수 응답, is_warning은 기존 absentCount>=10 판정을 사용한다. 점수 미제공·오류는 이벤트로 대신하지 않는다.
+- schedule_tab_viewed는 일정 조회가 준비된 활성·전면 구간마다 기록한다. 정상 빈 목록은 포함하고 준비 안내·로딩·오류는 제외한다.
+- attendance_rules_viewed는 마이페이지의 실제 규칙 Dialog가 열릴 때 source=my로 기록한다. 닫기는 기록하지 않는다.
+- 홈·회식·출석 내역·일정은 공용 useScreenExposure에서 활성·전면 구독과 해제를 관리한다. useEffectEvent로 최신 속성을 읽고, ref로 동일 활성 구간의 재조회를 중복 집계하지 않는다. 분석용 React state는 추가하지 않는다.

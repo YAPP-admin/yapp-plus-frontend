@@ -47,7 +47,7 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 - [x] T020 [US2] `apps/web/src/pages/notice-detail/`의 기존 handler·인접 테스트에 상세 노출·확인 클릭·링크 클릭·본문 끝과 전면 읽기 시간을 연결한다.
 - [x] T021 [US2] `apps/web/src/pages/home/ui/home-page.tsx`와 인접 테스트에 최초·화면 복귀·앱 전면 복귀 노출을 연결한다.
 - [x] T022 [US2] `apps/web/src/pages/alerts/ui/alerts-page.tsx`, `apps/web/stackflow/src/notification-navigation.tsx`와 인접 테스트에 in_app/push 구분·요청 중복 처리·ID 생략을 연결한다.
-- [ ] T023 [US2] `apps/web/src/pages/dining/`, `apps/web/src/pages/my/`, `apps/web/src/pages/schedule/`의 활성 화면과 실제 규칙 표시 handler·테스트에 나머지 조회 이벤트를 연결한다.
+- [x] T023 [US2] `apps/web/src/pages/dining/`, `apps/web/src/pages/attendance/`, `apps/web/src/pages/my/`, `apps/web/src/pages/schedule/`의 활성 화면과 실제 규칙 표시 handler·테스트에 나머지 조회 이벤트를 연결한다.
 - [ ] T024 [US2] `specs/031-member-posthog/validation.md`에 공지 3개·홈/알림/기타 조회 6개 수신 결과와 소스 경로를 기록한다.
 
 ## US2 확장 — 정산 이벤트 (별도 리뷰 단위)
