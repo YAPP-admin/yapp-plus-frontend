@@ -1,6 +1,7 @@
 /** 회원 공지 상세를 조회해 읽기 전용 제출·첨부 정보와 Markdown 본문을 보여준다. */
 'use client';
 
+import { useNoticeAnalytics } from '../model/use-notice-analytics';
 import { staticContentEnabled } from '@/features/static-content';
 
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
@@ -40,7 +41,7 @@ import { NoticeAttachments } from './notice-attachments';
 
 /** Stackflow에서 문자열로 전달한 공지 ID를 상세 query 경계에 연결한다. */
 export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
-  const { phase } = useNativeAuthSession();
+  const { phase, session } = useNativeAuthSession();
   const postId = noticeIdFromParam(noticeId);
   const canQuery =
     staticContentEnabled() ||
@@ -57,7 +58,12 @@ export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
     );
   }
 
-  return <NoticeDetailContent postId={postId} />;
+  return (
+    <NoticeDetailContent
+      key={`${postId}:${session?.sessionId}:${session?.userId}`}
+      postId={postId}
+    />
+  );
 }
 
 function NoticeDetailContent({ postId }: { postId: number }) {
@@ -77,6 +83,7 @@ function NoticeDetailContent({ postId }: { postId: number }) {
   });
   const { data } = query;
   const detail = noticeDetailData(data);
+  const { endRef, contentRef, confirmRead, clickLink } = useNoticeAnalytics(postId, detail.type);
   const categoryChipClass = getCategoryChipClass(detail.type);
   const isAcknowledgeDisabled = detail.read || readMutation.isPending || !navigator.onLine;
   const acknowledgeLabel = readMutation.isPending ? '확인 중' : '확인했어요';
@@ -85,6 +92,7 @@ function NoticeDetailContent({ postId }: { postId: number }) {
     if (isAcknowledgeDisabled) {
       return;
     }
+    confirmRead();
     readMutation.mutate({ path: { postId } });
   };
 
@@ -103,15 +111,17 @@ function NoticeDetailContent({ postId }: { postId: number }) {
           </div>
         </section>
 
-        {detail.deadline ? <NoticeAssignment detail={detail.deadline} /> : null}
+        {detail.deadline ? (
+          <NoticeAssignment detail={detail.deadline} onLinkClick={() => clickLink('submission')} />
+        ) : null}
 
-        <article className={contentSection}>
+        <article ref={contentRef} className={contentSection}>
           <NoticeMarkdown content={detail.contentMarkdown} />
         </article>
 
         {detail.images.length ? <NoticeAttachments images={detail.images} /> : null}
 
-        <section className={confirmSection} aria-label="공지 확인">
+        <section ref={endRef} className={confirmSection} aria-label="공지 확인">
           <div className={confirmTextGroup}>
             <p className={confirmQuestion}>공지를 다 읽으셨나요?</p>
             <p className={confirmCount}>지금까지 {detail.readCount}명이 확인했어요!</p>
@@ -136,8 +146,10 @@ function NoticeDetailContent({ postId }: { postId: number }) {
 
 function NoticeAssignment({
   detail,
+  onLinkClick,
 }: {
   detail: NonNullable<ReturnType<typeof noticeDetailData>['deadline']>;
+  onLinkClick: () => void;
 }) {
   return (
     <section className={metaBox} aria-label="제출 안내">
@@ -153,6 +165,12 @@ function NoticeAssignment({
         <span className={metaLabel}>제출 방법</span>
         <span className={metaValue}>
           <a
+            onClick={onLinkClick}
+            onAuxClick={(event) => {
+              if (event.button === 1) {
+                onLinkClick();
+              }
+            }}
             href={detail.submissionUrl}
             target="_blank"
             rel="noopener noreferrer"
