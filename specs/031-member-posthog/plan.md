@@ -11,7 +11,7 @@
 ## 기술 맥락
 
 - 언어·도구: TypeScript, React 19, Vite·Stackflow, Expo 58.1·React Native 0.88.1, Node 24.20.0·pnpm 12.3.4.
-- 의존성: 웹 `posthog-js`·`@posthog/react`; iOS `posthog-react-native`·`@posthog/react-native-plugin` 및 필요한 Expo 모듈. catalog·lockfile에 호환 버전을 고정한다.
+- 의존성: 웹 `posthog-js`·`@posthog/react`; iOS `posthog-react-native` 5.x·`@posthog/react-native-plugin` 3.x 및 필요한 Expo 모듈. 최신 설치 전 조사와 후보는 research.md의 2026-12-07 기록을 따른다. catalog·lockfile에 호환 버전을 고정한다.
 - 저장: PostHog SDK의 식별·전송·녹화 기능을 사용한다. 별도 분석 DB·전송 큐·공용 분석 패키지는 만들지 않는다.
 - 검증: Vitest·Testing Library로 데이터 변환·동작을 검증하고, 실제 프로젝트·iOS 릴리스에서 수신·마스킹·심볼 해석을 확인한다.
 - 성능: 기존 사용자 작업을 분석 전송 때문에 기다리게 하지 않으며 숨겨진 화면의 timer·observer를 중단한다.
@@ -85,3 +85,7 @@
 ## 정산 범위 갱신
 
 현재 정산 생성·수정·송금 상태 변경·복사·목록·현황에 실제 API와 handler가 있으므로 기존 보류 8개를 대상에 추가한다. 인증 이벤트 PR에 구현을 섞지 않고 US2 탐색 다음 별도 정산 PR로 진행한다. 근거는 pages/settlement/model/use-settlement-submission.ts, use-settlement-send.ts, use-settlement-status.ts와 실제 create/send/status 화면이다. 회식 참석 제출은 준비 상태이며 소모임·서버 이벤트는 보류한다. 전체 대상은 32개, 보류는 8개다.
+
+## 같은 릴리스의 Expo 업데이트 — 2026-12-07
+
+사용자 요청으로 Expo SDK 58을 유지하면서 호환 패치를 함께 갱신한다. 전체 업데이트를 한 diff에 넣으면 lockfile을 포함해 1,060줄 이상이므로 T039 모듈·doctor, T040 내부 빌드 도구, T041 Expo 본체로 검토 단위를 나눈다. 모두 같은 최종 바이너리에 포함하며 중간 단계는 배포하지 않는다. 2026-12-07 사용자 확인에 따라 공동 릴리스 버전은 1.0.12로 통일한다. 실제 빌드는 두 작업과 모든 의존성 변경이 포함된 검증된 main SHA에서 진행한다.

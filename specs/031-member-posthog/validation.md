@@ -183,3 +183,22 @@
 - 송금 성공은 서버 createdAt이 있을 때만 생성 후 경과 시간을 전달하며, 되돌리기의 과거 완료 시각은 추정하지 않는다. 이벤트에는 정산 ID·확보된 시간 차이만 포함한다. 계좌·예금주·사진·클립보드 원문은 전달하지 않는다.
 - 기존 송금 화면 테스트 7개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 웹 타입 검사·변경 코드 포맷·린트·diff 공백 검사도 통과했다. 모니터링 전용 테스트는 추가하지 않았다.
 - 실제 WebView 송금·복사·이탈 및 계정 전환·PostHog 수신·마스킹은 미실행이며 T038·T026에 남긴다. 전체 check/build는 CI 대상이다. 정산 8종 구현은 연결됐으나 실환경 증거는 아직 완료하지 않았다.
+
+### T027 iOS SDK 의존성 준비
+
+- DongjaJ/posthog-ios-foundation을 선행 f752f43a에서 분리했다. PostHog 공식 instrument-error-tracking 스킬·React Native 참조를 읽고 RN SDK 5.0.2·native plugin 3.0.0을 apps/mobile에 설치했다.
+- 기존 Expo file-system·updates 등을 재사용하고 Expo SDK 58 bundledNativeModules에 맞는 application 58.1.2·device 58.0.5·localization 58.0.5만 추가했다. catalog와 lockfile을 정확한 버전으로 고정했으며 공급망 보호·설치 스크립트 허용 정책은 변경하지 않았다.
+- 실제 native 의존성 변경이므로 운영 앱 버전을 1.0.11에서 1.0.12로 올렸다. fingerprint runtime 정책을 유지한다. SDK import·초기화·PostHog 환경 값·Expo PostHog config plugin·Metro·배포 업로드는 이번 단계에서 연결하지 않았다.
+- node --run expo:doctor 20/20 검사, 모바일 tsc --noEmit, 기존 delivery-policy 테스트 14개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 변경 코드 포맷·린트·diff 공백 검사도 통과했다. 모니터링 전용 테스트는 추가하지 않았다.
+- 기존 native-snapshot 검사기로 iOS 지문·nativeBuildDigest 생성을 실행했다. 앱 버전 1.0.12, fingerprint 557236b89461a861d95769212baca546913e8338을 확인했으며 상세 결과는 로컬 .context/posthog-ios-native.json에 보관했다. 실제 native build 성공을 의미하지 않는다.
+- CocoaPods/SPM 해석·IPA 빌드·JS/native 오류 수신·소스맵/dSYM 업로드·OTA 호환 검증은 미실행이다. 전체 check/build는 CI 대상이다. 다음 리뷰 단위는 T028 운영 iOS 오류 초기화·식별이다.
+- 이 단계의 되돌리기는 의존성·버전 변경을 제외하고 선행 정상 소스에서 새 바이너리를 만드는 방식이다. 신규 native 모듈 사용 코드를 기존 1.0.11 runtime에 OTA로 배포하지 않는다. 실제 배포·빌드·수집 활성화는 실행하지 않았다.
+
+### T039 같은 릴리스의 Expo 모듈 업데이트
+
+- 사용자 추가 요청으로 Expo SDK 58 호환 패치를 같은 운영 바이너리에 포함한다. 2026-12-07 사용자 답변으로 다른 세션과 함께 배포할 버전을 1.0.12로 확정했다. 다른 활성 worktree에서 다음 릴리스 버전 변경은 확인하지 못했다. 해당 세션 파일은 수정하지 않았다.
+- file-system 58.0.15→58.0.16, location 58.0.23→58.0.24, router 58.0.33→58.0.34, doctor 1.20.4→1.21.9를 적용했다. 새 모듈 3개는 Expo 검사에서 제외하지 않도록 기존 제외 항목을 제거했다. Expo 본체 58.1.0은 이번 단계에서 유지한다.
+- expo 58.1.1까지 한 번에 적용한 결과 전체 diff가 1,060줄 이상으로 PR 제한을 넘었다. .context/expo-upgrade-split에서 단계별 manifest·lockfile을 따로 해석해 분리 가능성을 확인했다. 임시 전체 적용을 현재 단계로 정리했으며 추가 CLI/Metro/Babel preset 업데이트(T040), Expo 본체/runtime(T041)는 아직 적용 완료하지 않았다.
+- Expo 공식 upgrade 안내의 설치 후 호환성 검사 순서를 적용했다. 기존 공급망 보호와 release age 정책을 유지했으며 새 예외는 추가하지 않았다.
+- 업데이트 후 doctor 20/20, expo install --check(남은 기존 제외 항목 5개는 검사하지 않음), 모바일 타입 검사와 기존 모바일 테스트 24개 파일·339개를 새로 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 변경 코드 포맷·린트·diff 공백 검사도 통과했다.
+- iOS fingerprint는 69babd73db4adcc831650aef85ea97153f94bd8d로 다시 계산했다. 앱 버전은 1.0.12이며 로컬 결과는 .context/posthog-ios-native.json에 보관한다. 실제 IPA·CocoaPods/SPM·인증·위치·사진·라우터 실기기 흐름과 최종 통합 바이너리는 미검증이다.
