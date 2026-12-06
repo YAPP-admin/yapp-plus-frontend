@@ -34,3 +34,13 @@ iOS 초기 후보는 posthog-react-native 4.87.3·@posthog/react-native-plugin 2
 - [공식 오류 가이드](https://posthog.com/docs/error-tracking/installation/react-native#filtering-native-events-with-addbeforesend)에 따르면 JS before_send는 이전 실행의 native crash 등 native 이벤트에 적용되지 않는다. T028–T029에서 초기 부팅 전 native addBeforeSend hook과 허용 속성 정책을 Expo 원본 설정/plugin으로 검토한다. 생성 ios 파일은 직접 수정하지 않는다.
 - T027은 의존성 준비만 수행하고 SDK 초기화·수집 활성화는 T028 리뷰 단위로 유지한다. 운영 iOS만 수집한다는 사용자 범위가 공식 예제의 여러 플랫폼 초기화보다 우선한다. native 의존성 변경 시 운영 버전 증가와 새 fingerprint runtime의 바이너리가 필요하며 기존 바이너리에 OTA로 적용하지 않는다.
 - 웹 실환경 수신·마스킹 T019/T024/T026/T038은 아직 미실행이다. 검증 전 운영 수집은 켜지 않는다. iOS 의존성 단계에는 모바일 doctor·타입·기존 설정 검사와 PR 전체 변경량을 확인하고, 네이티브 빌드·심볼 업로드는 후속 단계에서 구분해 검증한다.
+
+## minimumReleaseAgeExclude 점검 — 2026-12-07
+
+- [pnpm 공식 설정](https://pnpm.io/settings#minimumreleaseageexclude)에서 해당 설정은 최소 출시 대기 시간의 예외임을 확인했다. 업데이트 대기 목록과 구분한다.
+- npm 공개 메타데이터와 현재 lockfile을 대조했다. 55개 패키지·110개 예외 버전 모두 출시 후 최소 239시간이 지났으며 확인할 수 없는 발행 시각은 없었다. 목록을 제거한 후 공급망 정책으로 lockfile 1,504개 항목을 재검증해 통과했다. 공개 조사 결과는 로컬 .context/release-exceptions-audit.json에 보관한다.
+- CLI 58.1.23, Metro config 58.0.25, Babel preset 58.0.28과 전이 noxcturnal 0.2.2를 사용한다. 남아 있던 config-plugins 58.0.11·plist 0.10.1·require-utils 58.0.5도 각각 58.0.14·0.10.2·58.0.6으로 갱신했다. 최신인 Nitro와 기타 Expo 모듈은 유지한다. 본체 expo 58.1.1·expo-modules-core 58.2.1은 다음 검토 단위다.
+
+## 공동 출시 결정 — 사용자 리뷰 반영
+
+앱 버전은 기능 PR마다 올리지 않고 공동 1.0.12로 준비한다. Expo fingerprint가 OTA 수신 호환성을 구분하므로 IPA 존재·제출 기록을 조회하거나 수동 등록하지 않는다. 별도 릴리스 PR·Changesets·release-please도 필수가 아니다. 기존 수동 EAS local build와 선택 IPA 제출을 유지하고, 새 네이티브 기능은 해당 runtime의 새 설치본에서 검증한다. PR별 버전 증가 강제를 제거하는 선행 PR은 #725다.
