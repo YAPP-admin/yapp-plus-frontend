@@ -22,7 +22,7 @@ Start 최소 1.169.0 요구에 맞춰 1.168.50에서 1.169.0으로 업그레이�
 
 ## Nitro와 Cloudflare의 차이
 
-**결정**: 두 서버 어댑터를 build alias로 분리한다. Nitro request의 runtime.cloudflare를 검증해
+**결정**: 두 서버 어댑터를 빌드 상수 기반 상대 경로 dynamic import로 분리한다. Nitro request의 runtime.cloudflare를 검증해
 실제 env·ExecutionContext를 Worker withSentry에 전달하고 Start handler opts를 보존한다.
 **이유**: 현재 Nitro 3.0.260903-beta의 Worker handler는 앱 호출 전 해당 runtime과 waitUntil을
 요청에 붙인다. 임시 Start 진입점과 Worker SDK를 결합한 로컬 workerd에서 바인딩 값 전달·waitUntil 실행·병렬 요청의 오류 태그 격리를 확인했다. 실제 수집 어댑터·서버 함수·CSRF 결합 검증은 남아 있다.
