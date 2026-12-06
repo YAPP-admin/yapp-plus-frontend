@@ -139,7 +139,7 @@ check는 기본 게이트다. build는 배포 가능한 앱·빌드 설정 변�
 ### Expo SDK 58 호환 업데이트
 
 - 현재 단계: expo-file-system 58.0.16, expo-location 58.0.24, expo-router 58.0.34와 expo-doctor 1.21.9를 적용한다. 갱신한 모듈의 오래된 Expo 검사 제외 항목 3개를 제거한다.
-- 후속 단계: Expo 내부 CLI·Metro 설정·Babel preset을 현재 허용 범위에서 갱신한 뒤 expo 58.1.1과 그 runtime 의존성을 적용한다. 전체를 합친 lockfile 변경은 PR 제한을 초과하므로 검토 단위만 나눈다.
+- 내부 CLI·Metro 설정·Babel preset 갱신에 이어 expo 58.1.1·expo-modules-core 58.2.1을 적용했다. Expo 본체의 오래된 검사 예외는 제거했으며 기존 crypto·dev-client·splash-screen·updates 제외 항목 4개는 유지한다. 전체 lockfile 변경은 PR 제한을 초과하므로 검토 단위를 나눴다.
 - 공동 릴리스 버전 1.0.12에 포함할 다른 세션의 변경을 확인하고, PostHog와 Expo 변경이 모두 main에 포함된 SHA에서 새 바이너리를 한 번 빌드한다. 실제 배포는 별도 승인 범위다.
 
 ### 공동 출시 검증 계획

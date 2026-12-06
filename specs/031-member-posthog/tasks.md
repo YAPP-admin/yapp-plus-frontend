@@ -81,7 +81,7 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 
 - [x] T039 현재 PostHog 의존성 단계에서 file-system·location·router·doctor를 갱신하고 변경 모듈의 낡은 검사 제외 항목을 제거한다. 모바일 타입·doctor·기존 테스트와 새 fingerprint를 확인한다.
 - [x] T040 Expo 내부 CLI·Metro 설정·Babel preset과 minimumReleaseAgeExclude에 있던 패키지를 허용 범위에서 갱신한다. 복원 후 doctor·타입·기존 339개 테스트와 최신 main 정책의 로컬 비교를 통과했다. #725는 병합됐으며 실제 PR CI 전 스택 base 동기화 상태를 확인한다.
-- [ ] T041 expo 58.1.1과 runtime 의존성을 후속 PR로 적용한다. T040 이후 격리된 lockfile 사전 계산은 368줄이며 실제 diff·검증을 다시 확인한다.
+- [x] T041 별도 DongjaJ/expo-58-core에서 expo 58.1.1·expo-modules-core 58.2.1을 적용하고 Expo 본체 검사 예외를 제거했다. Doctor·타입·339개 테스트·최신 main 정책의 로컬 native 비교를 통과했다. 실제 IPA 검증은 T042에 남긴다.
 - [ ] T042 공동 릴리스 버전 1.0.12에 다른 세션의 변경 포함 여부와 검증된 최종 main SHA를 확인하고 새 바이너리를 함께 출시한다. 중간 PR별로 출시 버전을 추가 증가시키지 않는다.
 
 - [x] T043 공동 출시 정책을 단순화했다. 기존 fingerprint·자동 OTA·수동 IPA 제출을 유지하고 별도 기록·대상 등록·릴리스 PR은 강제하지 않는다.
