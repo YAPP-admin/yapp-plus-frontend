@@ -16,6 +16,8 @@
   "dependencies": {
     "@seed-design/css": "catalog:",
     "@seed-design/react": "catalog:",
+    "@sentry/cloudflare": "catalog:",
+    "@sentry/tanstackstart-react": "catalog:",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "1.170.43",

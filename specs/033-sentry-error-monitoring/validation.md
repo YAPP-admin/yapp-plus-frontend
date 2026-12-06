@@ -182,3 +182,13 @@
 - node --run typecheck의 7태스크 모두 새 실행·캐시 0건으로 통과했다. 관리자 Vitest 81파일·783테스트와 관리자 oxlint --deny-warnings도 새 실행으로 통과했다.
 - Doppler dev 입력으로 업로드 토큰을 제외하고 Vercel·Cloudflare preset을 각각 새 빌드해 통과했다. Vercel 생성 handler를 Node에서 실행하고 Cloudflare 생성 산출물을 wrangler 4.169.1의 로컬 workerd에서 실행해 각각 /login 200·없는 경로 404와 HTML 응답을 확인한 뒤 종료했다. 제품 배포나 소스맵 업로드는 수행하지 않았다.
 - Sentry 결합 후 CSRF·요청 scope 격리·Node import의 Worker 유입·실제 오류 수신은 T016 이후 검증으로 남긴다. 전체 check/build는 CI 대상이므로 반복하지 않았고 모바일 변경이 없어 Expo Doctor는 실행하지 않았다. 이번 관리자 변경은 아직 미커밋·미푸시·PR 미생성이다. 의존성 업그레이드 실패 시 이 준비 변경을 되돌려 기존 버전으로 복구한다.
+
+## 2026-12-07 관리자 SDK 설치·Nitro 호환성 검증
+
+- 사용자 승인으로 T015 변경을 3e666869로 커밋했고 hook이 통과했다. 이어 해당 커밋에서 DongjaJ/sentry-admin-sdk를 생성·전환했으며 PR base는 DongjaJ/sentry-admin이다.
+- @sentry/tanstackstart-react·@sentry/cloudflare 11.23.0을 catalog로 고정해 관리자에 설치했다. 기존 release age·설치 스크립트 보호를 유지했고 예외를 추가하지 않았다. 제품 초기화·공개 환경 설정은 아직 연결하지 않았다.
+- 임시 src/server.ts에서 Nitro가 제공한 runtime.cloudflare.env/context를 Worker withSentry에 전달했다. 로컬 workerd에서 바인딩 값 보존, waitUntil 완료, 겹쳐 실행한 alpha/beta 두 요청의 scope 태그와 캡처 오류 태그 일치를 확인했다. 가짜 DSN과 메모리 전송기만 사용했으며 Sentry 외부 전송은 하지 않았다. SDK 프록시 객체의 동일성은 요구하지 않았다.
+- Worker SDK를 포함한 Cloudflare 산출물에서 /login 200·없는 경로 404의 HTML 응답을 확인했다. @sentry/node 및 node:inspector/child_process/fs 정적 import 검색은 0건이었다. 이 검색만으로 모든 Node 의존성 부재를 단정하지 않으며 실제 workerd 실행 결과를 함께 근거로 삼는다.
+- Node SDK의 비활성 init·wrapFetchWithSentry를 연결한 임시 진입점도 Vercel preset 빌드와 실제 생성 handler의 /login 200·없는 경로 404 검증을 통과했다. 이 검증은 활성 수집·서버 함수 middleware·CSRF 검증을 대신하지 않는다.
+- 임시 진입점은 각 빌드 직후 제거했고 검증 서버를 종료했다. 정상 진입점으로 두 preset 산출물을 다시 빌드했고 산출물의 검증 trigger 검색 결과 0건을 확인했다. T016의 실제 어댑터·T017의 alias·이후 정제/인증 연결은 다음 구현에서 검증하며 완료 처리하지 않는다. 업그레이드 준비 PR과 별도로 이 설치 변경을 되돌리면 SDK 추가 전으로 복구할 수 있다.
+- 관리자 타입 검사·실제 라우트 트리 테스트 1파일/116테스트·변경 파일 포맷 검사가 새 실행으로 통과했다. 모든 빌드는 직접 실행했으며 Turbo 캐시 재사용은 없다. 전체 check/build·전체 관리자 테스트·Expo Doctor는 이번 의존성 추가에서 반복하지 않았다. base 대비 추가·삭제 합계는 466줄이며 미커밋·미푸시·PR 미생성이고 실제 배포·Sentry 계정 설정 변경도 수행하지 않았다.

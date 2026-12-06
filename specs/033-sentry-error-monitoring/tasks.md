@@ -18,6 +18,7 @@
 - [ ] T006 수집 대상·disabled 설정과 토큰 격리 규칙을 specs/033-sentry-error-monitoring/contracts/monitoring.md 기준으로 각 배포 입력에 적용한다.
 
 웹 SDK 11.23.0의 설치·타입·빌드 검증은 완료했다. T005는 이후 앱별 의존성 확인도 포함하므로 미완료로 유지한다.
+관리자 두 SDK 11.23.0 설치와 임시 진입점의 Node/Worker 실행 검증도 완료했다. 제품 초기화·어댑터 연결과 모바일 의존성 확인은 남아 있다.
 각 앱에 필요한 의존성만 해당 단계에서 설치한다. 공용 관측 패키지·빈 앱 모듈을 미리 만들지 않는다.
 
 ## 3단계 — US1 회원 웹 (MVP)
@@ -49,6 +50,8 @@
 - [ ] T022 [US2] 두 preset 새 빌드·workerd·CSRF·실제 오류와 PR 변경량을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
 
 **리뷰 지점**: T015는 `DongjaJ/sentry-admin`에서 먼저 리뷰한다. Start 업그레이드와 두 SDK 설치를 합치면 lockfile만 803줄이므로 SDK 설치·연결은 후속 PR로 분리한다. Cloudflare 어댑터 gate 실패 시 완료로 표시하지 않는다. 플랫폼 변경은 별도 리뷰한다.
+
+SDK 설치·임시 런타임 검증은 `DongjaJ/sentry-admin-sdk`에서 별도 리뷰한다. T016은 임시 검증만으로 완료 표시하지 않으며 실제 어댑터 모듈을 연결한 뒤 완료한다.
 
 ## 5단계 — US3 모바일
 
