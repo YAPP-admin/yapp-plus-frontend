@@ -65,6 +65,15 @@ export function SettlementEditForm({
   const submission = useSettlementSubmission(diningId, apiOptions, {
     settlementId,
     expectedRevision: original.revision,
+    original: {
+      bank: original.bank,
+      accountNumber: original.accountNumber,
+      accountHolder: original.accountHolder,
+      totalAmount: original.totalAmount,
+      perPersonAmount: original.perPersonAmount,
+      recipientIds: original.recipientIds,
+      imageIds: original.photos.map((photo) => photo.imageId),
+    },
   });
   const formId = useId();
   const draft = useSettlementForm(
