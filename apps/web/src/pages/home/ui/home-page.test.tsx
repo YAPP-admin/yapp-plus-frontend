@@ -551,6 +551,73 @@ it('기간 내 출결 보고 안내는 홈이 비활성화되면 제거되고 �
   expect(await screen.findByText('세션 시작 전에 미리 보고해 주세요')).toBeVisible();
 });
 
+it('세션이 없으면 출결 보고 진입을 막고 세션 유무가 바뀌면 카드와 안내를 갱신한다', async () => {
+  const user = userEvent.setup();
+  server.use(http.get(url, () => HttpResponse.json({ ...response, session: null })));
+  const { client } = renderHome({}, true);
+
+  const button = await screen.findByRole('button', { name: '출결 보고 · 보고할 세션 없음' });
+  expect(button).toBeDisabled();
+  expect(within(button).getByText('보고할 세션 없음')).toBeVisible();
+  expect(screen.queryByText('세션 시작 전에 미리 보고해 주세요')).not.toBeInTheDocument();
+  await user.click(button);
+  screen.getByRole('link', { name: /전체 세션 확인하기/ }).focus();
+  await user.tab();
+  expect(button).not.toHaveFocus();
+  await user.keyboard('{Enter} ');
+  expect(mockPush).not.toHaveBeenCalled();
+
+  server.use(http.get(url, () => HttpResponse.json(response)));
+  await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
+  const enabledButton = await screen.findByRole('button', { name: '출결 보고하기' });
+  expect(enabledButton).toBeEnabled();
+  expect(await screen.findByText('세션 시작 전에 미리 보고해 주세요')).toBeVisible();
+  enabledButton.focus();
+  await user.keyboard('{Enter}');
+  expect(mockPush).toHaveBeenCalledExactlyOnceWith('AttendanceReport', {});
+  mockPush.mockClear();
+
+  server.use(http.get(url, () => HttpResponse.json({ ...response, session: null })));
+  await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
+  expect(
+    await screen.findByRole('button', { name: '출결 보고 · 보고할 세션 없음' }),
+  ).toBeDisabled();
+  expect(screen.queryByText('세션 시작 전에 미리 보고해 주세요')).not.toBeInTheDocument();
+  await user.keyboard('{Enter} ');
+  expect(mockPush).not.toHaveBeenCalled();
+});
+
+it('세션 조회 중과 조회 실패를 보고할 세션 없음으로 표시하지 않는다', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  server.use(
+    http.get(url, async () => {
+      await delay(60);
+      return HttpResponse.json({}, { status: 500 });
+    }),
+  );
+  renderHome({}, true);
+  expect(screen.getByRole('region', { name: '이번 주 세션을 불러오고 있어요' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '출결 보고하기' })).toBeEnabled();
+  expect(screen.queryByText('보고할 세션 없음')).not.toBeInTheDocument();
+  expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
+  expect(screen.queryByText('보고할 세션 없음')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: '출결 보고하기' }));
+  expect(mockPush).toHaveBeenCalledExactlyOnceWith('AttendanceReport', {});
+});
+
+it('세션 없음 조회 뒤 재조회가 실패해도 보고 오류 확인 진입을 막지 않는다', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  server.use(http.get(url, () => HttpResponse.json({ ...response, session: null })));
+  const { client } = renderHome({}, true);
+  expect(
+    await screen.findByRole('button', { name: '출결 보고 · 보고할 세션 없음' }),
+  ).toBeDisabled();
+  server.use(http.get(url, () => HttpResponse.json({}, { status: 500 })));
+  await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
+  expect(await screen.findByRole('button', { name: '출결 보고하기' })).toBeEnabled();
+  expect(screen.queryByText('보고할 세션 없음')).not.toBeInTheDocument();
+});
+
 it.each(['화면 복귀', '앱 복귀'])(
   'fresh 주간 캐시도 %s 시 서버 정정을 반영한다',
   async (trigger) => {
