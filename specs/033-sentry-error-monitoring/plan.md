@@ -14,7 +14,7 @@
 
 - 언어·도구: TypeScript, Node.js 24.20.0, pnpm 12.3.4. mise 고정 버전을 사용한다.
 - 회원 웹: React·Vite·Stackflow·TanStack Query·react-error-boundary.
-- 관리자: TanStack Start 1.168.50·Router 1.170.33·Nitro 3.0.260903-beta.
+- 관리자: TanStack Start 1.169.0·Router 1.170.43·Nitro 3.0.260903-beta. Start 공식 SDK 최소 버전을 충족하고 Router는 Start의 직접 의존 버전에 맞춘다.
 - iOS: Expo 58·React Native 0.88.1·Expo Router·fingerprint runtime.
 - 배포: Cloudflare 개발 웹·관리자, Vercel 운영, xcode-27 로컬 IPA·EAS dev/testflight OTA.
 - 저장소·성능: 신규 DB·공용 패키지 없음. 수집 장애가 사용자 응답을 기다리게 하지 않는다.
@@ -84,7 +84,7 @@ origin/main `c9800764`까지 fast-forward하고 최신 앱·배포 지침을 재
 
 1. 연결·명세: 이 문서와 수집·설정 계약을 리뷰한다. 앱 코드는 아직 수정하지 않는다.
 2. 회원 웹: 개발 배포에서 실제 오류·정제·소스맵·업로드 실패를 검증한 뒤 리뷰한다.
-3. 관리자: Cloudflare 어댑터 검증 후 구현하고 두 preset·CSRF·요청 격리를 확인해 리뷰한다.
+3. 관리자: Start/Router 최소 업그레이드를 별도 PR로 먼저 리뷰한다. 이후 SDK 설치·Cloudflare 어댑터 검증을 진행하고 두 preset·CSRF·요청 격리를 확인해 리뷰한다. 업그레이드와 두 SDK 설치를 합치면 lockfile만 803줄이므로 같은 PR에 넣지 않는다.
 4. 모바일: 네이티브 SDK 추가와 버전 증가, 두 새 바이너리, OTA 순서를 확인해 리뷰한다.
 5. 운영 확인: 검증된 main 배포 후 실제 원본 스택을 확인하고 임시 오류 trigger를 제거한다.
 
