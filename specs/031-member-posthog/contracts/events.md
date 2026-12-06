@@ -134,3 +134,11 @@ reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 
 - 사진 준비 실패는 브리지의 고정 오류 코드를 소문자로 전달한다. 분류할 수 없는 예외는 unknown, 부분 처리 실패 안내는 processing_failed다. 제출 실패는 기존 SubmissionError의 offline/failed/unknown을 사용한다. 서버 접수 결과 불명은 성공으로 기록하지 않는다.
 - 파일 크기는 제출 시점에만 알 수 있으므로 제출 실패에서 바이트/1,000,000으로 전달한다. 사진 선택·준비 실패에서는 생략한다. 사진·파일명·URL·회원 명단·오류 원문은 전달하지 않는다.
 - 제출 결과는 기존 화면 수명과 AbortSignal을 따른다. 화면 이탈·계정 전환으로 폼이 해제된 뒤의 콜백과 취소된 요청은 수집하지 않는다. 분석용 effect·state·ref는 추가하지 않는다.
+
+## 공지 상세 수집 경계
+
+- notice_opened는 조회가 준비된 상세의 첫 활성·전면 노출에서 1회 기록한다. 같은 상세의 재조회·백그라운드 복귀는 추가하지 않고, 상세를 새로 열면 새 노출로 기록한다. 확인되지 않은 source와 정확한 게시 시각이 필요한 hours_since_posted는 생략한다.
+- notice_read_confirmed는 활성 확인 버튼 클릭 기준이다. read_seconds는 상세 준비 이후 활성 화면·전면 구간을 performance.now()로 누적한다. 저장 실패 뒤 사용자가 다시 누르면 별도 클릭으로 기록한다.
+- scrolled_to_bottom은 본문·첨부 뒤 확인 영역이 전면에서 한 번이라도 교차 노출됐는지다. 짧은 공지는 스크롤 없이도 true가 될 수 있다. IntersectionObserver를 사용할 수 없으면 속성을 생략한다.
+- notice_link_clicked.link_type은 content(본문의 실제 HTTP(S) 링크) 또는 submission(제출 안내 링크)이다. 일반·키보드·가운데 버튼 클릭을 기록하고 우클릭은 제외한다. URL·링크 문구·본문은 전송하지 않는다.
+- 공지 ID·계정 세션이 바뀌면 누적값을 폐기한다. 숨겨진 화면과 앱 백그라운드 시간은 제외하며 DOM 해제 시 구독과 observer를 정리한다.
