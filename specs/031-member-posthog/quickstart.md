@@ -129,3 +129,15 @@ check는 기본 게이트다. build는 배포 가능한 앱·빌드 설정 변�
 - 되돌리기 창 열기·취소는 제외하고 최종 확인 클릭에서 settlement_paid_reverted가 1회 발생하는지 확인한다. 실패 후 다시 확인하면 새 클릭으로 기록한다.
 - 복사 버튼의 성공·실패에서 모두 settlement_account_copied 클릭이 1회 기록되는지 확인한다. 이벤트에 계좌·클립보드·예금주 원문은 없어야 한다.
 - 요청 중 화면 이탈·계정 전환 후 늦은 송금 성공 콜백이 이벤트를 기록하지 않는지 확인한다.
+
+### iOS 의존성 준비 상태
+
+- posthog-react-native 5.0.2·@posthog/react-native-plugin 3.0.0과 Expo application/device/localization을 설치했다. SDK 초기화·환경 변수·오류 수집·심볼 업로드는 아직 연결하지 않았다.
+- 새 native 모듈이 포함되므로 공동 릴리스 버전은 1.0.12로 통일하고 fingerprint runtime 정책을 유지한다. PostHog·Expo 및 다른 세션의 변경을 함께 포함하며 작업별로 추가 증가시키지 않는다. 기존 1.0.11 바이너리에는 새 모듈을 사용하는 JS를 OTA로 전달하지 않는다.
+- SDK를 초기화하지 않은 이 단계에서는 오류 수신을 검증할 수 없다. 다음 단계에서 운영 iOS 한정·기본 비활성·콘솔/행동/replay 차단과 식별을 연결한 뒤 실제 릴리스 바이너리로 검증한다.
+
+### Expo SDK 58 호환 업데이트
+
+- 현재 단계: expo-file-system 58.0.16, expo-location 58.0.24, expo-router 58.0.34와 expo-doctor 1.21.9를 적용한다. 갱신한 모듈의 오래된 Expo 검사 제외 항목 3개를 제거한다.
+- 후속 단계: Expo 내부 CLI·Metro 설정·Babel preset을 현재 허용 범위에서 갱신한 뒤 expo 58.1.1과 그 runtime 의존성을 적용한다. 전체를 합친 lockfile 변경은 PR 제한을 초과하므로 검토 단위만 나눈다.
+- 공동 릴리스 버전 1.0.12에 포함할 다른 세션의 변경을 확인하고, PostHog와 Expo 변경이 모두 main에 포함된 SHA에서 새 바이너리를 한 번 빌드한다. 실제 배포는 별도 승인 범위다.

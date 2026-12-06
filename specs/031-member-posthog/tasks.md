@@ -68,12 +68,21 @@ PR 크기에 따라 2a 의존성, 2b 설정·마스킹·Provider, 2c 식별·생
 
 독립 검증: 릴리스 오류·native crash를 다음 실행 후 수신하고 OTA 전후 원본 코드 위치를 각각 확인한다.
 
-- [ ] T027 [US4] `apps/mobile/package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`에 Expo 호환 SDK·native plugin·필요 모듈만 추가한다.
+- [x] T027 [US4] `apps/mobile/package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`에 Expo 호환 SDK·native plugin·필요 모듈만 추가한다.
 - [ ] T028 [US4] `apps/mobile/app/_layout.tsx`, `apps/mobile/src/analytics/`에 iOS 전용 오류 수집·회원 식별을 연결한다. native 행동·화면·생명주기 자동 수집·녹화·콘솔 수집은 끈다.
 - [ ] T029 [US4] `apps/mobile/app.config.ts`, `apps/mobile/metro.config.js`, `apps/mobile/eas.json`에 공개 환경·fingerprint runtime 호환 새 바이너리·소스맵·dSYM 업로드를 구성한다.
 - [ ] T030 [US4] `.github/workflows/mobile-delivery.yml`, `.github/workflows/mobile-manual.yml`과 `apps/mobile/scripts/delivery-policy.test.ts`에 고정 CLI·비밀 업로드 키·실제 배포 산출물 업로드·실패 시 배포 중단을 연결한다.
 - [ ] T031 [US4] `apps/mobile/src/analytics/` 인접 테스트에서 iOS/Android 설정·회원 분리·raw 오류 부가 정보 제외·SDK 실패 격리를 확인한다.
 - [ ] T032 [US4] `specs/031-member-posthog/validation.md`에 새 릴리스 바이너리·OTA별 오류/크래시·심볼 해석 및 check·build·doctor 결과를 기록한다.
+
+## 사용자 추가 요청 — Expo SDK 58 호환 업데이트
+
+다른 세션의 변경과 같은 운영 바이너리에 포함하며 목표 앱 버전은 통일한다. SDK 58을 유지하고 별도 Firebase·React·공용 라이브러리 업그레이드는 포함하지 않는다. 각 PR은 800줄 미만으로 나눈다.
+
+- [x] T039 현재 PostHog 의존성 단계에서 file-system·location·router·doctor를 갱신하고 변경 모듈의 낡은 검사 제외 항목을 제거한다. 모바일 타입·doctor·기존 테스트와 새 fingerprint를 확인한다.
+- [ ] T040 Expo 내부 CLI·Metro 설정·Babel preset의 허용 범위 업데이트를 별도 PR로 검토한다. 격리된 lockfile 사전 계산은 523줄이며 실제 diff·검증을 다시 확인한다.
+- [ ] T041 expo 58.1.1과 runtime 의존성을 후속 PR로 적용한다. T040 이후 격리된 lockfile 사전 계산은 368줄이며 실제 diff·검증을 다시 확인한다.
+- [ ] T042 공동 릴리스 버전 1.0.12에 다른 세션의 변경 포함 여부와 검증된 최종 main SHA를 확인하고 새 바이너리를 함께 출시한다. 중간 PR별로 출시 버전을 추가 증가시키지 않는다.
 
 ## 통합과 운영 — 계획 7단계
 
