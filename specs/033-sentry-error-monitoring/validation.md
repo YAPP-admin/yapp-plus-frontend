@@ -208,3 +208,26 @@
 - 고정 SDK 11.23.0의 core transport와 Cloudflare flushAndDispose에서 전송 실패·정리 오류를 처리함을 소스로 확인했다. 모든 내부 예외가 차단된다고 가정하지 않으며, 해당 처리를 앱에서 중복 구현하지 않는다.
 - 과도한 복구 동작을 가정한 테스트를 제거하고 앱이 소유한 설정·래퍼 구성 실패, runtime 바인딩·opts 전달, 앱 오류 전파를 검증한다. 관련 5테스트·관리자 타입 검사·변경 파일 lint/포맷이 새 실행으로 통과했다. 전체 검사·제품 배포·외부 Sentry 수신은 수행하지 않았다.
 - 단순화한 모듈을 연결한 새 Cloudflare 빌드·workerd에서 병렬 오류 태그 격리·바인딩·waitUntil·nonce·SSR 200/404를 다시 확인하고 서버를 종료했다. 임시 진입점 제거 후 정상 산출물도 재빌드했다. Turbo 캐시 재사용은 없으며 현재 총 변경량은 base 대비 609줄이고 미커밋 상태다.
+
+## 2026-12-07 관리자 서버 연결 — T017·T018/T019 서버 부분
+
+- 사용자 승인으로 어댑터 단계는 244255a0으로 커밋했고, 해당 커밋에서 DongjaJ/sentry-admin-monitoring을 생성했다. PR base는 DongjaJ/sentry-admin-sdk이며 push·PR·제품 배포는 수행하지 않았다.
+- 서버 진입점과 Node/Worker build alias를 연결했다. Node는 공식 sentryTanstackStart 플러그인의 Nitro 시작 훅·instrument.server.ts에서 첫 요청 전에 초기화하고 공식 request/function middleware를 사용한다. 플러그인의 소스맵 처리·release 생성·telemetry는 비활성화했다. 업로드 토큰은 빌드에서 제거했으며 업로드는 배포 단계 작업으로 남긴다. 토큰 부재에 관한 SDK 플러그인 경고는 출력되지만 빌드는 통과했다.
+- Worker는 기존 Nitro 요청 어댑터와 @sentry/cloudflare만 사용하며 Start가 소비하는 함수 오류는 요청 scope의 middleware에서 보고한다. 설정·래퍼 구성만 보호하고 요청 실행 전체의 fallback은 추가하지 않았다. disabled 설정에서는 Worker SDK 초기화도 건너뛴다.
+- custom start.ts에 CSRF middleware를 명시했고 createIsomorphicFn으로 서버 middleware를 브라우저에서 제외했다. 두 preset의 브라우저 산출물에서 @sentry/node·@sentry/cloudflare·node:async_hooks 검색 결과 0건을 확인했다. Worker 산출물의 @sentry/node·node:inspector/child_process/fs 정적 import 검색도 0건이었다.
+- 서버 설정은 SENTRY_ENABLED·SENTRY_ENVIRONMENT·SENTRY_RELEASE·SENTRY_ADMIN_DSN을 읽는다. development/production만 명시적으로 활성화하며 오류·trace·명시적 로그를 수집한다. 오류의 메시지·외부 스택·debug ID·내부 user.id는 유지하고 인증/본문/사용자 부가정보·URL query/hash·span 및 link/로그의 민감 속성을 정제한다. 서버의 네트워크 오류를 모바일 오프라인으로 추정해 제외하지 않는다.
+- 실제 두 preset에 임시 API route·POST 서버 함수를 빌드해 검증했다. 가짜 DSN과 메모리 전송기로 Node·workerd 모두에서 origin 불일치/누락 403, 같은 origin 함수 실행, 병렬 alpha/beta의 회원 ID·오류 태그 격리와 오류별 1회 보고, 인증 만료 제외, trace·로그 envelope, 민감 fixture 문자열 미포함을 확인했다. 서버 함수 예외는 Start RPC의 직렬화 오류로 HTTP 200 응답 안에 전달되며 이를 정상 성공으로 해석하지 않았다. 외부 Sentry 전송은 하지 않았다.
+- Node 검증에서 시작 번들과 SSR 번들의 ApiError 클래스가 달라 instanceof 비교가 실패하는 것을 발견했다. 재현 테스트의 수정 전 실패를 확인한 뒤 Error의 공개 name/status 계약으로 분류해 인증 만료가 제외되는 것을 실제 Node 산출물에서도 확인했다. 일반 코드 오류에 status만 있는 경우는 유지한다.
+- 초기 서버 테스트 22개와 라우팅 116개(총 138개)를 새 실행해 통과했고, Worker 비활성 초기화 생략 보완 후 서버 테스트 23개를 다시 새 실행해 통과했다. 관리자 타입·변경 파일 lint/포맷도 새 실행으로 통과했다. Turbo 캐시 재사용은 없으며 전체 check/build·전체 관리자 테스트·Expo Doctor는 반복하지 않았다.
+- 임시 API route·함수·전송기·SDK export를 제거하고 routeTree는 빌드로 다시 생성했다. 정상 두 preset 빌드 후 검증 trigger 검색 결과 0건을 확인했다. SENTRY_ENABLED=false의 생성 Node handler에서도 /login 200·없는 경로 404·CSRF 403을 확인했다. 검증 서버는 종료했다.
+- 이번 단계 중 sentry-cli 스킬과 sentry init 안내를 확인하고 sentry docs로 현재 설정을 조회했다. 스킬 확인 전 작업은 공식 문서·고정 SDK 소스 검토를 기준으로 했다. 기존 프로젝트·기능·샘플링 합의는 유지하며 새 계정·원격 설정 변경은 수행하지 않았다.
+- 브라우저 초기화·Query/인증 연결, 배포 runtime 설정·소스맵 업로드, 실제 프로젝트의 오류/trace/로그 수신, 관리자 프로젝트의 서버 개인정보 설정과 Node profiling 지원 검증은 남아 있다. 이 서버 단계를 전체 Sentry 도입 완료로 간주하지 않는다. 문제 시 이 변경을 되돌려 기존 기본 Start 진입점·CSRF 동작으로 복구하며 실제 배포 상태는 바뀌지 않았다.
+- 최종 정상 Worker 산출물에서도 /login 200·없는 경로 404·origin 불일치/누락 POST 403을 확인하고 서버를 종료했다. 현재 base 대비 변경량은 생성 파일·테스트·문서를 포함해 663줄이며 미커밋 상태다. 650줄을 넘어 다음 브라우저·배포 구현은 별도 PR로 분리한다.
+
+## 2026-12-07 서버 모듈 선택을 dynamic import로 단순화
+
+- 사용자 리뷰에 따라 #monitoring/server alias와 tsconfig paths 매핑을 제거했다. tsconfig는 기존 상태로 복원했고 Vite는 NITRO_PRESET으로 정하는 SENTRY_CLOUDFLARE_BUILD 상수만 제공한다. 타입 선언은 vite-env.d.ts에 두고 실제 두 파일을 상대 경로 dynamic import로 선택한다. 앞 절의 alias 설명은 이전 구현 기록이다.
+- server.ts는 모듈 로딩·handler 구성을 한 번 시작하고 요청에서는 준비된 handler를 await한다. start.ts도 같은 빌드 상수를 사용하며 createIsomorphicFn의 서버 분기 안에 import를 유지한다. Node의 Nitro 시작 훅 초기화·CSRF·기존 개인정보 정책은 유지한다.
+- 관리자 타입·변경 파일 lint/포맷·서버 테스트 23개와 두 preset 빌드를 모두 새 실행해 통과했다. Worker 산출물의 Node SDK/제한된 Node import와 두 브라우저 산출물의 서버 SDK 표식 검색 결과는 0건이었다. 빌드 상수와 이전 alias 문자열도 서버 산출물에 남지 않았다.
+- 생성 Node handler와 로컬 workerd에서 각각 /login 200·없는 경로 404·origin 불일치/누락 POST 403을 확인하고 서버를 종료했다. Turbo 캐시 재사용은 없다. 활성 오류·trace·로그 envelope와 병렬 scope 검증은 앞 단계 결과이며 이번 로딩 변경 뒤에는 재실행하지 않았다. 전체 check/build·실제 Sentry 수신·제품 배포·commit·push는 실행하지 않았다.
+- 사용자 승인으로 서버 코드·설정·테스트 13개 파일을 3e49672c로 커밋했고 format/lint/commitlint hook이 통과했다. 문서는 별도 커밋으로 나누며, 후속 브라우저 초기화·Query/오류 경계 연결은 PR 크기 제한에 따라 분리한다.

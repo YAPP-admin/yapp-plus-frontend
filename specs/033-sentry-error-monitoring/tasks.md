@@ -42,7 +42,7 @@
 
 - [x] T015 [US2] apps/admin/package.json과 pnpm-lock.yaml에서 Start 최소 호환 업그레이드를 적용한다.
 - [x] T016 [US2] apps/admin/src/monitoring/server-cloudflare.ts에서 Nitro runtime env/context 보존과 Worker SDK 결합을 작은 검증으로 확인한다.
-- [ ] T017 [US2] apps/admin/vite.config.ts와 src/monitoring/server-node.ts에 Node/Worker alias를 분리하고 Node import가 Worker에 남지 않는지 실제 workerd로 확인한다.
+- [x] T017 [US2] apps/admin/vite.config.ts와 src/monitoring/server-node.ts에 빌드 상수 기반 dynamic import로 Node/Worker를 분리하고 Node import가 Worker에 남지 않는지 실제 workerd로 확인한다.
 - [ ] T018 [US2] apps/admin/src/client.tsx, src/server.ts, src/start.ts에 초기화·SSR/server function capture를 연결하며 opts·CSRF 기본 보호를 보존한다.
 - [ ] T019 [US2] apps/admin/src/monitoring/monitoring.test.ts와 src/query-client.ts에 분류·정제·요청 격리·중복 보고를 적용하고 테스트한다.
 - [ ] T020 [US2] apps/admin/vite.config.ts, apps/admin/wrangler.json과 .github/workflows/ci.yml에 개발 서버 runtime 설정과 최종 서버 소스맵 업로드를 연결한다.
@@ -52,6 +52,8 @@
 **리뷰 지점**: T015는 `DongjaJ/sentry-admin`에서 먼저 리뷰한다. Start 업그레이드와 두 SDK 설치를 합치면 lockfile만 803줄이므로 SDK 설치·연결은 후속 PR로 분리한다. Cloudflare 어댑터 gate 실패 시 완료로 표시하지 않는다. 플랫폼 변경은 별도 리뷰한다.
 
 SDK 설치·Cloudflare 어댑터 gate는 `DongjaJ/sentry-admin-sdk`에서 별도 리뷰한다. T016의 실제 모듈을 임시 Start 진입점에 연결해 workerd에서 검증했다. 제품 진입점의 상시 연결·Node/Worker 분리·개인정보 정제·활성 수집 설정은 T017 이후 작업으로 남긴다.
+
+`DongjaJ/sentry-admin-monitoring`에서는 T017과 T018/T019의 서버 부분을 리뷰한다. 공식 Node 플러그인·instrument.server.ts, 제품 server.ts/start.ts와 CSRF·서버 정제를 연결했다. T018은 브라우저 초기화가, T019는 Query 연결이 남아 미완료로 유지한다. 실제 프로젝트 수신·배포 설정과 서버 profiling 검증도 별도로 남긴다.
 
 ## 5단계 — US3 모바일
 
