@@ -1,5 +1,6 @@
 'use client';
 
+import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
 import { staticContentEnabled } from '@/features/static-content';
 
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
@@ -57,6 +58,7 @@ function ScheduleList() {
   useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const { data, dataUpdatedAt } = query;
+  useScreenExposure({ name: 'schedule_tab_viewed' });
   return (
     <>
       {data.sessions.length ? (

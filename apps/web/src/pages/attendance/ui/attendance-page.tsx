@@ -1,3 +1,4 @@
+import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
@@ -200,6 +201,18 @@ function AbsenceWarning() {
   useRefetchOnScreenReturn(score);
   useThrowQueryError(score);
   const showWarning = score.data.status === 'available' && score.data.score.absentCount >= 10;
+  useScreenExposure(
+    score.data.status === 'available'
+      ? {
+          name: 'my_attendance_viewed',
+          properties: {
+            total_score: score.data.score.totalScore,
+            absence_count: score.data.score.absentCount,
+            is_warning: showWarning,
+          },
+        }
+      : null,
+  );
   return (
     <>
       {showWarning && (

@@ -17,6 +17,8 @@ import {
   Text,
   VStack,
 } from '@seed-design/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { ActionButton } from '@yapp-plus/ui';
 import type { ReactNode } from 'react';
 import {
@@ -58,8 +60,18 @@ type AttendanceRulesDialogProps = {
 };
 
 export function AttendanceRulesDialog({ children }: AttendanceRulesDialogProps) {
+  const queryClient = useQueryClient();
   return (
-    <DialogRoot>
+    <DialogRoot
+      onOpenChange={(open) => {
+        if (open) {
+          captureAnalyticsEvent(queryClient, {
+            name: 'attendance_rules_viewed',
+            properties: { source: 'my' },
+          });
+        }
+      }}
+    >
       <DialogTrigger asChild>{children}</DialogTrigger>
       <Portal>
         <DialogBackdrop className={backdrop} />

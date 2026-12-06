@@ -1,6 +1,7 @@
 /** 서버에서 조회한 회식 정보와 본인 응답을 표시합니다. */
 'use client';
 
+import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
 import { BackButton } from '@/app/navigation/back-button';
 import { koreanDateString } from '@/shared/lib/korean-date-time';
 import { isSettlementOpen } from '@/features/settlement';
@@ -60,6 +61,10 @@ function DiningDetailContent({
 }) {
   const query = useDiningDetail(diningId);
   const dining = query.data;
+  useScreenExposure({
+    name: 'dining_viewed',
+    properties: { dining_id: String(dining.afterpartyId), survey_status: dining.state },
+  });
   const open = isSettlementOpen(Date.parse(dining.startsAt), query.dataUpdatedAt);
   const hasProvidedSettlements = settlements !== undefined;
   const showSettlement = open && (hasProvidedSettlements || import.meta.env.DEV);
