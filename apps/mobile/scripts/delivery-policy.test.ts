@@ -12,10 +12,10 @@ describe('모바일 네이티브 버전 규칙', () => {
     expect(compareNative(base, { ...base })).toEqual({ nativeChanged: false, needsBuild: false });
   });
   it.each(['fingerprint', 'nativeBuildDigest'] as const)(
-    '%s 변경에는 버전 증가를 요구한다',
+    '%s 변경은 같은 출시 버전에서도 새 빌드로 판정한다',
     (field) => {
       const head = { ...base, [field]: 'c'.repeat(base[field].length) };
-      expect(() => compareNative(base, head)).toThrow('앱 버전을 증가');
+      expect(compareNative(base, head)).toEqual({ nativeChanged: true, needsBuild: true });
       expect(compareNative(base, { ...head, version: '1.0.10' }).needsBuild).toBe(true);
     },
   );

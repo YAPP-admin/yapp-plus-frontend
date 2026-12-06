@@ -76,9 +76,10 @@ jobs:
             cp "$RUNNER_TEMP/mobile-policy/native-workspace-config.ts" "$tree/apps/mobile/scripts/native-workspace-config.ts"
             node "$tree/apps/mobile/scripts/.native-check.ts" "$tree" "$RUNNER_TEMP/$tree-native.json"
           done
-      # 지문 계산은 Expo에 맡기고, 네이티브 변경 시 앱 버전 증가라는 프로젝트 규칙만 비교합니다.
+      # 지문으로 소스 간 네이티브 변경·새 빌드 필요 여부를 확인하고 버전 역행은 거부합니다.
+      # 사용자 표시 버전은 기능 PR마다 증가시키지 않고 출시 단위로 확정합니다.
       # 공개된 버전과 해시만 output/Summary에 남기며 원시 Expo config는 출력하지 않습니다.
-      - name: Check version policy
+      - name: Check native changes and version order
         id: compare
         shell: bash
         run: |
