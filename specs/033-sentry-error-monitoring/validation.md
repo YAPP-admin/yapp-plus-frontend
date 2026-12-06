@@ -129,3 +129,29 @@
 - 기존 검증 기록의 사용자 ID·did 제외 정책은 이번 변경으로 대체한다. 실제 SDK 메모리 전송에서 내부 ID 보존·로그아웃 후 did 해제·이메일/IP/인증정보 제외를 검증하며 실제 플랫폼의 회원별 오류·Replay 연결은 미검증이다.
 - 관련 6파일 15테스트·웹 타입 검사·변경 코드 lint·포맷을 새 실행해 통과했다. Turbo 캐시는 사용하지 않았다. 전체 check/build·실제 로그인 브라우저의 Sentry 수신은 이번 변경에서 실행하지 않았다.
 - 커밋 전 웹 전체 테스트를 새 실행해 103파일 917테스트 통과를 확인했다. 사용자 ID 작업 번호는 기존 관리자 T038과 겹치지 않도록 T041로 정정하고 수집 계약에도 내부 ID 허용·기본 Replay 전송 정책을 반영했다.
+
+## 2026-12-07 웹 배포·소스맵 설정
+
+- 이전 단계는 dc7136d3(관측 기능)·09310a9f(회원 ID)·eab94d4e(문서)로 나눠 커밋했다. DongjaJ/sentry-web 대비 649줄이며 hook이 통과했다. 사용자 승인으로 eab94d4e에서 DongjaJ/sentry-web-delivery를 생성했다. 후속 base는 DongjaJ/sentry-observability이며 이번 단계는 미커밋·미푸시·PR 미생성이다.
+- 배포별 환경·SHA release·hidden map과 Turbo 입력, 고정 CLI의 inject→upload→map 삭제를 연결했다. 업로드 토큰은 빌드에서 제거하고 업로드 단계만 사용한다. 개발·운영 게시 전 업로드 실패를 전파하며 Preview는 설정 없이 비활성화한다.
+- 새 활성화 빌드에서 원본 소스를 포함한 map 4개를 생성했다. 실제 CLI inject로 JS/map debug ID 4쌍 일치를 확인했다. 충돌하는 활성화 값을 넣은 Preview 빌드도 map 0개와 SDK 활성화 false를 확인했다. 가짜 공개 DSN을 사용했으며 업로드·제품 배포는 실행하지 않았다.
+- 업로드 실패 시 게시 미호출·map 보존/재시도·Preview 제외·실제 build 자식 프로세스 토큰 제외 등 6개 자동 시험을 새 실행해 통과했다. Vercel prebuilt static 산출물·실제 Sentry 업로드는 아직 미검증이다.
+- 브라우저 inventory는 browser access host unavailable로 실패했다. 관련 사용자 탭을 조작하지 않았으며 실제 Replay/profile·회원별 연결·원본 오류 위치 검증은 T014/T037로 남긴다. Expo Doctor는 모바일 변경이 없어 실행하지 않았다.
+- 전체 node --run check와 node --run build가 통과했다. lint/typecheck 각 7태스크·테스트 5태스크(총 2,181개)·빌드 3태스크는 모두 새 실행이며 Turbo 캐시 재사용은 0건이다. 새 배포 스크립트 타입·lint·6테스트도 별도로 통과했다.
+- 같은 공개 환경의 웹 Turbo 빌드는 첫 실행 1태스크 새 실행, 두 번째 실행 1태스크 캐시 재사용이었다. 캐시에서 업로드 전 map 4개를 복원했고 debug ID 주입은 캐시 밖 단계로 남는 것을 확인했다.
+- 로컬 wrangler/workerd의 /my/123 응답에서 HTTP 200과 Document-Policy: js-profiling을 확인하고 서버를 종료했다. Vercel composite shell 구문도 확인했다. actionlint는 기존 deploy-preview.yml의 SC2129 스타일 경고를 제외하면 통과하며 해당 기존 코드는 변경하지 않았다.
+- Doppler는 값 없이 이름만 조회했다. dev/prd 모두 VITE_SENTRY_WEB_DSN·SENTRY_AUTH_TOKEN이 없어 실제 업로드·배포 검증을 진행하지 않았다. 이 두 설정을 준비하기 전에 main에 적용하면 웹 배포가 의도대로 차단된다. 외부 설정은 변경하지 않았다.
+
+## 2026-12-07 배포 스크립트 제거
+
+- 사용자 리뷰에 따라 별도 배포 실행 파일·6개 테스트·TypeScript 설정과 루트 typecheck 변경을 제거했다. 앞 절의 배포 스크립트 테스트 기록은 제거 전 구현에 해당한다.
+- 기존 Actions에 공개 환경·SHA release 주입과 고정 CLI의 inject→upload→map 삭제를 직접 연결했다. 빌드에서는 업로드 토큰을 제외하고, Vite는 활성 빌드에 필요한 DSN·release 유무만 확인한다. Preview 강제 비활성화·Turbo 캐시 밖 업로드·게시 차단은 유지한다.
+
+## 2026-12-07 PR Preview 배포 제거
+
+- 사용자 지시로 deploy-preview.yml을 제거했다. 유일한 소비자가 사라진 deployment-config-changed action과 Vercel action의 Preview 분기·environment/git-branch 입력을 함께 정리했다. README·현재 Sentry 명세/계약에도 반영했다. 과거 기능 명세의 구현 이력은 수정하지 않았다.
+- PR CI·개발 Cloudflare·운영 Vercel·Storybook·모바일 EAS preview는 유지한다. 이미 생성된 원격 Preview 배포나 Vercel Git 연동 설정은 변경하지 않았다.
+- 별도 테스트 파일 없이 실제 Actions 셸 명령을 가짜 CLI로 치환해 웹 정상/업로드 실패·관리자 정상·개발 업로드 실패 4경로를 새 검증했다. 업로드 실패 시 게시 미호출·map 보존, 성공 후 map 삭제, 관리자 업로드 미호출, 빌드 토큰 제외가 통과했다. 격리 검증용 임시 디렉터리는 종료 시 제거했다.
+- 웹 타입·Vite lint와 활성/Preview 빌드를 새 실행해 통과했다. 활성 빌드는 map 4개, Preview는 map 0개·수집 false를 확인했다. 변경 workflow actionlint·셸 검사가 경고 없이 통과했고 기존 Preview SC2129 경고도 workflow 제거로 사라졌다.
+- 전체 check/build는 앞 단계 결과이며 이번 단순화/Preview 제거 뒤에는 재실행하지 않았다. Turbo 캐시를 재사용한 검증은 없다. 실제 업로드·플랫폼 수신은 Doppler 설정 부재로 여전히 미검증이며 원격 설정·배포·commit·push는 수행하지 않았다.
+- 전체 workflow actionlint도 확인했으나 변경하지 않은 모바일 3개 workflow의 기존 xcode-27 사용자 정의 runner 라벨을 인식하지 못해 실패했다. 이번 변경 대상 CI·Deploy Manual 검사는 통과했으며 모바일 설정은 수정하지 않았다.

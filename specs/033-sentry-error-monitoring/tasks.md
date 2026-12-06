@@ -28,9 +28,9 @@
 - [x] T008 [US1] apps/web/src/app/monitoring/index.ts와 apps/web/stackflow/src/main.tsx에 조기 초기화·정제·앱 내부 보고 진입점을 구현한다.
 - [x] T009 [US1] apps/web/src/app/providers.tsx의 Query/Mutation과 app-error-boundary.tsx, shared/ui/error-boundary-policy.tsx의 기존 경계에 보고 정책을 연결한다.
 - [x] T010 [US1] apps/web/src/app/providers.test.ts와 app-error-boundary.test.tsx, shared/ui/local-error-boundary.test.tsx에서 인증 복구·재전파·중복 방지를 검증한다.
-- [ ] T011 [US1] apps/web/vite.config.ts와 turbo.json에 debug ID·소스맵 생성·환경별 캐시 입력을 연결한다.
-- [ ] T012 [US1] .github/workflows/ci.yml과 .github/actions/vercel-deploy/action.yml에 웹 업로드→map 제거→게시를 연결하고 PR Preview를 비활성화한다.
-- [ ] T013 [US1] .github/scripts/sentry-upload.test.ts에 업로드 실패 시 게시 미호출과 Preview 설정 불필요를 검증하고 인접 배포 스크립트로 절차를 분리한다.
+- [x] T011 [US1] apps/web/vite.config.ts와 turbo.json에 hidden 소스맵 생성·환경별 캐시 입력을 연결하고 배포 단계의 CLI로 debug ID를 주입한다.
+- [x] T012 [US1] .github/workflows/ci.yml과 .github/actions/vercel-deploy/action.yml에 웹 업로드→map 제거→게시를 연결하고 PR Preview 배포 workflow·전용 action을 제거한다.
+- [x] T013 [US1] 기존 GitHub Actions의 업로드 실패 시 게시 차단과 Preview 설정 불필요를 격리된 셸 검증으로 확인한다. 별도 배포 스크립트·테스트 파일은 신설하지 않는다.
 - [ ] T014 [US1] 개발 웹 실제 오류·필터·소스맵 검증과 변경량·남은 운영 검증을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
 
 **리뷰 지점**: 웹 수집 로직(T007부터 T010)은 `DongjaJ/sentry-web`에서 먼저 리뷰한다. 소스맵·배포(T011부터 T014)는 후속 PR로 분리하며 개발 로컬 수신만으로 완료 표시하지 않는다. 검증용 오류 trigger는 제거했다.

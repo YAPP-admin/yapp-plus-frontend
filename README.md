@@ -85,7 +85,7 @@ Storybook 정적 문서는 [GitHub Pages](https://yapp-admin.github.io/yapp-plus
 
 최초 사용 시 저장소 Settings → Pages → Source를 **GitHub Actions**로 설정해야 합니다. Storybook은
 상대 asset 경로를 사용하므로 `/yapp-plus-frontend/` project site 하위 경로에서도 로드됩니다.
-제품 앱의 Vercel Preview·Production 배포와 Storybook Pages 배포는 서로 독립적으로 실행됩니다.
+제품 앱의 개발·운영 배포와 Storybook Pages 배포는 서로 독립적으로 실행됩니다.
 
 웹·어드민은 `yapp-plus/dev` Doppler 접근 권한과 로컬 CLI 로그인이 필요합니다.
 빌드는 API 환경 설정을 명시하며, 아래처럼 Doppler config를 직접 주입합니다.
@@ -194,7 +194,7 @@ app(web/admin/all)을 선택합니다. 수동 실행은 검증 성공 후 선택
 배포 직전 main이 바뀌면 생략하므로 최신 main에서 다시 실행합니다.
 
 운영 Vercel은 `deploy-manual.yml`에서 앱을 선택해 main 수동 배포합니다.
-기존 `deploy-preview.yml`의 Vercel Preview는 별도이며 Cloudflare Preview 전환은 후속 작업입니다.
+PR Preview 배포 워크플로는 사용하지 않습니다. PR에서는 CI 검증만 실행하고 개발 환경은 Cloudflare에서 확인합니다.
 개발 배포 설정과 미검증 항목은 [Cloudflare 배포 안내](specs/032-environment-delivery/cloudflare-web.md)를 참고합니다.
 
 workflow를 사용하려면 저장소의 GitHub Actions 설정에 다음 값을 등록합니다.
@@ -217,7 +217,7 @@ GitHub 저장소에만 Secret으로 등록합니다. 이 토큰은 Vercel 배포
 실행에서는 원격 캐시 없이 로컬 Turbo 캐시로 동작해야 합니다. 로컬 Vercel 인증 토큰이나
 `.vercel/`, `.env.local`은 커밋하지 않습니다. 관리자 세션의 외부 서비스 키는 prebuilt 산출물을
 GitHub Actions에서 먼저 만들기 때문에 위 세 개의 Secret으로 등록해야 하며, CI 빌드와 Admin
-Preview/Production/수동 배포에만 전달합니다. 값이 없으면 관리자 화면에서 주소 검색·좌표·지도를
+Production 수동 배포에만 전달합니다. 값이 없으면 관리자 화면에서 주소 검색·좌표·지도를
 안전하게 비활성화합니다. Web 배포에는 해당 키를 전달하지 않습니다.
 
 Vercel GitHub App의 `YAPP-admin/yapp-plus-frontend` 접근 승인이 완료되면 장기 토큰 대신 OIDC 기반
@@ -229,15 +229,11 @@ Environment를 만들고 deployment branches를 `main`으로 제한합니다. 1�
 reviewer를 설정하지 않습니다. Required reviewer를 켜면 본인이 실행한 배포를 본인이 승인할 수 없어
 workflow가 대기 상태로 멈출 수 있습니다.
 
-같은 commit으로 새 배포가 필요하거나 영향 범위 판정을 우회해야 한다면 `Deploy Manual` workflow를
-실행합니다. `app`은 `web`, `admin`, `all` 중 하나를 고르고 `environment`는 `preview` 또는
-`production`을 선택합니다. Preview는 선택한 ref를 배포하고, Production은 항상 `main`을 checkout한
-뒤 해당 commit에 성공한 `CI` push 실행이 있을 때만 배포합니다.
+같은 commit으로 새 운영 배포가 필요하면 `Deploy Manual` workflow에서 `main`과
+`app`(`web`, `admin`, `all`)을 선택합니다. 운영 배포가 실패하면 해당 실행의 실패한 job을
+재실행합니다. 개발 배포 재시도는 `CI`의 main 수동 실행을 사용합니다.
 
-Preview 배포가 실패하면 GitHub Actions의 `Deploy Preview`, Production 배포가 실패하면 `CD` 또는
-`Deploy Manual` 실행에서 실패한 job을 재실행합니다.
-
-### Admin Preview가 성공했지만 `404 NOT_FOUND`일 때
+### Admin 운영 배포가 성공했지만 `404_NOT_FOUND`일 때
 
 Admin은 TanStack Start와 Nitro를 사용하므로 Vercel Functions용 `vercel` preset으로 빌드되어야
 합니다. 현재 배포는 GitHub Actions runner에서 `vercel build`를 실행한 뒤
@@ -248,13 +244,13 @@ Admin은 TanStack Start와 Nitro를 사용하므로 Vercel Functions용 `vercel`
 - `[nitro] ... (preset: \`node-server\`)`
 - `.output/public` 또는 `.output/server`만 생성되고 `.vercel/output/functions/__server.func`가 없음
 
-이 상태에서는 배포가 성공으로 표시되어도 실행할 Vercel Function이 없어 Preview URL이
+이 상태에서는 배포가 성공으로 표시되어도 실행할 Vercel Function이 없어 운영 URL이
 플랫폼의 `404 NOT_FOUND`를 반환합니다. `.github/actions/vercel-deploy/action.yml`에서
 `vercel build`를 호출할 때만 Nitro 공식 CI/CD 설정인 `NITRO_PRESET`을 주입해 Vercel preset을
 명시적으로 선택하도록 합니다.
 
 ```sh
-NITRO_PRESET=vercel VERCEL_ENV="$DEPLOYMENT_ENVIRONMENT" vercel build --token="$VERCEL_TOKEN"
+NITRO_PRESET=vercel VERCEL_ENV=production vercel build --token="$VERCEL_TOKEN"
 ```
 
 정상 빌드에서는 `[nitro:vercel]` 로그와 `.vercel/output/functions/__server.func`가 생성되어야

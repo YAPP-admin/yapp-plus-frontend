@@ -47,12 +47,12 @@ console/DOM text breadcrumb, 사진·위치·푸시/설치 토큰·이름·이�
 ## 실패와 게시 순서
 
 - 설정 오류·업로드 실패: 수집 대상 배포를 실패시키고 새 버전 게시를 실행하지 않는다.
-- PR Preview: Sentry 관련 환경 변수·토큰이 없어도 기존 build/deploy가 성공해야 한다.
+- PR Preview 배포 workflow는 제거한다. PR CI·수동 Preview 빌드는 Sentry 설정 없이 실행하며 수집·업로드를 비활성화한다.
 - 런타임 설정 누락·잘못된 환경·SDK 초기화 및 전송 오류: 수집만 중단하고 기존 화면·인증·HTTP 응답을 변경하지 않는다.
 - 웹 런타임은 활성화·필수 문자열·development/production만 확인한다. DSN 해석은 SDK에 맡기고 release SHA 형식·대상 프로젝트·배포 환경 일치는 후속 빌드/배포 단계에서 검증한다.
 - OTA: export → 대응 bundle/map 업로드 → 동일 dist를 skip-bundler로 게시한다.
 - Native: SDK 추가에 따라 앱 버전을 증가시키고 fingerprint policy를 유지한다.
 - 일회성 SHA·CI ID·토큰 변경으로 native fingerprint가 바뀌면 게시 전에 원인을 해결한다.
-- API·브리지 공개 계약과 기존 배포 trigger·채널·식별자는 변경하지 않는다.
+- API·브리지 공개 계약과 개발·운영 배포 trigger·채널·식별자는 변경하지 않는다.
 
 웹은 확정한 인증 cache에서 내부 회원 ID만 setUser에 연결하고 로그아웃·탈퇴·재인증 필요·cache 제거 시 해제한다. 이름·이메일·전화번호·토큰·native 세션 ID를 첨부하지 않는다. span·로그의 새 진단 속성·성능 측정값·연결 정보는 보존하며 내부 ID 이외의 사용자·인증·본문 필드만 제외한다. Replay는 SDK 기본 transport·압축을 사용하고 녹화 JSON을 재작성하지 않는다.
