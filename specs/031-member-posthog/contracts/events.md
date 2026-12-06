@@ -142,3 +142,9 @@ reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 
 - scrolled_to_bottom은 본문·첨부 뒤 확인 영역이 전면에서 한 번이라도 교차 노출됐는지다. 짧은 공지는 스크롤 없이도 true가 될 수 있다. IntersectionObserver를 사용할 수 없으면 속성을 생략한다.
 - notice_link_clicked.link_type은 content(본문의 실제 HTTP(S) 링크) 또는 submission(제출 안내 링크)이다. 일반·키보드·가운데 버튼 클릭을 기록하고 우클릭은 제외한다. URL·링크 문구·본문은 전송하지 않는다.
 - 공지 ID·계정 세션이 바뀌면 누적값을 폐기한다. 숨겨진 화면과 앱 백그라운드 시간은 제외하며 DOM 해제 시 구독과 observer를 정리한다.
+
+## 홈 노출 수집 경계
+
+- home_viewed는 현재 주 세션 조회가 준비된 홈의 최초 활성·전면 노출, 다른 화면·탭에서 복귀, 앱 전면 복귀마다 1회 기록한다. 로딩·조회 실패·준비 안내와 정적 시연 전용 카드는 기록하지 않는다.
+- session_state는 서버 attendanceStatus 코드이며 세션이 없으면 NO_SESSION이다. session_type은 실제 세션의 REGULAR/TEAM 코드다. days_to_session은 행동 시점의 한국 달력 날짜와 세션 date의 차이로, 지난 세션은 음수다.
+- 동일 활성 구간의 조회 갱신은 추가 노출로 세지 않는다. 갱신된 세션은 다음 실제 복귀 이벤트에서 사용한다. 별도 API 요청·React state 없이 준비된 홈의 활성 상태에 따라 useEffect에서 전면 구독을 관리한다. useEffectEvent로 최신 세션을 읽어 조회 갱신 때문에 구독을 재연결하지 않는다.
