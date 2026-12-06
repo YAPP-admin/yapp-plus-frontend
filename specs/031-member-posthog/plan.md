@@ -4,14 +4,14 @@
 
 ## 요약
 
-웹은 행동 이벤트 32개·자동 클릭·페이지뷰·마스킹된 녹화, iOS는 별도 단계에서 오류·크래시만 담당한다.
+웹은 행동 이벤트 32개·자동 클릭·페이지뷰·마스킹된 녹화, 네이티브 오류·크래시는 별도 Sentry 작업이 담당한다.
 원문 40개를 계약으로 보존하며 미구현·서버 이벤트 8개는 보류한다.
 관련 이슈는 [#669](https://github.com/YAPP-admin/yapp-plus-frontend/issues/669)이며 정식 명세 경로는 `specs/031-member-posthog/`다.
 
 ## 기술 맥락
 
 - 언어·도구: TypeScript, React 19, Vite·Stackflow, Expo 58.1·React Native 0.88.1, Node 24.20.0·pnpm 12.3.4.
-- 의존성: 웹 `posthog-js`·`@posthog/react`; iOS `posthog-react-native` 5.x·`@posthog/react-native-plugin` 3.x 및 필요한 Expo 모듈. 최신 설치 전 조사와 후보는 research.md의 2026-12-07 기록을 따른다. catalog·lockfile에 호환 버전을 고정한다.
+- 의존성: 웹 `posthog-js`·`@posthog/react`만 사용한다. PostHog 네이티브 SDK·plugin과 전용 Expo 모듈은 제거한다.
 - 저장: PostHog SDK의 식별·전송·녹화 기능을 사용한다. 별도 분석 DB·전송 큐·공용 분석 패키지는 만들지 않는다.
 - 검증: Vitest·Testing Library로 데이터 변환·동작을 검증하고, 실제 프로젝트·iOS 릴리스에서 수신·마스킹·심볼 해석을 확인한다.
 - 성능: 기존 사용자 작업을 분석 전송 때문에 기다리게 하지 않으며 숨겨진 화면의 timer·observer를 중단한다.
@@ -39,7 +39,7 @@
 - 웹 `src/shared`: 도메인 비의존 설정·전송·활성 시간 측정. 도메인 이벤트 타입·변환은 기존 `pages`/`features` 소유 슬라이스에 둔다.
 - React 외부 인증 처리에는 초기화된 분석 콜백을 주입한다. 기능 슬라이스끼리 직접 import하거나 화면마다 SDK를 초기화하지 않는다.
 - `packages/app-bridge`: 선택적 앱 생명주기 계약. 웹의 Stackflow 활성 화면·탭과 함께 노출을 판정한다.
-- 모바일: 기존 인증·알림 런타임 옆에 iOS 오류 수집을 초기화하고 기존 Expo 설정·배포 경로를 확장한다.
+- 모바일: 오류 초기화·식별·심볼 전달은 Sentry 작업에 위임한다. PostHog는 WebView 전면 상태 브리지만 사용한다.
 - 산출물: `spec.md`, `plan.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`, `checklists/requirements.md`. 1단계 리뷰 후 작성한 세부 작업 목록은 `tasks.md`를 따른다.
 
 ## 연결 방식
@@ -52,14 +52,9 @@
 6. 명시적 속성은 허용 목록으로 구성한다. 자동 이벤트·녹화에 별도 마스킹을 적용하고 입력·동적 속성·사용자 이미지를 검사한다. 콘솔·네트워크 본문/헤더·캔버스·웹 오류 자동 수집은 끈다.
 7. 푸시는 기존 소비자의 처리 요청 단위로 중복 제거한다. acknowledge 재시도와 이미 목적지인 경우를 처리하고 eventId를 영구 키로 저장하지 않는다.
 
-## iOS 오류·배포
+## 네이티브 오류 수집 책임
 
-- 처리되지 않은 JS 예외·Promise 거부와 native crash를 켠다. 행동·화면·앱 생명주기 자동 이벤트·네이티브 녹화·콘솔 오류 수집은 끈다. Android 수집은 비활성화한다.
-- Expo용 Metro 설정과 `posthog-react-native/expo` 설정 플러그인으로 JS 소스맵·iOS dSYM 업로드를 연결한다. 필요한 native plugin을 설치하며 생성 ios/android 파일을 직접 수정하지 않는다.
-- EAS native build 업로드와 OTA 업로드를 구분한다. OTA는 실제 배포할 export 산출물의 소스맵을 업로드하고 같은 산출물을 배포한다. 재export한 다른 번들의 맵을 사용하지 않는다.
-- 업로드 실패는 배포를 중단한다. 고정된 PostHog CLI와 최소 권한 업로드 키를 CI/EAS에만 제공한다. 오류에 앱 버전·빌드·runtime·OTA update ID·배포 SHA를 연결한다.
-- 최신 main의 운영 1.0.11·fingerprint runtime 정책을 따른다. native SDK 추가 시 새 운영 바이너리를 만들며 버전은 해당 단계에서 최신 출시와 대조한다. 기존 운영 OTA 자동 게시·지문 호환 검사를 유지하고 새 native 모듈용 OTA가 구형 바이너리에 전달되지 않게 한다.
-- 기존 main 검증·iOS TestFlight build/submit 분리를 유지한다. 새 바이너리는 별도 배포 절차를 거치며 Android 배포 파이프라인은 추가하지 않는다.
+사용자 결정으로 네이티브 JS 오류·크래시·소스맵·dSYM·OTA 심볼 연결은 Sentry 작업(033-sentry-error-monitoring)이 담당한다. 이 PostHog 작업은 운영 WebView 행동 분석·페이지뷰·자동 클릭·마스킹된 녹화만 담당한다. PostHog 네이티브 SDK를 초기화하거나 오류를 중복 전송하지 않는다. Sentry 구현 완료 여부는 해당 작업에서 별도로 확인한다.
 
 ## 단계와 리뷰 단위
 
@@ -70,7 +65,7 @@
 | 3    | 로그인·가입·계정 이벤트           | 인증 결과별 횟수와 취소·복원 제외 검증              |
 | 4    | 출석·출결보고·팀 인증             | 서버 제출 횟수·실패·닫기·사진 업로드 검증           |
 | 5    | 공지·홈·알림·기타 조회 이벤트     | 활성 시간·탭·알림 재처리·실제 재클릭 검증           |
-| 6    | iOS 오류·맵·심볼·새 runtime       | 릴리스 오류·크래시·OTA별 원본 위치 확인             |
+| 6    | 네이티브 오류는 Sentry로 이관     | 해당 Sentry 작업에서 초기화·심볼 전달 확인          |
 | 7    | 운영 WebView 제한 검증·운영 설정  | 데이터·녹화 증거, 운영 수집·복구 절차 리뷰          |
 
 650줄부터 분리를 검토하고 PR의 실제 base 대비 추가·삭제 합계를 800줄 미만으로 유지한다. 명세·의존성 준비 PR 이후 런타임 구현 PR을 별도 리뷰 단위로 분리하며 브랜치·commit·push·PR은 별도 승인 범위다.

@@ -44,3 +44,7 @@ iOS 초기 후보는 posthog-react-native 4.87.3·@posthog/react-native-plugin 2
 ## 공동 출시 결정 — 사용자 리뷰 반영
 
 앱 버전은 기능 PR마다 올리지 않고 공동 1.0.12로 준비한다. Expo fingerprint가 OTA 수신 호환성을 구분하므로 IPA 존재·제출 기록을 조회하거나 수동 등록하지 않는다. 별도 릴리스 PR·Changesets·release-please도 필수가 아니다. 기존 수동 EAS local build와 선택 IPA 제출을 유지하고, 새 네이티브 기능은 해당 runtime의 새 설치본에서 검증한다. PR별 버전 증가 강제를 제거하는 선행 PR은 #725다.
+
+## 최종 수집 책임 결정
+
+사용자 결정으로 네이티브 오류·크래시는 Sentry, 운영 WebView 행동 분석·녹화는 PostHog가 담당한다. 위 RN SDK 조사·후보는 이전 검토 이력이며 현재 설치·구현 지침이 아니다. 사용처 없는 PostHog RN SDK·plugin과 application/device/localization 직접 의존성을 제거한다.

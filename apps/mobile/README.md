@@ -377,13 +377,8 @@ exclude의 버전 범위는 설치 버전이 아닌 Expo가 제안하는 권장 
 
 공용 함수와 구버전·복구 정책은 [클립보드 계약](../../specs/029-dining-settlement-ui/contracts/clipboard.md)을 따른다.
 
-## PostHog iOS 오류 추적 준비
+## 모니터링 역할
 
-PostHog React Native SDK와 native plugin은 의존성만 설치한 상태이며 앱에서 초기화하지 않는다.
-현재 오류·크래시 수집은 활성화되지 않는다. 앱 버전 1.0.12는 다른 세션의 변경과 함께 배포하는 공동 릴리스 버전이다.
-변경마다 별도로 증가시키지 않고 fingerprint runtime 정책을 유지한다. 실제 수집·소스맵·dSYM 업로드는
-[PostHog 계획](../../specs/031-member-posthog/plan.md)의 후속 단계에서 연결한다.
-운영 iOS에서만 오류를 수집하고 native 행동·화면·녹화·콘솔 및 Android 수집은 활성화하지 않는다.
+네이티브 JS 오류·크래시·회원 식별·소스맵·dSYM은 별도 Sentry 작업에서 구성한다. PostHog는 운영 WebView의 행동 분석·녹화를 담당하며 네이티브 SDK를 설치하거나 초기화하지 않는다. PostHog 전용으로 추가했던 application·device·localization 직접 의존성도 제거했다. 다른 Expo 패키지가 사용하는 전이 의존성은 유지한다.
 
-Expo SDK 58 호환 업데이트는 같은 바이너리 릴리스에 포함하되 PR 크기 제한에 맞춰 모듈·검사 도구,
-내부 빌드 도구, Expo 본체 순서로 나눠 검토한다. 각 단계는 최종 바이너리 배포와 구분한다.
+공동 출시 버전은 1.0.12이며 Expo SDK 58 호환 업데이트와 Sentry 준비를 함께 검토한다. 실제 Sentry 초기화 완료 여부는 해당 작업에서 확인한다.
