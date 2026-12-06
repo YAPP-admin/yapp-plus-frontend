@@ -71,7 +71,7 @@ const config: ExpoConfig = {
   // Expo Router의 앱 URL과 iOS Bundle ID를 같은 안정 식별자로 유지합니다.
   scheme: bundleIdentifier,
   // 새 운영 바이너리의 출시 버전입니다.
-  version: '1.0.11',
+  version: '1.0.12',
   runtimeVersion: {
     policy: 'fingerprint',
   },

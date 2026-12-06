@@ -45,7 +45,7 @@ catalog:
   '@types/react-dom': 19.2.7
   '@vanilla-extract/css': 1.21.2
   '@vanilla-extract/vite-plugin': 5.2.6
-  expo-doctor: 1.20.4
+  expo-doctor: 1.21.9
   lucide-react: 1.59.0
   happy-dom: 20.14.0
   geolib: 4.0.2
@@ -68,6 +68,11 @@ catalog:
   react-markdown: 10.1.0
   '@posthog/react': 1.11.3
   posthog-js: 1.455.4
+  '@posthog/react-native-plugin': 3.0.0
+  expo-application: 58.1.2
+  expo-device: 58.0.5
+  expo-localization: 58.0.5
+  posthog-react-native: 5.0.2
 
 catalogs:
   expo:
