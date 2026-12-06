@@ -1,4 +1,5 @@
 /** 주간 조회의 세션·본인 출석 상태를 홈 달력과 출석 진입 UI에 반영한다. */
+import { useHomeExposure } from '../model/use-home-exposure';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import { staticContentEnabled } from '@/features/static-content';
 import { useRefetchOnScreenReturn, useScreenActiveContext } from '@/shared/lib/screen-activity';
@@ -177,6 +178,7 @@ function CurrentWeekContent() {
     };
   });
   const session = data.session;
+  useHomeExposure(session);
   const venue = getSessionVenue(session);
   const title = getSessionTitle(session, today);
   const mapUrl = session ? getSessionMapUrl(session) : null;
