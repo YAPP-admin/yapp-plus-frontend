@@ -192,3 +192,19 @@
 - Node SDK의 비활성 init·wrapFetchWithSentry를 연결한 임시 진입점도 Vercel preset 빌드와 실제 생성 handler의 /login 200·없는 경로 404 검증을 통과했다. 이 검증은 활성 수집·서버 함수 middleware·CSRF 검증을 대신하지 않는다.
 - 임시 진입점은 각 빌드 직후 제거했고 검증 서버를 종료했다. 정상 진입점으로 두 preset 산출물을 다시 빌드했고 산출물의 검증 trigger 검색 결과 0건을 확인했다. T016의 실제 어댑터·T017의 alias·이후 정제/인증 연결은 다음 구현에서 검증하며 완료 처리하지 않는다. 업그레이드 준비 PR과 별도로 이 설치 변경을 되돌리면 SDK 추가 전으로 복구할 수 있다.
 - 관리자 타입 검사·실제 라우트 트리 테스트 1파일/116테스트·변경 파일 포맷 검사가 새 실행으로 통과했다. 모든 빌드는 직접 실행했으며 Turbo 캐시 재사용은 없다. 전체 check/build·전체 관리자 테스트·Expo Doctor는 이번 의존성 추가에서 반복하지 않았다. base 대비 추가·삭제 합계는 466줄이며 미커밋·미푸시·PR 미생성이고 실제 배포·Sentry 계정 설정 변경도 수행하지 않았다.
+
+## 2026-12-07 Cloudflare 어댑터 모듈 — T016
+
+- 사용자 승인으로 SDK 설치·검증 변경 6개 파일을 0bdfc6c3으로 커밋했고 Git hook이 통과했다. 브랜치는 DongjaJ/sentry-admin-sdk이며 base는 DongjaJ/sentry-admin을 유지한다.
+- server-cloudflare.ts에 Nitro request의 runtime.cloudflare.env/context를 검증해 Worker SDK로 전달하는 어댑터를 추가했다. 설정 읽기·SDK 실패는 기존 요청 처리를 유지하고, 요청별 응답 Promise를 재사용해 서버 처리를 반복하지 않는다. 원래 앱 오류는 같은 Promise의 거부로 전파하며 Start opts의 nonce·inlineCss 등을 변경하지 않는다.
+- 어댑터 모듈을 실제 임시 Start 진입점에 연결한 Cloudflare 새 빌드와 로컬 workerd 검증이 통과했다. 겹치는 alpha/beta 요청의 scope·오류 태그 격리, runtime 바인딩 값·waitUntil 완료, opts의 nonce 보존, /login 200·없는 경로 404 HTML 응답을 확인했다. 가짜 DSN·메모리 전송기만 사용해 외부 수신·제품 배포는 실행하지 않았다. Worker 산출물의 @sentry/node·node:inspector/child_process/fs 정적 import 검색도 0건이었다.
+- 인접 테스트 6개는 설정/SDK 실패 시 응답 유지, Nitro 컨텍스트 없는 요청, Start opts 전달, 앱 오류 전파와 SDK가 앱 실행 뒤 실패할 때의 중복 실행 방지를 새 실행으로 확인했다. 관리자 타입 검사·변경 파일 lint/포맷도 통과했다. 최초 테스트 실행은 모듈 부재로 실패한 뒤 구현 후 통과했으며 작성 중 발견한 테스트 opts 타입·lint 오류도 수정했다.
+- 임시 src/server.ts는 제거했고 검증 서버를 종료했다. 정상 진입점으로 산출물을 다시 빌드했고 검증 trigger 검색 결과 0건을 확인했다. 제품 진입점 상시 연결·Node/Worker alias·서버 함수/CSRF·개인정보 정제·활성화는 다음 단계로 남긴다. 어댑터와 테스트를 제거하면 이 단계 이전으로 복구하며 배포 상태는 바뀌지 않았다.
+- 이번 단계는 모두 새 실행이며 Turbo 캐시 재사용은 없다. 전체 check/build·전체 관리자 테스트·Expo Doctor·실제 플랫폼 수신은 실행하지 않았다. 새 모듈·테스트를 포함한 base 대비 총 변경량은 618줄이며, 어댑터 단계 변경은 미커밋·미푸시·PR 미생성이다.
+
+## 2026-12-07 어댑터 장애 처리 단순화
+
+- 사용자 리뷰에 따라 요청 실행 전체의 fallback과 응답 Promise 재사용을 제거했다. 앱이 소유한 설정 읽기·withSentry 래퍼 구성만 try/catch로 보호하고 실제 SDK fetch는 밖에서 호출한다. SDK 실행 중 오류를 잡아 앱 요청을 다시 실행하지 않는다. 앞 절의 Promise 재사용·SDK 실행 뒤 응답 복구 설명은 제거 전 구현 기록이다.
+- 고정 SDK 11.23.0의 core transport와 Cloudflare flushAndDispose에서 전송 실패·정리 오류를 처리함을 소스로 확인했다. 모든 내부 예외가 차단된다고 가정하지 않으며, 해당 처리를 앱에서 중복 구현하지 않는다.
+- 과도한 복구 동작을 가정한 테스트를 제거하고 앱이 소유한 설정·래퍼 구성 실패, runtime 바인딩·opts 전달, 앱 오류 전파를 검증한다. 관련 5테스트·관리자 타입 검사·변경 파일 lint/포맷이 새 실행으로 통과했다. 전체 검사·제품 배포·외부 Sentry 수신은 수행하지 않았다.
+- 단순화한 모듈을 연결한 새 Cloudflare 빌드·workerd에서 병렬 오류 태그 격리·바인딩·waitUntil·nonce·SSR 200/404를 다시 확인하고 서버를 종료했다. 임시 진입점 제거 후 정상 산출물도 재빌드했다. Turbo 캐시 재사용은 없으며 현재 총 변경량은 base 대비 609줄이고 미커밋 상태다.
