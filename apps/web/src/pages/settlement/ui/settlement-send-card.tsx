@@ -1,5 +1,7 @@
 /** 한 정산의 계좌 복사·증빙 열람·송금 표시와 되돌리기 확인을 제공합니다. */
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import {
   Box,
   HStack,
@@ -31,6 +33,7 @@ export function SettlementSendCard({
   settlement: PayableSettlement;
   diningId: number;
 }) {
+  const queryClient = useQueryClient();
   const payment = useSettlementPayment(diningId, settlement.settlementId);
   const snackbar = useSnackbarAdapter();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -38,7 +41,25 @@ export function SettlementSendCard({
     snackbar.create({ render: () => <Snackbar message={message} /> });
   const copy = useCopySettlementAccount(settlement.accountNumber);
   const paid = settlement.paymentStatus === 'PAID';
+  function recordSettlementAction(
+    name: 'settlement_marked_paid' | 'settlement_paid_reverted' | 'settlement_account_copied',
+  ) {
+    captureAnalyticsEvent(queryClient, {
+      name,
+      properties: {
+        settlement_id: String(settlement.settlementId),
+        ...(name === 'settlement_marked_paid' && getSettlementAgeProperties(settlement.createdAt)),
+      },
+    });
+  }
+  function copyAccount() {
+    recordSettlementAction('settlement_account_copied');
+    copy.mutate();
+  }
   function changeStatus(paymentStatus: 'PAID' | 'UNPAID') {
+    if (paymentStatus === 'UNPAID') {
+      recordSettlementAction('settlement_paid_reverted');
+    }
     payment.mutate(
       {
         path: { afterpartyId: diningId, settlementId: settlement.settlementId },
@@ -46,6 +67,9 @@ export function SettlementSendCard({
       },
       {
         onSuccess: () => {
+          if (paymentStatus === 'PAID') {
+            recordSettlementAction('settlement_marked_paid');
+          }
           setConfirmOpen(false);
           notify(paymentStatus === 'PAID' ? '송금 완료로 표시했어요' : '미송금 상태로 되돌렸어요');
         },
@@ -184,7 +208,7 @@ export function SettlementSendCard({
               type="button"
               loading={copy.isPending}
               disabled={copy.isPending}
-              onClick={() => copy.mutate()}
+              onClick={copyAccount}
             >
               복사
             </ActionButton>
@@ -205,4 +229,12 @@ export function SettlementSendCard({
       )}
     </VStack>
   );
+}
+
+/** 서버 생성 시각이 있을 때만 완료 행동까지의 시간 차이를 계산한다. */
+function getSettlementAgeProperties(createdAt: string | undefined) {
+  const createdAtTimestamp = createdAt ? Date.parse(createdAt) : NaN;
+  return Number.isFinite(createdAtTimestamp)
+    ? { hours_since_created: (Date.now() - createdAtTimestamp) / 3_600_000 }
+    : {};
 }
