@@ -1,6 +1,17 @@
 /** 웹 앱에서만 Sentry를 초기화하고 예상 밖 오류를 비동기로 전달합니다. */
 import * as Sentry from '@sentry/react';
-import { createWebEventFilter, readWebMonitoringConfig } from './policy';
+import {
+  createWebEventFilter,
+  normalizeMonitoringUrl,
+  readWebMonitoringConfig,
+  scrubWebBreadcrumb,
+} from './policy';
+import {
+  scrubReplayEvent,
+  scrubWebLog,
+  scrubWebSpan,
+  webPrivacyIntegration,
+} from './observability';
 
 let initialized = false;
 
@@ -16,16 +27,37 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
     }
     Sentry.init({
       ...config,
-      // 별도 오류 건수·콘솔 원문·세션의 사용자 식별값 제외 계약을 지키며 기본 기능을 복원합니다.
-      integrations: (defaults) =>
-        defaults.filter(
-          (integration) => !['Console', 'Dedupe', 'BrowserSession'].includes(integration.name),
-        ),
+      integrations: (defaults) => [
+        ...defaults.filter((integration) => !['Console', 'Dedupe'].includes(integration.name)),
+        webPrivacyIntegration(),
+        Sentry.browserTracingIntegration({
+          beforeStartSpan: (options) => ({
+            ...options,
+            name: normalizeMonitoringUrl(window.location.pathname),
+          }),
+        }),
+        Sentry.browserProfilingIntegration(),
+        Sentry.replayIntegration({
+          maskAllText: true,
+          maskAllInputs: true,
+          blockAllMedia: true,
+          networkCaptureBodies: false,
+          networkDetailAllowUrls: [],
+          beforeAddRecordingEvent: scrubReplayEvent,
+        }),
+      ],
+      tracesSampleRate: 1,
+      tracePropagationTargets: [],
+      profileSessionSampleRate: 1,
+      profileLifecycle: 'trace',
+      replaysSessionSampleRate: 1,
+      replaysOnErrorSampleRate: 1,
       sendClientReports: false,
-      beforeSendLog: () => null,
+      beforeSendLog: scrubWebLog,
       beforeSendMetric: () => null,
-      ignoreSpans: [/.*/],
-      maxBreadcrumbs: 0,
+      beforeSendSpan: scrubWebSpan,
+      beforeBreadcrumb: scrubWebBreadcrumb,
+      maxBreadcrumbs: 50,
       beforeSend: createWebEventFilter({
         ...config,
         pathname: () => window.location.pathname,
@@ -42,6 +74,7 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
       },
     });
     initialized = true;
+    Sentry.logger.info('웹 관측 초기화 완료', { operation: 'monitoring.initialize' });
   } catch {
     // SDK 장애가 앱 시작과 인증 복구를 막지 않도록 수집만 중단합니다.
   }
