@@ -111,10 +111,10 @@ function OpenImageViewer({
   const zoomed = useVisualViewportZoomed();
   const href = imageLinkSchema.safeParse(item.href).data;
   useEffect(() => {
-    if (menuOpen && (zoomed || !href)) {
+    if (menuOpen && !href) {
       setMenuOpen(false);
     }
-  }, [menuOpen, zoomed, href, setMenuOpen]);
+  }, [menuOpen, href, setMenuOpen]);
   const [loadedRatio, setLoadedRatio] = useState<{ imageId: string; ratio: number } | null>(null);
   const aspectRatio =
     item.aspectRatio ?? (loadedRatio?.imageId === item.id ? loadedRatio.ratio : 1);
@@ -219,7 +219,7 @@ function OpenImageViewer({
                   </AnimatePresence>
                 </span>
               </div>
-              {menuOpen && !zoomed ? (
+              {menuOpen ? (
                 <ActionButton
                   type="button"
                   variant="ghost"
@@ -239,9 +239,10 @@ function OpenImageViewer({
                 >
                   <Icon svg={<IconChevronLeftLine />} color="palette.staticWhite" />
                 </ActionButton>
-                {href && !zoomed && isPresent ? (
+                {href && isPresent ? (
                   <ImageViewerMenu
                     href={href}
+                    triggerHidden={zoomed}
                     open={menuOpen}
                     onOpenChange={setMenuOpen}
                     container={dialogRef}

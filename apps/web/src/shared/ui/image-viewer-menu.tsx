@@ -10,11 +10,13 @@ import * as styles from './image-viewer.css';
 /** 열린 Dialog 내부에 링크 메뉴를 배치하고 닫기 입력의 중복 처리를 막습니다. */
 export function ImageViewerMenu({
   href,
+  triggerHidden,
   open,
   onOpenChange,
   container,
 }: {
   href: string;
+  triggerHidden: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   container: RefObject<HTMLDivElement | null>;
@@ -35,6 +37,7 @@ export function ImageViewerMenu({
       >
         <Menu.Trigger asChild>
           <ActionButton
+            hidden={triggerHidden}
             type="button"
             variant="ghost"
             layout="iconOnly"

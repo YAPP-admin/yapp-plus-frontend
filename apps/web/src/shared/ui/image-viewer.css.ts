@@ -86,7 +86,10 @@ export const counter = style({
 });
 export const control = style({
   pointerEvents: 'auto',
-  selectors: { '&&': { background: vars.$color.palette.staticBlackAlpha800 } },
+  selectors: {
+    '&&': { background: vars.$color.palette.staticBlackAlpha800 },
+    '&&[hidden]': { display: 'none' },
+  },
   ':disabled': { opacity: 0.4 },
   borderRadius: vars.$radius.full,
   minWidth: '44px',
