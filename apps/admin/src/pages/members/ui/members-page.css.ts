@@ -36,7 +36,7 @@ export const error = style({
   alignItems: 'center',
   gap: vars.$dimension.x3,
   paddingBlock: vars.$dimension.x6,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const tab = style({
