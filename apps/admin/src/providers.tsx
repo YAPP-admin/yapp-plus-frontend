@@ -1,3 +1,5 @@
+import { client } from '@yapp-plus/api/generated';
+import { reportAdminError } from './monitoring/report-error';
 import { configureApiBaseUrl } from '@yapp-plus/api/setup';
 
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +11,10 @@ import { createAdminQueryClient } from './query-client';
 configureApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 configureAdminApiClient();
+client.interceptors.error.use((error) => {
+  reportAdminError(error);
+  return error;
+});
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createAdminQueryClient);
