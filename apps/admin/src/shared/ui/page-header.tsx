@@ -13,7 +13,7 @@ export function PageHeader({ title, description, eyebrow, children }: PageHeader
     <HStack as="header" justify="space-between" align="flex-end" gap="x4" flexWrap="wrap">
       <VStack gap="x2">
         {eyebrow && (
-          <Text as="p" textStyle="t1Bold" color="fg.brand">
+          <Text as="p" textStyle="t1Bold" color="fg.neutralMuted">
             {eyebrow}
           </Text>
         )}

@@ -44,13 +44,15 @@ export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: N
     <VStack as="main" width="full" maxWidth="480px" mx="auto" bg="bg.layerDefault" minHeight="100%">
       <h1 className={srOnly}>게시판</h1>
 
-      <VStack pt="x2_5" px="x5" pb="x10" width="full">
-        {import.meta.env.DEV && <a href="/dining">뒤풀이</a>}
+      <VStack width="full" flexGrow={1}>
         {canQuery ? (
           <NoticeListBoundary>
-            <Suspense fallback={<NoticeListLoading />}>
-              <NoticeList category={category} onCategoryChange={onCategoryChange} />
-            </Suspense>
+            <VStack pt="x2_5" px="x5" width="full" flexGrow={1}>
+              {import.meta.env.DEV && <a href="/dining">뒤풀이</a>}
+              <Suspense fallback={<NoticeListLoading />}>
+                <NoticeList category={category} onCategoryChange={onCategoryChange} />
+              </Suspense>
+            </VStack>
           </NoticeListBoundary>
         ) : (
           <output>게시판은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.</output>
@@ -82,54 +84,56 @@ function NoticeList({ category, onCategoryChange }: Required<NoticesPageProps>) 
       {isEmpty ? (
         <NoticeEmpty />
       ) : (
-        <ul className={list} aria-label="공지사항 목록">
-          {items.map((notice) => (
-            <li key={notice.postId}>
-              <NoticeItem
-                id={String(notice.postId)}
-                category={notice.type}
-                categoryLabel={memberNoticeCategoryLabel(notice.type)}
-                title={notice.title}
-                date={memberNoticeDateLabel(notice.createdDate)}
-                dDay={memberNoticeDeadlineLabel(notice.daysUntilDeadline)}
-              />
-            </li>
-          ))}
-        </ul>
+        <VStack width="full" pb="x10">
+          <ul className={list} aria-label="공지사항 목록">
+            {items.map((notice) => (
+              <li key={notice.postId}>
+                <NoticeItem
+                  id={String(notice.postId)}
+                  category={notice.type}
+                  categoryLabel={memberNoticeCategoryLabel(notice.type)}
+                  title={notice.title}
+                  date={memberNoticeDateLabel(notice.createdDate)}
+                  dDay={memberNoticeDeadlineLabel(notice.daysUntilDeadline)}
+                />
+              </li>
+            ))}
+          </ul>
+          {notices.isFetchNextPageError && (
+            <div role="alert">
+              <p>다음 공지사항을 불러오지 못했어요.</p>
+              <ActionButton
+                variant="neutralWeak"
+                size="medium"
+                disabled={notices.isFetchingNextPage}
+                onClick={retryLoadMore}
+              >
+                다시 시도
+              </ActionButton>
+            </div>
+          )}
+          {notices.isFetchingNextPage && (
+            <HStack justify="center" py="x4">
+              <ProgressCircle.Root
+                size="24"
+                tone="neutral"
+                aria-label="다음 공지사항을 불러오고 있어요"
+              >
+                <ProgressCircle.Track />
+                <ProgressCircle.Range />
+              </ProgressCircle.Root>
+            </HStack>
+          )}
+          <div ref={loadMoreRef} aria-hidden="true" />
+        </VStack>
       )}
-      {notices.isFetchNextPageError && (
-        <div role="alert">
-          <p>다음 공지사항을 불러오지 못했어요.</p>
-          <ActionButton
-            variant="neutralWeak"
-            size="medium"
-            disabled={notices.isFetchingNextPage}
-            onClick={retryLoadMore}
-          >
-            다시 시도
-          </ActionButton>
-        </div>
-      )}
-      {notices.isFetchingNextPage && (
-        <HStack justify="center" py="x4">
-          <ProgressCircle.Root
-            size="24"
-            tone="neutral"
-            aria-label="다음 공지사항을 불러오고 있어요"
-          >
-            <ProgressCircle.Track />
-            <ProgressCircle.Range />
-          </ProgressCircle.Root>
-        </HStack>
-      )}
-      <div ref={loadMoreRef} aria-hidden="true" />
     </NoticeTabs>
   );
 }
 
 function NoticeListLoading() {
   return (
-    <VStack as="section" aria-busy="true" gap="x4" aria-label="공지사항을 불러오고 있어요">
+    <VStack as="section" aria-busy="true" gap="x4" pb="x10" aria-label="공지사항을 불러오고 있어요">
       <Skeleton aria-hidden="true" className={skeletonPlaceholder} width="full" height="40px" />
       {Array.from({ length: 4 }, (_, index) => (
         <VStack key={index} gap="x2" py="x4">

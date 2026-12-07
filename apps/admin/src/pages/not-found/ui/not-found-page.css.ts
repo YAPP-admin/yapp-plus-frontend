@@ -6,6 +6,7 @@ export const page = style({
   minHeight: '100dvh',
   placeItems: 'center',
   padding: `${vars.$dimension.x12} ${vars.$dimension.x6}`,
+  background: vars.$color.bg.layerDefault,
 });
 
 export const content = style({
@@ -44,7 +45,7 @@ export const returnLink = style({
   display: 'inline-flex',
   minHeight: '2.75rem',
   alignItems: 'center',
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t4,
   lineHeight: vars.$lineHeight.t4,
   fontWeight: vars.$fontWeight.bold,
@@ -53,7 +54,7 @@ export const returnLink = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.25rem',
     },
   },

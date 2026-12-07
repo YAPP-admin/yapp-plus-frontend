@@ -1,15 +1,11 @@
 /** 관리자 기수 조회의 초기화·오류·인증 만료를 작업 영역 바깥에서 처리한다. */
-import { useEffect, type ReactNode } from 'react';
-import { CatchBoundary, ClientOnly, Navigate, useNavigate } from '@tanstack/react-router';
-import {
-  QueryErrorResetBoundary,
-  useQueryClient,
-  useQueryErrorResetBoundary,
-} from '@tanstack/react-query';
-import { ApiError } from '@yapp-plus/api';
+import type { ReactNode } from 'react';
+import { CatchBoundary, ClientOnly, Navigate } from '@tanstack/react-router';
+import { QueryErrorResetBoundary, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { ActionButton } from '@yapp-plus/ui';
 import { AdminGenerationProvider } from '~/features/admin-generation';
-import { clearAdminAccessToken, readAdminAccessToken } from '~/features/login';
+import { readAdminAccessToken } from '~/features/login';
+import { LogoutButton } from '~/shared/ui/logout-button';
 
 const INITIALIZATION_FALLBACK = <output>관리자 작업 영역을 준비하고 있습니다.</output>;
 
@@ -29,39 +25,11 @@ function AdminGenerationClientBoundary({ children }: { children: ReactNode }) {
 
   return (
     <QueryErrorResetBoundary>
-      <CatchBoundary
-        getResetKey={() => 'admin-generation'}
-        errorComponent={AdminGenerationQueryError}
-      >
+      <CatchBoundary getResetKey={() => 'admin-generation'} errorComponent={AdminGenerationRetry}>
         <AdminGenerationProvider>{children}</AdminGenerationProvider>
       </CatchBoundary>
     </QueryErrorResetBoundary>
   );
-}
-
-function AdminGenerationQueryError({ error, reset }: { error: unknown; reset: () => void }) {
-  if (error instanceof ApiError && error.status === 401) {
-    return <AdminAuthenticationExpired />;
-  }
-  return <AdminGenerationRetry reset={reset} />;
-}
-
-function AdminAuthenticationExpired() {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    async function clearSessionAndNavigate() {
-      clearAdminAccessToken();
-      await queryClient.cancelQueries();
-      queryClient.removeQueries();
-      void navigate({ to: '/login', replace: true });
-    }
-
-    void clearSessionAndNavigate();
-  }, [navigate, queryClient]);
-
-  return null;
 }
 
 function AdminGenerationRetry({ reset }: { reset: () => void }) {
@@ -80,6 +48,7 @@ function AdminGenerationRetry({ reset }: { reset: () => void }) {
       >
         다시 시도
       </ActionButton>
+      <LogoutButton />
     </div>
   );
 }

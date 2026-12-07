@@ -122,7 +122,7 @@ it('최초 실패 후 키보드로 재시도할 수 있다', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
   renderPage();
-  expect(await screen.findByRole('alert')).toHaveTextContent('일정을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   server.use(http.get(url, () => HttpResponse.json(response)));
   await user.tab();
   expect(screen.getByRole('button', { name: '다시 시도' })).toHaveFocus();
@@ -138,7 +138,7 @@ it('재조회 실패 시 목록을 오류 화면으로 교체하고 재시도한
   await screen.findByText('기획 세션');
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
   await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('일정을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   expect(screen.queryByText('기획 세션')).not.toBeInTheDocument();
   server.use(http.get(url, () => HttpResponse.json(response)));
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
@@ -185,12 +185,42 @@ it('시간 경과만으로 바꾸지 않고 재조회 시 지난 일정 표시�
   await waitFor(() => expect(item).toHaveAccessibleName('11.7 (토) 기획 세션 (종료)'));
 });
 
+it('시작 날짜의 요일과 다음 날 시간을 표시하고 실제 보정 종료 시각에만 종료 처리한다', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-21T10:00:00+09:00'));
+  server.use(
+    http.get(url, () =>
+      HttpResponse.json({
+        ...response,
+        sessions: [
+          {
+            ...response.sessions[0],
+            name: '얍크샵',
+            startDate: '2026-11-22',
+            startTime: '14:30',
+            endTime: '10:00',
+          },
+        ],
+      }),
+    ),
+  );
+  const { client } = renderPage();
+  const item = await screen.findByRole('article', { name: '11.22 (일) 얍크샵' });
+  expect(within(item).getByText('오후 2시 30분 ~ 다음 날 오전 10시')).toBeVisible();
+  vi.setSystemTime(new Date('2026-11-23T09:59:59+09:00'));
+  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  expect(item).toHaveAccessibleName('11.22 (일) 얍크샵');
+  vi.setSystemTime(new Date('2026-11-23T10:00:00+09:00'));
+  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await waitFor(() => expect(item).toHaveAccessibleName('11.22 (일) 얍크샵 (종료)'));
+});
+
 it('개발용 오류 시나리오에서 재시도하면 정상 목록으로 복구한다', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(...createSessionHandlers(apiBaseUrl, 'error'));
   const user = userEvent.setup();
   renderPage();
-  expect(await screen.findByRole('alert')).toHaveTextContent('일정을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('list', { name: '세션 일정 목록' })).toBeVisible();
 });
@@ -208,7 +238,7 @@ it('네트워크 오류 뒤 재시도로 오류 화면에서 목록을 복구한
   await screen.findByText('기획 세션');
   server.use(http.get(url, () => HttpResponse.error()));
   await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('일정을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   expect(screen.queryByText('기획 세션')).not.toBeInTheDocument();
   server.use(
     http.get(url, () =>

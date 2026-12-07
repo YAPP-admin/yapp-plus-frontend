@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
+import { HStack } from '@seed-design/react';
 import { ActionButton, Badge } from '@yapp-plus/ui';
 import {
   afterpartyStatusLabel,
@@ -77,12 +78,12 @@ function DiningDetailContent({
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>DINNER</p>
-          <div className={styles.titleRow}>
+          <HStack gap="x3" align="center" mt="x2">
             <h1 className={styles.title}>{asDisplayValue(detail.data.title)}</h1>
             <Badge variant="weak" tone={afterpartyStatusTone(detail.data.state)}>
               {afterpartyStatusLabel(detail.data.state)}
             </Badge>
-          </div>
+          </HStack>
           <p className={styles.meta}>
             뒤풀이 {asDisplayValue(detail.data.startsAtDisplay)} · 조사 기한{' '}
             {asDisplayValue(detail.data.deadlineDisplay)} · 대상 {asCount(totalCount)}명
@@ -237,7 +238,7 @@ function RecipientsSection({
         <h2 id="member-response-title" className={styles.sectionTitle}>
           전체 명단<span className={styles.sectionCount}>{asCount(totalCount)}</span>
         </h2>
-        <nav className={styles.responseFilters} aria-label="응답 상태 필터">
+        <HStack as="nav" gap="x1" aria-label="응답 상태 필터">
           {RESPONSE_FILTERS.map((filter) => (
             <button
               key={filter}
@@ -249,7 +250,7 @@ function RecipientsSection({
               {diningResponseFilterLabels[filter]}
             </button>
           ))}
-        </nav>
+        </HStack>
       </div>
       {content}
     </section>

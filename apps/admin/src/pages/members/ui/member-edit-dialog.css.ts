@@ -17,7 +17,7 @@ export const body = style({
 });
 
 export const eyebrow = style({
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
-  fontWeight: 700,
+  fontWeight: vars.$fontWeight.bold,
 });

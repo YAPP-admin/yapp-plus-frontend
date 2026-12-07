@@ -110,7 +110,7 @@ it('초기 조회 오류를 ResultSection의 재시도로 복구한다', async (
   const url = `${apiBaseUrl}/api/posts`;
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
   renderPage();
-  expect(await screen.findByRole('alert')).toHaveTextContent('공지사항을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   server.use(
     http.get(url, () =>
       HttpResponse.json({
@@ -138,9 +138,7 @@ it('재조회 실패는 기존 공지와 탭을 공통 오류 UI로 교체한다
     await client.invalidateQueries({ queryKey: memberNoticeListInfiniteQueryOptions().queryKey });
   });
 
-  expect(
-    await screen.findByRole('heading', { name: '공지사항을 불러오지 못했어요' }),
-  ).toBeVisible();
+  expect(await screen.findByRole('heading', { name: '앗, 오류가 발생했어요!' })).toBeVisible();
   expect(screen.queryByText('6주차 세션 안내')).not.toBeInTheDocument();
   expect(screen.queryByRole('tab', { name: '세션' })).not.toBeInTheDocument();
 });

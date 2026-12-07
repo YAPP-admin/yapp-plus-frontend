@@ -273,3 +273,50 @@
 - 최상위 작업 트리에서 node --run check와 node --run build를 새 실행해 통과했다. lint·typecheck 각 7태스크, 테스트 5태스크 2,212개(app-bridge 132·mobile 339·ui 10·web 917·admin 814), build 3태스크가 모두 새 실행이며 Turbo 캐시 재사용은 0건이다. 아직 push·PR 생성·실제 배포는 실행하지 않았다.
 - 기존 Sentry PR이 없어 준비 → 웹 오류 → 웹 관측 → 웹 배포 → 관리자 호환 버전 → SDK/어댑터 → 서버 → 브라우저 → 배포의 9개 Draft PR을 계획했다. 각각 직전 브랜치를 base로 하고 첫 PR만 main을 대상으로 한다. 모바일 구현·관리자 Replay/profiling 추가 검증이 남아 있어 이슈 #720을 자동 종료하지 않는다.
 - origin/main과 첫 준비 브랜치의 git merge-tree 진단에서 pnpm-lock.yaml 충돌을 확인했다. 작업 트리의 실제 병합·rebase는 시작하지 않았으며 최신 main으로 스택을 재적용할 별도 승인을 요청했다. 승인 전에는 push하지 않는다.
+
+## 2026-12-07 모바일 SDK·Expo/Metro 준비
+
+- 머지된 main 3a34573a와 이전 스택의 파일 내용이 같음을 확인했다. 앞서 제안한 DongjaJ/sentry-mobile을 origin/main에서 생성·전환했고 기존 병합 브랜치 이력은 재작성하지 않았다. 작업 기준 이슈는 열린 #720이다. 체크리스트 requirements.md는 15/15 통과했고 Spec Kit 사전 검사·Sentry CLI 스킬과 공식 Expo 문서를 적용했다.
+- 최신 후보 @sentry/react-native 8.38.0은 Expo 58.1.1 권장 ~8.28.1과 달라 Doctor 19/20으로 실패했다. 권장 8.28.1로 고정한 뒤 20/20을 통과했다. 기존 install.exclude는 변경하지 않았다. SDK의 JS 의존성 10.75.2와 웹·관리자 11.23.0을 강제 override하지 않았다. lockfile의 기존 Vitest optional @opentelemetry/api peer 연결 갱신도 확인했다.
+- pnpm catalog에 SDK를 추가하고 공식 Expo plugin에 조직·프로젝트만 지정했다. 실제 네이티브·OTA 업로드가 사용하는 CLI 3.8.0의 설치를 정확한 버전으로 허용했으며 전이 bundler plugin의 사용하지 않는 CLI 2.58.6 설치 스크립트는 차단했다. 설치·공급망 검증이 성공했고 전체 보호는 유지했다. 초기 설치에서 미검토 2.58.6 스크립트로 실패한 뒤 이 정책을 명시했다.
+- Metro 공식 기본 설정을 사용한다. 처음 CommonJS 예시는 저장소 no-require-imports lint에 걸려 지원되는 metro.config.mjs ESM으로 바꿨으며 별도 lint 예외는 추가하지 않았다. 실제 iOS Hermes export가 성공했고 map의 debug ID가 hbc bundle에 존재하며 원본 app/_layout.tsx source를 포함함을 확인했다. 업로드·게시 명령은 실행하지 않았다.
+- 실제 apps/mobile/ios를 만들지 않고 .context의 격리 프로젝트에서 iOS prebuild --no-install을 실행했다. 최초에는 Firebase plist가 없어 실패했고, 가짜 fixture 파일을 공급한 뒤 성공했다. 생성된 Xcode 프로젝트에 sentry-xcode.sh·sentry-xcode-debug-files.sh가 연결됐고 sentry.properties와 pbxproj에 가짜 인증 토큰이 없었다. CocoaPods 설치·Xcode archive·서명·IPA 제출 성공을 뜻하지 않는다.
+- production/dev의 공개 Expo config에서 기존 Bundle ID·버전 1.0.12·fingerprint 정책과 plugin을 확인했다. 가짜 SENTRY_AUTH_TOKEN과 EXPO_PUBLIC_SENTRY_GIT_SHA를 설정해도 public config에 나타나지 않았다. 진단 SHA·토큰을 app.config.extra 또는 plugin 옵션에 넣지 않았다.
+- macOS에서 SDK 설치 전 production fingerprint dd70fb38cbc36de11560f365293efeaff93ec7a4가 설치·설정 후 5dbdd4ab7d2c9830c9174ca3cd029de7ecb700c5로 바뀌었다. 같은 설정에서 진단 SHA·토큰만 바꾼 두 snapshot은 같았고, 실제 _layout.tsx에 임시 JS 코드를 추가한 snapshot도 같았다. 임시 코드는 원문으로 복원했다. dev/production fingerprint는 서로 달랐다. Linux/macOS 동등성과 실제 IPA·OTA 수신은 아직 미검증이다.
+- 새 실행: 모바일 24파일/339테스트·타입 검사·lint·변경 파일 포맷, Expo Doctor 20/20·격리 prebuild·공개 config·Metro export·fingerprint 비교. 사용자 식별·오류 정제 테스트는 실제 초기화 구현 단계에서 추가하며 이 단계는 외부 SDK 기본 동작을 재현하는 영구 테스트를 만들지 않았다.
+- 현재는 SDK 설치·네이티브 설정 준비다. Sentry.init·루트 wrap·오류 분류/정제·WebView 장애·IPA/OTA 배포 입력은 아직 연결하지 않았다. 실제 Sentry 수신·Replay/profiling·새 Dev/운영 바이너리·실기기 검증도 미실행이다. T042와 T030만 완료 표시하고 나머지 모바일 수집·배포 작업은 남겼다. commit·push·PR 생성·실제 배포는 실행하지 않았다.
+- 이 의존성 변경에서 node --run check·node --run build도 새 실행으로 통과했다. lint/typecheck 각 7태스크·테스트 5태스크 2,217개·빌드 3태스크 모두 새 실행이며 Turbo 캐시 재사용은 0건이다. 문서·lockfile을 포함한 이번 리뷰는 main 대비 약 590줄이다.
+- 사용자 승인으로 SDK·Expo/Metro·lockfile·설치 정책 5개 파일을 5eb2349d로 커밋했다. format/lint/commitlint hook이 통과했다. 문서는 별도 커밋으로 분리하고 수집 초기화는 후속 monitoring 브랜치에서 구현한다.
+
+## 2026-12-07 모바일 초기화·수집 연결
+
+- SDK 준비는 5eb2349d, 문서는 8a03e290으로 나눠 커밋했고 hook이 통과했다. 사용자 승인으로 해당 지점에서 DongjaJ/sentry-mobile-monitoring을 생성·전환했다. 이번 PR base는 DongjaJ/sentry-mobile이며 현재 수집 변경은 미커밋·미푸시·PR 미생성이다.
+- JS 초기화를 루트의 첫 의존성으로 연결했다. **DEV**·Expo Go·DSN 누락/잘못된 variant에서는 수집하지 않고, 기존 APP_VARIANT manifest의 dev는 development·기존 운영 manifest의 생략값은 production으로 매핑한다. SDK release/dist는 덮어쓰지 않고 variant·SHA·runtime·OTA update/embedded 태그만 연결했다.
+- SDK 기본 integration에서 Console/Dedupe만 제외하고 Expo Router·마스킹된 Mobile Replay와 tracing/profiling 1.0·명시적 JS 로그를 연결했다. native HTTP breadcrumb는 JS 정제를 거치지 않아 제외하고 JS에서 정제된 breadcrumb만 native scope에 동기화한다. 자동 console 로그·본문·feedback·custom metrics는 수집하지 않는다. Native transport·압축을 교체하지 않았다.
+- 생성 API interceptor는 인증 결과로 바뀌어 소비되는 5xx도 원본 Error로 보고하고 원본 오류/HTTP 결과를 유지한다. nativeSession은 userId만 동기화하고 계정 변경·로그아웃·구독 해제 시 갱신한다. SDK 실패가 초기화·WebView·세션 알림을 막지 않도록 해당 경계만 보호했다.
+- WebView의 로딩·HTTP 5xx·iOS/Android 프로세스 종료 callback을 연결했다. iOS 취소(-999)·확인된 오프라인(-1009)과 일반 4xx는 제외하며 code/status는 오류 메시지에 보존한다. WebView 전체를 공식 Mask로 감싸고 웹 JS 예외·브리지 원문은 모바일로 재전송하지 않는다. 기존 브리지 계약·복구·탐색 동작은 변경하지 않았다.
+- 테스트에서 span의 url.full이 식별자를 보존하는 누락을 발견해 URL 필드 식별식을 수정했고 root trace data도 같은 정책으로 정제했다. 첫 Replay 검증 실패는 init mock이 integration callback을 실행하지 않은 시험 구성 문제였다. callback을 직접 평가해 기존 integration 보존·명시적 마스킹/본문 제외 설정을 확인하도록 고쳤다.
+- 새 실행: 모니터링 16테스트와 모바일 전체 26파일/355테스트·타입 검사·lint·포맷, iOS Hermes export. bundle/map debug ID가 일치하고 원본 monitoring/index.ts를 포함했다. 이 JS 구현 후 fingerprint는 SDK 준비 단계의 5dbdd4ab7d2c9830c9174ca3cd029de7ecb700c5와 같았다. Expo Doctor 20/20을 새 실행으로 확인했다. Turbo 캐시 재사용은 없다.
+- Doppler yapp-plus dev/prd에 EXPO_PUBLIC_SENTRY_DSN을 등록했고 모바일 프로젝트의 scrubIPAddresses=true와 $user.geo.** 제거를 적용·재조회했다. 값·토큰은 출력하지 않았다. IPA/OTA 환경 전달·업로드 실패 차단은 아직 구현하지 않았으며 실제 Sentry native 수신·Replay 녹화·Hermes/iOS profile·native payload·iPhone UI는 미검증이다. 전체 check/build는 SDK 준비 단계에서 통과했고 이번 JS 연결에서는 재실행하지 않았다.
+
+## 2026-12-07 모바일 IPA·OTA 소스맵 배포 연결
+
+- 사용자 승인으로 수집 코드를 f7c8a8ac, 문서를 235a9371로 커밋했고 format/lint/commitlint hook이 통과했다. 이어 DongjaJ/sentry-mobile-delivery를 생성·전환했다. base는 DongjaJ/sentry-mobile-monitoring이며 이번 배포 연결은 미커밋·미푸시·PR 미생성이다.
+- 기존 app.config.ts·eas.json·식별자·1.0.12·fingerprint 정책·채널·트리거를 유지했다. dev/prd의 DSN만 공개 template로 EAS preview/production에 전달하고 SHA는 JS 환경 변수에만 둔다. 토큰은 별도 Doppler run으로 IPA 빌드/OTA 업로드에만 전달해 EAS env:push·export·게시에서 제외한다. 새 배포 실행 스크립트나 의존성은 추가하지 않았다.
+- 공식 SDK 8.28.1의 sentry-xcode-debug-files.sh는 dSYM 업로드 실패 시 error를 출력한 후 exit=0으로 끝나는 경로가 있었다. 최초 검증에서 종료 코드 보존 한 줄의 pnpm patch를 시험했으나 사용자 리뷰에 따라 제거했다. SDK 원본을 유지하며 dSYM 업로드 실패의 IPA 차단은 미검증·미완료로 남긴다. JS map 업로드는 기존 SDK의 비정상 종료 경로를 사용한다.
+- OTA는 동일 공개 입력의 expo export --source-maps → 공식 SDK 업로드 → eas update --skip-bundler --input-dir dist 순서다. 고정 EAS CLI 27.4.1의 publish 소스와 Sentry CLI docs 안내로 기존 산출물 게시 경로를 확인했다. 별도 custom transport나 소스맵 생성/재작성 도구는 추가하지 않았다. Turbo를 거치지 않아 업로드가 캐시로 생략되지 않는다.
+- 개발·운영 iOS Hermes export와 각 Doppler 업로드 토큰을 사용한 실제 Sentry map 업로드가 새 실행으로 성공했다. 두 bundle/map Debug ID 일치·원본 monitoring/index.ts 포함·산출물의 업로드 토큰 0건을 확인했다. 실제 API·OAuth 대신 가짜 개발 입력을 쓴 빌드/업로드 검증이며 IPA·실기기 실행을 뜻하지 않는다.
+- 제거한 patch를 시험했을 때 production fingerprint는 c394ab6945bdcd07b117757c039d1c928771dee1, 개발 fixture fingerprint는 512abc35b65651b37cec2608308e7e344bafbfa1로 서로 달랐다. 이 값은 제거한 패치가 포함된 과거 시험 값이며 현재 배포 fingerprint로 사용하지 않는다. 실제 배포 fingerprint는 해당 Firebase 설정을 포함한 빌드에서 정해지며 새 Dev·운영 IPA가 필요하다.
+- 실제 SDK 업로드에 잘못된 시험 토큰을 주었을 때 exit=1을 확인했다. SHA·업로드 토큰만 바꿔 다시 계산한 production fingerprint도 같았다. 실패 시험에서는 게시 명령을 실행하지 않았다.
+- 실제 workflow 셸을 가짜 CLI로 실행한 회귀 검사 6개와 당시 패치한 SDK의 dSYM 종료 코드 검사 2개가 통과했다. 이후 SDK 패치와 SDK 내부 종료 코드 검사 2개는 제거했다. 두 variant의 공개 동기화에 토큰 미포함·업로드에만 토큰 전달·동일 번들 게시·채널 분리·업로드 실패/설정 누락 시 미게시를 확인했다. 초기 시험의 셸 template literal 이스케이프와 재사용 job에 steps가 없는 YAML fixture 스키마 문제를 수정했다.
+- 새 실행: 모바일 27파일/363테스트·타입 검사·lint·포맷, frozen-lockfile 설치·공급망 검사, Expo Doctor 20/20, actionlint 1.7.12와 shellcheck 0.11.0. actionlint의 기존 xcode-27 label은 임시 검사 설정에 등록했으며 runner 설정은 변경하지 않았다. Turbo 캐시 재사용은 없다. 전체 check/build는 이전 SDK 준비 단계 결과를 유지하며 이번에는 재실행하지 않았다.
+- 실제 Xcode archive·CocoaPods·서명·IPA 제출·OTA 게시·native 오류/Replay/profile 수신·기기 UI·원격 native payload 검증은 실행하지 않았다. 배포 후 원본 iOS 심볼 복원·OTA 격리와 운영 수신은 T031/T032/T039에 남긴다. 재시도는 같은 main SHA의 workflow 재실행이며 복구는 기존 동일 variant/runtime OTA 또는 수정 native 바이너리 절차를 따른다.
+
+- 사용자 리뷰 후 SDK 패치 파일·patchedDependencies·패치 전용 테스트 2개를 제거하고 pnpm install로 원본 SDK를 복원했다. pnpm-workspace.yaml과 pnpm-lock.yaml은 base와 동일하다. 같은 APNS production 입력의 Expo fingerprint는 제거 전후 c394ab6945bdcd07b117757c039d1c928771dee1로 같았으며, 앞선 변경을 패치만의 fingerprint 영향으로 단정하지 않는다. SDK 추가에 따른 새 IPA 요구는 유지한다.
+- 제거 후 새 실행: 배포 회귀 6테스트·변경 테스트 lint·포맷·Expo Doctor 20/20이 통과했다. Turbo 캐시 재사용은 없다. 전체 테스트·타입 검사·check/build·실제 업로드·IPA/OTA 배포는 이번 제거 수정에서 재실행하지 않았다. OTA 업로드 실패 차단은 유지하며 dSYM 실패의 IPA 차단은 T027에 미완료로 남겼다.
+
+## 2026-12-07 모바일 스택 push 준비
+
+- 사용자 승인으로 배포 코드·테스트·공개 template 6개 파일을 12376de2로 커밋했다. format/lint/commitlint hook이 통과했고 README·명세·검증 문서는 별도 커밋으로 분리한다. SDK 내부 patch는 없고 lockfile·workspace 설정은 base와 같다.
+- push 전 node --run check와 node --run build를 새 실행해 통과했다. lint/typecheck 각 7태스크, 테스트 5태스크 2,239개(app-bridge 132·mobile 361·ui 10·web 922·admin 814), build 3태스크가 모두 새 실행이며 Turbo 캐시 재사용은 0건이다. Expo Doctor는 패치 제거 후 새 실행한 20/20 결과를 유지한다.
+- 최신 origin/main은 3a34573a이며 모바일 스택은 SDK 준비(main 대비 589줄) → 수집 구현(직전 base 대비 763줄) → 배포 연결로 나눈다. 각 PR CI와 최종 main CI는 별도 확인한다. PR 생성·main 머지·IPA 빌드/제출·OTA 게시·심사 제출은 이번 commit/push 승인에 포함하지 않는다. 원격 완료 상태는 실제 push 후 대화에서 보고한다.

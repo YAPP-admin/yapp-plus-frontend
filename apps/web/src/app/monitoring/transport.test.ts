@@ -1,6 +1,10 @@
 /** 실제 SDK 전송 경로에서도 앱의 정제·중복 제거·추가 수집 차단 설정이 적용되는지 검증합니다. */
 import * as Sentry from '@sentry/react';
 import { ApiError } from '@yapp-plus/api';
+import { find7 } from '@yapp-plus/api/generated';
+import { http, HttpResponse } from 'msw';
+import { z } from 'zod';
+import { apiBaseUrl, server } from '@/mocks/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { initializeWebMonitoring, reportWebError } from './index';
 
@@ -70,12 +74,33 @@ it('오류·세션·span·로그의 실제 전송에서 민감값과 중복·예
   const repeated = new Error(error.message, { cause: new TypeError('원인 속성 오류') });
   repeated.stack = error.stack;
   reportWebError(repeated);
+  server.use(
+    http.get(`${apiBaseUrl}/api/generations/current/sessions`, () =>
+      HttpResponse.json({ sessions: [null], secret }),
+    ),
+  );
+  const invalid = await find7({
+    throwOnError: false,
+    responseTransformer: (value) => z.object({ sessions: z.array(z.string()) }).parseAsync(value),
+  });
+  reportWebError(invalid.error);
+  reportWebError(invalid.error);
   await Sentry.flush(2000);
 
   const events = envelopes.flatMap(([, items]) =>
     items.filter(([header]) => header.type === 'event'),
   );
-  expect(events).toHaveLength(2);
+  expect(events).toHaveLength(3);
+  const apiEvent = events.find(([, body]) => JSON.stringify(body).includes('response_validation'));
+  expect(apiEvent?.[1]).toMatchObject({
+    tags: {
+      api_endpoint: '/api/generations/current/sessions',
+      api_method: 'GET',
+      http_status: 200,
+    },
+    contexts: { api: { issues: ['invalid_type: sessions.0'], issueCount: 1 } },
+    fingerprint: ['response_validation', 'GET', '/api/generations/current/sessions', '200'],
+  });
   expect(JSON.stringify(events)).toContain('BrowserApiErrors');
   expect(JSON.stringify(events)).toContain('LinkedErrors');
   expect(JSON.stringify(envelopes)).not.toContain(secret);
@@ -92,11 +117,11 @@ it('오류·세션·span·로그의 실제 전송에서 민감값과 중복·예
   expect(JSON.stringify(envelopes)).not.toContain('private.txt');
   for (const envelope of events) {
     const body = JSON.stringify(envelope);
-    expect(body).toContain('[Filtered]');
     expect(body).toContain('"environment":"development"');
     expect(body).toContain('"runtime":"browser"');
   }
   expect(JSON.stringify(events[0])).toContain('/assets/app.js');
+  expect(JSON.stringify(events[0])).toContain('[Filtered]');
   expect(JSON.stringify(events[0])).toContain('"id":"202"');
   expect(JSON.stringify(envelopes)).toContain('"did":"202"');
   expect(JSON.stringify(events[0])).toContain('원인 속성 오류');

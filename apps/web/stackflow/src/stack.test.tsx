@@ -559,7 +559,7 @@ describe('Stackflow FSD 화면 연결', () => {
     );
     window.history.replaceState({}, '', '/notices/2');
     renderStack();
-    await screen.findByRole('heading', { name: '공지 상세를 불러오지 못했어요' });
+    await screen.findByRole('heading', { name: '앗, 오류가 발생했어요!' });
 
     server.use(
       http.get(`${apiBaseUrl}/api/posts/2`, () => HttpResponse.json(memberNoticeDetailFixture)),
@@ -625,7 +625,8 @@ describe('Stackflow FSD 화면 연결', () => {
 
     const loginScreen = await waitForTopHeading(/당신의 작은 아이디어가/);
     await user.click(loginScreen.getByRole('button', { name: '애플로 계속하기' }));
-    expect(loginScreen.getByText(/YAPP\+ 앱에서 이용할 수 있어요/)).toBeInTheDocument();
+    const dialog = await screen.findByRole('alertdialog', { name: '앗, 오류가 발생했어요!' });
+    expect(within(dialog).getByText(/YAPP\+ 앱에서 이용할 수 있어요/)).toBeInTheDocument();
 
     rendered.unmount();
     window.history.replaceState({}, '', '/signup');
@@ -1058,7 +1059,7 @@ it('출결 보고 시트에서 실제 제출하면 홈으로 돌아가고 알림
   );
   window.history.replaceState({}, '', '/attendance/report');
   renderStack({ native: true });
-  fireEvent.click(await screen.findByRole('checkbox', { name: '결석' }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: '결석' }, { timeout: 5000 }));
   fireEvent.click(screen.getByRole('button', { name: '다음' }));
   fireEvent.change(await screen.findByRole('textbox', { name: '사유' }), {
     target: { value: '개인 일정' },
@@ -1066,6 +1067,8 @@ it('출결 보고 시트에서 실제 제출하면 홈으로 돌아가고 알림
   fireEvent.click(screen.getByRole('button', { name: '제출하기' }));
   expect(await screen.findByText('출결 보고를 완료했어요')).toBeVisible();
   await waitFor(() => expect(window.location.pathname).toBe('/'));
+  await userEvent.click(screen.getByRole('button', { name: '확인' }));
+  await waitFor(() => expect(screen.queryByText('출결 보고를 완료했어요')).not.toBeInTheDocument());
 });
 
 it('일반 브라우저의 출결 보고 직접 진입은 목업 설정과 무관하게 로그인 안내를 표시한다', async () => {

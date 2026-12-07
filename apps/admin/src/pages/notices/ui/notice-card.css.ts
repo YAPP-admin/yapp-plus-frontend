@@ -10,7 +10,7 @@ export const card = style({
   minHeight: 106,
   padding: `${vars.$dimension.x5} ${vars.$dimension.x6}`,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  borderRadius: 12,
+  borderRadius: vars.$radius.r3,
   background: vars.$color.bg.layerFloating,
   '@media': {
     '(width < 1000px)': {
@@ -26,13 +26,6 @@ export const identity = style({
   '@media': { '(width < 1000px)': { gridColumn: '1 / 3' } },
 });
 
-export const heading = style({
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  gap: vars.$dimension.x2,
-});
-
 export const title = style({
   minWidth: 0,
   margin: 0,
@@ -46,7 +39,10 @@ export const titleLink = style({
   color: vars.$color.fg.neutral,
   textDecoration: 'none',
   ':hover': { textDecoration: 'underline', textUnderlineOffset: 3 },
-  ':focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: 3 },
+  ':focus-visible': {
+    outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+    outlineOffset: 3,
+  },
 });
 
 export const meta = style({
@@ -74,19 +70,13 @@ export const reading = style([
   },
 ]);
 
-export const readingLabel = style({
-  display: 'flex',
-  justifyContent: 'space-between',
-  gap: vars.$dimension.x2,
-});
-
 export const progress = style({
   display: 'block',
   appearance: 'none',
   width: '100%',
   height: 4,
   border: 0,
-  borderRadius: 2,
+  borderRadius: vars.$radius.r0_5,
   overflow: 'hidden',
   background: vars.$color.stroke.neutralMuted,
   color: vars.$color.fg.brand,
@@ -103,7 +93,7 @@ export const questions = style([
   summaryText,
   {
     display: 'grid',
-    gap: 6,
+    gap: vars.$dimension.x1_5,
     margin: 0,
     paddingLeft: vars.$dimension.x4,
     borderLeft: `1px solid ${vars.$color.stroke.neutralMuted}`,
@@ -139,8 +129,8 @@ export const menuContent = style({
   zIndex: 2,
   minWidth: 100,
   padding: vars.$dimension.x1,
-  borderRadius: 8,
+  borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerFloating,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  boxShadow: '0 8px 24px #0004',
+  boxShadow: vars.$shadow.s2,
 });

@@ -28,14 +28,14 @@ export const body = style({
 
 export const eyebrow = style({
   marginBlockEnd: vars.$dimension.x1,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.bold,
   letterSpacing: '0.02em',
 });
 
 export const rejectionEyebrow = style({
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const requestSummary = style({
@@ -105,13 +105,13 @@ export const candidate = style({
   gap: vars.$dimension.x3,
   minHeight: '4.25rem',
   padding: `${vars.$dimension.x3} ${vars.$dimension.x4}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   cursor: 'pointer',
 });
 
 export const candidateSelected = style({
-  borderColor: vars.$color.stroke.brandWeak,
+  borderColor: vars.$color.stroke.neutralContrast,
   background: vars.$color.bg.brandWeak,
 });
 
@@ -119,7 +119,7 @@ export const radio = style({
   width: '1rem',
   height: '1rem',
   margin: 0,
-  accentColor: vars.$color.fg.brand,
+  accentColor: vars.$color.bg.neutralSolid,
 });
 
 export const candidateAvatar = style({
@@ -207,7 +207,7 @@ export const characterCount = style({
 
 export const error = style({
   margin: 0,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t1,
 });
 
@@ -235,6 +235,6 @@ export const readOnlyField = style({
 });
 
 globalStyle(`${candidate}:focus-within`, {
-  outline: `2px solid ${vars.$color.fg.brand}`,
+  outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
   outlineOffset: 2,
 });

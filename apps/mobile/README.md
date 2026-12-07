@@ -382,3 +382,32 @@ exclude의 버전 범위는 설치 버전이 아닌 Expo가 제안하는 권장 
 네이티브 JS 오류·크래시·회원 식별·소스맵·dSYM은 별도 Sentry 작업에서 구성한다. PostHog는 운영 WebView의 행동 분석·녹화를 담당하며 네이티브 SDK를 설치하거나 초기화하지 않는다. PostHog 전용으로 추가했던 application·device·localization 직접 의존성도 제거했다. 다른 Expo 패키지가 사용하는 전이 의존성은 유지한다.
 
 공동 출시 버전은 1.0.12이며 Expo SDK 58 호환 업데이트와 Sentry 준비를 함께 검토한다. 실제 Sentry 초기화 완료 여부는 해당 작업에서 확인한다.
+
+## Sentry SDK 준비
+
+Expo 58의 권장 범위인 @sentry/react-native 8.28.1과 공식 Expo plugin·Metro serializer를 사용한다.
+metro.config.mjs가 Expo 기본 설정에 debug ID·소스맵 생성을 연결한다. plugin에는 조직·프로젝트만
+지정하며 업로드 토큰·DSN·commit SHA를 app.config 또는 extra에 넣지 않는다. 토큰은 빌드·업로드
+단계의 SENTRY_AUTH_TOKEN으로만 전달한다. 공동 출시 버전 1.0.12와 fingerprint runtime은 유지한다.
+
+오류 수집 초기화·WebView 장애 보고·내부 회원 ID 연결을 추가했다. **DEV**·Expo Go와 DSN이 없는
+실행에서는 수집하지 않으며 기존 manifest variant로 개발/운영을 구분한다. release/dist는 SDK 기본값을
+유지하고 WebView는 native Replay에서 마스킹한다. IPA/OTA workflow에 공개 DSN·진단 SHA와 업로드 전용 토큰을 연결했다. SDK 추가로 runtime이 바뀌므로 출시 전에 새 Dev·운영 IPA가 필요하며,
+실제 빌드·제출·실기기 검증이 완료된 것으로 간주하지 않는다.
+
+IPA는 공식 Expo plugin의 Xcode 단계에서 JS map·dSYM을 업로드한다. Doppler dev/prd에서 선택한
+EXPO_PUBLIC_SENTRY_DSN만 공개 template로 EAS preview/production에 동기화하며, SENTRY_AUTH_TOKEN은
+빌드 프로세스에만 전달한다. SHA는 workflow 환경에서 JS에 주입하고 EAS 공개 동기화 파일에 넣지 않는다.
+SDK 내부 코드는 수정하지 않는다. SDK 8.28.1의 dSYM 업로드 스크립트는 실패를 출력하고도
+성공 코드로 끝나는 경로가 있어, dSYM 업로드 실패에 따른 IPA 빌드 차단은 아직 보장하지 않는다.
+
+OTA는 같은 공개 설정으로 expo export --platform ios --source-maps → SDK의
+sentry-expo-upload-sourcemaps → eas update --skip-bundler --input-dir dist 순서로 실행한다.
+업로드 실패 시 게시하지 않는다. 기존 Dev 채널 dev/EAS preview와 운영 채널 testflight/EAS production을
+유지한다. Turbo를 거치지 않으므로 캐시가 업로드를 생략하지 않는다. 재시도는 같은 main SHA로 workflow를
+다시 실행해 번들 생성부터 수행한다. IPA는 성공한 빌드 artifact만 기존 제출 절차로 선택한다.
+
+[공식 Expo/Sentry 연동](https://docs.expo.dev/guides/using-sentry/)과
+[Sentry Expo 소스맵 업로드](https://docs.sentry.io/platforms/react-native/guides/expo/sourcemaps/uploading/expo/)를 따른다.
+실제 배포는 검증된 main에서 별도 승인 후 실행하며, OTA 복구는 동일 variant·fingerprint의 정상 업데이트 또는
+내장 번들로 한다. 네이티브 결함은 수정 바이너리로 대응한다.

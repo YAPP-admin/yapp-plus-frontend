@@ -1,5 +1,6 @@
 /** 공지의 대상·읽음 집계와 상세·수정 진입점을 한 행으로 표시한다. */
 import { ActionButton, Badge } from '@yapp-plus/ui';
+import { HStack } from '@seed-design/react';
 import type { AdminPostListItemResponse } from '@yapp-plus/api/generated';
 import { Ellipsis } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
@@ -78,7 +79,7 @@ function NoticeIdentity({
 }) {
   return (
     <div className={styles.identity}>
-      <div className={styles.heading}>
+      <HStack gap="x2" align="center" wrap="wrap">
         <Badge variant="weak" tone={category === 'operation' ? 'positive' : 'informative'}>
           {noticeCategoryLabels[category]}
         </Badge>
@@ -97,7 +98,7 @@ function NoticeIdentity({
             {notice.title}
           </Link>
         </h2>
-      </div>
+      </HStack>
       <p className={styles.meta}>
         <time dateTime={notice.publishedAt}>{dateFormat.format(new Date(notice.publishedAt))}</time>
         <span aria-hidden="true">·</span>
@@ -115,12 +116,12 @@ function NoticeReadSummary({ notice }: { notice: AdminPostListItemResponse }) {
 
   return (
     <div className={styles.reading}>
-      <div className={styles.readingLabel}>
+      <HStack gap="x2" justify="space-between">
         <span>읽음</span>
         <span>
           {notice.readCount} / {notice.recipientCount}명
         </span>
-      </div>
+      </HStack>
       <progress
         className={styles.progress}
         aria-label={`${notice.title} 읽음 비율`}

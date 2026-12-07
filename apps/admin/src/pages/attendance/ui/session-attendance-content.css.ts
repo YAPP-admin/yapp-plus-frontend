@@ -27,7 +27,7 @@ export const attendanceSelect = style({
   minHeight: '2.75rem',
   maxWidth: '18rem',
   padding: `${vars.$dimension.x2} ${vars.$dimension.x3}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutral,
@@ -37,11 +37,11 @@ export const attendanceSelect = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
     '&[data-state="open"]': {
-      borderColor: vars.$color.fg.brand,
+      borderColor: vars.$color.stroke.brandSolid,
     },
     '&:disabled, &[aria-disabled="true"]': {
       cursor: 'not-allowed',
@@ -71,32 +71,44 @@ export const attendanceStatusDot = style({
   width: '0.75rem',
   height: '0.75rem',
   flexShrink: 0,
-  border: '1px solid rgba(80, 88, 96, 0.28)',
+  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: '50%',
 });
-export const attendanceStatusDotUndecided = style({ background: '#cfd5dc' });
-export const attendanceStatusDotPresent = style({ background: '#d5edb5' });
-export const attendanceStatusDotLateOneHour = style({ background: '#ffc6a5' });
-export const attendanceStatusDotLateThreeHours = style({ background: '#b9ddef' });
-export const attendanceStatusDotAbsent = style({ background: '#f4c5c1' });
-export const attendanceStatusDotEarlyLeaveOneHour = style({ background: '#d9c4eb' });
-export const attendanceStatusDotEarlyLeaveThreeHours = style({ background: '#e1e6e9' });
-export const attendanceStatusDotUnauthorizedLateOneHour = style({ background: '#8a4600' });
-export const attendanceStatusDotUnauthorizedLateThreeHours = style({ background: '#0e63ad' });
-export const attendanceStatusDotUnauthorizedAbsent = style({ background: '#c50000' });
-export const attendanceStatusDotUnauthorizedEarlyLeaveOneHour = style({ background: '#d0d8e2' });
-export const attendanceStatusDotUnauthorizedEarlyLeaveThreeHours = style({ background: '#aebacc' });
+export const attendanceStatusDotUndecided = style({ background: vars.$color.fg.neutralMuted });
+export const attendanceStatusDotPresent = style({ background: vars.$color.fg.positive });
+export const attendanceStatusDotLateOneHour = style({ background: vars.$color.fg.warning });
+export const attendanceStatusDotLateThreeHours = style({ background: vars.$color.fg.warning });
+export const attendanceStatusDotAbsent = style({ background: vars.$color.fg.critical });
+export const attendanceStatusDotEarlyLeaveOneHour = style({
+  background: vars.$color.fg.informative,
+});
+export const attendanceStatusDotEarlyLeaveThreeHours = style({
+  background: vars.$color.fg.informative,
+});
+export const attendanceStatusDotUnauthorizedLateOneHour = style({
+  background: vars.$color.fg.critical,
+});
+export const attendanceStatusDotUnauthorizedLateThreeHours = style({
+  background: vars.$color.fg.critical,
+});
+export const attendanceStatusDotUnauthorizedAbsent = style({ background: vars.$color.fg.critical });
+export const attendanceStatusDotUnauthorizedEarlyLeaveOneHour = style({
+  background: vars.$color.fg.critical,
+});
+export const attendanceStatusDotUnauthorizedEarlyLeaveThreeHours = style({
+  background: vars.$color.fg.critical,
+});
 export const attendanceStatusDotLateOneHourAndEarlyLeaveOneHour = style({
-  background: '#d0d8e2',
+  background: vars.$color.fg.warning,
 });
 export const attendanceStatusDotLateThreeHoursAndEarlyLeaveOneHour = style({
-  background: '#aebacc',
+  background: vars.$color.fg.warning,
 });
 export const attendanceStatusDotLateOneHourAndEarlyLeaveThreeHours = style({
-  background: '#8799b1',
+  background: vars.$color.fg.warning,
 });
 export const attendanceStatusDotLateThreeHoursAndEarlyLeaveThreeHours = style({
-  background: '#969b9f',
+  background: vars.$color.fg.warning,
 });
 export const attendancePicker = style({
   width: 'min(25rem, calc(100vw - 2rem))',
@@ -106,7 +118,7 @@ export const attendancePicker = style({
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r3,
   background: vars.$color.bg.neutralWeak,
-  boxShadow: '0 0.75rem 2rem rgba(0, 0, 0, 0.18)',
+  boxShadow: vars.$shadow.s2,
 });
 export const attendancePickerHeader = style({
   display: 'flex',
@@ -141,7 +153,7 @@ export const attendancePickerClose = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
     '&:hover': {
@@ -172,7 +184,7 @@ export const attendanceChoice = style({
   gap: vars.$dimension.x2,
   minHeight: '3.25rem',
   padding: `${vars.$dimension.x2} ${vars.$dimension.x3}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutral,
@@ -182,11 +194,11 @@ export const attendanceChoice = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
     '&:hover': {
-      borderColor: vars.$color.fg.brand,
+      borderColor: vars.$color.stroke.brandSolid,
     },
   },
 });
@@ -196,7 +208,7 @@ export const attendanceSingleChoice = style({
   gridTemplateRows: 'auto auto',
 });
 export const attendanceChoiceSelected = style({
-  borderColor: vars.$color.fg.brand,
+  borderColor: vars.$color.stroke.neutralContrast,
   background: vars.$color.bg.brandWeak,
 });
 export const attendanceChoiceLabel = style({
@@ -245,7 +257,7 @@ export const attendanceTimeChoice = style({
   gap: vars.$dimension.x2,
   minHeight: '2.5rem',
   padding: `${vars.$dimension.x2} ${vars.$dimension.x3}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutral,
@@ -254,11 +266,11 @@ export const attendanceTimeChoice = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
     '&:hover': {
-      borderColor: vars.$color.fg.brand,
+      borderColor: vars.$color.stroke.brandSolid,
     },
   },
 });
@@ -323,7 +335,7 @@ export const scroll = style({
   outlineOffset: '2px',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
     },
   },
 });
@@ -344,7 +356,7 @@ export const tab = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },
@@ -353,7 +365,7 @@ export const activeTab = style({
   minHeight: '2.75rem',
   padding: vars.$dimension.x3,
   border: 0,
-  borderBottom: `2px solid ${vars.$color.fg.brand}`,
+  borderBottom: `2px solid ${vars.$color.stroke.neutralContrast}`,
   background: 'transparent',
   color: vars.$color.fg.neutral,
   font: 'inherit',
@@ -362,7 +374,7 @@ export const activeTab = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },
@@ -376,16 +388,21 @@ export const table = style({
   width: '100%',
   minWidth: '42rem',
   borderCollapse: 'separate',
-  borderSpacing: '0 0.5rem',
+  borderSpacing: `0 ${vars.$dimension.x2}`,
   textAlign: 'left',
   fontSize: vars.$fontSize.t3,
 });
 
 globalStyle(`${table} th, ${table} td`, { padding: vars.$dimension.x4 });
 globalStyle(`${table} tbody tr`, { background: vars.$color.bg.neutralWeak });
-globalStyle(`${table} tbody th`, { borderRadius: '0.75rem 0 0 0.75rem' });
-globalStyle(`${table} tbody td:last-child`, { borderRadius: '0 0.75rem 0.75rem 0' });
-globalStyle(`${stat} dd`, { margin: '0.5rem 0 0', fontWeight: vars.$fontWeight.bold });
+globalStyle(`${table} tbody th`, { borderRadius: `${vars.$radius.r3} 0 0 ${vars.$radius.r3}` });
+globalStyle(`${table} tbody td:last-child`, {
+  borderRadius: `0 ${vars.$radius.r3} ${vars.$radius.r3} 0`,
+});
+globalStyle(`${stat} dd`, {
+  margin: `${vars.$dimension.x2} 0 0`,
+  fontWeight: vars.$fontWeight.bold,
+});
 export const sessionActions = style({
   display: 'flex',
   flexWrap: 'wrap',
@@ -418,12 +435,14 @@ export const photoLink = style({
   display: 'inline-flex',
   minHeight: '2.75rem',
   alignItems: 'center',
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
   fontWeight: vars.$fontWeight.bold,
+  textDecoration: 'underline',
+  textUnderlineOffset: '0.25em',
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },

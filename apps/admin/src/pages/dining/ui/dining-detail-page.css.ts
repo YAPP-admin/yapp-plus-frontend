@@ -29,18 +29,11 @@ export const header = style({
 
 export const eyebrow = style({
   margin: 0,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
   letterSpacing: '0.04em',
   lineHeight: vars.$lineHeight.t2,
-});
-
-export const titleRow = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.$dimension.x3,
-  marginTop: vars.$dimension.x2,
 });
 
 export const title = style({
@@ -101,8 +94,8 @@ export const metricUnit = style({
   fontSize: vars.$fontSize.t2,
 });
 
-export const attending = style({ color: vars.$color.fg.positive });
-export const declined = style({ color: vars.$color.fg.critical });
+export const attending = style({ color: vars.$color.fg.positiveContrast });
+export const declined = style({ color: vars.$color.fg.criticalContrast });
 export const unanswered = style({ color: vars.$color.fg.neutralMuted });
 
 export const responseGrid = style({
@@ -141,15 +134,10 @@ export const sectionCount = style({
   fontWeight: vars.$fontWeight.regular,
 });
 
-export const responseFilters = style({
-  display: 'flex',
-  gap: vars.$dimension.x1,
-});
-
 export const responseFilter = style({
   minHeight: '2rem',
   padding: `0 ${vars.$dimension.x3}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.full,
   background: 'transparent',
   color: vars.$color.fg.neutralMuted,
@@ -157,7 +145,7 @@ export const responseFilter = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '2px',
     },
   },
@@ -199,7 +187,7 @@ export const tableHeader = style({
   height: '2.75rem',
   padding: `0 ${vars.$dimension.x3}`,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  color: vars.$color.fg.neutralSubtle,
+  color: vars.$color.fg.neutralMuted,
   fontWeight: vars.$fontWeight.medium,
   textAlign: 'left',
   whiteSpace: 'nowrap',
@@ -253,7 +241,7 @@ export const error = style({
   flexWrap: 'wrap',
   gap: vars.$dimension.x3,
   padding: vars.$dimension.x6,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const visuallyHidden = style({

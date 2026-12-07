@@ -2,6 +2,7 @@ import type * as SeedDesign from '@seed-design/react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createBrowserHistory, createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -161,6 +162,22 @@ async function waitForAdminWorkspace() {
 }
 
 describe('관리자 라우팅', () => {
+  it('뒤풀이 상세에서 응답 필터를 선택한다', async () => {
+    const user = userEvent.setup();
+    await renderRoute('/dining/9001');
+
+    expect(await screen.findByRole('heading', { name: '33기 겨울 뒤풀이' })).toBeVisible();
+    const filters = screen.getByRole('navigation', { name: '응답 상태 필터' });
+    const attending = within(filters).getByRole('button', { name: '참석' });
+    await user.click(attending);
+
+    expect(attending).toHaveAttribute('aria-pressed', 'true');
+    expect(within(filters).getByRole('button', { name: '전체' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
   it('개발 환경의 회원 목록에 고정 예시 입력을 전달한다', async () => {
     vi.stubEnv('DEV', true);
     try {
@@ -254,18 +271,90 @@ describe('관리자 라우팅', () => {
     expect(generationRequestCount).toBe(0);
   });
 
-  it('기수 API가 401이면 token을 삭제하고 로그인으로 이동한다', async () => {
+  it('기수 조회 오류에서 로그아웃 버튼으로 로그인 화면에 이동한다', async () => {
+    const user = userEvent.setup();
     server.use(
       http.get(`${apiBaseUrl}/api/admin/generations`, () =>
         HttpResponse.json({ code: 'STAFF_AUTHENTICATION_FAILED' }, { status: 401 }),
       ),
     );
-
     const router = await renderRoute('/sessions');
-
+    const button = await screen.findByRole('button', { name: '로그아웃하고 다시 로그인' });
+    const clear = vi.spyOn(QueryClient.prototype, 'clear');
+    expect(screen.getByText('관리자 기수 정보를 불러오지 못했습니다.')).toBeVisible();
+    expect(router.state.location.pathname).toBe('/sessions');
+    await user.click(button);
     expect(await screen.findByRole('heading', { name: 'YAPP Admin' })).toBeVisible();
-    expect(router.state.location.pathname).toBe('/login');
     expect(localStorage.getItem('yapp-plus-admin.access-token.v1')).toBeNull();
+    expect(clear).toHaveBeenCalledOnce();
+    clear.mockRestore();
+  });
+
+  it('공지 조회 오류에서도 로그아웃 버튼을 제공한다', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/generations/:generationId/posts/:postId`, () =>
+        HttpResponse.json({}, { status: 401 }),
+      ),
+    );
+    const router = await renderRoute('/notices/101');
+    expect(await screen.findByText('공지 정보를 불러오지 못했습니다.')).toBeVisible();
+    expect(screen.getByRole('button', { name: '로그아웃하고 다시 로그인' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/notices/101');
+  });
+
+  it('업로드 명단 조회 오류에서 로그아웃 버튼을 표시한다', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/generations/:generationId/roster-entries`, () =>
+        HttpResponse.json({}, { status: 401 }),
+      ),
+    );
+    const router = await renderRoute('/members/roster');
+    expect(await screen.findByText('업로드 명단을 불러오지 못했어요.')).toBeVisible();
+    expect(screen.getByRole('button', { name: '로그아웃하고 다시 로그인' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/members/roster');
+  });
+
+  it('조회 오류에서 로그아웃한 뒤 로그인하면 어드민 홈으로 이동한다', async () => {
+    const user = userEvent.setup();
+    let generationRequests = 0;
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/generations`, () => {
+        generationRequests += 1;
+        return generationRequests === 1
+          ? HttpResponse.json({}, { status: 401 })
+          : HttpResponse.json({
+              generations: [{ generationId: 33, generationNumber: 33, generationName: '33기' }],
+            });
+      }),
+    );
+    const router = await renderRoute('/notices');
+    await user.click(await screen.findByRole('button', { name: '로그아웃하고 다시 로그인' }));
+    await user.type(await screen.findByRole('textbox', { name: '아이디' }), 'test');
+    await user.type(screen.getByLabelText('비밀번호'), 'test');
+    await user.click(screen.getByRole('button', { name: '로그인' }));
+    expect(await screen.findByRole('heading', { name: '세션 관리', level: 1 })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/sessions');
+  });
+
+  it('토큰 삭제에 실패하면 오류 화면에서 재시도한다', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/generations`, () => HttpResponse.json({}, { status: 401 })),
+    );
+    const router = await renderRoute('/sessions');
+    const button = await screen.findByRole('button', { name: '로그아웃하고 다시 로그인' });
+    const remove = vi.spyOn(localStorage, 'removeItem').mockImplementation(() => {
+      throw new Error('storage unavailable');
+    });
+    try {
+      await user.click(button);
+      expect(await screen.findByText('로그아웃하지 못했어요. 다시 시도해 주세요.')).toBeVisible();
+      expect(router.state.location.pathname).toBe('/sessions');
+    } finally {
+      remove.mockRestore();
+    }
+    await user.click(button);
+    expect(await screen.findByRole('heading', { name: 'YAPP Admin' })).toBeVisible();
   });
 
   it('기수 API의 일반 오류는 다시 시도로 관리자 작업 영역을 복구한다', async () => {
@@ -1433,13 +1522,29 @@ describe('알림 발송 내역 탐색', () => {
 
     await user.click(await screen.findByRole('button', { name: '알림 보내기' }));
 
-    expect(await screen.findByRole('dialog')).toHaveTextContent('알림 보내기');
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('알림 보내기');
+    expect(dialog.closest('[data-seed-color-mode="dark-only"]')).toBeNull();
     expect(screen.getByRole('button', { name: '보내기' })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: '취소' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: '알림 보내기' })).toBeVisible();
+  });
+
+  it('키보드로 알림 작성 모달을 닫으면 열기 버튼으로 포커스가 돌아온다', async () => {
+    const user = userEvent.setup();
+    await renderRoute('/notifications');
+    const trigger = await screen.findByRole('button', { name: '알림 보내기' });
+    trigger.focus();
+
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog')).toBeVisible();
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: '알림 보내기' })).toHaveFocus();
   });
 
   it('예약된 알림의 메뉴에서 예약 취소 확인창을 연다', async () => {
@@ -1488,6 +1593,28 @@ describe('알림 발송 내역 탐색', () => {
     });
     expect(await screen.findByText('알림을 성공적으로 보냈어요.')).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('예약 취소 요청이 401이면 화면을 유지하고 토스트를 표시한다', async () => {
+    server.use(
+      http.post(`${apiBaseUrl}/api/admin/notifications/:notificationId/cancel`, () =>
+        HttpResponse.json({}, { status: 401 }),
+      ),
+    );
+    const user = userEvent.setup();
+    const router = await renderRoute('/notifications');
+    await user.click(
+      await screen.findByRole('button', {
+        name: '3차 세미나가 내일 오후 2시에 시작돼요. 장소를 다시 확인해 주세요. 더보기',
+      }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: '예약 취소' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: '예약 취소' }),
+    );
+    expect(await screen.findByText('로그인이 만료되었어요. 다시 로그인해 주세요.')).toBeVisible();
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+    expect(router.state.location.pathname).toBe('/notifications');
   });
 
   it('예약 취소 대상이 없으면 모달을 유지하고 하단 스낵바로 안내한다', async () => {

@@ -648,12 +648,9 @@ export const reportHandleArea = style({
   padding: '14px 10px',
 });
 export const reportTypeOption = style({
-  minHeight: vars.$dimension.x12,
+  minHeight: vars.$dimension.x14,
   width: '100%',
-  justifyContent: 'space-between',
-  padding: `${vars.$dimension.x3} ${vars.$dimension.x4_5}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  borderRadius: vars.$radius.r2_5,
+  justifyContent: 'center',
 });
 export const reportReasonTextarea = style({ minHeight: '94px' });
 export const reportReasonFooter = style({

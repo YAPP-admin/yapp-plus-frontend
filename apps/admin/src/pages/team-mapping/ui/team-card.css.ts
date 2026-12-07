@@ -40,7 +40,7 @@ export const teamNameRow = style({
 });
 
 export const eyebrow = style({
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.bold,
   letterSpacing: '0.08em',
@@ -67,7 +67,10 @@ export const titleButton = style({
   textUnderlineOffset: '0.2em',
   cursor: 'pointer',
   ':hover': { textDecorationColor: vars.$color.fg.brand },
-  ':focus-visible': { outline: `2px solid ${vars.$color.stroke.focusRing}`, outlineOffset: '3px' },
+  ':focus-visible': {
+    outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+    outlineOffset: '3px',
+  },
 });
 
 export const serviceName = style({

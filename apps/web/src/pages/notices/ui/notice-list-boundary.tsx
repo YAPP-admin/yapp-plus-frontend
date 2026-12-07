@@ -12,12 +12,5 @@ export function NoticeListBoundary({ children }: { children: ReactNode }) {
 }
 
 function NoticeListError({ resetErrorBoundary }: FallbackProps) {
-  return (
-    <ErrorState
-      variant="page"
-      title="공지사항을 불러오지 못했어요"
-      titleAs="h2"
-      onRetry={resetErrorBoundary}
-    />
-  );
+  return <ErrorState variant="page" titleAs="h2" onRetry={resetErrorBoundary} />;
 }

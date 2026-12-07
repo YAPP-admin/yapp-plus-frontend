@@ -8,18 +8,18 @@ export const page = style({
   display: 'grid',
   width: 'min(100%, 75rem)',
   marginInline: 'auto',
-  padding: '48px 44px 100px',
+  padding: `${vars.$dimension.x12} ${vars.$dimension.x10} 100px`,
   '@media': {
     [narrowScreen]: {
-      padding: '32px 16px 80px',
+      padding: `${vars.$dimension.x8} ${vars.$dimension.x4} 80px`,
     },
   },
 });
 
 export const historySection = style({
   display: 'grid',
-  gap: 14,
-  marginTop: 39,
+  gap: vars.$dimension.x3_5,
+  marginTop: vars.$dimension.x10,
 });
 
 export const historyHeader = style({
@@ -31,7 +31,7 @@ export const historyHeader = style({
   paddingInline: 1,
 });
 
-export const historyHeading = style({ display: 'grid', gap: 6 });
+export const historyHeading = style({ display: 'grid', gap: vars.$dimension.x1_5 });
 
 export const historyTitle = style({
   margin: 0,
@@ -43,7 +43,7 @@ export const historyTitle = style({
 
 export const historyDescription = style({
   margin: 0,
-  color: '#707077',
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.regular,
   lineHeight: vars.$lineHeight.t1,
@@ -51,23 +51,26 @@ export const historyDescription = style({
 
 export const historyCount = style({
   margin: 0,
-  color: '#66666d',
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.regular,
   lineHeight: vars.$lineHeight.t1,
   whiteSpace: 'nowrap',
 });
 
-export const historyCountStrong = style({ color: '#dddde0', fontWeight: vars.$fontWeight.bold });
+export const historyCountStrong = style({
+  color: vars.$color.fg.neutral,
+  fontWeight: vars.$fontWeight.bold,
+});
 
 export const historyCard = style({
   display: 'grid',
   gridTemplateRows: '42px auto',
   minHeight: 445,
   overflow: 'hidden',
-  border: '1px solid #2a2a2e',
-  borderRadius: 12,
-  background: 'rgba(28, 28, 31, 0.78)',
+  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  borderRadius: vars.$radius.r3,
+  background: vars.$color.bg.layerFloating,
 });
 
 export const tableHeader = style({
@@ -75,9 +78,9 @@ export const tableHeader = style({
   gridTemplateColumns: 'minmax(0, 1fr) 244px 211px 122px 56px',
   alignItems: 'center',
   gap: 0,
-  paddingInline: 20,
-  borderBottom: '1px solid #2a2a2e',
-  background: '#19191c',
+  paddingInline: vars.$dimension.x5,
+  borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  background: vars.$color.bg.layerDefault,
   '@media': {
     [narrowScreen]: {
       gridTemplateColumns: 'minmax(180px, 1fr) 150px 135px 80px 44px',
@@ -89,7 +92,7 @@ export const tableHeader = style({
 export const tableHeaderRow = style({ display: 'contents' });
 
 export const tableHeaderCell = style({
-  color: '#65656c',
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.regular,
   lineHeight: vars.$lineHeight.t1,
@@ -105,9 +108,9 @@ export const statusState = style({
   minHeight: 401,
   alignItems: 'center',
   justifyContent: 'center',
-  gap: 12,
+  gap: vars.$dimension.x3,
   padding: `${vars.$dimension.x10} ${vars.$dimension.x5}`,
-  color: '#8c8c93',
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   lineHeight: vars.$lineHeight.t1,
   textAlign: 'center',
@@ -115,7 +118,7 @@ export const statusState = style({
 
 export const loadMoreSentinel = style({
   minHeight: 1,
-  color: '#65656c',
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   lineHeight: vars.$lineHeight.t1,
   textAlign: 'center',
@@ -125,7 +128,7 @@ export const tableRow = style({
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 1fr) 244px 211px 122px 56px',
   minHeight: 69,
-  borderBottom: '1px solid #27272b',
+  borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
   '@media': {
     [narrowScreen]: {
       gridTemplateColumns: 'minmax(180px, 1fr) 150px 135px 80px 44px',
@@ -138,11 +141,11 @@ export const tableCell = style({
   display: 'flex',
   minWidth: 0,
   alignItems: 'center',
-  paddingInline: 18,
+  paddingInline: vars.$dimension.x4,
 });
 
 export const contentCell = style({
-  gap: 11,
+  gap: vars.$dimension.x3,
 });
 
 export const notificationIcon = style({
@@ -151,16 +154,16 @@ export const notificationIcon = style({
   width: 30,
   height: 30,
   flexShrink: 0,
-  border: '1px solid #333338',
-  borderRadius: 8,
-  background: '#242428',
-  color: '#b3b8c8',
+  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  borderRadius: vars.$radius.r2,
+  background: vars.$color.bg.neutralWeak,
+  color: vars.$color.fg.neutralMuted,
 });
 
 export const notificationTitle = style({
   minWidth: 0,
   overflow: 'hidden',
-  color: '#d2d2d5',
+  color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.regular,
   lineHeight: vars.$lineHeight.t1,
@@ -170,7 +173,7 @@ export const notificationTitle = style({
 
 export const cellText = style({
   overflow: 'hidden',
-  color: '#8c8c93',
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   lineHeight: vars.$lineHeight.t1,
   textOverflow: 'ellipsis',
@@ -180,10 +183,10 @@ export const cellText = style({
 export const statusBadge = style({
   display: 'inline-flex',
   alignItems: 'center',
-  gap: 5,
+  gap: vars.$dimension.x1,
   height: 22,
-  paddingInline: 8,
-  borderRadius: 5,
+  paddingInline: vars.$dimension.x2,
+  borderRadius: vars.$radius.r1,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.bold,
   lineHeight: vars.$lineHeight.t1,
@@ -191,18 +194,18 @@ export const statusBadge = style({
 });
 
 export const statusBadgeScheduled = style({
-  background: 'rgba(91, 140, 255, 0.11)',
-  color: '#9db8ff',
+  background: vars.$color.bg.informativeWeak,
+  color: vars.$color.fg.informativeContrast,
 });
 
 export const statusBadgeCompleted = style({
-  background: 'rgba(65, 198, 137, 0.11)',
-  color: '#7ed9ae',
+  background: vars.$color.bg.positiveWeak,
+  color: vars.$color.fg.positiveContrast,
 });
 
 export const statusBadgeFailed = style({
-  background: 'rgba(255, 90, 90, 0.11)',
-  color: '#ff8c8c',
+  background: vars.$color.bg.criticalWeak,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const statusDot = style({
@@ -224,10 +227,10 @@ export const rowAction = style({
   placeItems: 'center',
   width: 27,
   height: 27,
-  border: '1px solid #37373d',
-  borderRadius: 7,
-  background: '#27272b',
-  color: '#c8c8cc',
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
+  borderRadius: vars.$radius.r2,
+  background: vars.$color.bg.neutralWeak,
+  color: vars.$color.fg.neutral,
 });
 
 export const cancelMenu = style({
@@ -236,21 +239,21 @@ export const cancelMenu = style({
   right: 8,
   zIndex: 1,
   width: 105,
-  padding: 5,
-  border: '1px solid #3a3a40',
-  borderRadius: 8,
-  background: '#252529',
-  boxShadow: '0 14px 15px rgba(0, 0, 0, 0.42)',
+  padding: vars.$dimension.x1,
+  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  borderRadius: vars.$radius.r2,
+  background: vars.$color.bg.layerFloating,
+  boxShadow: vars.$shadow.s2,
 });
 
 export const cancelMenuItem = style({
   width: '100%',
   height: 30,
-  paddingInline: 8,
+  paddingInline: vars.$dimension.x2,
   border: 0,
-  borderRadius: 5,
+  borderRadius: vars.$radius.r1,
   background: 'transparent',
-  color: '#ff5a5a',
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t1,
   lineHeight: vars.$lineHeight.t1,
   textAlign: 'left',
@@ -347,7 +350,7 @@ export const illustrationIconBox = style({
 });
 
 export const emptyTitle = style({
-  margin: '15px 0 0',
+  margin: `${vars.$dimension.x4} 0 0`,
   color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t5,
   fontWeight: vars.$fontWeight.bold,
@@ -356,7 +359,7 @@ export const emptyTitle = style({
 
 export const emptyDescription = style({
   margin: `${vars.$dimension.x2} 0 0`,
-  color: '#707077',
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.regular,
   lineHeight: vars.$lineHeight.t1,
@@ -364,14 +367,14 @@ export const emptyDescription = style({
 
 export const sendButton = style({
   display: 'inline-flex',
-  gap: 9,
+  gap: vars.$dimension.x2,
   height: 50,
-  paddingInline: 20,
+  paddingInline: vars.$dimension.x5,
   border: 0,
-  borderRadius: 25,
-  background: '#ffffff',
-  color: '#111113',
-  boxShadow: '0 12px 15px rgba(0, 0, 0, 0.4)',
+  borderRadius: vars.$radius.full,
+  background: vars.$color.bg.neutralSolid,
+  color: vars.$color.fg.onNeutralSolid,
+  boxShadow: vars.$shadow.s2,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
   lineHeight: vars.$lineHeight.t2,

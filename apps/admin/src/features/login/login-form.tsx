@@ -55,7 +55,7 @@ export function LoginForm({ login, onSuccess }: LoginFormProps) {
   });
 
   return (
-    <main className={styles.page} data-seed-color-mode="dark-only">
+    <main className={styles.page}>
       <div className={styles.layout}>
         <h1 className={styles.brand}>
           YAPP<span className={styles.brandSubtitle}>Admin</span>

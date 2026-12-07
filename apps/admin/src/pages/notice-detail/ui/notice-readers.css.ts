@@ -8,7 +8,10 @@ export const scroll = style({
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r3,
   background: vars.$color.bg.layerFloating,
-  ':focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: 2 },
+  ':focus-visible': {
+    outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+    outlineOffset: 2,
+  },
 });
 
 export const table = style({
@@ -79,10 +82,10 @@ const readStatusBase = style({
 
 export const readStatus = style([
   readStatusBase,
-  { background: vars.$color.bg.positiveWeak, color: vars.$color.fg.positive },
+  { background: vars.$color.bg.positiveWeak, color: vars.$color.fg.positiveContrast },
 ]);
 
 export const unreadStatus = style([
   readStatusBase,
-  { background: vars.$color.bg.criticalWeak, color: vars.$color.fg.critical },
+  { background: vars.$color.bg.criticalWeak, color: vars.$color.fg.criticalContrast },
 ]);

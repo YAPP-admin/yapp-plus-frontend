@@ -18,7 +18,7 @@ export const heading = style({
 
 export const eyebrow = style({
   margin: 0,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
   letterSpacing: '0.04em',
@@ -81,7 +81,7 @@ export const fieldLabel = style({
 });
 
 export const required = style({
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const dateTimeFields = style({
@@ -134,7 +134,7 @@ export const inviteOption = style({
   alignItems: 'center',
   gap: vars.$dimension.x1,
   padding: `0 ${vars.$dimension.x3}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutralMuted,
@@ -143,7 +143,7 @@ export const inviteOption = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '2px',
     },
   },
@@ -152,12 +152,12 @@ export const inviteOption = style({
 export const inviteOptionSelected = style({
   borderColor: vars.$color.stroke.informativeSolid,
   background: vars.$color.bg.informativeWeak,
-  color: vars.$color.fg.informative,
+  color: vars.$color.fg.informativeContrast,
   fontWeight: vars.$fontWeight.bold,
 });
 
 export const inviteOptionCheck = style({
-  color: vars.$color.fg.informative,
+  color: vars.$color.fg.informativeContrast,
   fontWeight: vars.$fontWeight.bold,
 });
 
@@ -183,7 +183,7 @@ export const inviteDescription = style({
 
 export const previewError = style({
   margin: `${vars.$dimension.x2} 0 0`,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t1,
   lineHeight: vars.$lineHeight.t1,
 });

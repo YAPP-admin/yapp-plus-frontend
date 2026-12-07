@@ -46,7 +46,7 @@ export const refreshError = style({
   gap: vars.$dimension.x4,
   padding: vars.$dimension.x4,
   border: `1px solid ${vars.$color.stroke.criticalSolid}`,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const list = style({

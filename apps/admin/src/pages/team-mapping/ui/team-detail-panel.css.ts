@@ -50,13 +50,6 @@ export const section = style({
   gap: vars.$dimension.x3,
 });
 
-export const sectionHeader = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: vars.$dimension.x3,
-});
-
 export const sectionTitle = style({
   margin: 0,
   color: vars.$color.fg.neutral,
@@ -83,10 +76,6 @@ export const memberList = style({
 });
 
 export const memberItem = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: vars.$dimension.x3,
   minWidth: 0,
   padding: `${vars.$dimension.x3} ${vars.$dimension.x4}`,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
@@ -152,7 +141,7 @@ export const candidateButton = style({
   width: '100%',
   gap: vars.$dimension.x1,
   padding: `${vars.$dimension.x2} ${vars.$dimension.x3}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerFloating,
   color: vars.$color.fg.neutral,
@@ -171,7 +160,7 @@ export const emptyMessage = style({
 
 export const feedback = style({
   margin: 0,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t2,
   lineHeight: vars.$lineHeight.t2,
 });
@@ -194,10 +183,6 @@ export const pendingList = style({
 });
 
 export const pendingItem = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: vars.$dimension.x3,
   minWidth: 0,
 });
 

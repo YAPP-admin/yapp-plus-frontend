@@ -1,10 +1,10 @@
 /** 공지 조회의 최초 로딩·오류·재시도를 화면 바깥에서 관리한다. */
 import { Suspense, useEffect, type ReactNode } from 'react';
-import { CatchBoundary, ClientOnly, useLocation, useNavigate } from '@tanstack/react-router';
+import { CatchBoundary, ClientOnly, useNavigate } from '@tanstack/react-router';
 import { QueryErrorResetBoundary, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { ActionButton } from '@yapp-plus/ui';
-import { clearAdminAccessToken } from '~/features/login';
+import { LogoutButton } from '~/shared/ui/logout-button';
 
 /** 서버 렌더링에서는 조회 컴포넌트를 마운트하지 않는다. */
 export function NoticeQueryBoundary({
@@ -47,10 +47,6 @@ function NoticeQueryError({ error, reset }: { error: unknown; reset: () => void 
     return null;
   }
 
-  if (error instanceof ApiError && error.status === 401) {
-    return <NoticeAuthenticationExpired />;
-  }
-
   return (
     <div role="alert">
       <p>공지 정보를 불러오지 못했습니다.</p>
@@ -64,18 +60,7 @@ function NoticeQueryError({ error, reset }: { error: unknown; reset: () => void 
       >
         다시 시도
       </ActionButton>
+      <LogoutButton />
     </div>
   );
-}
-
-function NoticeAuthenticationExpired() {
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    clearAdminAccessToken();
-    void navigate({ to: '/login', search: { redirect: location.href }, replace: true });
-  }, [location.href, navigate]);
-
-  return null;
 }

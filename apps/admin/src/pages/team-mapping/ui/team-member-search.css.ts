@@ -24,7 +24,7 @@ export const resultList = style({
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r3,
   background: vars.$color.bg.layerFloating,
-  boxShadow: '0 8px 24px #0004',
+  boxShadow: vars.$shadow.s2,
   listStyle: 'none',
 });
 
@@ -47,6 +47,8 @@ export const resultButton = style({
     },
     '&[data-highlighted]': {
       background: vars.$color.bg.brandWeak,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: -2,
     },
     '&:disabled': {
       cursor: 'not-allowed',
@@ -89,7 +91,7 @@ export const resultBadges = style({
 });
 
 export const removeMenuLabel = style({
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const resultName = style({
@@ -112,10 +114,6 @@ export const selectedList = style({
 });
 
 export const selectedItem = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: vars.$dimension.x3,
   padding: `${vars.$dimension.x2} ${vars.$dimension.x3}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerDefault,

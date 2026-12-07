@@ -51,7 +51,7 @@ export const brand = style({
   borderRadius: vars.$radius.r2,
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: vars.$dimension.x1,
     },
   },
@@ -217,7 +217,7 @@ export const closeButton = style({
     '&&': {
       width: '3.25rem',
       height: '3.25rem',
-      padding: '0.875rem',
+      padding: vars.$dimension.x3_5,
       color: vars.$color.fg.neutral,
       touchAction: 'manipulation',
     },

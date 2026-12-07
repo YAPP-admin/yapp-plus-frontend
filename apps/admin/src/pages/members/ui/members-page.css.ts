@@ -36,7 +36,7 @@ export const error = style({
   alignItems: 'center',
   gap: vars.$dimension.x3,
   paddingBlock: vars.$dimension.x6,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const tab = style({
@@ -48,6 +48,9 @@ export const tab = style({
   touchAction: 'manipulation',
   selectors: {
     '&[aria-current="page"]': { color: vars.$color.fg.neutral, fontWeight: vars.$fontWeight.bold },
-    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: '0.125rem' },
+    '&:focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: '0.125rem',
+    },
   },
 });

@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type KeyboardEventHandler,
 } from 'react';
-import { Menu, Portal } from '@seed-design/react';
+import { HStack, Menu, Portal } from '@seed-design/react';
 import { ActionButton, Badge, TextField, TextFieldInput } from '@yapp-plus/ui';
 import { Ellipsis, Plus } from 'lucide-react';
 import {
@@ -278,7 +278,14 @@ export function TeamMemberSearch({
             }
 
             return (
-              <li key={activityId} className={styles.selectedItem}>
+              <HStack
+                as="li"
+                key={activityId}
+                className={styles.selectedItem}
+                align="center"
+                justify="space-between"
+                gap="x3"
+              >
                 <div className={styles.selectedInfo}>
                   <span className={styles.resultIdentity}>
                     <span className={styles.resultName}>{member.name}</span>
@@ -313,7 +320,7 @@ export function TeamMemberSearch({
                         <Ellipsis size={18} aria-hidden="true" />
                       </ActionButton>
                     </Menu.Trigger>
-                    <Menu.Positioner data-seed-color-mode="dark-only">
+                    <Menu.Positioner>
                       <Menu.Content>
                         <Menu.Group>
                           {snapshot.teams
@@ -340,7 +347,7 @@ export function TeamMemberSearch({
                     </Menu.Positioner>
                   </Menu.Root>
                 )}
-              </li>
+              </HStack>
             );
           })}
         </ul>

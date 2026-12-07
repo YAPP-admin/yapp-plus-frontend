@@ -150,28 +150,37 @@ jobs:
           test "$(plutil -extract PROJECT_ID raw "$firebase_plist_path")" = "$EXPECTED_PROJECT"
           # 다음 빌드 단계의 app.config.ts에 파일 경로를 전달합니다.
           printf 'FIREBASE_IOS_GOOGLE_SERVICES_FILE=%s\n' "$firebase_plist_path" >> "$GITHUB_ENV"
-      # Dev는 같은 임시 dotenv를 EAS 동기화와 빌드에 사용합니다. 파일 생명주기는 Doppler가 관리합니다.
+      # 공개 입력만 EAS에 동기화하고 업로드 토큰은 실제 빌드 프로세스에만 전달합니다.
       - name: Build local IPA
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           PROFILE: ${{ inputs.profile }}
           APP_VARIANT: ${{ inputs.profile == 'testflight-dev' && 'dev' || 'production' }}
+          APNS_ENVIRONMENT: production
           DOPPLER_TOKEN: ${{ secrets[inputs.profile == 'testflight-dev' && 'DOPPLER_TOKEN_DEV' || 'DOPPLER_TOKEN_PRD'] }}
           EAS_CLI_ENTRY: ${{ steps.eas.outputs.entrypoint }}
+          EXPO_PUBLIC_SENTRY_GIT_SHA: ${{ needs.source.outputs.sha }}
+          SENTRY_ALLOW_FAILURE: 'false'
         working-directory: apps/mobile
         run: |
           if [ "$PROFILE" = testflight-dev ]; then
-            doppler run --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID \
-              --mount "$RUNNER_TEMP/dev-public.env" --mount-template ../../.github/templates/mobile-dev.env.tmpl --no-fallback -- \
-              env -u DOPPLER_TOKEN APNS_ENVIRONMENT=production bash -seu <<'DEV_BUILD'
-                node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
-                  env:push preview --path "$DOPPLER_CLI_SECRETS_PATH" --force
-                node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
-                  build --local --platform ios --profile "$PROFILE" --non-interactive --output "$RUNNER_TEMP/app.ipa"
-          DEV_BUILD
+            export EAS_ENVIRONMENT=preview
+            public_secrets=API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID,EXPO_PUBLIC_SENTRY_DSN
+            public_template=mobile-dev.env.tmpl
           else
-            env -u DOPPLER_TOKEN eas build --local --platform ios --profile "$PROFILE" --non-interactive --output "$RUNNER_TEMP/app.ipa"
+            export EAS_ENVIRONMENT=production
+            public_secrets=EXPO_PUBLIC_SENTRY_DSN
+            public_template=mobile-production.env.tmpl
           fi
+          doppler run --only-secrets "$public_secrets" \
+            --mount "$RUNNER_TEMP/mobile-public.env" --mount-template "../../.github/templates/$public_template" --no-fallback -- \
+            bash -seu <<'BUILD'
+              env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+                env:push "$EAS_ENVIRONMENT" --path "$DOPPLER_CLI_SECRETS_PATH" --force
+              doppler run --only-secrets SENTRY_AUTH_TOKEN --no-fallback -- \
+                env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+                build --local --platform ios --profile "$PROFILE" --non-interactive --output "$RUNNER_TEMP/app.ipa"
+          BUILD
       - name: Remove temporary Firebase configuration
         if: always()
         shell: bash

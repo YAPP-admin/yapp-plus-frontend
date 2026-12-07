@@ -16,6 +16,7 @@ import { memberNoticeDetailQueryOptions, noticeIdFromParam } from '../model/noti
 import { useNoticeRead } from '../model/use-notice-read';
 import {
   assignmentChip,
+  confirmButton,
   confirmCount,
   confirmQuestion,
   confirmSection,
@@ -85,11 +86,12 @@ function NoticeDetailContent({ postId }: { postId: number }) {
   const detail = noticeDetailData(data);
   const { endRef, contentRef, confirmRead, clickLink } = useNoticeAnalytics(postId, detail.type);
   const categoryChipClass = getCategoryChipClass(detail.type);
-  const isAcknowledgeDisabled = detail.read || readMutation.isPending || !navigator.onLine;
+  const isAcknowledgeDisabled = readMutation.isPending || !navigator.onLine;
   const acknowledgeLabel = readMutation.isPending ? '확인 중' : '확인했어요';
 
   const handleAcknowledge = () => {
-    if (isAcknowledgeDisabled) {
+    // 완료 버튼의 브랜드 색상을 유지하면서 중복 저장과 분석 이벤트는 차단한다.
+    if (detail.read || isAcknowledgeDisabled) {
       return;
     }
     confirmRead();
@@ -130,6 +132,7 @@ function NoticeDetailContent({ postId }: { postId: number }) {
             type="button"
             variant={detail.read ? 'brandSolid' : 'neutralWeak'}
             size="medium"
+            className={confirmButton}
             disabled={isAcknowledgeDisabled}
             loading={readMutation.isPending}
             onClick={handleAcknowledge}

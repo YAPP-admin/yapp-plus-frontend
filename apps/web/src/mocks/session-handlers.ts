@@ -114,6 +114,16 @@ export const createSessionHandlers = (
           { status: 500 },
         );
       }
+      if (scheduleState === 'overnight') {
+        return HttpResponse.json({
+          ...schedule,
+          sessions: schedule.sessions.map((session, index) =>
+            index === 1
+              ? { ...session, name: '얍크샵', startTime: '14:30', endTime: '10:00' }
+              : session,
+          ),
+        });
+      }
       return HttpResponse.json(
         scheduleState === 'empty' ? { ...schedule, sessions: [] } : schedule,
       );

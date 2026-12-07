@@ -11,21 +11,17 @@ import { List, VStack } from '@seed-design/react';
 import { useNativeAuthSession } from '@/features/auth';
 import { formatKoreanTime, koreanTimestamp } from '@/shared/lib/korean-date-time';
 import { scheduleQueryOptions } from '../model/schedule-query';
+import { getScheduleTiming } from '../model/schedule-timing';
 import { list, srOnly } from './schedule-page.css';
 import { ScheduleEmpty } from './schedule-empty';
 import { ScheduleItem } from './schedule-item';
 import { ScheduleErrorBoundary } from './schedule-error-boundary';
 import { ScheduleLoading } from './schedule-loading';
 
-const dayLabels = {
-  MONDAY: '월',
-  TUESDAY: '화',
-  WEDNESDAY: '수',
-  THURSDAY: '목',
-  FRIDAY: '금',
-  SATURDAY: '토',
-  SUNDAY: '일',
-};
+const KOREAN_WEEKDAY = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  weekday: 'short',
+});
 
 export function SchedulePage() {
   const { phase } = useNativeAuthSession();
@@ -36,12 +32,14 @@ export function SchedulePage() {
   return (
     <VStack as="main" width="full" maxWidth="480px" mx="auto" minHeight="100%" bg="bg.layerDefault">
       <h1 className={srOnly}>일정</h1>
-      <VStack width="full" pt="x2_5" px="x5" pb="x10">
+      <VStack width="full" flexGrow={1}>
         {canQuery ? (
           <ScheduleErrorBoundary>
-            <Suspense fallback={<ScheduleLoading />}>
-              <ScheduleList />
-            </Suspense>
+            <VStack width="full" pt="x2_5" px="x5" pb="x10">
+              <Suspense fallback={<ScheduleLoading />}>
+                <ScheduleList />
+              </Suspense>
+            </VStack>
           </ScheduleErrorBoundary>
         ) : (
           <output>일정은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.</output>
@@ -63,18 +61,21 @@ function ScheduleList() {
     <>
       {data.sessions.length ? (
         <List.Root className={list} aria-label="세션 일정 목록">
-          {data.sessions.map((session) => (
-            <li key={String(session.sessionId)}>
-              <ScheduleItem
-                title={session.name}
-                date={`${Number(session.date.slice(5, 7))}.${Number(session.date.slice(8))} (${dayLabels[session.dayOfWeek]})`}
-                location={session.location ?? '-'}
-                time={`${formatKoreanTime(session.startTime)} ~ ${formatKoreanTime(session.endTime)}`}
-                chipText={session.type === 'REGULAR' ? '정규 세션' : undefined}
-                isPast={koreanTimestamp(session.date, session.endTime) <= dataUpdatedAt}
-              />
-            </li>
-          ))}
+          {data.sessions.map((session) => {
+            const timing = getScheduleTiming(session);
+            return (
+              <li key={String(session.sessionId)}>
+                <ScheduleItem
+                  title={session.name}
+                  date={`${Number(session.date.slice(5, 7))}.${Number(session.date.slice(8))} (${KOREAN_WEEKDAY.format(koreanTimestamp(session.date))})`}
+                  location={session.location ?? '-'}
+                  time={`${formatKoreanTime(session.startTime)} ~ ${timing.endsNextDay ? '다음 날 ' : ''}${formatKoreanTime(session.endTime)}`}
+                  chipText={session.type === 'REGULAR' ? '정규 세션' : undefined}
+                  isPast={timing.endsAt <= dataUpdatedAt}
+                />
+              </li>
+            );
+          })}
         </List.Root>
       ) : (
         <ScheduleEmpty />

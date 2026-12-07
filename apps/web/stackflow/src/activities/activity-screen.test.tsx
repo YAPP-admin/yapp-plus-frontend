@@ -131,3 +131,28 @@ it('하단 메뉴가 없는 화면의 스낵바는 safe area 바로 위에 표�
     expect.stringContaining('--snackbar-region-offset: var(--seed-dimension-x4)'),
   );
 });
+
+it('하단 메뉴가 있는 화면의 스낵바는 본문 폭과 메뉴 위 여백을 사용한다', () => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  render(<ActivityScreen title="홈">홈</ActivityScreen>);
+
+  const region = document.querySelector('.seed-snackbar-region');
+  expect(region).toHaveStyle({
+    bottom: 'calc(env(safe-area-inset-bottom, 0px) + 70px)',
+  });
+  expect(region).toHaveAttribute('style', expect.stringContaining('max-width: 480px'));
+  expect(region).toHaveAttribute(
+    'style',
+    expect.stringContaining('padding-inline: var(--seed-dimension-x4)'),
+  );
+  expect(region).toHaveAttribute(
+    'style',
+    expect.stringContaining('--snackbar-region-offset: 70px'),
+  );
+});

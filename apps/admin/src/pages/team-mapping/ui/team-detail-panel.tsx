@@ -1,6 +1,6 @@
 /** 팀 원본 정보와 현재 패널에서만 유지되는 회원 변경 예정을 제공한다. */
 import { useRef, useState } from 'react';
-import { Portal, SidePanel } from '@seed-design/react';
+import { HStack, Portal, SidePanel } from '@seed-design/react';
 import { ActionButton, Badge } from '@yapp-plus/ui';
 import { X } from 'lucide-react';
 import {
@@ -74,7 +74,6 @@ export function TeamDetailPanel({
               setPanelElement(element);
             }}
             className={styles.panel}
-            data-seed-color-mode="dark-only"
           >
             <SidePanel.Header>
               <SidePanel.Title>{team.name}</SidePanel.Title>
@@ -115,7 +114,7 @@ export function TeamDetailPanel({
               </section>
 
               <section className={styles.section} aria-labelledby="team-detail-members-title">
-                <div className={styles.sectionHeader}>
+                <HStack gap="x3" align="center" justify="space-between">
                   <h3 id="team-detail-members-title" className={styles.sectionTitle}>
                     팀원
                   </h3>
@@ -129,7 +128,7 @@ export function TeamDetailPanel({
                       {isAddOpen ? '회원 추가 닫기' : '회원 추가'}
                     </ActionButton>
                   )}
-                </div>
+                </HStack>
                 {!readOnly && isAddOpen && (
                   <TeamMemberSearchPanel
                     snapshot={snapshot}

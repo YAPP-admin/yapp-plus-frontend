@@ -372,7 +372,7 @@ function MemberImportSuccessDialog({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content data-seed-color-mode="dark-only">
+          <Dialog.Content>
             <Dialog.Header>
               <Dialog.Title>명단 등록이 완료됐어요.</Dialog.Title>
               <Dialog.Description>업로드 명단에서 반영된 내용을 확인해 주세요.</Dialog.Description>

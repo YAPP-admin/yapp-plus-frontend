@@ -278,7 +278,7 @@ export function NoticeForm({
       )}
 
       {error && (
-        <Text as="p" role="alert" color="fg.critical">
+        <Text as="p" role="alert" color="fg.criticalContrast">
           {error}
         </Text>
       )}

@@ -13,22 +13,27 @@ export const form = style({ display: 'flex', flexDirection: 'column', flex: 1, m
 export const body = style({ overflowY: 'auto', scrollbarGutter: 'stable', flex: 1, minHeight: 0 });
 export const fields = style({
   display: 'grid',
-  gap: 20,
+  gap: vars.$dimension.x5,
   border: 0,
   padding: 0,
   margin: 0,
   minWidth: 0,
 });
-export const choices = style({ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: 16 });
+export const choices = style({
+  display: 'flex',
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  gap: vars.$dimension.x4,
+});
 
 export const schedule = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: 20,
+  gap: vars.$dimension.x5,
   '@media': { '(max-width: 600px)': { gridTemplateColumns: '1fr' } },
 });
 export const name = style({ gridColumn: '1 / -1' });
-export const actions = style({ flexDirection: 'row', gap: 8 });
+export const actions = style({ flexDirection: 'row', gap: vars.$dimension.x2 });
 
 export const feedback = style({ minHeight: 40 });
 

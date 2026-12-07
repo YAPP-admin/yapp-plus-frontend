@@ -30,12 +30,12 @@ export const returnLink = style({
   justifySelf: 'stretch',
   minHeight: '2.75rem',
   alignItems: 'center',
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
   textUnderlineOffset: '0.25em',
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },

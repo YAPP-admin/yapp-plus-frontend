@@ -44,7 +44,7 @@ export const tableRegion = style({
   maxWidth: '100%',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: 2,
     },
   },
@@ -55,7 +55,7 @@ export const table = style({
   minWidth: '54rem',
   tableLayout: 'fixed',
   borderCollapse: 'separate',
-  borderSpacing: '0 8px',
+  borderSpacing: `0 ${vars.$dimension.x2}`,
   textAlign: 'left',
   fontSize: vars.$fontSize.t2,
 });
@@ -92,12 +92,7 @@ export const error = style({
   padding: vars.$dimension.x4,
   borderRadius: vars.$radius.r3,
   background: vars.$color.bg.layerFloating,
-  color: vars.$color.fg.critical,
-});
-
-export const actionGroup = style({
-  display: 'flex',
-  gap: vars.$dimension.x2,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const panel = style({
@@ -253,30 +248,30 @@ export const divider = style({
 });
 
 globalStyle(`${table} thead th`, {
-  padding: '8px 12px',
+  padding: `${vars.$dimension.x2} ${vars.$dimension.x3}`,
   color: vars.$color.fg.neutralMuted,
   fontWeight: vars.$fontWeight.regular,
 });
 
 globalStyle(`${table} tbody th, ${table} tbody td`, {
   height: 64,
-  padding: '12px',
+  padding: vars.$dimension.x3,
   background: vars.$color.bg.layerFloating,
   borderBlock: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  color: vars.$color.fg.neutralSubtle,
+  color: vars.$color.fg.neutralMuted,
 });
 
 globalStyle(`${table} tr > :first-child`, {
-  paddingLeft: 24,
+  paddingLeft: vars.$dimension.x6,
   borderLeft: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  borderTopLeftRadius: 12,
-  borderBottomLeftRadius: 12,
+  borderTopLeftRadius: vars.$radius.r3,
+  borderBottomLeftRadius: vars.$radius.r3,
 });
 
 globalStyle(`${table} tbody td:last-child`, {
   borderRight: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  borderTopRightRadius: 12,
-  borderBottomRightRadius: 12,
+  borderTopRightRadius: vars.$radius.r3,
+  borderBottomRightRadius: vars.$radius.r3,
 });
 
 globalStyle(`${historyTable} th, ${historyTable} td`, {

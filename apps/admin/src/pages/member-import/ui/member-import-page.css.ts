@@ -34,7 +34,7 @@ export const section = style({
   gap: vars.$dimension.x4,
   padding: vars.$dimension.x5,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  borderRadius: vars.$dimension.x3,
+  borderRadius: vars.$radius.r3,
   background: vars.$color.bg.layerFloating,
 });
 
@@ -50,8 +50,8 @@ export const dropzone = style({
   justifyItems: 'center',
   gap: vars.$dimension.x2,
   padding: vars.$dimension.x4,
-  border: `1px dashed ${vars.$color.stroke.neutralMuted}`,
-  borderRadius: vars.$dimension.x2,
+  border: `1px dashed ${vars.$color.stroke.neutralSolid}`,
+  borderRadius: vars.$radius.r2,
   textAlign: 'center',
   touchAction: 'manipulation',
 });
@@ -81,12 +81,12 @@ export const status = style({
   gap: vars.$dimension.x1,
   margin: 0,
   padding: vars.$dimension.x3,
-  borderRadius: vars.$dimension.x2,
+  borderRadius: vars.$radius.r2,
   background: vars.$color.bg.neutralWeak,
 });
 
 export const statusError = style({
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const summary = style({
@@ -102,12 +102,12 @@ export const returnLink = style({
   width: 'fit-content',
   minHeight: '2.75rem',
   alignItems: 'center',
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
   textUnderlineOffset: '0.25em',
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },

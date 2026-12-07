@@ -11,7 +11,7 @@ export function AdminOverlayProvider({ children }: { children: ReactNode }) {
     <Snackbar.RootProvider key={pathname}>
       <OverlayProvider>{children}</OverlayProvider>
       <Portal>
-        <Snackbar.Region aria-label="어드민 알림" data-seed-color-mode="dark-only">
+        <Snackbar.Region aria-label="어드민 알림">
           <Snackbar.Renderer />
         </Snackbar.Region>
       </Portal>
@@ -34,7 +34,7 @@ export function SessionGenerationOverlayProvider({
     <Snackbar.RootProvider key={lifecycleKey}>
       <OverlayProvider>{children}</OverlayProvider>
       <Portal>
-        <Snackbar.Region aria-label="어드민 알림" data-seed-color-mode="dark-only">
+        <Snackbar.Region aria-label="어드민 알림">
           <Snackbar.Renderer />
         </Snackbar.Region>
       </Portal>

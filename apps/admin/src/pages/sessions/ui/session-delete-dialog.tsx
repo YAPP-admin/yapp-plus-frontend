@@ -90,7 +90,7 @@ export function SessionDeleteDialog({
               <AlertDialog.Description>“{session.name}” 세션이 삭제됩니다.</AlertDialog.Description>
             </AlertDialog.Header>
             {failureMessage ? (
-              <Text as="p" role="alert" color="fg.critical">
+              <Text as="p" role="alert" color="fg.criticalContrast">
                 {failureMessage}
               </Text>
             ) : null}

@@ -29,7 +29,7 @@ export const heading = style({
 
 export const eyebrow = style({
   margin: 0,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
   letterSpacing: '0.04em',
@@ -77,7 +77,7 @@ export const filter = style({
   gap: vars.$dimension.x2,
   minHeight: '2.5rem',
   padding: `0 ${vars.$dimension.x4}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.full,
   background: 'transparent',
   color: vars.$color.fg.neutralMuted,
@@ -87,7 +87,7 @@ export const filter = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '2px',
     },
   },
@@ -99,7 +99,7 @@ export const filterActive = style({
   color: vars.$color.fg.onNeutralSolid,
 });
 
-export const filterCountLabel = style({ color: vars.$color.fg.brand });
+export const filterCountLabel = style({ color: 'inherit' });
 
 export const tableRegion = style({
   position: 'relative',
@@ -122,7 +122,7 @@ export const tableHeader = style({
   height: '3rem',
   padding: `0 ${vars.$dimension.x4}`,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  color: vars.$color.fg.neutralSubtle,
+  color: vars.$color.fg.neutralMuted,
   fontWeight: vars.$fontWeight.medium,
   textAlign: 'left',
   whiteSpace: 'nowrap',
@@ -154,7 +154,7 @@ export const titleLink = style({
   selectors: {
     '&:hover': { textDecoration: 'underline' },
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '2px',
     },
   },
@@ -215,7 +215,7 @@ export const error = style({
   justifyContent: 'center',
   gap: vars.$dimension.x3,
   padding: vars.$dimension.x6,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const visuallyHidden = style({

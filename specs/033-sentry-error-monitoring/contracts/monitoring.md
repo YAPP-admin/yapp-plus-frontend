@@ -36,15 +36,28 @@ Vercel 관리자 고정 runtime 설정은 Doppler yapp-plus-admin/prd의 Product
 
 개발·운영은 오류·trace·Replay 세션/오류·지원되는 profile의 샘플링을 1.0으로 설정한다. 명시적 진단 로그도 전송하며 로컬·테스트·PR Preview는 모두 비활성화한다.
 허용: 예외 유형·민감값만 정제한 원문 메시지·호출 스택·cause, 앱·환경·release·실행 영역, 오류 코드·HTTP 상태·실행 시간·마스킹된 Replay·진단 로그,
-웹의 내부 회원 ID, 정규화 경로, iOS 버전·빌드·variant·runtime·update ID, SDK 기본 비식별 기기·OS 정보.
+웹·모바일의 내부 회원 ID, 정규화 경로, iOS 버전·빌드·variant·runtime·update ID, SDK 기본 비식별 기기·OS 정보.
 
-제외: 웹의 user.id를 제외한 user 정보·IP 추론, 쿠키·헤더·본문, Query/Mutation key·variables·응답 객체, 원본 브리지 메시지,
+제외: 웹·모바일의 user.id를 제외한 user 정보·IP 추론, 쿠키·헤더·본문, Query/Mutation key·variables·응답 객체, 원본 브리지 메시지,
 console/DOM text breadcrumb, 사진·위치·푸시/설치 토큰·이름·이메일·계좌·로그인 자격.
 화면·네트워크·탐색 URL은 정규화하고 API는 /api/:path로 통일해 query/hash·동적 ID를 제거한다. Replay 녹화 내부 URL·일부 DOM 속성은 기본 SDK 마스킹으로 제거되지 않으므로 실제 녹화를 점검하고 민감 영역은 data-sentry-block으로 차단한다. 코드 스택 URL은 query/hash·민감값만 정제하며 외부 origin 프레임·함수명·줄·열·debug ID를 보존한다.
 기본 integration을 복원하고 dataCollection과 각 전송 경로의 정제를 적용한다. Replay는 텍스트·입력 마스킹·미디어 차단을 유지하고 콘솔 원문·네트워크 본문은 기록하지 않는다. 오류 beforeSend만으로 trace·Replay·로그·profile까지 정제됐다고 간주하지 않는다.
 네이티브 자동 크래시·스코프·breadcrumb도 JS 필터만으로 보호된 것으로 간주하지 않는다.
 메시지를 일괄 정적 문구로 교체하지 않는다. 토큰·이메일·계좌 등 민감값은 치환하며 원본 body·사용자 입력을 오류나 로그 문자열에 삽입하지 않는다.
 웹 profiling은 Chromium에서만 활성화하고 서버·네이티브는 SDK/런타임별 지원을 확인한다. 지원하지 않는 기능의 미수신을 100% 수집 실패나 검증 성공으로 기록하지 않는다.
+
+### 회원 웹 API 오류 진단 — 2026-12-07
+
+- 회원 웹 초기화에서 생성 SDK 오류 인터셉터를 등록하고 원본 오류 객체에 대응하는 진단만 보관한다.
+  HTTP 오류·응답 검증 오류·기타 요청 오류를 구분하며 API 경로 템플릿, method, 실제 응답 status를 남긴다.
+- 응답 검증은 실패 개수와 최대 10개의 `code: path`만 기록한다. 오류 메시지에 포함될 수 있는
+  응답 값은 전송하지 않으며 본문·헤더·query·동적 ID는 진단에 추가하지 않는다.
+- 오류 이벤트의 `api` context와 `error_kind`, `api_method`, `api_endpoint`, `http_status` tag에 반영한다.
+  HTTP·검증 오류는 종류·method·경로 템플릿·status로 묶어 배열 위치나 path ID가 그룹을 나누지 않는다.
+  기타 요청 오류에는 SDK 기본 fingerprint도 유지한다. 기존 breadcrumb의 `/api/:path` 정규화는 유지한다.
+- 인터셉터는 직접 보고하거나 오류를 교체하지 않는다. 기존 Query/Mutation·경계 보고와 인증·취소·4xx 제외를 유지한다.
+  정적 콘텐츠 오류에는 실제 API 요청이 없으므로 API 진단을 만들지 않는다.
+- 롤백은 회원 웹의 진단 등록과 전송 필터 추가분만 제거한다. 공용 API 계약과 화면 정규화에는 영향이 없다.
 
 ## 실패와 게시 순서
 
@@ -53,10 +66,12 @@ console/DOM text breadcrumb, 사진·위치·푸시/설치 토큰·이름·이�
 - 런타임 설정 누락·잘못된 환경·SDK 초기화 및 전송 오류: 수집만 중단하고 기존 화면·인증·HTTP 응답을 변경하지 않는다.
 - 웹 런타임은 활성화·필수 문자열·development/production만 확인한다. DSN 해석은 SDK에 맡기고 release SHA 형식·대상 프로젝트·배포 환경 일치는 후속 빌드/배포 단계에서 검증한다.
 - OTA: export → 대응 bundle/map 업로드 → 동일 dist를 skip-bundler로 게시한다.
-- Native: SDK 추가에 따라 앱 버전을 증가시키고 fingerprint policy를 유지한다.
+- Native: 공동 출시 계약의 1.0.12를 유지하고 SDK 추가에 따라 바뀐 fingerprint의 새 바이너리를 만든다. 기능별 버전 증가는 강제하지 않는다.
 - 일회성 SHA·CI ID·토큰 변경으로 native fingerprint가 바뀌면 게시 전에 원인을 해결한다.
 - API·브리지 공개 계약과 개발·운영 배포 trigger·채널·식별자는 변경하지 않는다.
 
 웹은 확정한 인증 cache에서 내부 회원 ID만 setUser에 연결하고 로그아웃·탈퇴·재인증 필요·cache 제거 시 해제한다. 이름·이메일·전화번호·토큰·native 세션 ID를 첨부하지 않는다. span·로그의 새 진단 속성·성능 측정값·연결 정보는 보존하며 내부 ID 이외의 사용자·인증·본문 필드만 제외한다. Replay는 SDK 기본 transport·압축을 사용하고 녹화 JSON을 재작성하지 않는다.
 
 SDK 정제와 별도로 프로젝트의 scrubIPAddresses=true와 Advanced Data Scrubbing의 [Remove] [Anything] from [$user.geo.**]를 적용한다. IP를 저장하지 않아도 서버가 지역 정보를 추정할 수 있기 때문이다. 현재 웹 프로젝트에 적용했으며 관리자·모바일은 각 단계에서 확인한다. 기존 저장 자료에 소급 적용되지 않으며 user.id는 제거하지 않는다.
+
+모바일은 nativeSession.snapshot의 확정한 userId만 동기화하며 세션 변경·로그아웃·구독 해제에 갱신한다. 토큰·이름·세션 ID는 읽거나 전달하지 않는다. JS beforeSend/transaction/span/log와 beforeBreadcrumb에서 정제하고 native 자체 HTTP breadcrumb·자동 콘솔 로그는 제외한다. native 오류·Replay는 JS beforeSend를 거친다고 가정하지 않으며 SDK의 sendDefaultPii=false·본문 미수집·WebView Mask와 프로젝트 IP/geo 제거를 함께 사용한다. 실제 native payload 검증은 새 바이너리의 T031/T039에서 수행한다.

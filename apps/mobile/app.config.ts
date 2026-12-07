@@ -95,6 +95,14 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    [
+      '@sentry/react-native/expo',
+      {
+        organization: 'yapp-0k',
+        project: 'yapp-plus-mobile',
+        // 인증 토큰은 빌드 환경에서만 읽으며 공개 설정·fingerprint에 넣지 않습니다.
+      },
+    ],
     'expo-secure-store',
     'expo-splash-screen',
     '@react-native-firebase/app',

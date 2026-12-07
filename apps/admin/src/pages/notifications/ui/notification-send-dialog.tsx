@@ -1,4 +1,4 @@
-import { Dialog, Portal } from '@seed-design/react';
+import { Dialog, HStack, Portal, VStack } from '@seed-design/react';
 import { ActionButton } from '@yapp-plus/ui';
 import { Clock3, Send, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -77,7 +77,6 @@ export function NotificationSendDialog({
         <Dialog.Positioner className={styles.positioner}>
           <Dialog.Content
             className={`${styles.dialog} ${styles.responsive}`}
-            data-seed-color-mode="dark-only"
             aria-labelledby="notification-send-title"
           >
             <Dialog.Header className={styles.dialogHeader}>
@@ -98,7 +97,7 @@ export function NotificationSendDialog({
             <form className={styles.form} aria-label="알림 보내기" onSubmit={handleSubmit}>
               <Dialog.Body className={styles.body}>
                 <section className={styles.section} aria-labelledby="notification-target-title">
-                  <div className={styles.stepHeader}>
+                  <HStack gap="x2" align="flex-start">
                     <span className={styles.stepNumber}>01</span>
                     <div>
                       <h3 id="notification-target-title" className={styles.stepTitle}>
@@ -106,7 +105,7 @@ export function NotificationSendDialog({
                       </h3>
                       <p className={styles.stepDescription}>알림을 받을 회원을 선택해요.</p>
                     </div>
-                  </div>
+                  </HStack>
 
                   <div className={styles.fieldLabel} id="notification-role-label">
                     권한 <span className={styles.required}>*</span>
@@ -172,7 +171,7 @@ export function NotificationSendDialog({
                 </section>
 
                 <section className={styles.section} aria-labelledby="notification-content-title">
-                  <div className={styles.stepHeader}>
+                  <HStack gap="x2" align="flex-start">
                     <span className={styles.stepNumber}>02</span>
                     <div>
                       <h3 id="notification-content-title" className={styles.stepTitle}>
@@ -182,7 +181,7 @@ export function NotificationSendDialog({
                         회원의 알림 화면에 표시될 내용이에요.
                       </p>
                     </div>
-                  </div>
+                  </HStack>
                   <label className={styles.textareaLabel} htmlFor="notification-message">
                     내용 <span className={styles.required}>*</span>
                   </label>
@@ -197,7 +196,7 @@ export function NotificationSendDialog({
                 </section>
 
                 <section className={styles.section} aria-labelledby="notification-schedule-title">
-                  <div className={styles.stepHeader}>
+                  <HStack gap="x2" align="flex-start">
                     <span className={styles.stepNumber}>03</span>
                     <div>
                       <h3 id="notification-schedule-title" className={styles.stepTitle}>
@@ -207,7 +206,7 @@ export function NotificationSendDialog({
                         지금 보내거나 원하는 시각에 예약해요.
                       </p>
                     </div>
-                  </div>
+                  </HStack>
                   <div className={styles.scheduleGroup} role="radiogroup" aria-label="발송 시점">
                     <label
                       className={`${styles.scheduleOption} ${schedule === 'now' ? styles.scheduleOptionSelected : ''}`}
@@ -255,7 +254,7 @@ export function NotificationSendDialog({
                     </label>
                   </div>
                   {schedule === 'scheduled' && (
-                    <div className={styles.scheduleDateField}>
+                    <VStack gap="x2" mt="x3" align="stretch">
                       <label className={styles.datetimeLabel} htmlFor="notification-scheduled-at">
                         예약 시각 <span className={styles.required}>*</span>
                       </label>
@@ -269,7 +268,7 @@ export function NotificationSendDialog({
                         aria-invalid={scheduleError !== undefined}
                         onChange={(event) => setScheduledAt(event.target.value)}
                       />
-                    </div>
+                    </VStack>
                   )}
                   {(scheduleError !== undefined || errorMessage !== undefined) && (
                     <p className={styles.formError} role="alert">
@@ -281,7 +280,7 @@ export function NotificationSendDialog({
 
               <Dialog.Footer className={styles.footer}>
                 <p className={styles.recipientCount}>선택한 대상과 직군으로 발송해요.</p>
-                <div className={styles.footerActions}>
+                <HStack gap="x2">
                   <ActionButton
                     type="button"
                     variant="neutralWeak"
@@ -302,7 +301,7 @@ export function NotificationSendDialog({
                   >
                     {getSubmitLabel(errorMessage !== undefined)}
                   </ActionButton>
-                </div>
+                </HStack>
               </Dialog.Footer>
             </form>
           </Dialog.Content>

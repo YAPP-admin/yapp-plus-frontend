@@ -37,18 +37,18 @@ export const backLink = style({
   selectors: {
     '&:hover': { color: vars.$color.fg.neutral, textDecoration: 'underline' },
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },
 });
 
 export const link = style({
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
   textUnderlineOffset: '0.25em',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },
@@ -112,7 +112,10 @@ export const tabs = style({
   gap: vars.$dimension.x6,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
   selectors: {
-    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: 2 },
+    '&:focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: 2,
+    },
   },
 });
 
@@ -140,11 +143,10 @@ export const tab = style({
       right: 0,
       bottom: -1,
       left: 0,
-      height: 2,
-      background: vars.$color.fg.brand,
+      borderBottom: `2px solid ${vars.$color.stroke.neutralContrast}`,
     },
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },
