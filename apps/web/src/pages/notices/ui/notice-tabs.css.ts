@@ -1,5 +1,22 @@
+/** 게시판 분류 탭과 본문이 상위 화면의 가용 높이를 나눠 사용한다. */
 import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
+
+/** 분류 탭 아래의 빈 공간을 본문까지 전달한다. */
+export const tabRoot = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flex: '1 1 auto',
+  width: '100%',
+});
+
+/** 본문 스크롤은 상위 메뉴 패널이 소유하고 빈 상태는 남은 높이를 채운다. */
+export const tabContent = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flex: '1 1 auto',
+  overflow: 'visible',
+});
 
 export const tabList = style({
   display: 'flex',

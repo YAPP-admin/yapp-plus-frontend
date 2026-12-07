@@ -1,3 +1,4 @@
+/** 게시판의 빈 상태를 분류 탭과 하단 메뉴 사이의 중앙에 배치한다. */
 import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
 
@@ -6,7 +7,7 @@ export const emptyContainer = style({
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-  padding: '120px 0',
+  flex: '1 1 auto',
   gap: vars.$dimension.x5,
   width: '100%',
   boxSizing: 'border-box',
