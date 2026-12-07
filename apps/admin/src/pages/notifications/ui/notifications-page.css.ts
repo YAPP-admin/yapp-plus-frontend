@@ -195,17 +195,17 @@ export const statusBadge = style({
 
 export const statusBadgeScheduled = style({
   background: vars.$color.bg.informativeWeak,
-  color: vars.$color.fg.informative,
+  color: vars.$color.fg.informativeContrast,
 });
 
 export const statusBadgeCompleted = style({
   background: vars.$color.bg.positiveWeak,
-  color: vars.$color.fg.positive,
+  color: vars.$color.fg.positiveContrast,
 });
 
 export const statusBadgeFailed = style({
   background: vars.$color.bg.criticalWeak,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const statusDot = style({
@@ -253,7 +253,7 @@ export const cancelMenuItem = style({
   border: 0,
   borderRadius: vars.$radius.r1,
   background: 'transparent',
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t1,
   lineHeight: vars.$lineHeight.t1,
   textAlign: 'left',
