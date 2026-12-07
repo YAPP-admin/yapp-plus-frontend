@@ -36,7 +36,7 @@ export const dialogHeader = style({
 
 export const dialogEyebrow = style({
   margin: 0,
-  color: vars.$color.fg.informative,
+  color: vars.$color.fg.informativeContrast,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
   lineHeight: vars.$lineHeight.t2,
@@ -93,7 +93,7 @@ export const stepNumber = style({
   flexShrink: 0,
   borderRadius: vars.$radius.r1,
   background: vars.$color.bg.informativeWeak,
-  color: vars.$color.fg.informative,
+  color: vars.$color.fg.informativeContrast,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
 });
@@ -116,7 +116,7 @@ export const fieldLabel = style({
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
 });
-export const required = style({ color: vars.$color.fg.informative });
+export const required = style({ color: vars.$color.fg.informativeContrast });
 
 export const roleGroup = style({
   display: 'grid',
@@ -195,7 +195,7 @@ export const disciplineOption = style({
 export const disciplineOptionSelected = style({
   borderColor: vars.$color.stroke.informativeSolid,
   background: vars.$color.bg.informativeWeak,
-  color: vars.$color.fg.informative,
+  color: vars.$color.fg.informativeContrast,
 });
 
 export const textareaLabel = style({
@@ -288,7 +288,7 @@ export const datetimeInput = style({
 });
 export const formError = style({
   margin: `${vars.$dimension.x3} 0 0`,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t2,
 });
 
@@ -311,9 +311,9 @@ export const recipientCount = style({
 export const cancelButton = style({ height: 36, paddingInline: 16 });
 export const submitButton = style({ minWidth: 72, height: 36, paddingInline: 16 });
 export const submitButtonEnabled = style({
-  borderColor: vars.$color.stroke.informativeSolid,
-  background: vars.$color.bg.informativeSolid,
-  color: vars.$color.fg.onInformativeSolid,
+  borderColor: vars.$color.bg.neutralSolid,
+  background: vars.$color.bg.neutralSolid,
+  color: vars.$color.fg.onNeutralSolid,
 });
 
 export const visuallyHidden = style({
