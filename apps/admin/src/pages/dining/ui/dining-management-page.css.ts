@@ -77,7 +77,7 @@ export const filter = style({
   gap: vars.$dimension.x2,
   minHeight: '2.5rem',
   padding: `0 ${vars.$dimension.x4}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.full,
   background: 'transparent',
   color: vars.$color.fg.neutralMuted,

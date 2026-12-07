@@ -137,7 +137,7 @@ export const sectionCount = style({
 export const responseFilter = style({
   minHeight: '2rem',
   padding: `0 ${vars.$dimension.x3}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.full,
   background: 'transparent',
   color: vars.$color.fg.neutralMuted,
