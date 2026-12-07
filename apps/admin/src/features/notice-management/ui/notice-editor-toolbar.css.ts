@@ -26,7 +26,10 @@ export const control = style({
   cursor: 'pointer',
   selectors: {
     '&:hover': { background: vars.$color.bg.layerFloating },
-    '&[aria-pressed="true"]': { background: '#e7ebff', color: '#3549a4' },
+    '&[aria-pressed="true"]': {
+      background: vars.$color.bg.informativeWeak,
+      color: vars.$color.fg.informative,
+    },
     '&:focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: -2 },
     '&:disabled': { opacity: 0.35, cursor: 'default' },
   },
