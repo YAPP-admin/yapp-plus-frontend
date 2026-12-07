@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import {
+  AlertDialog,
+  ResponsivePair,
   Box,
   HStack,
   VStack,
@@ -13,7 +15,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
   DialogAction,
   Portal,
@@ -152,43 +153,53 @@ export function SettlementSendCard({
           <Text color="fg.neutralSubtle" textStyle="t4Regular">
             송금했어요
           </Text>
-          <DialogRoot open={confirmOpen} onOpenChange={setConfirmOpen}>
-            <DialogTrigger asChild>
+          <AlertDialog.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <AlertDialog.Trigger asChild>
               <ActionButton size="small" variant="neutralOutline" disabled={payment.isPending}>
                 되돌리기
               </ActionButton>
-            </DialogTrigger>
+            </AlertDialog.Trigger>
             <Portal>
-              <DialogPositioner className={styles.dialog}>
-                <DialogBackdrop />
-                <DialogContent maxWidth="272px">
-                  <DialogHeader>
-                    <DialogTitle>송금 완료를 되돌릴까요?</DialogTitle>
-                    <DialogDescription>다시 미송금 상태로 바뀌어요.</DialogDescription>
-                  </DialogHeader>
-                  <DialogFooter>
-                    <DialogAction asChild>
-                      <ActionButton variant="neutralWeak" disabled={payment.isPending}>
-                        취소
+              <AlertDialog.Positioner className={styles.dialog}>
+                <AlertDialog.Backdrop />
+                <AlertDialog.Content>
+                  <AlertDialog.Header>
+                    <AlertDialog.Title>송금 완료를 되돌릴까요?</AlertDialog.Title>
+                    <AlertDialog.Description>다시 미송금 상태로 바뀌어요.</AlertDialog.Description>
+                  </AlertDialog.Header>
+                  <AlertDialog.Footer>
+                    <ResponsivePair gap="x2">
+                      <AlertDialog.Action asChild>
+                        <ActionButton
+                          type="button"
+                          size="medium"
+                          variant="neutralWeak"
+                          disabled={payment.isPending}
+                        >
+                          취소
+                        </ActionButton>
+                      </AlertDialog.Action>
+                      <ActionButton
+                        type="button"
+                        size="medium"
+                        variant="neutralSolid"
+                        disabled={payment.isPending}
+                        loading={payment.isPending}
+                        onClick={() => changeStatus('UNPAID')}
+                      >
+                        되돌리기
                       </ActionButton>
-                    </DialogAction>
-                    <ActionButton
-                      variant="neutralSolid"
-                      loading={payment.isPending}
-                      onClick={() => changeStatus('UNPAID')}
-                    >
-                      되돌리기
-                    </ActionButton>
-                  </DialogFooter>
+                    </ResponsivePair>
+                  </AlertDialog.Footer>
                   {payment.isError && (
                     <Text as="p" role="alert">
                       변경하지 못했어요. 다시 시도해 주세요.
                     </Text>
                   )}
-                </DialogContent>
-              </DialogPositioner>
+                </AlertDialog.Content>
+              </AlertDialog.Positioner>
             </Portal>
-          </DialogRoot>
+          </AlertDialog.Root>
         </HStack>
       ) : (
         <>

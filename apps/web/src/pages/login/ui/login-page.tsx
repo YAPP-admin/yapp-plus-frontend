@@ -1,15 +1,6 @@
 'use client';
 
-import {
-  DialogAction,
-  DialogBackdrop,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogPositioner,
-  DialogRoot,
-  DialogTitle,
-} from '@seed-design/react';
+import { AlertDialog, Portal, ResponsivePair } from '@seed-design/react';
 import { ActionButton, PrefixIcon, Text } from '@yapp-plus/ui';
 import { useFlow } from '@stackflow/react';
 import { useRef, useState } from 'react';
@@ -23,15 +14,7 @@ import {
   buttonGroup,
   container,
   content,
-  dialogBackdrop,
-  dialogCancelButton,
-  dialogButton,
-  dialogContent,
-  dialogDescription,
-  dialogFooter,
-  dialogHeader,
   dialogPositioner,
-  dialogTitle,
   illustrationSection,
   socialButton,
 } from './login-page.css';
@@ -123,50 +106,53 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
       </div>
 
       {/* 에러 팝업 (Figma #375:11225) */}
-      <DialogRoot open={isErrorOpen} onOpenChange={setIsErrorOpen}>
-        <DialogBackdrop className={dialogBackdrop} />
-        <DialogPositioner className={dialogPositioner}>
-          <DialogContent className={dialogContent}>
-            <DialogHeader className={dialogHeader}>
-              <DialogTitle className={dialogTitle}>앗, 예기치 못한 오류가 발생했어요!</DialogTitle>
-              <DialogDescription className={dialogDescription}>
-                {errorMessage || '계속해서 같은 문제가 발생한다면 운영팀에 제보해주세요'}
-              </DialogDescription>
-            </DialogHeader>
-            <div className={dialogFooter}>
-              <DialogAction asChild>
-                <ActionButton
-                  type="button"
-                  variant="neutralWeak"
-                  size="medium"
-                  className={dialogCancelButton}
-                  onClick={() => setIsErrorOpen(false)}
-                >
-                  닫기
-                </ActionButton>
-              </DialogAction>
-              <DialogAction asChild>
-                <ActionButton asChild variant="brandSolid" size="medium" className={dialogButton}>
-                  <a
-                    href="https://pf.kakao.com/_aGxofd"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => {
-                      capture({
-                        name: 'support_contact_clicked',
-                        properties: { source_screen: 'login' },
-                      });
-                      setIsErrorOpen(false);
-                    }}
-                  >
-                    제보하기
-                  </a>
-                </ActionButton>
-              </DialogAction>
-            </div>
-          </DialogContent>
-        </DialogPositioner>
-      </DialogRoot>
+      <AlertDialog.Root open={isErrorOpen} onOpenChange={setIsErrorOpen}>
+        <Portal>
+          <AlertDialog.Positioner className={dialogPositioner}>
+            <AlertDialog.Backdrop />
+            <AlertDialog.Content>
+              <AlertDialog.Header>
+                <AlertDialog.Title>앗, 오류가 발생했어요!</AlertDialog.Title>
+                <AlertDialog.Description>
+                  {errorMessage || '계속해서 같은 문제가 발생한다면 운영팀에 제보해주세요'}
+                </AlertDialog.Description>
+              </AlertDialog.Header>
+              <AlertDialog.Footer>
+                <ResponsivePair gap="x2">
+                  <AlertDialog.Action asChild>
+                    <ActionButton
+                      type="button"
+                      variant="neutralWeak"
+                      size="medium"
+                      onClick={() => setIsErrorOpen(false)}
+                    >
+                      닫기
+                    </ActionButton>
+                  </AlertDialog.Action>
+                  <AlertDialog.Action asChild>
+                    <ActionButton asChild variant="brandSolid" size="medium">
+                      <a
+                        href="https://pf.kakao.com/_aGxofd"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          capture({
+                            name: 'support_contact_clicked',
+                            properties: { source_screen: 'login' },
+                          });
+                          setIsErrorOpen(false);
+                        }}
+                      >
+                        제보하기
+                      </a>
+                    </ActionButton>
+                  </AlertDialog.Action>
+                </ResponsivePair>
+              </AlertDialog.Footer>
+            </AlertDialog.Content>
+          </AlertDialog.Positioner>
+        </Portal>
+      </AlertDialog.Root>
     </main>
   );
 }
