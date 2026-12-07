@@ -139,7 +139,7 @@ export const sessionLink = style({
   display: 'grid',
   gap: vars.$dimension.x1,
   padding: vars.$dimension.x5,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r3,
   color: vars.$color.fg.neutral,
   textDecoration: 'none',

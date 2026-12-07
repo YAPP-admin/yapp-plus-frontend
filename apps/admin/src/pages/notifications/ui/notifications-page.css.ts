@@ -227,7 +227,7 @@ export const rowAction = style({
   placeItems: 'center',
   width: 27,
   height: 27,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.neutralWeak,
   color: vars.$color.fg.neutral,

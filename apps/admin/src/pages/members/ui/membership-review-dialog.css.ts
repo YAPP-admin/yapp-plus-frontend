@@ -105,13 +105,13 @@ export const candidate = style({
   gap: vars.$dimension.x3,
   minHeight: '4.25rem',
   padding: `${vars.$dimension.x3} ${vars.$dimension.x4}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   cursor: 'pointer',
 });
 
 export const candidateSelected = style({
-  borderColor: vars.$color.stroke.brandWeak,
+  borderColor: vars.$color.stroke.neutralContrast,
   background: vars.$color.bg.brandWeak,
 });
 
@@ -119,7 +119,7 @@ export const radio = style({
   width: '1rem',
   height: '1rem',
   margin: 0,
-  accentColor: vars.$color.fg.brand,
+  accentColor: vars.$color.bg.neutralSolid,
 });
 
 export const candidateAvatar = style({

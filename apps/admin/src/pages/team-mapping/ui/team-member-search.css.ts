@@ -47,6 +47,8 @@ export const resultButton = style({
     },
     '&[data-highlighted]': {
       background: vars.$color.bg.brandWeak,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: -2,
     },
     '&:disabled': {
       cursor: 'not-allowed',

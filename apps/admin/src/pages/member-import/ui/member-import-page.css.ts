@@ -50,7 +50,7 @@ export const dropzone = style({
   justifyItems: 'center',
   gap: vars.$dimension.x2,
   padding: vars.$dimension.x4,
-  border: `1px dashed ${vars.$color.stroke.neutralMuted}`,
+  border: `1px dashed ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   textAlign: 'center',
   touchAction: 'manipulation',

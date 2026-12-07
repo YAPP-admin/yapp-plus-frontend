@@ -141,7 +141,7 @@ export const candidateButton = style({
   width: '100%',
   gap: vars.$dimension.x1,
   padding: `${vars.$dimension.x2} ${vars.$dimension.x3}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerFloating,
   color: vars.$color.fg.neutral,
