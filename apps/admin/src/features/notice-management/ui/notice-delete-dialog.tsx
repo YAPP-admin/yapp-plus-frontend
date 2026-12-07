@@ -75,7 +75,7 @@ export function NoticeDeleteDialog({
               <AlertDialog.Description>“{notice.title}” 공지가 삭제됩니다.</AlertDialog.Description>
             </AlertDialog.Header>
             {remove.isError && (
-              <Text as="p" role="alert" color="fg.critical">
+              <Text as="p" role="alert" color="fg.criticalContrast">
                 삭제하지 못했습니다. 다시 시도해 주세요.
               </Text>
             )}

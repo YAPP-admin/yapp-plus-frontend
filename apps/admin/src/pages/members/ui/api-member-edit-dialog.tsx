@@ -278,7 +278,7 @@ function ApiMemberEditContent({
           </Text>
         ) : null}
         {submitError ? (
-          <Text className={styles.notice} role="alert" color="fg.critical">
+          <Text className={styles.notice} role="alert" color="fg.criticalContrast">
             {submitError}
           </Text>
         ) : null}

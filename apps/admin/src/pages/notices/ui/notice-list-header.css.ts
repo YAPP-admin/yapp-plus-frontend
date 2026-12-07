@@ -13,7 +13,7 @@ export const eyebrow = style({
   margin: `0 0 ${vars.$dimension.x2}`,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.bold,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
 });
 
 export const title = style({

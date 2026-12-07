@@ -115,7 +115,7 @@ export const memberSelect = style({
 
 export const pending = style({
   flexShrink: 0,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   lineHeight: vars.$lineHeight.t1,
   whiteSpace: 'nowrap',
@@ -147,7 +147,7 @@ export const emptyDescription = style({
 
 export const feedback = style({
   margin: 0,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t2,
   lineHeight: vars.$lineHeight.t2,
 });

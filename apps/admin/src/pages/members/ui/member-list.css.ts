@@ -43,7 +43,7 @@ globalStyle(`${table} tbody th, ${table} tbody td`, {
   padding: '12px',
   background: vars.$color.bg.layerFloating,
   borderBlock: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  color: vars.$color.fg.neutralSubtle,
+  color: vars.$color.fg.neutralMuted,
 });
 globalStyle(`${table} tr > :first-child`, { paddingLeft: 24 });
 globalStyle(`${table} tbody th`, {
