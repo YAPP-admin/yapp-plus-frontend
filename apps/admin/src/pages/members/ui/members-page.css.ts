@@ -48,6 +48,9 @@ export const tab = style({
   touchAction: 'manipulation',
   selectors: {
     '&[aria-current="page"]': { color: vars.$color.fg.neutral, fontWeight: vars.$fontWeight.bold },
-    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: '0.125rem' },
+    '&:focus-visible': {
+      outline: `2px solid ${vars.$color.fg.neutral}`,
+      outlineOffset: '0.125rem',
+    },
   },
 });

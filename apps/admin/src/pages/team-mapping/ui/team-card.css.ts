@@ -67,7 +67,7 @@ export const titleButton = style({
   textUnderlineOffset: '0.2em',
   cursor: 'pointer',
   ':hover': { textDecorationColor: vars.$color.fg.brand },
-  ':focus-visible': { outline: `2px solid ${vars.$color.stroke.focusRing}`, outlineOffset: '3px' },
+  ':focus-visible': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: '3px' },
 });
 
 export const serviceName = style({
