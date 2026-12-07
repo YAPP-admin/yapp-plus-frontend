@@ -3,12 +3,14 @@ import { vars } from '@seed-design/css/vars';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
+import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { AppBar } from '../../../seed-design/ui/app-bar';
 import { AppScreen, AppScreenContent } from '../../../seed-design/ui/app-screen';
 import { useAppScreenOptions } from '../platform';
 import { screen, screenBasement, scrollLayer, scrollStart, statusBar } from './activity-screen.css';
 
 const SAFE_AREA_SNACKBAR_REGION_STYLE = {
+  ...SNACKBAR_REGION_STYLE,
   bottom: `calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + ${vars.$dimension.x4})`,
   '--snackbar-region-offset': vars.$dimension.x4,
 } as CSSProperties;
@@ -58,7 +60,9 @@ export function ActivityScreen({
     <>
       {isTop ? <title>{`${title} | YAPP+`}</title> : null}
       <SnackbarProvider
-        regionStyle={snackbarPosition === 'safeArea' ? SAFE_AREA_SNACKBAR_REGION_STYLE : undefined}
+        regionStyle={
+          snackbarPosition === 'safeArea' ? SAFE_AREA_SNACKBAR_REGION_STYLE : SNACKBAR_REGION_STYLE
+        }
       >
         <AppScreen
           {...appScreenOptions}
