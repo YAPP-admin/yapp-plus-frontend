@@ -40,7 +40,15 @@ export default defineConfig(({ mode }) => {
         org: 'yapp-0k',
         project: 'yapp-plus-admin',
         sourcemaps: { disable: !enabled },
-        release: { name: env.VITE_SENTRY_RELEASE, create: false, finalize: false, inject: false },
+        release: {
+          name: env.VITE_SENTRY_RELEASE,
+          create: false,
+          finalize: false,
+          inject: false,
+          // 릴리스 생성 없이 Vercel 환경에서 배포·커밋 기록만 자동 생성하지 않습니다.
+          setCommits: false,
+          deploy: false,
+        },
         telemetry: false,
       }),
       vanillaExtractPlugin(),
