@@ -160,7 +160,7 @@ export const emptyMessage = style({
 
 export const feedback = style({
   margin: 0,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t2,
   lineHeight: vars.$lineHeight.t2,
 });

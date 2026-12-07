@@ -44,11 +44,11 @@ export const backLink = style({
 });
 
 export const link = style({
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
   textUnderlineOffset: '0.25em',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
   },

@@ -53,7 +53,7 @@ export function TeamDeleteDialog({
               <AlertDialog.Description>“{team.name}” 팀이 삭제됩니다.</AlertDialog.Description>
             </AlertDialog.Header>
             {errorMessage !== undefined && (
-              <Text as="p" role="alert" color="fg.critical">
+              <Text as="p" role="alert" color="fg.criticalContrast">
                 {errorMessage}
               </Text>
             )}

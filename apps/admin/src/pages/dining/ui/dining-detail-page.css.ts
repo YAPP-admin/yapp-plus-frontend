@@ -29,7 +29,7 @@ export const header = style({
 
 export const eyebrow = style({
   margin: 0,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
   letterSpacing: '0.04em',
@@ -187,7 +187,7 @@ export const tableHeader = style({
   height: '2.75rem',
   padding: `0 ${vars.$dimension.x3}`,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  color: vars.$color.fg.neutralSubtle,
+  color: vars.$color.fg.neutralMuted,
   fontWeight: vars.$fontWeight.medium,
   textAlign: 'left',
   whiteSpace: 'nowrap',

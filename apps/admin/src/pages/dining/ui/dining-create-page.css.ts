@@ -18,7 +18,7 @@ export const heading = style({
 
 export const eyebrow = style({
   margin: 0,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
   letterSpacing: '0.04em',

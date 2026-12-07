@@ -297,7 +297,7 @@ export function NoticeEditorForm({ notice }: { notice?: AdminPostDetailResponse 
           }}
         />
         {bodyError && (
-          <Text as="p" id={`${bodyId}-error`} role="alert" color="fg.critical">
+          <Text as="p" id={`${bodyId}-error`} role="alert" color="fg.criticalContrast">
             공지 내용을 입력하세요.
           </Text>
         )}

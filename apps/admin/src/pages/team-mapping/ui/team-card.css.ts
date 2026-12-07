@@ -40,7 +40,7 @@ export const teamNameRow = style({
 });
 
 export const eyebrow = style({
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.bold,
   letterSpacing: '0.08em',

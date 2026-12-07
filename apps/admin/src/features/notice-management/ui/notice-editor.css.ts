@@ -44,7 +44,7 @@ globalStyle(`${editorRoot} .tiptap pre`, {
 
 globalStyle(`${editorRoot} .tiptap a`, {
   cursor: 'pointer',
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
   textDecoration: 'underline',
 });
 

@@ -89,7 +89,7 @@ export const resultBadges = style({
 });
 
 export const removeMenuLabel = style({
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const resultName = style({

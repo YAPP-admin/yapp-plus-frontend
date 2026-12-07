@@ -79,10 +79,10 @@ const readStatusBase = style({
 
 export const readStatus = style([
   readStatusBase,
-  { background: vars.$color.bg.positiveWeak, color: vars.$color.fg.positive },
+  { background: vars.$color.bg.positiveWeak, color: vars.$color.fg.positiveContrast },
 ]);
 
 export const unreadStatus = style([
   readStatusBase,
-  { background: vars.$color.bg.criticalWeak, color: vars.$color.fg.critical },
+  { background: vars.$color.bg.criticalWeak, color: vars.$color.fg.criticalContrast },
 ]);
