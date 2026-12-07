@@ -1,5 +1,6 @@
 /** 웹 앱에서만 Sentry를 초기화하고 예상 밖 오류를 비동기로 전달합니다. */
 import * as Sentry from '@sentry/react';
+import { installApiDiagnostics } from './api-errors';
 import {
   createWebEventFilter,
   normalizeMonitoringUrl,
@@ -73,6 +74,7 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
         frameContextLines: 0,
       },
     });
+    installApiDiagnostics();
     initialized = true;
     Sentry.logger.info('웹 관측 초기화 완료', { operation: 'monitoring.initialize' });
   } catch {

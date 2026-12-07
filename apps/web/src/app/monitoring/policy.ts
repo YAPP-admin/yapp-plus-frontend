@@ -3,6 +3,7 @@ import type { Breadcrumb, ErrorEvent, EventHint } from '@sentry/react';
 import { ApiError } from '@yapp-plus/api';
 import { AUTH_ERROR_CODE } from '@yapp-plus/app-bridge';
 import { isHTTPError, isNetworkError } from 'ky';
+import { getApiDiagnostic } from './api-errors';
 
 const SCREEN_ROOTS = new Set([
   'schedule',
@@ -105,7 +106,8 @@ export function createWebEventFilter(config: {
       return null;
     }
     hint.attachments = [];
-    const status = httpStatus(hint.originalException);
+    const api = getApiDiagnostic(hint.originalException);
+    const status = api?.status ?? httpStatus(hint.originalException);
     const screen = normalizeMonitoringUrl(config.pathname());
     return {
       ...event,
@@ -113,22 +115,35 @@ export function createWebEventFilter(config: {
       request: undefined,
       extra: undefined,
       breadcrumbs: event.breadcrumbs?.map(scrubWebBreadcrumb).filter((value) => value !== null),
-      // 사용자 정의 context 대신 SDK의 비식별 실행 환경·trace 연결만 유지합니다.
-      contexts: Object.fromEntries(
-        Object.entries(event.contexts ?? {}).filter(([key]) =>
-          ['browser', 'device', 'os', 'runtime', 'trace', 'profile'].includes(key),
+      // SDK 실행 환경과 API 경계에서 추출한 진단 정보만 허용합니다.
+      contexts: {
+        ...Object.fromEntries(
+          Object.entries(event.contexts ?? {}).filter(([key]) =>
+            ['browser', 'device', 'os', 'runtime', 'trace', 'profile'].includes(key),
+          ),
         ),
-      ),
+        ...(api ? { api } : {}),
+      },
       environment: config.environment,
       release: config.release,
       transaction: screen,
       message: scrubDiagnosticText(event.message),
       logentry: undefined,
-      fingerprint: event.fingerprint?.map((value) => scrubDiagnosticText(value) ?? ''),
+      fingerprint: api
+        ? [
+            api.kind === 'request' ? '{{ default }}' : api.kind,
+            api.method,
+            api.endpoint,
+            String(api.status ?? 'unknown'),
+          ]
+        : event.fingerprint?.map((value) => scrubDiagnosticText(value) ?? ''),
       tags: {
         app: 'web',
         runtime: 'browser',
         screen,
+        ...(api
+          ? { error_kind: api.kind, api_method: api.method, api_endpoint: api.endpoint }
+          : {}),
         ...(status === undefined ? {} : { http_status: status }),
       },
       exception: event.exception && {
@@ -136,7 +151,10 @@ export function createWebEventFilter(config: {
         values: event.exception.values?.map((value) => ({
           ...value,
           type: scrubDiagnosticText(value.type),
-          value: scrubDiagnosticText(value.value),
+          value:
+            api?.kind === 'response_validation' && value.type === 'ZodError'
+              ? 'API 응답 검증 실패'
+              : scrubDiagnosticText(value.value),
           mechanism: value.mechanism && { ...value.mechanism, data: undefined, meta: undefined },
           stacktrace: value.stacktrace && {
             ...value.stacktrace,
