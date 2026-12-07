@@ -14,7 +14,7 @@ export const page = style({
 export const notice = style({
   margin: 0,
   padding: vars.$dimension.x4,
-  borderRadius: vars.$dimension.x2,
+  borderRadius: vars.$radius.r2,
   background: vars.$color.bg.neutralWeak,
   color: vars.$color.fg.neutralMuted,
 });

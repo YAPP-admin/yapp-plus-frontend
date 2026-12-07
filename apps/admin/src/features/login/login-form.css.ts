@@ -4,8 +4,8 @@ import { style } from '@vanilla-extract/css';
 export const page = style({
   minHeight: '100dvh',
   padding: 'clamp(80px, 31.944vh, 345px) 24px 48px',
-  background: '#0f0f12',
-  color: '#fff',
+  background: vars.$color.bg.layerDefault,
+  color: vars.$color.fg.neutral,
   colorScheme: 'dark',
   '@media': { '(max-width: 767px)': { paddingTop: '64px' } },
 });
@@ -42,13 +42,13 @@ export const brandSubtitle = style({
 });
 
 export const form = style({ width: '100%', minWidth: 0 });
-export const fields = style({ display: 'grid', gap: '17px' });
-export const field = style({ display: 'grid', gap: '6px' });
+export const fields = style({ display: 'grid', gap: vars.$dimension.x4 });
+export const field = style({ display: 'grid', gap: vars.$dimension.x1_5 });
 export const label = style({
-  color: '#808087',
-  fontSize: '14px',
+  color: vars.$color.fg.neutralMuted,
+  fontSize: vars.$fontSize.t3,
   fontWeight: vars.$fontWeight.medium,
-  lineHeight: '20px',
+  lineHeight: vars.$lineHeight.t3,
   letterSpacing: '-0.28px',
 });
 
@@ -56,18 +56,21 @@ export const input = style({
   width: '100%',
   minWidth: 0,
   height: '44px',
-  padding: '10px 14px',
+  padding: `${vars.$dimension.x2_5} ${vars.$dimension.x3_5}`,
   border: '1px solid transparent',
-  borderRadius: '8px',
-  background: '#202025',
-  color: '#fff',
-  fontSize: '16px',
-  lineHeight: '24px',
+  borderRadius: vars.$radius.r2,
+  background: vars.$color.bg.neutralWeak,
+  color: vars.$color.fg.neutral,
+  fontSize: vars.$fontSize.t4,
+  lineHeight: vars.$lineHeight.t4,
   letterSpacing: '-0.32px',
   selectors: {
-    '&::placeholder': { color: '#66666d' },
-    '&:focus-visible': { outline: '2px solid #fff', outlineOffset: '3px' },
-    '&[aria-invalid="true"]': { borderColor: '#f04251' },
+    '&::placeholder': { color: vars.$color.fg.neutralMuted },
+    '&:focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outlineOffset: '3px',
+    },
+    '&[aria-invalid="true"]': { borderColor: vars.$color.stroke.criticalSolid },
     '&:disabled': { opacity: 0.6 },
   },
 });
@@ -77,25 +80,28 @@ export const submit = style({
     '&&': {
       width: '100%',
       height: '56px',
-      marginTop: '40px',
-      borderRadius: '10px',
-      background: '#fff',
-      color: '#000',
-      fontSize: '18px',
+      marginTop: vars.$dimension.x10,
+      borderRadius: vars.$radius.r2,
+      background: vars.$color.bg.neutralSolid,
+      color: vars.$color.fg.onNeutralSolid,
+      fontSize: vars.$fontSize.t5,
       fontWeight: vars.$fontWeight.bold,
     },
-    '&&:focus-visible': { outline: '2px solid #fff', outlineOffset: '4px' },
+    '&&:focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outlineOffset: '4px',
+    },
     '&&:disabled': { opacity: 0.6 },
   },
 });
 
 export const feedback = style({
   minHeight: '24px',
-  margin: '40px 0 0',
-  color: '#f04251',
-  fontSize: '16px',
+  margin: `${vars.$dimension.x10} 0 0`,
+  color: vars.$color.fg.critical,
+  fontSize: vars.$fontSize.t4,
   fontWeight: vars.$fontWeight.medium,
-  lineHeight: '24px',
+  lineHeight: vars.$lineHeight.t4,
   letterSpacing: '-0.32px',
   textAlign: 'center',
   overflowWrap: 'anywhere',
@@ -103,7 +109,7 @@ export const feedback = style({
 
 export const fieldError = style({
   margin: 0,
-  color: '#f04251',
-  fontSize: '14px',
-  lineHeight: '20px',
+  color: vars.$color.fg.critical,
+  fontSize: vars.$fontSize.t3,
+  lineHeight: vars.$lineHeight.t3,
 });

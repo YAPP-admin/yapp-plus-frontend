@@ -11,14 +11,14 @@ export const status = style({
   gap: vars.$dimension.x1,
   margin: 0,
   padding: vars.$dimension.x3,
-  borderRadius: vars.$dimension.x2,
+  borderRadius: vars.$radius.r2,
   background: vars.$color.bg.neutralWeak,
 });
 
 export const notice = style({
   margin: 0,
   padding: vars.$dimension.x3,
-  borderRadius: vars.$dimension.x2,
+  borderRadius: vars.$radius.r2,
   background: vars.$color.bg.neutralWeak,
   color: vars.$color.fg.brand,
 });
@@ -40,7 +40,7 @@ export const tableViewport = style({
   maxHeight: 'calc(9 * 4rem)',
   overflow: 'auto',
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  borderRadius: vars.$dimension.x2,
+  borderRadius: vars.$radius.r2,
 });
 
 export const table = style({
