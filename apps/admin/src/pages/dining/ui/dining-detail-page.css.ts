@@ -94,8 +94,8 @@ export const metricUnit = style({
   fontSize: vars.$fontSize.t2,
 });
 
-export const attending = style({ color: vars.$color.fg.positive });
-export const declined = style({ color: vars.$color.fg.critical });
+export const attending = style({ color: vars.$color.fg.positiveContrast });
+export const declined = style({ color: vars.$color.fg.criticalContrast });
 export const unanswered = style({ color: vars.$color.fg.neutralMuted });
 
 export const responseGrid = style({
@@ -241,7 +241,7 @@ export const error = style({
   flexWrap: 'wrap',
   gap: vars.$dimension.x3,
   padding: vars.$dimension.x6,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const visuallyHidden = style({
