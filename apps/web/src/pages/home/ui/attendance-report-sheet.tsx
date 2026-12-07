@@ -1,8 +1,8 @@
 /** 사전 출결 보고의 유형 선택·사유 입력·서버 제출을 바텀시트로 연결합니다. */
 import { AttendanceReportLoading } from './attendance-sheet-loading';
 import { useActivityZIndexBase } from '@seed-design/stackflow';
-import { Checkbox, VStack } from '@seed-design/react';
-import { IconCheckmarkLine } from '@karrotmarket/react-monochrome-icon';
+import { VStack } from '@seed-design/react';
+import { CheckSelectBox, CheckSelectBoxCheckmark } from '../../../../seed-design/ui/select-box';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
 import {
   ActionButton,
@@ -267,14 +267,23 @@ function AttendanceReportContent({
             {(field) => {
               const error = field.state.meta.errors[0];
               return (
-                <VStack as="fieldset" gap="x2_5" className={reportTypeGroup}>
+                <VStack as="fieldset" gap="x3" className={reportTypeGroup}>
                   <legend className={srOnly}>출결 유형</legend>
                   {REPORT_TYPES.map(({ value, label }) => (
-                    <Checkbox.Root
+                    <CheckSelectBox
                       key={value}
+                      label={label}
+                      layout="horizontal"
+                      suffix={<CheckSelectBoxCheckmark />}
                       className={reportTypeOption}
                       checked={field.state.value.includes(value)}
                       disabled={report.pending}
+                      inputProps={{
+                        name: 'types',
+                        value,
+                        'aria-invalid': Boolean(error),
+                        'aria-describedby': error ? typeErrorId : undefined,
+                      }}
                       onCheckedChange={(checked) => {
                         let types = field.state.value.filter((type) => type !== value);
                         if (checked) {
@@ -288,18 +297,7 @@ function AttendanceReportContent({
                         report.reset();
                         setSubmissionMessage('');
                       }}
-                    >
-                      <Checkbox.HiddenInput
-                        name="types"
-                        value={value}
-                        aria-invalid={Boolean(error)}
-                        aria-describedby={error ? typeErrorId : undefined}
-                      />
-                      <Checkbox.Label>{label}</Checkbox.Label>
-                      <Checkbox.Control>
-                        <Checkbox.Indicator checked={<IconCheckmarkLine />} />
-                      </Checkbox.Control>
-                    </Checkbox.Root>
+                    />
                   ))}
                   {error ? (
                     <p id={typeErrorId} role="alert">
