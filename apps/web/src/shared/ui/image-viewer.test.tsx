@@ -1,17 +1,26 @@
 /** 뷰어의 사진 이동과 명시적인 뒤로가기·Escape 닫기를 검증합니다. */
-import { useState } from 'react';
+import { act, useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { ImageViewer, type ImageViewerItem } from './image-viewer';
+
+afterEach(() => vi.unstubAllGlobals());
 
 const ITEMS: ImageViewerItem[] = [
   { id: 'first', src: 'https://images.example.com/first.png', alt: '첫 사진' },
   { id: 'second', src: 'https://images.example.com/second.png', alt: '두 번째 사진' },
 ];
 
-function Gallery({ items = ITEMS }: { items?: ImageViewerItem[] }) {
+function Gallery({
+  items = ITEMS,
+  onMenuChange,
+}: {
+  items?: ImageViewerItem[];
+  onMenuChange?: (open: boolean) => void;
+}) {
   const [imageId, setImageId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <>
       <button type="button" onClick={() => setImageId(items[0]?.id ?? null)}>
@@ -19,7 +28,18 @@ function Gallery({ items = ITEMS }: { items?: ImageViewerItem[] }) {
       </button>
       <ImageViewer
         items={items}
-        navigation={{ imageId, onSelect: setImageId, onClose: () => setImageId(null) }}
+        navigation={{
+          imageId,
+          onSelect: setImageId,
+          onClose: () => setImageId(null),
+          menu: {
+            open: menuOpen,
+            onOpenChange: (open) => {
+              onMenuChange?.(open);
+              setMenuOpen(open);
+            },
+          },
+        }}
       />
     </>
   );
@@ -74,4 +94,112 @@ it('한 장의 만료 사진도 닫을 수 있고 Escape 닫기 요청을 화면
   expect(dialog).toHaveAttribute('aria-modal', 'true');
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+const LINKED_ITEMS: ImageViewerItem[] = [
+  {
+    id: 'linked',
+    src: 'https://example.com/photo.png',
+    alt: '링크 사진',
+    href: 'https://example.com/notice',
+  },
+];
+
+it('링크 메뉴는 원래 주소를 제공하고 Escape·오버레이는 메뉴만 닫는다', async () => {
+  const user = userEvent.setup();
+  render(<Gallery items={LINKED_ITEMS} />);
+  await user.click(screen.getByRole('button', { name: '사진 열기' }));
+  await user.click(screen.getByRole('button', { name: '이미지 메뉴' }));
+  const link = await screen.findByRole('menuitem', { name: '연결된 링크 열기' });
+  expect(link).toHaveAttribute('href', 'https://example.com/notice');
+  expect(link).toHaveAttribute('target', '_blank');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  expect(screen.getByRole('dialog')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '이미지 메뉴' }));
+  await user.click(screen.getByRole('button', { name: '이미지 메뉴 닫기' }));
+  expect(screen.getByRole('dialog')).toBeVisible();
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+});
+
+it('브라우저 확대는 열린 메뉴와 케밥을 숨기고 기본 배율에서 케밥만 복원한다', async () => {
+  const viewport = Object.assign(new EventTarget(), {
+    scale: 1,
+    height: 800,
+    width: 400,
+    offsetLeft: 0,
+    offsetTop: 0,
+  });
+  vi.stubGlobal('visualViewport', viewport);
+  const user = userEvent.setup();
+  render(<Gallery items={LINKED_ITEMS} />);
+  await user.click(screen.getByRole('button', { name: '사진 열기' }));
+  await user.click(screen.getByRole('button', { name: '이미지 메뉴' }));
+  await screen.findByRole('menu');
+  act(() => {
+    viewport.height = 400;
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  expect(screen.getByRole('button', { name: '이미지 메뉴' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  expect(screen.getByRole('menu')).toBeVisible();
+  act(() => {
+    viewport.scale = 2;
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  expect(screen.queryByRole('button', { name: '이미지 메뉴' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '이미지 메뉴 닫기' })).not.toBeInTheDocument();
+  act(() => {
+    viewport.scale = 1;
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  expect(screen.getByRole('button', { name: '이미지 메뉴' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+});
+
+it.each([
+  'javascript:alert(1)',
+  'data:text/plain,hello',
+  'ftp://example.com/photo',
+  '/relative',
+  'invalid-url',
+])('허용하지 않은 링크에는 케밥을 제공하지 않는다: %s', async (href) => {
+  render(<Gallery items={[{ id: 'unsafe', src: null, alt: '사진', href }]} />);
+  await userEvent.click(screen.getByRole('button', { name: '사진 열기' }));
+  expect(screen.queryByRole('button', { name: '이미지 메뉴' })).not.toBeInTheDocument();
+});
+
+it('상단 뒤로가기와 메뉴 오버레이는 메뉴 닫기 요청을 한 번만 전달한다', async () => {
+  const onMenuChange = vi.fn<(open: boolean) => void>();
+  const user = userEvent.setup();
+  render(<Gallery items={LINKED_ITEMS} onMenuChange={onMenuChange} />);
+  await user.click(screen.getByRole('button', { name: '사진 열기' }));
+  for (const control of ['전체보기 뒤로가기', '이미지 메뉴 닫기']) {
+    await user.click(screen.getByRole('button', { name: '이미지 메뉴' }));
+    await screen.findByRole('menu');
+    onMenuChange.mockClear();
+    await user.click(screen.getByRole('button', { name: control }));
+    expect(onMenuChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(screen.getByRole('dialog')).toBeVisible();
+  }
+});
+
+it('HTTP localhost 링크도 기존과 같이 사용할 수 있다', async () => {
+  const user = userEvent.setup();
+  render(
+    <Gallery
+      items={[{ id: 'local', src: null, alt: '사진', href: 'http://localhost:3003/notice' }]}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: '사진 열기' }));
+  await user.click(screen.getByRole('button', { name: '이미지 메뉴' }));
+  expect(await screen.findByRole('menuitem', { name: '연결된 링크 열기' })).toHaveAttribute(
+    'href',
+    'http://localhost:3003/notice',
+  );
 });

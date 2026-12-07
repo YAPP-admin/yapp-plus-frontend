@@ -82,3 +82,18 @@ export const VeryTall: Story = {
     initialId: null,
   },
 };
+
+export const Linked: Story = {
+  args: {
+    items: [
+      {
+        ...ITEMS[0],
+        id: 'linked',
+        src: sampleImage(400),
+        alt: '링크 사진',
+        href: 'https://example.com/notice',
+      },
+    ],
+    initialId: null,
+  },
+};
