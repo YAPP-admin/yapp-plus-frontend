@@ -1,0 +1,9 @@
+/** 웹 전용 UI 사례를 다른 앱 내부 import 없이 실행합니다. */
+import type { StorybookConfig } from '@storybook/react-vite';
+
+const storybookConfig: StorybookConfig = {
+  stories: ['../src/shared/ui/**/*.stories.tsx'],
+  framework: { name: '@storybook/react-vite', options: {} },
+  core: { disableTelemetry: true },
+};
+export default storybookConfig;

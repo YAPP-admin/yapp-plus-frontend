@@ -7,7 +7,14 @@ import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { AppBar } from '../../../seed-design/ui/app-bar';
 import { AppScreen, AppScreenContent } from '../../../seed-design/ui/app-screen';
 import { useAppScreenOptions } from '../platform';
-import { screen, screenBasement, scrollLayer, scrollStart, statusBar } from './activity-screen.css';
+import {
+  screen,
+  screenBasement,
+  scrollLayer,
+  lockedScrollLayer,
+  scrollStart,
+  statusBar,
+} from './activity-screen.css';
 
 const SAFE_AREA_SNACKBAR_REGION_STYLE = {
   ...SNACKBAR_REGION_STYLE,
@@ -18,6 +25,7 @@ const SAFE_AREA_SNACKBAR_REGION_STYLE = {
 export function ActivityScreen({
   children,
   preventSwipeBack,
+  scrollLocked = false,
   showBack: _showBack = true,
   title,
   background = 'layerDefault',
@@ -25,6 +33,8 @@ export function ActivityScreen({
 }: {
   children: ReactNode;
   preventSwipeBack?: boolean;
+  /** 전체보기 중 현재 화면의 스크롤 위치를 보존하며 배경 스크롤만 잠급니다. */
+  scrollLocked?: boolean;
   showBack?: boolean;
   title: string;
   background?: 'layerDefault' | 'layerBasement';
@@ -73,7 +83,10 @@ export function ActivityScreen({
         >
           {/* 화면별 헤더는 유지하고 OS 상태바 영역만 스크롤 내용 위에 덮습니다. */}
           <AppBar className={`${statusBar} ${backgroundClassName}`} aria-hidden="true" />
-          <AppScreenContent ref={layerRef} className={`${scrollLayer} ${backgroundClassName}`}>
+          <AppScreenContent
+            ref={layerRef}
+            className={`${scrollLayer} ${backgroundClassName} ${scrollLocked ? lockedScrollLayer : ''}`}
+          >
             <span ref={startRef} className={scrollStart} aria-hidden="true" />
             <ScreenActiveContext value={isActive}>{children}</ScreenActiveContext>
           </AppScreenContent>

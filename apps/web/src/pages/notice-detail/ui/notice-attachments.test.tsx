@@ -1,5 +1,6 @@
-/** 첨부 이미지의 탐색 UI 미노출을 검증한다. */
+/** 첨부 원본 선택과 썸네일의 기존 로딩·오류 처리를 검증합니다. */
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { attachmentLoading } from './notice-detail-page.css';
 import { memberNoticeDetailFixture } from '../../../mocks/member-notice-handlers';
@@ -7,14 +8,23 @@ import { NoticeAttachments } from './notice-attachments';
 
 afterEach(() => vi.restoreAllMocks());
 
-it('여러 이미지에도 별도 버튼·현재 위치·실시간 위치 안내를 표시하지 않는다', () => {
+const VIEWER = vi.hoisted(() => ({
+  imageId: null,
+  onSelect: vi.fn<(id: string) => void>(),
+  onClose: vi.fn<() => void>(),
+}));
+vi.mock('../model/use-notice-image-viewer', () => ({ useNoticeImageViewer: () => VIEWER }));
+
+it('원래 순서의 썸네일에서 해당 사진을 선택하고 전체보기 컨트롤은 미리 표시하지 않는다', async () => {
   const images = memberNoticeDetailFixture.images.flatMap((image) => [
     image,
     { ...image, imageKey: 'second-image', filename: '두 번째 안내.png' },
   ]);
   render(<NoticeAttachments images={images} />);
 
-  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: '두 번째 안내.png 전체보기' }));
+  expect(VIEWER.onSelect).toHaveBeenCalledWith('second-image');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.queryByText('1 / 2')).not.toBeInTheDocument();
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });

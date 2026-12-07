@@ -121,7 +121,7 @@ function NoticeDetailContent({ postId }: { postId: number }) {
           <NoticeMarkdown content={detail.contentMarkdown} />
         </article>
 
-        {detail.images.length ? <NoticeAttachments images={detail.images} /> : null}
+        <NoticeAttachments images={detail.images} />
 
         <section ref={endRef} className={confirmSection} aria-label="공지 확인">
           <div className={confirmTextGroup}>

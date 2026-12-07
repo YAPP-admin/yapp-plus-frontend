@@ -170,6 +170,21 @@ export const attachmentImage = style({
   background: vars.$color.bg.neutralMuted,
 });
 
+export const attachmentTrigger = style({
+  selectors: {
+    '&&': {
+      display: 'block',
+      width: '100%',
+      padding: 0,
+      border: 0,
+      background: 'transparent',
+      cursor: 'zoom-in',
+      height: 'auto',
+    },
+  },
+  ':focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: '2px' },
+});
+
 // 원본 비율과 관계없이 이미지를 4:5 프레임에 꽉 채운다.
 globalStyle(`${attachmentImage} img`, { objectFit: 'cover' });
 

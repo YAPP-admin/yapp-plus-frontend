@@ -13,6 +13,8 @@ export const scrollLayer = style({
   minHeight: 0,
 });
 
+export const lockedScrollLayer = style({ overflow: 'hidden' });
+
 export const statusBar = style({
   height: 'var(--seed-safe-area-top)',
   pointerEvents: 'none',

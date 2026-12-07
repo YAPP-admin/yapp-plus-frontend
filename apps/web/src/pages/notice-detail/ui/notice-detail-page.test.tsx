@@ -16,6 +16,14 @@ import { memberNoticeDetailQueryOptions } from '../model/notice-detail-query';
 import { NoticeDetailPage } from './notice-detail-page';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 
+vi.mock('../model/use-notice-image-viewer', () => ({
+  useNoticeImageViewer: () => ({
+    imageId: null,
+    onSelect: vi.fn<(id: string) => void>(),
+    onClose: vi.fn<() => void>(),
+  }),
+}));
+
 const navigation = vi.hoisted(() => ({ isRoot: true, pop: vi.fn<() => void>() }));
 vi.mock('@stackflow/react', () => ({
   useFlow: () => navigation,
