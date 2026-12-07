@@ -20,6 +20,11 @@ import {
 import { IconChevronLeftLine, IconChevronRightLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon } from '@yapp-plus/ui';
 import * as styles from './image-viewer.css';
+import { z } from 'zod';
+import { useVisualViewportZoomed } from '@/shared/lib/use-visual-viewport-zoomed';
+import { ImageViewerMenu } from './image-viewer-menu';
+
+const imageLinkSchema = z.url({ protocol: /^https?$/ });
 
 // 이미지의 크기·위치와 배경 투명도가 같은 곡선으로 함께 변합니다.
 const VIEWER_TRANSITION: Transition = { type: 'tween', duration: 0.2, ease: 'easeOut' };
@@ -40,6 +45,8 @@ export type ImageViewerItem = {
   id: string;
   src: string | null;
   alt: string;
+  /** 이미지를 감싼 HTTP(S) 링크는 전체보기의 메뉴에서 제공합니다. */
+  href?: string;
   /** 썸네일에서 확인한 원본 비율로 첫 Motion 측정 전에 확대 영역의 높이를 확보합니다. */
   aspectRatio?: number;
 };
@@ -49,6 +56,8 @@ export type ImageViewerNavigation = {
   imageId: string | null;
   onSelect: (imageId: string) => void;
   onClose: () => void;
+  /** 화면 이력에 메뉴를 연결할 때 제공하며, 없으면 뷰어 내부에서 관리합니다. */
+  menu?: { open: boolean; onOpenChange: (open: boolean) => void };
 };
 
 /** 선택한 사진이 있을 때만 modal을 엽니다. 브라우저 기본 핀치와 배율은 제어하지 않습니다. */
@@ -96,17 +105,31 @@ function OpenImageViewer({
   const reducedMotion = useReducedMotion();
   const [dialogOpen, setDialogOpen] = useState(true);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [localMenuOpen, setLocalMenuOpen] = useState(false);
+  const menuOpen = navigation.menu?.open ?? localMenuOpen;
+  const setMenuOpen = navigation.menu?.onOpenChange ?? setLocalMenuOpen;
+  const zoomed = useVisualViewportZoomed();
+  const href = imageLinkSchema.safeParse(item.href).data;
+  useEffect(() => {
+    if (menuOpen && (zoomed || !href)) {
+      setMenuOpen(false);
+    }
+  }, [menuOpen, zoomed, href, setMenuOpen]);
   const [loadedRatio, setLoadedRatio] = useState<{ imageId: string; ratio: number } | null>(null);
   const aspectRatio =
     item.aspectRatio ?? (loadedRatio?.imageId === item.id ? loadedRatio.ratio : 1);
   const closeViewer = () => {
     if (isPresent) {
-      navigation.onClose();
+      if (menuOpen) {
+        setMenuOpen(false);
+      } else {
+        navigation.onClose();
+      }
     }
   };
 
   const selectAdjacent = (offset: number) => {
-    if (!isPresent) {
+    if (!isPresent || menuOpen) {
       return;
     }
     const next = items[index + offset];
@@ -122,8 +145,8 @@ function OpenImageViewer({
       open={dialogOpen}
       closeOnInteractOutside={false}
       onOpenChange={(open) => {
-        if (!open && isPresent) {
-          navigation.onClose();
+        if (!open) {
+          closeViewer();
         }
       }}
     >
@@ -152,7 +175,7 @@ function OpenImageViewer({
             className={styles.dialog}
             aria-label="이미지 전체보기"
             onKeyDown={(event) => {
-              if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+              if (!menuOpen && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
                 event.preventDefault();
                 event.stopPropagation();
                 selectAdjacent(event.key === 'ArrowLeft' ? -1 : 1);
@@ -196,6 +219,15 @@ function OpenImageViewer({
                   </AnimatePresence>
                 </span>
               </div>
+              {menuOpen && !zoomed ? (
+                <ActionButton
+                  type="button"
+                  variant="ghost"
+                  className={styles.menuBackdrop}
+                  aria-label="이미지 메뉴 닫기"
+                  onClick={() => setMenuOpen(false)}
+                />
+              ) : null}
               <div className={styles.toolbar}>
                 <ActionButton
                   type="button"
@@ -207,6 +239,14 @@ function OpenImageViewer({
                 >
                   <Icon svg={<IconChevronLeftLine />} color="palette.staticWhite" />
                 </ActionButton>
+                {href && !zoomed && isPresent ? (
+                  <ImageViewerMenu
+                    href={href}
+                    open={menuOpen}
+                    onOpenChange={setMenuOpen}
+                    container={dialogRef}
+                  />
+                ) : null}
               </div>
               <motion.div
                 className={styles.navigation}
@@ -222,7 +262,7 @@ function OpenImageViewer({
                     layout="iconOnly"
                     className={styles.control}
                     aria-label="이전 사진"
-                    disabled={index === 0}
+                    disabled={index === 0 || menuOpen}
                     onClick={() => selectAdjacent(-1)}
                   >
                     <Icon svg={<IconChevronLeftLine />} color="palette.staticWhite" />
@@ -238,7 +278,7 @@ function OpenImageViewer({
                     layout="iconOnly"
                     className={styles.control}
                     aria-label="다음 사진"
-                    disabled={index === items.length - 1}
+                    disabled={index === items.length - 1 || menuOpen}
                     onClick={() => selectAdjacent(1)}
                   >
                     <Icon svg={<IconChevronRightLine />} color="palette.staticWhite" />

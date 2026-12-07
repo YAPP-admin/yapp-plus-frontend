@@ -70,7 +70,7 @@ export const message = style({
 });
 export const toolbar = style({
   position: 'absolute',
-  zIndex: 1,
+  zIndex: 3,
   top: 'var(--safe-area-inset-top, env(safe-area-inset-top, 0px))',
   left: 0,
   right: 0,
@@ -99,4 +99,23 @@ export const navigation = style({
   minHeight: '44px',
   padding: `${vars.$dimension.x2} ${vars.$dimension.x2} calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + ${vars.$dimension.x2})`,
   background: vars.$color.palette.staticBlack,
+});
+
+export const linkMenu = style({ marginLeft: 'auto', pointerEvents: 'auto' });
+export const menuPositioner = style({ zIndex: 4 });
+export const menuBackdrop = style({
+  selectors: {
+    '&&': {
+      position: 'absolute',
+      inset: 0,
+      width: '100%',
+      height: '100%',
+      padding: 0,
+      borderRadius: 0,
+      background: vars.$color.bg.overlay,
+      scale: '1',
+      zIndex: 2,
+      touchAction: 'auto',
+    },
+  },
 });
