@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Box, Text, VStack } from '@seed-design/react';
+import { Box, HStack, Text, VStack } from '@seed-design/react';
 import { UserRound } from 'lucide-react';
 import { ActionButton, ResultSection, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 import { PageHeader } from '~/shared/ui/page-header';
@@ -220,7 +220,7 @@ function PendingMemberTable({
                 </time>
               </td>
               <td>
-                <div className={styles.actionGroup}>
+                <HStack gap="x2">
                   <ActionButton
                     type="button"
                     size="small"
@@ -239,7 +239,7 @@ function PendingMemberTable({
                   >
                     거절
                   </ActionButton>
-                </div>
+                </HStack>
               </td>
             </tr>
           ))}
