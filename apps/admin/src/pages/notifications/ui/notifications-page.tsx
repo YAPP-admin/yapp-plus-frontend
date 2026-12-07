@@ -354,20 +354,18 @@ export function NotificationsView({
           </thead>
           <tbody className={styles.tableBody}>{renderHistoryContent()}</tbody>
         </table>
-        {showSendButton && (
-          <div className={styles.listActionRow}>
-            <ActionButton
-              type="button"
-              variant="neutralWeak"
-              size="small"
-              className={styles.sendButton}
-              onClick={onSend}
-            >
-              <Plus size={17} strokeWidth={2} aria-hidden="true" />
-              알림 보내기
-            </ActionButton>
-          </div>
-        )}
+        <div className={styles.listActionRow} hidden={!showSendButton}>
+          <ActionButton
+            type="button"
+            variant="neutralWeak"
+            size="small"
+            className={styles.sendButton}
+            onClick={onSend}
+          >
+            <Plus size={17} strokeWidth={2} aria-hidden="true" />
+            알림 보내기
+          </ActionButton>
+        </div>
       </section>
     </main>
   );

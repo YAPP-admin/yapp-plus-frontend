@@ -1533,6 +1533,20 @@ describe('알림 발송 내역 탐색', () => {
     expect(screen.getByRole('button', { name: '알림 보내기' })).toBeVisible();
   });
 
+  it('키보드로 알림 작성 모달을 닫으면 열기 버튼으로 포커스가 돌아온다', async () => {
+    const user = userEvent.setup();
+    await renderRoute('/notifications');
+    const trigger = await screen.findByRole('button', { name: '알림 보내기' });
+    trigger.focus();
+
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog')).toBeVisible();
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: '알림 보내기' })).toHaveFocus();
+  });
+
   it('예약된 알림의 메뉴에서 예약 취소 확인창을 연다', async () => {
     const user = userEvent.setup();
     await renderRoute('/notifications');
