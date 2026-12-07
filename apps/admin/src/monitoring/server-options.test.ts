@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import { ApiError } from '@yapp-plus/api';
 import { createServerOptions } from './server-options';
-import { shouldReportServerError } from './server-policy';
+import { shouldReportError } from './policy';
 
 const ENV = {
   SENTRY_ENABLED: 'true',
@@ -41,12 +41,12 @@ it.each([
   [500, true],
   [503, true],
 ])('API 상태 %s를 분류한다', (status, report) => {
-  expect(shouldReportServerError(new ApiError(status, { private: 'body' }))).toBe(report);
-  expect(shouldReportServerError(new Response(null, { status }))).toBe(report);
+  expect(shouldReportError(new ApiError(status, { private: 'body' }))).toBe(report);
+  expect(shouldReportError(new Response(null, { status }))).toBe(report);
 });
 it('취소를 제외하고 서버의 네트워크·코드 오류는 유지한다', () => {
-  expect(shouldReportServerError(new DOMException('cancelled', 'AbortError'))).toBe(false);
-  expect(shouldReportServerError(new TypeError('Failed to fetch'))).toBe(true);
+  expect(shouldReportError(new DOMException('cancelled', 'AbortError'))).toBe(false);
+  expect(shouldReportError(new TypeError('Failed to fetch'))).toBe(true);
 });
 
 function activeOptions() {
@@ -184,8 +184,6 @@ it('Nitro 시작 코드와 SSR 번들의 ApiError 클래스가 달라도 인증 
     name: 'ApiError',
     status: 401,
   });
-  expect(shouldReportServerError(error)).toBe(false);
-  expect(shouldReportServerError(Object.assign(new Error('코드 오류'), { status: 401 }))).toBe(
-    true,
-  );
+  expect(shouldReportError(error)).toBe(false);
+  expect(shouldReportError(Object.assign(new Error('코드 오류'), { status: 401 }))).toBe(true);
 });

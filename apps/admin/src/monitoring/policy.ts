@@ -1,6 +1,6 @@
-/** 관리자 서버의 설정·오류·진단 데이터를 정제하며 Node와 Worker가 같은 정책을 사용합니다. */
+/** 관리자의 설정·오류·진단 데이터를 정제하며 브라우저·Node·Worker가 같은 정책을 사용합니다. */
 import type { Breadcrumb, ErrorEvent, EventHint } from '@sentry/cloudflare';
-import { isHTTPError } from 'ky';
+import { isHTTPError, isNetworkError } from 'ky';
 
 const SCREEN_ROOTS = new Set([
   'login',
@@ -12,12 +12,15 @@ const SCREEN_ROOTS = new Set([
 ]);
 
 /** 활성화 여부·필수 값·환경만 확인하며 불완전한 설정은 수집하지 않습니다. DSN 해석은 SDK에 맡깁니다. */
-export function readServerMonitoringConfig(env: Record<string, unknown>) {
-  const dsn = env.SENTRY_ADMIN_DSN;
-  const environment = env.SENTRY_ENVIRONMENT;
-  const release = env.SENTRY_RELEASE;
+export function readMonitoringConfig(input: {
+  enabled: unknown;
+  dsn: unknown;
+  environment: unknown;
+  release: unknown;
+}) {
+  const { enabled, dsn, environment, release } = input;
   if (
-    env.SENTRY_ENABLED !== 'true' ||
+    enabled !== 'true' ||
     typeof dsn !== 'string' ||
     !dsn.trim() ||
     (environment !== 'development' && environment !== 'production') ||
@@ -45,12 +48,22 @@ function httpStatus(error: unknown): number | undefined {
   return isHTTPError(error) ? error.response.status : undefined;
 }
 
-/** 일반 4xx·취소를 제외하고 서버 장애와 원인을 알 수 없는 오류는 유지합니다. */
-export function shouldReportServerError(error: unknown): boolean {
+/** 일반 4xx·취소와 확인된 브라우저 오프라인만 제외하고 서버 장애·코드 오류는 유지합니다. */
+export function shouldReportError(error: unknown, online = true): boolean {
   const status = httpStatus(error);
   return (
     !(status !== undefined && status >= 400 && status < 500) &&
-    !(error instanceof Error && error.name === 'AbortError')
+    !(error instanceof Error && error.name === 'AbortError') &&
+    (online ||
+      !(
+        isNetworkError(error) ||
+        (error instanceof TypeError &&
+          [
+            'Failed to fetch',
+            'Load failed',
+            'NetworkError when attempting to fetch resource.',
+          ].includes(error.message))
+      ))
   );
 }
 
@@ -76,13 +89,14 @@ function scrubCodeUrl(value: string | undefined): string | undefined {
 }
 
 /** SDK 이벤트를 보존하고 민감한 필드만 제거·정제합니다. 동일 객체 중복은 SDK가 처리합니다. */
-export function createServerEventFilter(config: {
+export function createEventFilter(config: {
   environment: string;
   release: string;
   runtime: string;
+  online?: () => boolean;
 }) {
   return (event: ErrorEvent, hint: EventHint): ErrorEvent | null => {
-    if (!shouldReportServerError(hint.originalException)) {
+    if (!shouldReportError(hint.originalException, config.online?.() ?? true)) {
       return null;
     }
     hint.attachments = [];
@@ -93,7 +107,7 @@ export function createServerEventFilter(config: {
       user: event.user?.id === undefined ? undefined : { id: event.user.id },
       request: undefined,
       extra: undefined,
-      breadcrumbs: event.breadcrumbs?.map(scrubServerBreadcrumb).filter((value) => value !== null),
+      breadcrumbs: event.breadcrumbs?.map(scrubBreadcrumb).filter((value) => value !== null),
       // 사용자 정의 context 대신 SDK의 비식별 실행 환경·trace 연결만 유지합니다.
       contexts: Object.fromEntries(
         Object.entries(event.contexts ?? {}).filter(([key]) =>
@@ -152,7 +166,7 @@ export function normalizeMonitoringUrl(value: string): string {
   try {
     const parts = new URL(value.replace(/^[A-Z]+ /, ''), 'https://monitoring.invalid').pathname
       .split('/')
-      .filter(Boolean);
+      .filter((part) => Boolean(part) && !part.startsWith('_'));
     const [root, ...rest] = parts;
     if (root === 'api') {
       return '/api/:path';
@@ -167,7 +181,7 @@ export function normalizeMonitoringUrl(value: string): string {
 }
 
 /** 네트워크·탐색 이력의 상태와 정규화 경로만 남기고 콘솔·DOM 원문은 제외합니다. */
-export function scrubServerBreadcrumb(breadcrumb: Breadcrumb) {
+export function scrubBreadcrumb(breadcrumb: Breadcrumb) {
   if (breadcrumb.category === 'navigation') {
     return {
       ...breadcrumb,

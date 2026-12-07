@@ -1,10 +1,13 @@
 import { createRouter } from '@tanstack/react-router';
+import { connectAdminRouter } from './monitoring/report-error';
 import { routeTree } from './routeTree.gen';
 
 export function getRouter() {
-  return createRouter({
+  const router = createRouter({
     routeTree,
     defaultPreload: 'intent',
     scrollRestoration: true,
   });
+  connectAdminRouter(router);
+  return router;
 }
