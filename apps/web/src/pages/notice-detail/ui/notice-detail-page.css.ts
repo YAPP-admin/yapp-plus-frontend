@@ -226,6 +226,11 @@ export const confirmCount = style({
   margin: 0,
 });
 
+/** 읽음 상태와 관계없이 확인 버튼에 최대 모서리 반경을 적용한다. */
+export const confirmButton = style({
+  borderRadius: vars.$radius.full,
+});
+
 /** SEED 이미지 상태를 사용해 캐시된 실패에서도 스켈레톤 대신 오류 안내를 표시합니다. */
 export const attachmentLoading = style({
   selectors: {

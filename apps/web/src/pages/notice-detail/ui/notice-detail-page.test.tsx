@@ -14,6 +14,7 @@ import { apiBaseUrl, server } from '../../../mocks/server';
 import { memberNoticeDetailFixture } from '../../../mocks/member-notice-handlers';
 import { memberNoticeDetailQueryOptions } from '../model/notice-detail-query';
 import { NoticeDetailPage } from './notice-detail-page';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 
 const navigation = vi.hoisted(() => ({ isRoot: true, pop: vi.fn<() => void>() }));
 vi.mock('@stackflow/react', () => ({
@@ -119,12 +120,36 @@ it('여러 첨부 이미지는 서버 응답 순서와 대체 텍스트를 유�
 
 it('읽음 저장 성공 뒤 서버 읽음 상태를 다시 조회하고 인원 수를 임의로 늘리지 않는다', async () => {
   const user = userEvent.setup();
-  renderPage();
+  const requestSpy = vi.fn<() => void>();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  let read = false;
+  server.use(
+    http.get(`${apiBaseUrl}/api/posts/2`, () =>
+      HttpResponse.json({ ...memberNoticeDetailFixture, read }),
+    ),
+    http.put(`${apiBaseUrl}/api/posts/2/read`, () => {
+      requestSpy();
+      read = true;
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const { client } = renderPage();
+  configureAnalyticsCapture(client, capture);
 
   await user.click(await screen.findByRole('button', { name: '확인했어요' }));
 
-  await waitFor(() => expect(screen.getByRole('button', { name: '확인했어요' })).toBeDisabled());
+  await waitFor(() => expect(requestSpy).toHaveBeenCalledTimes(1));
+  const button = await screen.findByRole('button', { name: '확인했어요' });
+  expect(button).toBeEnabled();
   expect(screen.getByText('지금까지 13명이 확인했어요!')).toBeVisible();
+  expect(capture).toHaveBeenCalledWith(expect.objectContaining({ name: 'notice_read_confirmed' }));
+  capture.mockClear();
+
+  await user.click(button);
+  await user.keyboard('{Enter} ');
+
+  expect(requestSpy).toHaveBeenCalledTimes(1);
+  expect(capture).not.toHaveBeenCalled();
 });
 
 it('저장 중 연속 클릭해도 읽음 PUT 요청은 한 번만 보낸다', async () => {
@@ -156,8 +181,10 @@ it('저장 중 연속 클릭해도 읽음 PUT 요청은 한 번만 보낸다', a
   await waitFor(() => expect(button).toHaveTextContent('확인했어요'));
 });
 
-it('이미 읽은 공지는 확인 버튼을 비활성화하고 PUT을 보내지 않는다', async () => {
+it('이미 읽은 공지는 완료 버튼을 활성 상태로 표시하고 재입력해도 PUT과 분석 이벤트를 보내지 않는다', async () => {
+  const user = userEvent.setup();
   const requestSpy = vi.fn<() => void>();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
   server.use(
     http.get(`${apiBaseUrl}/api/posts/2`, () =>
       HttpResponse.json({ ...memberNoticeDetailFixture, read: true }),
@@ -167,10 +194,16 @@ it('이미 읽은 공지는 확인 버튼을 비활성화하고 PUT을 보내지
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  renderPage();
+  const { client } = renderPage();
+  configureAnalyticsCapture(client, capture);
 
-  expect(await screen.findByRole('button', { name: '확인했어요' })).toBeDisabled();
+  const button = await screen.findByRole('button', { name: '확인했어요' });
+  expect(button).toBeEnabled();
+  capture.mockClear();
+  await user.click(button);
+  await user.keyboard('{Enter} ');
   expect(requestSpy).not.toHaveBeenCalled();
+  expect(capture).not.toHaveBeenCalled();
 });
 
 it('오프라인에서는 확인 버튼을 비활성화하고 읽음 PUT을 예약하지 않는다', async () => {
@@ -234,7 +267,7 @@ it('읽음 저장 뒤 상세 재조회가 실패해도 확인 상태와 본문�
   await user.click(await screen.findByRole('button', { name: '확인했어요' }));
 
   await waitFor(() => expect(detailRequests).toBe(2));
-  expect(screen.getByRole('button', { name: '확인했어요' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '확인했어요' })).toBeEnabled();
   expect(screen.getByText('기한 안에 과제를 제출해 주세요.')).toBeVisible();
 });
 
