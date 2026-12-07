@@ -14,6 +14,7 @@ import {
 } from '@yapp-plus/api/generated';
 import { ActionButton, ResultSection, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 import { Portal, SidePanel } from '@seed-design/react';
+import { vars } from '@seed-design/css/vars';
 import { overlay } from 'overlay-kit';
 import { X } from 'lucide-react';
 import { useAdminGeneration } from '~/features/admin-generation';
@@ -138,10 +139,10 @@ function TeamMappingQueryState({
     <main
       style={{
         display: 'grid',
-        gap: '2rem',
+        gap: vars.$dimension.x8,
         maxWidth: '72rem',
         margin: '0 auto',
-        padding: '4rem 1.5rem',
+        padding: `${vars.$dimension.x16} ${vars.$dimension.x6}`,
       }}
     >
       <section aria-live="polite">

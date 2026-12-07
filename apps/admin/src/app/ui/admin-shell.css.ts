@@ -217,7 +217,7 @@ export const closeButton = style({
     '&&': {
       width: '3.25rem',
       height: '3.25rem',
-      padding: '0.875rem',
+      padding: vars.$dimension.x3_5,
       color: vars.$color.fg.neutral,
       touchAction: 'manipulation',
     },

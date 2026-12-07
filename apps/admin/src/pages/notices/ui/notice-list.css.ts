@@ -14,7 +14,7 @@ export const results = style({
 export const list = style({
   display: 'grid',
   gridTemplateColumns: 'minmax(0, 1fr)',
-  gap: 9,
+  gap: vars.$dimension.x2,
   padding: 0,
   margin: 0,
   listStyle: 'none',
