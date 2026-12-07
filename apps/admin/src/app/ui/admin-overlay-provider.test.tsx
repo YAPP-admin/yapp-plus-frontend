@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Dialog, Portal } from '@seed-design/react';
+import { seedThemeScript } from '@yapp-plus/ui/seed-theme';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -154,6 +155,48 @@ it('모달이 Query·Router 컨텍스트를 공유하고 확인값을 콜백으�
   await user.click(screen.getByRole('button', { name: '확인' }));
   expect(onConfirm).toHaveBeenCalledExactlyOnceWith('선택한 일정');
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+it('시스템 테마가 바뀌어도 Portal 모달의 입력과 포커스를 유지한다', async () => {
+  let dark = false;
+  const events = new EventTarget();
+  const previousScheme = document.documentElement.dataset.seedUserColorScheme;
+  vi.spyOn(window, 'matchMedia').mockImplementation(() => ({
+    get matches() {
+      return dark;
+    },
+    media: '(prefers-color-scheme: dark)',
+    onchange: null,
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => true,
+  }));
+
+  try {
+    window.eval(seedThemeScript);
+    const { user } = await setup();
+    await user.click(screen.getByRole('button', { name: '모달 열기' }));
+    const input = await screen.findByLabelText('선택값');
+    await user.type(input, '유지할 초안');
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.closest('[data-seed-user-color-scheme="light"]')).toBe(document.documentElement);
+
+    dark = true;
+    events.dispatchEvent(new Event('change'));
+    expect(dialog.closest('[data-seed-user-color-scheme="dark"]')).toBe(document.documentElement);
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(input).toHaveValue('유지할 초안');
+    expect(input).toHaveFocus();
+  } finally {
+    vi.restoreAllMocks();
+    if (previousScheme === undefined) {
+      delete document.documentElement.dataset.seedUserColorScheme;
+    } else {
+      document.documentElement.dataset.seedUserColorScheme = previousScheme;
+    }
+  }
 });
 
 it('검색 조건만 바뀌면 초안을 유지하고 pathname이 바뀌면 모달을 제거한다', async () => {
