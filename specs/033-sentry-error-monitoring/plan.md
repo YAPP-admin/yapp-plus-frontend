@@ -19,7 +19,7 @@
 - 배포: Cloudflare 개발 웹·관리자, Vercel 운영, xcode-27 로컬 IPA·EAS dev/testflight OTA.
 - 저장소·성능: 신규 DB·공용 패키지 없음. 수집 장애가 사용자 응답을 기다리게 하지 않는다.
 - 검증: Vitest·Testing Library, 두 관리자 preset 빌드·Workers 실행, 실기기 TestFlight.
-- 의존성 후보: JS SDK 11.23.0, React Native SDK 8.37.0. 조사일 npm 조회 결과이며 구현 시
+- 의존성 후보: JS SDK 11.23.0, React Native SDK 8.28.1(Expo 58 권장 범위). JS는 조사일 npm 조회, 모바일은 Expo 58 권장 범위이며 구현 시
   호환성·release age·설치 스크립트 정책을 확인하고 catalog에 정확한 버전으로 고정한다.
 
 ## 헌법 점검
@@ -87,7 +87,7 @@ origin/main `c9800764`까지 fast-forward하고 최신 앱·배포 지침을 재
 1. 연결·명세: 이 문서와 수집·설정 계약을 리뷰한다. 앱 코드는 아직 수정하지 않는다.
 2. 회원 웹: 개발 배포에서 실제 오류·정제·소스맵·업로드 실패를 검증한 뒤 리뷰한다.
 3. 관리자: Start/Router 최소 업그레이드를 별도 PR로 먼저 리뷰한다. 이후 SDK 설치·Cloudflare 어댑터 검증을 진행하고 두 preset·CSRF·요청 격리를 확인해 리뷰한다. 업그레이드와 두 SDK 설치를 합치면 lockfile만 803줄이므로 같은 PR에 넣지 않는다.
-4. 모바일: 네이티브 SDK 추가와 버전 증가, 두 새 바이너리, OTA 순서를 확인해 리뷰한다.
+4. 모바일: SDK·Expo/Metro 준비, 오류/관측 수집, IPA/OTA 전달을 각각 800줄 미만 리뷰로 분리한다. 공동 출시 계약의 1.0.12와 fingerprint를 유지하고 두 새 바이너리·OTA를 검증한다.
 5. 운영 확인: 검증된 main 배포 후 실제 원본 스택을 확인하고 임시 오류 trigger를 제거한다.
 
 각 리뷰 단위는 lockfile까지 계산해 PR 800줄 미만으로 분리한다. 최소 의존성 변경만으로 초과하면
@@ -145,3 +145,10 @@ commit·push·PR 생성은 별도 승인 후 수행하고 같은 PR에서 commit
 - Vercel 고정 runtime 설정은 Doppler yapp-plus-admin/prd의 Production sync로 제공한다. DSN·활성화·환경은 자동 동기화하고 SHA별 SENTRY_RELEASE만 deploy --env로 전달한다. 이 config에는 업로드 토큰을 등록하지 않는다.
 - Cloudflare는 네이티브 Doppler sync가 없어 기존 wrangler deploy --var 전달을 유지한다. 공유 yapp-plus dev/prd의 빌드 설정과 업로드 토큰은 기존 Doppler 실행 경로를 사용한다. 회원 웹의 캐시 밖 CLI 업로드는 이번 관리자 단계에서 바꾸지 않는다.
 - Preview는 공개 활성화 값보다 비활성화를 우선하며 서버도 VERCEL_ENV=preview이면 초기화하지 않는다. 실제 서버 오류를 두 런타임에서 수신해 원본 코드와 환경·release를 검증한 뒤 임시 시험 route를 제거한다.
+
+## 모바일 SDK 준비의 구현 경계
+
+- 기준은 머지된 main 3a34573a다. @sentry/react-native 8.28.1은 Expo 58이 지정한 ~8.28.1 범위로 고정하며 최신 후보 8.38.0 때문에 Expo 검사를 제외하지 않는다. 모바일 SDK의 전이 JS SDK 10.75.2와 웹·관리자 JS SDK 11.23.0은 앱별 경계에서 사용하고 직접 강제로 정렬하지 않는다.
+- 공식 @sentry/react-native/expo plugin에 조직·프로젝트만 전달하고 authToken·DSN·진단 SHA를 네이티브 설정에 넣지 않는다. SDK의 @sentry/cli 3.8.0 설치만 허용하고 사용하지 않는 전이 bundler plugin의 CLI 2.58.6 설치 스크립트는 차단한다.
+- Metro는 저장소 lint와 Metro의 ESM 지원에 맞춰 metro.config.mjs에서 getSentryExpoConfig를 사용한다. 공개 설정의 variant·버전·fingerprint와 bundle/map debug ID를 검증한다.
+- 먼저 준비 설정만 리뷰한다. 실제 Sentry 초기화·정제·WebView·라우터·관측 기능과 업로드 환경 전달은 후속 단계에서 연결한다. 출시용 IPA·OTA를 지금 생성·게시하지 않는다. SDK 제거 시 원래 Expo 기본 Metro·plugin·의존성으로 복구하며 네이티브 결함은 수정 바이너리로 대응한다.

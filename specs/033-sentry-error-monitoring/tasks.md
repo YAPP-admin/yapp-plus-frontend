@@ -14,11 +14,11 @@
 
 ## 2단계 — 구현 공통 준비
 
-- [ ] T005 구현 시점 SDK·peer·설치 정책과 최소 버전을 pnpm-workspace.yaml, pnpm-lock.yaml에 반영하고 실제 PR 줄 수를 확인한다.
+- [x] T005 구현 시점 SDK·peer·설치 정책과 최소 버전을 pnpm-workspace.yaml, pnpm-lock.yaml에 반영하고 실제 PR 줄 수를 확인한다.
 - [ ] T006 수집 대상·disabled 설정과 토큰 격리 규칙을 specs/033-sentry-error-monitoring/contracts/monitoring.md 기준으로 각 배포 입력에 적용한다.
 
 웹 SDK 11.23.0의 설치·타입·빌드 검증은 완료했다. T005는 이후 앱별 의존성 확인도 포함하므로 미완료로 유지한다.
-관리자 두 SDK 11.23.0 설치와 임시 진입점의 Node/Worker 실행 검증도 완료했다. 제품 초기화·어댑터 연결과 모바일 의존성 확인은 남아 있다.
+관리자 두 SDK 11.23.0의 설치·제품 연결·Node/Worker 검증을 완료했다. 모바일은 Expo 58 권장 범위의 SDK 8.28.1 설치·Expo/Metro 설정을 T042에서 검증했고 수집 초기화·배포 연결은 후속 작업이다.
 각 앱에 필요한 의존성만 해당 단계에서 설치한다. 공용 관측 패키지·빈 앱 모듈을 미리 만들지 않는다.
 
 ## 3단계 — US1 회원 웹 (MVP)
@@ -64,11 +64,11 @@ SDK 설치·Cloudflare 어댑터 gate는 `DongjaJ/sentry-admin-sdk`에서 별도
 - [ ] T023 [US3] apps/mobile/src/monitoring/monitoring.test.ts에 variant·debug 비활성화·정제·예상 실패 제외를 검증한다.
 - [ ] T024 [US3] apps/mobile/src/monitoring/index.ts와 app/_layout.tsx에 조기 초기화·루트 wrapper·update 태그를 연결한다.
 - [ ] T025 [US3] apps/mobile/app/index.tsx와 src/bridge.ts에 WebView 생명주기 장애를 연결하고 웹 예외를 중복 전송하지 않는다.
-- [ ] T026 [US3] apps/mobile/metro.config.js, app.config.ts, package.json과 eas.json에 SDK·plugin·Metro를 연결하고 버전을 증가시키며 fingerprint 정책을 유지한다.
+- [ ] T026 [US3] T042의 SDK·Expo/Metro 준비를 기반으로 apps/mobile/app.config.ts와 eas.json의 실행·배포 설정을 마무리하고 공동 출시 버전 1.0.12·fingerprint 정책을 유지한다.
 - [ ] T027 [US3] .github/templates/mobile-dev.env.tmpl과 .github/workflows/mobile-manual.yml에 두 IPA의 공개 입력·업로드 비밀을 분리하고 JS map·dSYM 업로드 실패를 빌드 실패로 처리한다.
 - [ ] T028 [US3] .github/workflows/mobile-dev-update.yml과 mobile-delivery.yml에 동일 환경 export→업로드→skip-bundler 게시를 적용한다.
 - [ ] T029 [US3] apps/mobile/scripts/sentry-delivery.test.ts에 variant 혼용·설정 누락·업로드 실패 시 게시 미호출을 검증한다.
-- [ ] T030 [US3] apps/mobile/scripts/native-snapshot.ts로 SDK 추가 전후와 JS/SHA만 바꾼 지문을 비교하고 검증 결과를 specs/033-sentry-error-monitoring/validation.md에 남긴다.
+- [x] T030 [US3] apps/mobile/scripts/native-snapshot.ts로 SDK 추가 전후와 JS/SHA만 바꾼 지문을 비교하고 검증 결과를 specs/033-sentry-error-monitoring/validation.md에 남긴다.
 - [ ] T031 [US3] Expo Doctor·두 새 IPA·실기기 오류·OTA 격리·심볼 검증과 변경량을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
 
 **리뷰 지점**: 실기기·업로드 미검증 항목을 완료로 표시하지 않는다. 새 바이너리 제출은 별도 승인 대상이다.
@@ -98,3 +98,9 @@ T007부터 T010의 완료 표시는 이전 오류 전용 구현에 한한다. �
 - [ ] T040 앱별 개발·운영의 설정 100%와 실제 수신, 미지원 사유·성능 영향·사용량을 validation.md에 기록한다. 이론상 설정만으로 검증 완료 처리하지 않는다.
 
 - [x] T041 [US1] 인증 cache의 확정한 계정과 Sentry user.id를 연결하고 계정 전환·로그아웃·탈퇴·재인증 필요·수집 장애 격리와 ID 외 사용자 정보 제외를 검증한다. 실제 플랫폼의 회원별 오류·Replay 연결은 T037에서 확인한다.
+
+## 모바일 SDK 준비 — 2026-12-07
+
+- [x] T042 [US3] Expo 58 권장 @sentry/react-native 8.28.1을 catalog로 설치하고 공식 Expo plugin·metro.config.mjs를 연결한다. 토큰 없는 공개 설정·격리 iOS prebuild·Hermes bundle/map debug ID·SDK/variant/JS/SHA/token의 fingerprint 영향을 확인한다.
+
+이번 리뷰는 T005의 모바일 설치와 T042·T030까지다. SDK 설치·네이티브 설정만으로 오류 수집이 시작되지 않으며 Sentry.init·루트 wrapper·WebView 보고는 T023부터 T025에서 연결한다. IPA/OTA 업로드 입력과 실제 빌드·수신은 T027부터 T031에 남긴다.

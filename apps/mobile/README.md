@@ -382,3 +382,14 @@ exclude의 버전 범위는 설치 버전이 아닌 Expo가 제안하는 권장 
 네이티브 JS 오류·크래시·회원 식별·소스맵·dSYM은 별도 Sentry 작업에서 구성한다. PostHog는 운영 WebView의 행동 분석·녹화를 담당하며 네이티브 SDK를 설치하거나 초기화하지 않는다. PostHog 전용으로 추가했던 application·device·localization 직접 의존성도 제거했다. 다른 Expo 패키지가 사용하는 전이 의존성은 유지한다.
 
 공동 출시 버전은 1.0.12이며 Expo SDK 58 호환 업데이트와 Sentry 준비를 함께 검토한다. 실제 Sentry 초기화 완료 여부는 해당 작업에서 확인한다.
+
+## Sentry SDK 준비
+
+Expo 58의 권장 범위인 @sentry/react-native 8.28.1과 공식 Expo plugin·Metro serializer를 사용한다.
+metro.config.mjs가 Expo 기본 설정에 debug ID·소스맵 생성을 연결한다. plugin에는 조직·프로젝트만
+지정하며 업로드 토큰·DSN·commit SHA를 app.config 또는 extra에 넣지 않는다. 토큰은 향후 빌드·업로드
+단계의 SENTRY_AUTH_TOKEN으로만 전달한다. 공동 출시 버전 1.0.12와 fingerprint runtime은 유지한다.
+
+현재는 설치·네이티브 설정 준비까지다. 오류 수집 초기화·WebView 장애 보고·IPA/OTA 업로드 환경은
+후속 Sentry 단계에서 연결한다. SDK 추가로 runtime이 바뀌므로 출시 전에 새 Dev·운영 IPA가 필요하며,
+실제 빌드·제출·실기기 검증이 완료된 것으로 간주하지 않는다.
