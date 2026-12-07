@@ -1,4 +1,6 @@
 /** 주간 조회의 세션·본인 출석 상태를 홈 달력과 출석 진입 UI에 반영한다. */
+import { TeamPhotoThumbnail } from './team-photo-thumbnail';
+import { useTeamPhotoViewer } from '../model/use-team-photo-viewer';
 import { useHomeExposure } from '../model/use-home-exposure';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import { staticContentEnabled } from '@/features/static-content';
@@ -56,8 +58,6 @@ import {
   teamPhotoMeta,
   teamPhotoStatus,
   teamPhotoText,
-  teamPhotoThumbnail,
-  teamPhotoThumbnailImage,
   teamPhotoTitle,
 } from './home-page.css';
 
@@ -399,22 +399,19 @@ function TeamAttendancePhotoLoading() {
 
 function TeamAttendancePhotoStatus({ photo }: { photo: UserTeamPhotoDetailResponse }) {
   const uploader = photo.uploader.name ?? '팀원';
+  const viewer = useTeamPhotoViewer();
   return (
     <output className={teamPhotoStatus}>
       <div className={teamPhotoText}>
-        <div className={teamPhotoThumbnail}>
-          {photo.imageUrl ? (
-            <Image
-              src={photo.imageUrl}
-              alt=""
-              width={41}
-              height={41}
-              className={teamPhotoThumbnailImage}
-            />
-          ) : (
-            <IconCameraFill width={20} height={20} aria-hidden="true" />
-          )}
-        </div>
+        <TeamPhotoThumbnail
+          key={`${photo.photoId}:${photo.imageUrl}`}
+          image={{
+            id: `team-photo:${photo.photoId}`,
+            src: photo.imageUrl,
+            alt: '제출한 팀 인증 사진',
+          }}
+          navigation={viewer}
+        />
         <div>
           <p className={teamPhotoTitle}>{teamPhotoStatusLabel[photo.status]}</p>
           <p className={teamPhotoMeta}>

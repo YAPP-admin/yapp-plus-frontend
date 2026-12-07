@@ -22,7 +22,12 @@ import { calendarDateBadgeActive } from './home-page.css';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 
 const mockPush = vi.fn<(activityName: string, params: object) => void>();
-vi.mock('@stackflow/react', () => ({ useFlow: () => ({ push: mockPush }) }));
+vi.mock('@stackflow/react', () => ({
+  useFlow: () => ({ push: mockPush }),
+  useActivity: () => ({ id: 'tabs' }),
+  useActivityParams: () => ({}),
+  useStepFlow: () => ({ pushStep: vi.fn<() => void>(), popStep: vi.fn<() => void>() }),
+}));
 vi.mock('@/app/navigation/tab-link', () => ({
   TabLink: ({
     tab,
@@ -1131,3 +1136,17 @@ it.each([null, { ...response.session, type: 'REGULAR', attendanceStatus: 'PENDIN
     expect(screen.queryByRole('button', { name: '인증 사진 업로드하기' })).not.toBeInTheDocument();
   },
 );
+
+it('홈의 제출 사진 URL이 없으면 상태 안내는 유지하고 전체보기 버튼은 제공하지 않는다', async () => {
+  server.use(
+    http.get(url, () => HttpResponse.json(pendingTeamResponse)),
+    http.get(teamPhotoUrl, () =>
+      HttpResponse.json({ photo: { ...submittedPhoto('PENDING').photo, imageUrl: null } }),
+    ),
+  );
+  renderHome({}, true);
+  expect(await screen.findByRole('status')).toHaveTextContent('운영진이 확인하고 있어요');
+  expect(
+    screen.queryByRole('button', { name: '제출한 팀 인증 사진 전체보기' }),
+  ).not.toBeInTheDocument();
+});

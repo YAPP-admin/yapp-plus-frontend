@@ -1,6 +1,6 @@
 /** 홈의 주간 일정·출석 상태와 바로가기·개발용 미리보기 스타일을 정의한다. */
 import { vars } from '@seed-design/css/vars';
-import { style } from '@vanilla-extract/css';
+import { style, styleVariants } from '@vanilla-extract/css';
 
 export const srOnly = style({
   position: 'absolute',
@@ -279,7 +279,10 @@ export const teamPhotoText = style({
 });
 
 export const teamPhotoThumbnail = style({
-  display: 'grid',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  selectors: { '&[data-viewer-selected]': { visibility: 'hidden' } },
   width: '41px',
   height: '41px',
   flex: '0 0 auto',
@@ -290,10 +293,19 @@ export const teamPhotoThumbnail = style({
   color: vars.$color.fg.neutralMuted,
 });
 
-export const teamPhotoThumbnailImage = style({
-  width: '100%',
-  height: '100%',
-  objectFit: 'cover',
+export const teamPhotoThumbnailImage = styleVariants({
+  portrait: { display: 'block', width: '100%', height: 'auto' },
+  landscape: { display: 'block', width: 'auto', height: '100%' },
+});
+
+export const teamPhotoTrigger = style({
+  WebkitTapHighlightColor: 'transparent',
+  selectors: { '&&': { padding: 0, width: '41px', height: '41px', minWidth: '41px' } },
+});
+const teamPhotoContentBase = style({ display: 'block', flexShrink: 0 });
+export const teamPhotoContent = styleVariants({
+  portrait: [teamPhotoContentBase, { width: '100%' }],
+  landscape: [teamPhotoContentBase, { height: '100%', width: 'max-content' }],
 });
 
 export const teamPhotoTitle = style({

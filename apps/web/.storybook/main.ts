@@ -2,7 +2,10 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 
 const storybookConfig: StorybookConfig = {
-  stories: ['../src/shared/ui/**/*.stories.tsx'],
+  stories: [
+    '../src/shared/ui/**/*.stories.tsx',
+    '../src/pages/home/ui/team-photo-thumbnail.stories.tsx',
+  ],
   framework: { name: '@storybook/react-vite', options: {} },
   core: { disableTelemetry: true },
 };

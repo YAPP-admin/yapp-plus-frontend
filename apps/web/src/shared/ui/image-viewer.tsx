@@ -104,6 +104,10 @@ function OpenImageViewer({
   const [isPresent, safeToRemove] = usePresence();
   const reducedMotion = useReducedMotion();
   const [dialogOpen, setDialogOpen] = useState(true);
+  // 퇴장 중 남아 있던 같은 사진 뷰어가 재사용되면 닫힌 Dialog도 다시 엽니다.
+  if (isPresent && !dialogOpen) {
+    setDialogOpen(true);
+  }
   const dialogRef = useRef<HTMLDivElement>(null);
   const [localMenuOpen, setLocalMenuOpen] = useState(false);
   const menuOpen = navigation.menu?.open ?? localMenuOpen;
