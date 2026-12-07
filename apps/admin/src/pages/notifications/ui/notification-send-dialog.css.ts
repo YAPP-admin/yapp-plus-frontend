@@ -81,7 +81,7 @@ export const body = style({
 
 export const section = style({
   display: 'grid',
-  padding: '20px 0',
+  padding: `${vars.$dimension.x5} 0`,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
 });
 
@@ -122,8 +122,8 @@ export const required = style({ color: vars.$color.fg.informative });
 export const roleGroup = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-  gap: 8,
-  marginTop: 8,
+  gap: vars.$dimension.x2,
+  marginTop: vars.$dimension.x2,
   '@media': { '(width < 640px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } },
 });
 export const roleOption = style({
@@ -131,8 +131,8 @@ export const roleOption = style({
   minWidth: 0,
   minHeight: 48,
   alignItems: 'center',
-  gap: 10,
-  padding: '0 12px',
+  gap: vars.$dimension.x2_5,
+  padding: `0 ${vars.$dimension.x3}`,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.neutralWeak,
@@ -163,8 +163,8 @@ export const radioMarkSelected = style({
 export const disciplineFieldLabel = style({
   display: 'flex',
   alignItems: 'baseline',
-  gap: 8,
-  marginTop: 17,
+  gap: vars.$dimension.x2,
+  marginTop: vars.$dimension.x4,
   color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
@@ -176,7 +176,7 @@ export const disciplineHint = style({
 export const disciplineRow = style({
   display: 'flex',
   flexWrap: 'wrap',
-  gap: 5,
+  gap: vars.$dimension.x1,
   alignItems: 'center',
   margin: '9px 0 0',
   padding: 0,
@@ -184,7 +184,7 @@ export const disciplineRow = style({
 });
 export const disciplineOption = style({
   height: 29,
-  padding: '0 10px',
+  padding: `0 ${vars.$dimension.x2_5}`,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r4,
   background: vars.$color.bg.neutralWeak,
@@ -200,7 +200,7 @@ export const disciplineOptionSelected = style({
 
 export const textareaLabel = style({
   display: 'block',
-  marginTop: 17,
+  marginTop: vars.$dimension.x4,
   color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
@@ -209,7 +209,7 @@ export const textarea = style({
   width: '100%',
   height: 76,
   resize: 'none',
-  marginTop: 8,
+  marginTop: vars.$dimension.x2,
   padding: '11px 12px',
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r2,
@@ -222,16 +222,16 @@ export const textarea = style({
 export const scheduleGroup = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-  gap: 8,
-  marginTop: 18,
+  gap: vars.$dimension.x2,
+  marginTop: vars.$dimension.x4,
 });
 export const scheduleOption = style({
   display: 'flex',
   minWidth: 0,
   minHeight: 52,
   alignItems: 'center',
-  gap: 10,
-  padding: '0 12px',
+  gap: vars.$dimension.x2_5,
+  padding: `0 ${vars.$dimension.x3}`,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.neutralWeak,
@@ -262,7 +262,7 @@ export const scheduleDescription = style({
   color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
 });
-export const scheduleDateField = style({ display: 'grid', gap: 8, marginTop: 12 });
+export const scheduleDateField = style({ display: 'grid', gap: vars.$dimension.x2, marginTop: 12 });
 export const datetimeLabel = style({
   color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t2,
@@ -271,7 +271,7 @@ export const datetimeLabel = style({
 export const datetimeInput = style({
   width: '100%',
   height: 38,
-  padding: '0 10px',
+  padding: `0 ${vars.$dimension.x2_5}`,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerDefault,
@@ -290,7 +290,7 @@ export const footer = style({
   flexShrink: 0,
   alignItems: 'center',
   justifyContent: 'space-between',
-  gap: 12,
+  gap: vars.$dimension.x3,
   minHeight: 68,
   padding: '16px 27px',
   borderTop: `1px solid ${vars.$color.stroke.neutralMuted}`,
@@ -301,7 +301,7 @@ export const recipientCount = style({
   color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
 });
-export const footerActions = style({ display: 'flex', gap: 7 });
+export const footerActions = style({ display: 'flex', gap: vars.$dimension.x2 });
 export const cancelButton = style({ height: 36, paddingInline: 16 });
 export const submitButton = style({ minWidth: 72, height: 36, paddingInline: 16 });
 export const submitButtonEnabled = style({
