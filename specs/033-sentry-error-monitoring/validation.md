@@ -287,3 +287,14 @@
 - 현재는 SDK 설치·네이티브 설정 준비다. Sentry.init·루트 wrap·오류 분류/정제·WebView 장애·IPA/OTA 배포 입력은 아직 연결하지 않았다. 실제 Sentry 수신·Replay/profiling·새 Dev/운영 바이너리·실기기 검증도 미실행이다. T042와 T030만 완료 표시하고 나머지 모바일 수집·배포 작업은 남겼다. commit·push·PR 생성·실제 배포는 실행하지 않았다.
 - 이 의존성 변경에서 node --run check·node --run build도 새 실행으로 통과했다. lint/typecheck 각 7태스크·테스트 5태스크 2,217개·빌드 3태스크 모두 새 실행이며 Turbo 캐시 재사용은 0건이다. 문서·lockfile을 포함한 이번 리뷰는 main 대비 약 590줄이다.
 - 사용자 승인으로 SDK·Expo/Metro·lockfile·설치 정책 5개 파일을 5eb2349d로 커밋했다. format/lint/commitlint hook이 통과했다. 문서는 별도 커밋으로 분리하고 수집 초기화는 후속 monitoring 브랜치에서 구현한다.
+
+## 2026-12-07 모바일 초기화·수집 연결
+
+- SDK 준비는 5eb2349d, 문서는 8a03e290으로 나눠 커밋했고 hook이 통과했다. 사용자 승인으로 해당 지점에서 DongjaJ/sentry-mobile-monitoring을 생성·전환했다. 이번 PR base는 DongjaJ/sentry-mobile이며 현재 수집 변경은 미커밋·미푸시·PR 미생성이다.
+- JS 초기화를 루트의 첫 의존성으로 연결했다. **DEV**·Expo Go·DSN 누락/잘못된 variant에서는 수집하지 않고, 기존 APP_VARIANT manifest의 dev는 development·기존 운영 manifest의 생략값은 production으로 매핑한다. SDK release/dist는 덮어쓰지 않고 variant·SHA·runtime·OTA update/embedded 태그만 연결했다.
+- SDK 기본 integration에서 Console/Dedupe만 제외하고 Expo Router·마스킹된 Mobile Replay와 tracing/profiling 1.0·명시적 JS 로그를 연결했다. native HTTP breadcrumb는 JS 정제를 거치지 않아 제외하고 JS에서 정제된 breadcrumb만 native scope에 동기화한다. 자동 console 로그·본문·feedback·custom metrics는 수집하지 않는다. Native transport·압축을 교체하지 않았다.
+- 생성 API interceptor는 인증 결과로 바뀌어 소비되는 5xx도 원본 Error로 보고하고 원본 오류/HTTP 결과를 유지한다. nativeSession은 userId만 동기화하고 계정 변경·로그아웃·구독 해제 시 갱신한다. SDK 실패가 초기화·WebView·세션 알림을 막지 않도록 해당 경계만 보호했다.
+- WebView의 로딩·HTTP 5xx·iOS/Android 프로세스 종료 callback을 연결했다. iOS 취소(-999)·확인된 오프라인(-1009)과 일반 4xx는 제외하며 code/status는 오류 메시지에 보존한다. WebView 전체를 공식 Mask로 감싸고 웹 JS 예외·브리지 원문은 모바일로 재전송하지 않는다. 기존 브리지 계약·복구·탐색 동작은 변경하지 않았다.
+- 테스트에서 span의 url.full이 식별자를 보존하는 누락을 발견해 URL 필드 식별식을 수정했고 root trace data도 같은 정책으로 정제했다. 첫 Replay 검증 실패는 init mock이 integration callback을 실행하지 않은 시험 구성 문제였다. callback을 직접 평가해 기존 integration 보존·명시적 마스킹/본문 제외 설정을 확인하도록 고쳤다.
+- 새 실행: 모니터링 16테스트와 모바일 전체 26파일/355테스트·타입 검사·lint·포맷, iOS Hermes export. bundle/map debug ID가 일치하고 원본 monitoring/index.ts를 포함했다. 이 JS 구현 후 fingerprint는 SDK 준비 단계의 5dbdd4ab7d2c9830c9174ca3cd029de7ecb700c5와 같았다. Expo Doctor 20/20을 새 실행으로 확인했다. Turbo 캐시 재사용은 없다.
+- Doppler yapp-plus dev/prd에 EXPO_PUBLIC_SENTRY_DSN을 등록했고 모바일 프로젝트의 scrubIPAddresses=true와 $user.geo.** 제거를 적용·재조회했다. 값·토큰은 출력하지 않았다. IPA/OTA 환경 전달·업로드 실패 차단은 아직 구현하지 않았으며 실제 Sentry native 수신·Replay 녹화·Hermes/iOS profile·native payload·iPhone UI는 미검증이다. 전체 check/build는 SDK 준비 단계에서 통과했고 이번 JS 연결에서는 재실행하지 않았다.
