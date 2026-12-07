@@ -10,6 +10,7 @@ pmOnFail: ignore
 # 장기간 유지할 minimumReleaseAgeExclude를 추가하지 말고 충분히 검증된 버전을 사용합니다.
 catalog:
   '@sentry/react': 11.23.0
+  '@sentry/react-native': 8.28.1
   '@sentry/tanstackstart-react': 11.23.0
   '@sentry/cloudflare': 11.23.0
   p-mutex: 1.0.0
@@ -79,6 +80,10 @@ catalogs:
     react-dom: 19.3.0
 
 allowBuilds:
+  # iOS 빌드의 소스맵·dSYM 업로드에 필요한 CLI 바이너리를 설치합니다. SDK/CLI 변경 시 재검토합니다.
+  '@sentry/cli@3.8.0': true
+  # 전이 bundler plugin의 구형 CLI는 사용하지 않습니다. 모바일 네이티브·OTA 업로드는 SDK의 3.8.0을 사용합니다.
+  '@sentry/cli@2.58.6': false
   # Firebase JS 유틸리티의 postinstall은 네이티브 모듈에 필요하지 않습니다. 의존성 변경 시 재검토합니다.
   '@firebase/util@1.15.3': false
   '@swc/core': true
@@ -92,3 +97,4 @@ allowBuilds:
   msw@2.15.0: false
   # EAS CLI는 배포된 JavaScript 산출물을 사용하므로 설치 시 생성 스크립트를 실행하지 않습니다.
   protobufjs: false
+  '@sentry/cli': set this to true or false

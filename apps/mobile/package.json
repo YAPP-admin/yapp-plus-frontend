@@ -19,6 +19,7 @@
     "@react-native-firebase/app": "27.1.1",
     "@react-native-firebase/installations": "27.1.1",
     "@react-native-firebase/messaging": "27.1.1",
+    "@sentry/react-native": "catalog:",
     "@webview-bridge/react-native": "1.8.0",
     "@yapp-plus/api": "workspace:*",
     "@yapp-plus/app-bridge": "workspace:*",
