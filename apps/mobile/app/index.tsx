@@ -1,6 +1,5 @@
 /** 앱 내부 탐색은 WebView에 유지하고 외부 링크는 OS 실행·복구 경계로 전달한다. */
 import { YAPP_PLUS_WEBVIEW_USER_AGENT_TOKEN } from '@yapp-plus/app-bridge';
-import { useCallback } from 'react';
 import { Mask } from '@sentry/react-native';
 import {
   reportWebViewLoadError,
@@ -14,6 +13,7 @@ import { BridgeWebView, useSyncSafeAreaInsets, useSyncAppLifecycleState } from '
 import { useWebViewBackHandler } from '../src/use-webview-back-handler';
 import { resolveMobileWebUrl } from '../src/web-url';
 import { createExternalNavigation } from '../src/external-navigation';
+import { createWebViewNavigationHandler } from '../src/webview-navigation';
 
 const webUrl = resolveMobileWebUrl();
 const trustedOrigin = new URL(webUrl).origin;
@@ -22,14 +22,10 @@ const openExternalUrl = createExternalNavigation({
   showError: () => Alert.alert('링크를 열지 못했어요', '잠시 후 다시 시도해 주세요.'),
 });
 
-/** 서비스 origin 밖의 탐색은 WebView에 남기지 않고 시스템 브라우저로 넘깁니다. */
-const shouldKeepNavigationInWebView = (url: string): boolean => {
-  try {
-    return new URL(url).origin === trustedOrigin;
-  } catch {
-    return false;
-  }
-};
+const handleShouldStartLoadWithRequest = createWebViewNavigationHandler({
+  trustedOrigin,
+  openExternalUrl,
+});
 
 /**
  * safe-area bridge와 WebView history를 native 앱 셸에 연결하는 화면입니다.
@@ -40,16 +36,6 @@ export default function WebViewScreen() {
 
   useSyncSafeAreaInsets(safeAreaInsets);
   useSyncAppLifecycleState();
-
-  const handleShouldStartLoadWithRequest = useCallback((request: { url: string }): boolean => {
-    if (shouldKeepNavigationInWebView(request.url)) {
-      return true;
-    }
-
-    void openExternalUrl(request.url);
-
-    return false;
-  }, []);
 
   return (
     <Mask style={styles.container}>
