@@ -122,7 +122,7 @@ it('링크 메뉴는 원래 주소를 제공하고 Escape·오버레이는 메�
   await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
 });
 
-it('브라우저 확대는 열린 메뉴와 케밥을 숨기고 기본 배율에서 케밥만 복원한다', async () => {
+it('브라우저 확대는 케밥만 숨기고 열린 메뉴와 오버레이는 유지한다', async () => {
   const viewport = Object.assign(new EventTarget(), {
     scale: 1,
     height: 800,
@@ -150,16 +150,23 @@ it('브라우저 확대는 열린 메뉴와 케밥을 숨기고 기본 배율에
     viewport.dispatchEvent(new Event('resize'));
   });
   expect(screen.queryByRole('button', { name: '이미지 메뉴' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: '이미지 메뉴 닫기' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '이미지 메뉴 닫기' })).toBeVisible();
+  expect(screen.getByRole('menu')).toBeVisible();
   act(() => {
     viewport.scale = 1;
     viewport.dispatchEvent(new Event('resize'));
   });
   expect(screen.getByRole('button', { name: '이미지 메뉴' })).toHaveAttribute(
     'aria-expanded',
-    'false',
+    'true',
   );
+  await user.click(screen.getByRole('button', { name: '이미지 메뉴 닫기' }));
   expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  act(() => {
+    viewport.scale = 2;
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  expect(screen.queryByRole('button', { name: '이미지 메뉴' })).not.toBeInTheDocument();
 });
 
 it.each([
