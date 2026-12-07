@@ -29,10 +29,13 @@ export const control = style({
     '&:hover': { background: vars.$color.bg.layerFloating },
     '&[aria-pressed="true"]': {
       background: vars.$color.bg.informativeWeak,
-      borderColor: vars.$color.fg.informativeContrast,
+      borderColor: vars.$color.stroke.informativeSolid,
       color: vars.$color.fg.informativeContrast,
     },
-    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: -2 },
+    '&:focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: -2,
+    },
     '&:disabled': { opacity: 0.35, cursor: 'default' },
   },
 });

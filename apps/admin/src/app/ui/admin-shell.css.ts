@@ -51,7 +51,7 @@ export const brand = style({
   borderRadius: vars.$radius.r2,
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.neutral}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: vars.$dimension.x1,
     },
   },

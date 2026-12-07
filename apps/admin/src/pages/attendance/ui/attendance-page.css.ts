@@ -92,7 +92,7 @@ export const scoreDetailSummary = style({
   textUnderlineOffset: '0.2em',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.neutral}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },
@@ -121,7 +121,7 @@ export const backLink = style({
   textUnderlineOffset: '0.25em',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.neutral}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },
@@ -152,7 +152,7 @@ export const sessionLink = style({
   },
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.neutral}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },
