@@ -1,6 +1,12 @@
 /** 앱 내부 탐색은 WebView에 유지하고 외부 링크는 OS 실행·복구 경계로 전달한다. */
 import { YAPP_PLUS_WEBVIEW_USER_AGENT_TOKEN } from '@yapp-plus/app-bridge';
 import { useCallback } from 'react';
+import { Mask } from '@sentry/react-native';
+import {
+  reportWebViewLoadError,
+  reportWebViewHttpError,
+  reportWebViewProcessTermination,
+} from '../src/monitoring/webview';
 import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -46,8 +52,12 @@ export default function WebViewScreen() {
   }, []);
 
   return (
-    <View style={styles.container}>
+    <Mask style={styles.container}>
       <BridgeWebView
+        onError={({ nativeEvent }) => reportWebViewLoadError(nativeEvent)}
+        onHttpError={({ nativeEvent }) => reportWebViewHttpError(nativeEvent)}
+        onContentProcessDidTerminate={reportWebViewProcessTermination}
+        onRenderProcessGone={reportWebViewProcessTermination}
         allowsLinkPreview={false}
         automaticallyAdjustContentInsets={false}
         applicationNameForUserAgent={YAPP_PLUS_WEBVIEW_USER_AGENT_TOKEN}
@@ -64,7 +74,7 @@ export default function WebViewScreen() {
         style={styles.webView}
         ref={webViewRef}
       />
-    </View>
+    </Mask>
   );
 }
 

@@ -1,3 +1,4 @@
+import { bindMobileMonitoringUser, wrapMobileRoot } from '../src/monitoring';
 import { configureApiBaseUrl } from '@yapp-plus/api/setup';
 import Constants from 'expo-constants';
 
@@ -7,6 +8,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import pretendardVariable from '../assets/fonts/PretendardVariable.ttf';
+import { nativeSession } from '../src/auth/native-auth-runtime';
 import { startNativeNotificationRuntime } from '../src/notifications/native-notification-runtime';
 import { startNativeNotificationRegistrationSync } from '../src/notifications/native-registration-sync';
 
@@ -16,9 +18,10 @@ if (typeof apiBaseUrl === 'string' && new URL(apiBaseUrl).protocol === 'https:')
   configureApiBaseUrl(apiBaseUrl);
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded, error] = useFonts({ 'Pretendard Variable': pretendardVariable });
 
+  useEffect(() => bindMobileMonitoringUser(nativeSession), []);
   useEffect(startNativeNotificationRegistrationSync, []);
   useEffect(startNativeNotificationRuntime, []);
 
@@ -46,3 +49,5 @@ export default function RootLayout() {
 void SplashScreen.preventAutoHideAsync().catch(() => {
   console.warn('폰트 로딩 중 splash 유지에 실패했습니다.');
 });
+
+export default wrapMobileRoot(RootLayout);
