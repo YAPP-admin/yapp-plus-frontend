@@ -1,5 +1,6 @@
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Auth from '@/features/auth';
 import { SettingsPage } from './settings-page';
@@ -96,7 +97,7 @@ describe('SettingsPage', () => {
     const withdrawBtn = screen.getByRole('button', { name: /회원 탈퇴/i });
     fireEvent.click(withdrawBtn);
 
-    expect(screen.getByRole('heading', { name: '정말 탈퇴하시겠어요?' })).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog', { name: '정말 탈퇴하시겠어요?' })).toBeInTheDocument();
     expect(screen.getByText('탈퇴하시면 모든 정보가 삭제돼요.')).toBeInTheDocument();
 
     const confirmWithdrawBtn = screen.getByRole('button', { name: '탈퇴하기' });
@@ -121,7 +122,7 @@ describe('SettingsPage', () => {
     const logoutTrigger = screen.getByRole('button', { name: '로그아웃' });
     fireEvent.click(logoutTrigger);
 
-    expect(screen.getByRole('heading', { name: '로그아웃 할까요?' })).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog', { name: '로그아웃 할까요?' })).toBeInTheDocument();
 
     // 다이얼로그 내부의 로그아웃 확인 버튼
     const dialogConfirmBtns = screen.getAllByRole('button', { name: '로그아웃' });
@@ -143,6 +144,26 @@ describe('SettingsPage', () => {
     expect(screen.queryByRole('heading', { name: '로그아웃 할까요?' })).not.toBeInTheDocument();
     expect(navigation.push).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['회원 탈퇴', '정말 탈퇴하시겠어요?'],
+    ['로그아웃', '로그아웃 할까요?'],
+  ])(
+    '%s 확인창은 바깥 클릭으로 닫히지 않고 취소 후 진입 버튼으로 포커스를 돌린다',
+    async (triggerName, title) => {
+      const user = userEvent.setup();
+      renderSettingsPage();
+      const trigger = screen.getByRole('button', { name: triggerName });
+      await user.click(trigger);
+      const dialog = await screen.findByRole('alertdialog', { name: title });
+      await user.click(document.body);
+      expect(dialog).toBeVisible();
+      await user.click(within(dialog).getByRole('button', { name: '취소' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(navigation.push).not.toHaveBeenCalled();
+    },
+  );
 
   it('뒤로가기 버튼이 렌더링된다', () => {
     renderSettingsPage();

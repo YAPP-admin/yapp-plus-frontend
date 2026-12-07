@@ -81,13 +81,13 @@ it('복사 원문·완료 후 잔액 재조회·되돌리기 취소와 확정을
   );
   expect(screen.getByText('1 / 2 완료')).toBeVisible();
   await user.click(first.getByRole('button', { name: '되돌리기' }));
-  let dialog = within(await screen.findByRole('dialog', { name: '송금 완료를 되돌릴까요?' }));
+  let dialog = within(await screen.findByRole('alertdialog', { name: '송금 완료를 되돌릴까요?' }));
   await user.keyboard('{Tab}');
   expect(dialog.getByRole('button', { name: '취소' })).toHaveFocus();
   await user.keyboard('{Enter}');
   expect(screen.getByText('1 / 2 완료')).toBeVisible();
   await user.click(first.getByRole('button', { name: '되돌리기' }));
-  dialog = within(await screen.findByRole('dialog', { name: '송금 완료를 되돌릴까요?' }));
+  dialog = within(await screen.findByRole('alertdialog', { name: '송금 완료를 되돌릴까요?' }));
   await user.click(dialog.getByRole('button', { name: '되돌리기' }));
   expect(await screen.findByText('50,000원')).toBeVisible();
   expect(screen.getByText('0 / 2 완료')).toBeVisible();
@@ -111,6 +111,33 @@ it('복사 실패와 서버 변경 실패를 성공으로 표시하지 않는다
   expect(await first.findByRole('alert')).toHaveTextContent('변경하지 못했어요');
   expect(screen.getByText('50,000원')).toBeVisible();
   expect(first.getByText('미송금')).toBeVisible();
+});
+
+it('되돌리기 실패 시 확인창과 완료 상태를 유지하고 재시도 성공 후 닫는다', async () => {
+  const user = mount();
+  const first = within(await screen.findByRole('region', { name: '이야뿌님 정산' }));
+  await user.click(first.getByRole('button', { name: '송금했어요' }));
+  await user.click(await first.findByRole('button', { name: '되돌리기' }));
+  server.use(
+    http.put(
+      `${apiBaseUrl}/api/afterparties/1/settlements/1/payment`,
+      () => new HttpResponse(null, { status: 500 }),
+      { once: true },
+    ),
+  );
+  const dialogElement = await screen.findByRole('alertdialog', { name: '송금 완료를 되돌릴까요?' });
+  const dialog = within(dialogElement);
+  await user.click(document.body);
+  expect(dialogElement).toBeVisible();
+  await user.click(dialog.getByRole('button', { name: '되돌리기' }));
+  expect(await dialog.findByRole('alert')).toHaveTextContent(
+    '변경하지 못했어요. 다시 시도해 주세요.',
+  );
+  expect(dialogElement).toBeVisible();
+  expect(screen.getByText('1 / 2 완료')).toBeVisible();
+  await user.click(dialog.getByRole('button', { name: '되돌리기' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+  expect(screen.getByText('0 / 2 완료')).toBeVisible();
 });
 
 it('다음 페이지가 남아 있으면 부분 합계임을 표시하고 더 보기로 조회한다', async () => {

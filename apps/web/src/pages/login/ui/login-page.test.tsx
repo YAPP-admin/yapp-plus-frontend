@@ -100,17 +100,26 @@ describe('LoginPage', () => {
   it('일반 브라우저에서 구글 로그인은 앱 안내를 표시한다', () => {
     renderLoginPage();
     expect(
-      screen.queryByRole('heading', { name: '앗, 예기치 못한 오류가 발생했어요!' }),
+      screen.queryByRole('heading', { name: '앗, 오류가 발생했어요!' }),
     ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '구글로 계속하기' }));
 
-    expect(
-      screen.getByRole('heading', { name: '앗, 예기치 못한 오류가 발생했어요!' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog', { name: '앗, 오류가 발생했어요!' })).toBeInTheDocument();
     expect(screen.getByText(/YAPP\+ 앱에서 이용할 수 있어요/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '닫기' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '제보하기' })).toBeInTheDocument();
+  });
+
+  it('오류 안내는 바깥을 눌러도 유지되고 Escape로 닫을 수 있다', async () => {
+    const user = userEvent.setup();
+    renderLoginPage();
+    await user.click(screen.getByRole('button', { name: '구글로 계속하기' }));
+    await user.click(document.body);
+    expect(screen.getByRole('alertdialog', { name: '앗, 오류가 발생했어요!' })).toBeVisible();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(auth.signInMutate).not.toHaveBeenCalled();
   });
 
   it.each(['{Enter}', ' '])('오류 안내를 %s 키로 닫고 로그인 화면을 유지한다', async (key) => {
@@ -121,7 +130,7 @@ describe('LoginPage', () => {
     closeButton.focus();
     await user.keyboard(key);
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '구글로 계속하기' })).toBeInTheDocument();
     expect(auth.signInMutate).not.toHaveBeenCalled();
   });
@@ -137,7 +146,7 @@ describe('LoginPage', () => {
     reportLink.focus();
     await user.keyboard('{Enter}');
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(auth.signInMutate).not.toHaveBeenCalled();
   });
 

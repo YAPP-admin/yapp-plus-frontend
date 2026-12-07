@@ -1,19 +1,7 @@
 'use client';
 
 import { BackButton } from '@/app/navigation/back-button';
-import {
-  VStack,
-  HStack,
-  DialogAction,
-  DialogBackdrop,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogPositioner,
-  DialogRoot,
-  DialogTitle,
-  DialogTrigger,
-} from '@seed-design/react';
+import { AlertDialog, Portal, ResponsivePair, VStack, HStack } from '@seed-design/react';
 import { Image } from '@/app/navigation/image';
 import { useFlow } from '@stackflow/react';
 import { NotificationSetting } from './notification-setting';
@@ -26,15 +14,7 @@ import {
 import { ActionButton, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 import {
   bottomSection,
-  dialogBackdrop,
-  dialogCancelButton,
-  dialogConfirmButton,
-  dialogContent,
-  dialogDescription,
-  dialogFooter,
-  dialogHeader,
   dialogPositioner,
-  dialogTitle,
   headerSpacer,
   headerTitle,
   screen,
@@ -153,8 +133,8 @@ export function SettingsPage() {
           ))}
 
           {/* 회원 탈퇴 다이얼로그 (Figma #222:48187) */}
-          <DialogRoot>
-            <DialogTrigger asChild>
+          <AlertDialog.Root>
+            <AlertDialog.Trigger asChild>
               <button type="button" className={menuItem}>
                 <span className={menuLabel}>회원 탈퇴</span>
                 <Image
@@ -165,87 +145,83 @@ export function SettingsPage() {
                   className={menuChevron}
                 />
               </button>
-            </DialogTrigger>
-            <DialogBackdrop className={dialogBackdrop} />
-            <DialogPositioner className={dialogPositioner}>
-              <DialogContent className={dialogContent}>
-                <DialogHeader className={dialogHeader}>
-                  <DialogTitle className={dialogTitle}>정말 탈퇴하시겠어요?</DialogTitle>
-                  <DialogDescription className={dialogDescription}>
-                    탈퇴하시면 모든 정보가 삭제돼요.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className={dialogFooter}>
-                  <DialogAction asChild>
-                    <ActionButton
-                      type="button"
-                      size="medium"
-                      variant="neutralWeak"
-                      className={dialogCancelButton}
-                    >
-                      취소
-                    </ActionButton>
-                  </DialogAction>
-                  <DialogAction asChild>
-                    <ActionButton
-                      type="button"
-                      size="medium"
-                      variant="brandSolid"
-                      className={dialogConfirmButton}
-                      disabled={isAccountActionPending}
-                      onClick={handleWithdraw}
-                    >
-                      탈퇴하기
-                    </ActionButton>
-                  </DialogAction>
-                </div>
-              </DialogContent>
-            </DialogPositioner>
-          </DialogRoot>
+            </AlertDialog.Trigger>
+            <Portal>
+              <AlertDialog.Positioner className={dialogPositioner}>
+                <AlertDialog.Backdrop />
+                <AlertDialog.Content>
+                  <AlertDialog.Header>
+                    <AlertDialog.Title>정말 탈퇴하시겠어요?</AlertDialog.Title>
+                    <AlertDialog.Description>
+                      탈퇴하시면 모든 정보가 삭제돼요.
+                    </AlertDialog.Description>
+                  </AlertDialog.Header>
+                  <AlertDialog.Footer>
+                    <ResponsivePair gap="x2">
+                      <AlertDialog.Action asChild>
+                        <ActionButton type="button" size="medium" variant="neutralWeak">
+                          취소
+                        </ActionButton>
+                      </AlertDialog.Action>
+                      <AlertDialog.Action asChild>
+                        <ActionButton
+                          type="button"
+                          size="medium"
+                          variant="criticalSolid"
+                          disabled={isAccountActionPending}
+                          onClick={handleWithdraw}
+                        >
+                          탈퇴하기
+                        </ActionButton>
+                      </AlertDialog.Action>
+                    </ResponsivePair>
+                  </AlertDialog.Footer>
+                </AlertDialog.Content>
+              </AlertDialog.Positioner>
+            </Portal>
+          </AlertDialog.Root>
         </VStack>
       </VStack>
 
       {/* 로그아웃 다이얼로그 (Figma #222:48244) */}
       <section className={bottomSection} aria-label="계정 관리">
-        <DialogRoot>
-          <DialogTrigger asChild>
+        <AlertDialog.Root>
+          <AlertDialog.Trigger asChild>
             <button type="button" className={logoutButton}>
               로그아웃
             </button>
-          </DialogTrigger>
-          <DialogBackdrop className={dialogBackdrop} />
-          <DialogPositioner className={dialogPositioner}>
-            <DialogContent className={dialogContent}>
-              <DialogHeader className={dialogHeader}>
-                <DialogTitle className={dialogTitle}>로그아웃 할까요?</DialogTitle>
-              </DialogHeader>
-              <div className={dialogFooter}>
-                <DialogAction asChild>
-                  <ActionButton
-                    type="button"
-                    size="medium"
-                    variant="neutralWeak"
-                    className={dialogCancelButton}
-                  >
-                    취소
-                  </ActionButton>
-                </DialogAction>
-                <DialogAction asChild>
-                  <ActionButton
-                    type="button"
-                    size="medium"
-                    variant="brandSolid"
-                    className={dialogConfirmButton}
-                    disabled={isAccountActionPending}
-                    onClick={handleLogout}
-                  >
-                    로그아웃
-                  </ActionButton>
-                </DialogAction>
-              </div>
-            </DialogContent>
-          </DialogPositioner>
-        </DialogRoot>
+          </AlertDialog.Trigger>
+          <Portal>
+            <AlertDialog.Positioner className={dialogPositioner}>
+              <AlertDialog.Backdrop />
+              <AlertDialog.Content>
+                <AlertDialog.Header>
+                  <AlertDialog.Title>로그아웃 할까요?</AlertDialog.Title>
+                </AlertDialog.Header>
+                <AlertDialog.Footer>
+                  <ResponsivePair gap="x2">
+                    <AlertDialog.Action asChild>
+                      <ActionButton type="button" size="medium" variant="neutralWeak">
+                        취소
+                      </ActionButton>
+                    </AlertDialog.Action>
+                    <AlertDialog.Action asChild>
+                      <ActionButton
+                        type="button"
+                        size="medium"
+                        variant="brandSolid"
+                        disabled={isAccountActionPending}
+                        onClick={handleLogout}
+                      >
+                        로그아웃
+                      </ActionButton>
+                    </AlertDialog.Action>
+                  </ResponsivePair>
+                </AlertDialog.Footer>
+              </AlertDialog.Content>
+            </AlertDialog.Positioner>
+          </Portal>
+        </AlertDialog.Root>
       </section>
     </VStack>
   );
