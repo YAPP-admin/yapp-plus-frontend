@@ -3,7 +3,7 @@ description: Vercel 운영 프로젝트 설정을 가져와 빌드하고 배포�
 
 inputs:
   app-id:
-    description: 웹 소스맵 처리를 적용할 앱입니다. web 또는 admin을 사용합니다.
+    description: 소스맵과 runtime 설정을 적용할 앱입니다. web 또는 admin을 사용합니다.
     required: true
   org-id:
     description: Vercel 조직 ID입니다.
@@ -48,6 +48,7 @@ runs:
         fi
 
         vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+        runtime_env=()
         # Production도 동일하게 Vercel preset으로 빌드한 뒤 prebuilt 산출물을 업로드합니다.
         if [ "$APP_ID" = web ]; then
           VERCEL_ENV=production doppler run -- env -u SENTRY_AUTH_TOKEN VITE_SENTRY_ENABLED=true VITE_SENTRY_ENVIRONMENT=production VITE_SENTRY_RELEASE="web@$GITHUB_SHA" pnpm dlx --allow-build=esbuild "vercel@$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
@@ -56,8 +57,10 @@ runs:
           find .vercel/output/static -name '*.map' -delete
         else
           NITRO_PRESET=vercel VERCEL_ENV=production \
-            doppler run -- env -u SENTRY_AUTH_TOKEN pnpm dlx --allow-build=esbuild "vercel@$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
+            doppler run -- env VITE_SENTRY_ENABLED=true VITE_SENTRY_ENVIRONMENT=production VITE_SENTRY_RELEASE="admin@$GITHUB_SHA" pnpm dlx --allow-build=esbuild "vercel@$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
+          # 고정 runtime 설정은 Doppler → Vercel Production sync에서 관리합니다.
+          runtime_env=(--env "SENTRY_RELEASE=admin@$GITHUB_SHA")
         fi
-        deployment_url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
+        deployment_url="$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" "${runtime_env[@]}")"
 
         echo "deployment-url=$deployment_url" >> "$GITHUB_OUTPUT"
