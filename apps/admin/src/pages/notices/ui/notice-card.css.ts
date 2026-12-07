@@ -132,5 +132,5 @@ export const menuContent = style({
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerFloating,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  boxShadow: '0 8px 24px #0004',
+  boxShadow: vars.$shadow.s2,
 });
