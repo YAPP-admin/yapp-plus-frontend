@@ -9,7 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { TeamAttendancePhotoDraftProvider } from '@/pages/team-attendance-upload';
 import { apiBaseUrl, server } from '@/mocks/server';
-import { fakeUserTeamPhotoDetailResponse } from '@yapp-plus/api/generated/faker';
+import {
+  fakeSettlementDetailResponse,
+  fakeUserTeamPhotoDetailResponse,
+} from '@yapp-plus/api/generated/faker';
 import { currentWeekFixture } from '@/mocks/session-handlers';
 import { koreanDateString } from '@/shared/lib/korean-date-time';
 import { delay, http, HttpResponse } from 'msw';
@@ -440,6 +443,14 @@ describe('Stackflow FSD 화면 연결', () => {
 
   it('공지 사진 이동은 이력을 늘리지 않고 browser back은 전체보기만 닫는다', async () => {
     vi.mocked(useReducedMotion).mockReturnValue(false);
+    // 공유 레이아웃의 복귀가 완료되도록 DOM 환경에 실제 표시 영역을 제공합니다.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.closest('[role="dialog"]')
+          ? new DOMRect(0, 0, 400, 400)
+          : new DOMRect(20, 300, 120, 150);
+      },
+    );
     const first = memberNoticeDetailFixture.images[0];
     if (!first) {
       throw new Error('첨부 이미지 fixture가 필요합니다.');
@@ -1404,4 +1415,72 @@ it('홈의 제출 사진은 browser back·상단 뒤로가기로 뷰어만 닫�
   );
   expect(window.location.pathname).toBe('/');
   expect(trigger).toBeVisible();
+});
+
+it('정산 증빙은 카드별 사진을 구분하고 이동·만료·뒤로가기·재열기를 연결한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/1/settlements/:settlementId`, ({ params }) => {
+      const id = Number(params.settlementId);
+      return HttpResponse.json({
+        ...fakeSettlementDetailResponse(),
+        participantCount: 3,
+        debtorCount: 2,
+        paidCount: 0,
+        revision: 1,
+        settlementId: id,
+        creatorName: id === 1 ? '이야뿌' : '최야뿌',
+        bank: 'TOSS',
+        accountNumber: '1000-1234',
+        accountHolder: '정산자',
+        isMe: false,
+        myAmount: 1000,
+        paymentStatus: 'UNPAID',
+        photos: (id === 1 ? [1, 2, 3] : [1]).map((imageId) => ({
+          imageId,
+          readUrl: imageId === 3 ? null : `https://image.yapp.test/${id}/${imageId}.jpg`,
+          expiresAt: null,
+          retentionExpiresAt: null,
+        })),
+      });
+    }),
+  );
+  window.history.replaceState({}, '', '/my/settlements/1');
+  renderStack({ reducedMotion: true, staleTime: Infinity });
+  await waitForTopHeading('뒤풀이 정산');
+  const first = within(
+    await screen.findByRole('region', { name: '이야뿌님 정산' }, { timeout: 5000 }),
+  );
+  const second = within(await screen.findByRole('region', { name: '최야뿌님 정산' }));
+  const before = window.history.length;
+  await userEvent.click(first.getByRole('button', { name: '증빙 사진 3장 보기' }));
+  let viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
+  expect(viewer.getByAltText('증빙 사진 1')).toHaveAttribute(
+    'src',
+    'https://image.yapp.test/1/1.jpg',
+  );
+  await waitFor(() => expect(window.history.length).toBe(before + 1));
+  await userEvent.click(viewer.getByRole('button', { name: '다음 사진' }));
+  expect(viewer.getByText('2 / 3')).toBeVisible();
+  expect(viewer.getByAltText('증빙 사진 2')).toHaveAttribute(
+    'src',
+    'https://image.yapp.test/1/2.jpg',
+  );
+  await userEvent.click(viewer.getByRole('button', { name: '다음 사진' }));
+  expect(viewer.getByText('이미지를 표시하지 못했어요.')).toBeVisible();
+  expect(viewer.getByText('3 / 3')).toBeVisible();
+  expect(window.history.length).toBe(before + 1);
+  window.history.back();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(window.location.pathname).toBe('/my/settlements/1');
+  await userEvent.click(second.getByRole('button', { name: '증빙 사진 1장 보기' }));
+  viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
+  expect(viewer.getByAltText('증빙 사진 1')).toHaveAttribute(
+    'src',
+    'https://image.yapp.test/2/1.jpg',
+  );
+  await userEvent.click(viewer.getByRole('button', { name: '전체보기 뒤로가기' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  await userEvent.click(first.getByRole('button', { name: '증빙 사진 3장 보기' }));
+  viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
+  expect(viewer.getByText('1 / 3')).toBeVisible();
 });

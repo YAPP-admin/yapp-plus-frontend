@@ -1,6 +1,6 @@
 /** 송금 요약·정산 카드와 증빙 확대의 배치를 정의합니다. */
 import { vars } from '@seed-design/css/vars';
-import { style } from '@vanilla-extract/css';
+import { style, styleVariants } from '@vanilla-extract/css';
 
 export const page = style({
   maxWidth: 480,
@@ -53,7 +53,24 @@ export const thumbnail = style({
   overflow: 'hidden',
   background: vars.$color.bg.neutralWeak,
 });
-export const image = style({ width: '100%', height: '100%', objectFit: 'cover' });
+export const photoFrame = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '100%',
+  height: '100%',
+  overflow: 'hidden',
+  selectors: { '&[data-viewer-selected]': { visibility: 'hidden' } },
+});
+const photoContentBase = style({ display: 'block', flexShrink: 0 });
+export const photoContent = styleVariants({
+  portrait: [photoContentBase, { width: '100%' }],
+  landscape: [photoContentBase, { height: '100%', width: 'max-content' }],
+});
+export const image = styleVariants({
+  portrait: { display: 'block', width: '100%', height: 'auto' },
+  landscape: { display: 'block', width: 'auto', height: '100%' },
+});
 export const count = style({
   position: 'absolute',
   bottom: 3,
@@ -64,10 +81,4 @@ export const count = style({
   color: vars.$color.fg.onNeutralSolid,
   fontSize: vars.$fontSize.t2,
 });
-export const gallery = style({
-  maxHeight: '60vh',
-  overflowY: 'auto',
-  gap: vars.$dimension.x3,
-});
-export const proof = style({ width: '100%', height: 'auto', objectFit: 'contain' });
 export const dialog = style({ zIndex: 250 });

@@ -13,7 +13,7 @@ declare module '@stackflow/config' {
     DiningAttendance: { diningId: string };
     SettlementCreate: { diningId: string; step?: 'amount' };
     SettlementList: Partial<SettlementListSelection>;
-    SettlementSend: { diningId: string };
+    SettlementSend: { diningId: string; imageId?: string };
     SettlementEdit: { diningId: string; settlementId: string; step?: 'roster' };
     SettlementStatus: { diningId: string; settlementId: string };
   }

@@ -522,9 +522,13 @@ export function SettlementCreateActivity() {
 
 /** 운영 공개 전 개발 환경에서 회식별 송금 조회·상태 변경을 검수합니다. */
 export function SettlementSendActivity() {
-  const { diningId } = useActivityParams<'SettlementSend'>();
+  const { diningId, imageId } = useActivityParams<'SettlementSend'>();
   return (
-    <ActivityScreen title="뒤풀이 정산">
+    <ActivityScreen
+      title="뒤풀이 정산"
+      preventSwipeBack={imageId !== undefined}
+      scrollLocked={imageId !== undefined}
+    >
       <PageShell header={null} plain>
         {import.meta.env.DEV ? <SettlementSendPage diningId={diningId} /> : <NotFoundPage />}
       </PageShell>

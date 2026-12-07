@@ -5,7 +5,7 @@ import {
   LayoutGroup,
   MotionConfig,
   motion,
-  usePresence,
+  useIsPresent,
   useReducedMotion,
   type Transition,
 } from 'motion/react';
@@ -64,9 +64,12 @@ export type ImageViewerNavigation = {
 export function ImageViewer({
   items,
   navigation,
+  layoutId,
 }: {
   items: ImageViewerItem[];
   navigation: ImageViewerNavigation;
+  /** 사진 여러 장이 한 썸네일로 복귀할 때 공유하며, 생략하면 사진 ID로 연결합니다. */
+  layoutId?: string;
 }) {
   const index = items.findIndex((item) => item.id === navigation.imageId);
   const item = items[index];
@@ -84,6 +87,7 @@ export function ImageViewer({
           index={index}
           item={item}
           navigation={navigation}
+          layoutId={layoutId}
         />
       ) : null}
     </AnimatePresence>
@@ -95,19 +99,17 @@ function OpenImageViewer({
   index,
   item,
   navigation,
+  layoutId,
 }: {
   items: ImageViewerItem[];
   index: number;
   item: ImageViewerItem;
   navigation: ImageViewerNavigation;
+  layoutId?: string;
 }) {
-  const [isPresent, safeToRemove] = usePresence();
+  const isPresent = useIsPresent();
   const reducedMotion = useReducedMotion();
-  const [dialogOpen, setDialogOpen] = useState(true);
-  // 퇴장 중 남아 있던 같은 사진 뷰어가 재사용되면 닫힌 Dialog도 다시 엽니다.
-  if (isPresent && !dialogOpen) {
-    setDialogOpen(true);
-  }
+  const sharedLayoutId = layoutId ?? item.id;
   const dialogRef = useRef<HTMLDivElement>(null);
   const [localMenuOpen, setLocalMenuOpen] = useState(false);
   const menuOpen = navigation.menu?.open ?? localMenuOpen;
@@ -146,7 +148,7 @@ function OpenImageViewer({
 
   return (
     <DialogRoot
-      open={dialogOpen}
+      open
       closeOnInteractOutside={false}
       onOpenChange={(open) => {
         if (!open) {
@@ -162,13 +164,6 @@ function OpenImageViewer({
               animate={isPresent ? 'visible' : 'hidden'}
               exit="hidden"
               variants={{ hidden: { opacity: 0 }, visible: { opacity: 1 } }}
-              onAnimationComplete={(definition) => {
-                // 공유 이미지의 중첩 exit 대기와 무관하게 표면 퇴장이 끝나면 Dialog를 정리합니다.
-                if (definition === 'hidden' && !isPresent) {
-                  setDialogOpen(false);
-                  safeToRemove?.();
-                }
-              }}
               transition={
                 reducedMotion ? { ...VIEWER_TRANSITION, duration: 0.12 } : VIEWER_TRANSITION
               }
@@ -189,6 +184,7 @@ function OpenImageViewer({
             <motion.div
               ref={dialogRef}
               data-framer-portal-id="image-viewer"
+              layoutRoot
               initial={reducedMotion ? { opacity: 0 } : false}
               animate={{ opacity: 1 }}
               exit={{ opacity: reducedMotion ? 0 : 1 }}
@@ -196,31 +192,26 @@ function OpenImageViewer({
             >
               <div className={styles.viewport}>
                 <span className={styles.imageArea}>
-                  {/* 사진 복귀와 검은 표면의 퇴장을 분리해 표면 전환이 닫기 수명을 결정합니다. */}
-                  <AnimatePresence mode="popLayout">
-                    {isPresent ? (
-                      <motion.span
-                        key={item.id}
-                        layoutId={reducedMotion ? undefined : `${item.id}:frame`}
-                        layoutCrossfade={false}
-                        className={styles.imageSurface}
-                        style={{ aspectRatio, width: `min(100cqw, ${100 * aspectRatio}cqh)` }}
-                      >
-                        <motion.span
-                          layoutId={reducedMotion ? undefined : `${item.id}:image`}
-                          layoutCrossfade={false}
-                          className={styles.imageContent}
-                          style={{ aspectRatio }}
-                        >
-                          <ViewerImage
-                            key={`${item.id}:${item.src}`}
-                            item={item}
-                            onAspectRatio={(ratio) => setLoadedRatio({ imageId: item.id, ratio })}
-                          />
-                        </motion.span>
-                      </motion.span>
-                    ) : null}
-                  </AnimatePresence>
+                  {/* 바깥 AnimatePresence가 공유 이미지의 복귀와 배경 퇴장을 함께 기다립니다. */}
+                  <motion.span
+                    layoutId={reducedMotion ? undefined : `${sharedLayoutId}:frame`}
+                    layoutCrossfade={false}
+                    className={styles.imageSurface}
+                    style={{ aspectRatio, width: `min(100cqw, ${100 * aspectRatio}cqh)` }}
+                  >
+                    <motion.span
+                      layoutId={reducedMotion ? undefined : `${sharedLayoutId}:image`}
+                      layoutCrossfade={false}
+                      className={styles.imageContent}
+                      style={{ aspectRatio }}
+                    >
+                      <ViewerImage
+                        key={`${item.id}:${item.src}`}
+                        item={item}
+                        onAspectRatio={(ratio) => setLoadedRatio({ imageId: item.id, ratio })}
+                      />
+                    </motion.span>
+                  </motion.span>
                 </span>
               </div>
               {menuOpen ? (

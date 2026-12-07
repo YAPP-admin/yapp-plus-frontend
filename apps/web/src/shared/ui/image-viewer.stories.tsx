@@ -15,17 +15,27 @@ const ITEMS: ImageViewerItem[] = [
   { id: 'expired', src: null, alt: '만료 사진' },
 ];
 
-function Gallery({ items, initialId }: { items: ImageViewerItem[]; initialId: string | null }) {
+function Gallery({
+  items,
+  initialId,
+  singleThumbnail = false,
+}: {
+  items: ImageViewerItem[];
+  initialId: string | null;
+  singleThumbnail?: boolean;
+}) {
   const [imageId, setImageId] = useState(initialId);
   const reducedMotion = useReducedMotion();
   return (
     <ImageViewerGroup>
       <div className={styles.gallery}>
-        {items.map((item) => (
+        {(singleThumbnail ? items.slice(0, 1) : items).map((item) => (
           <div
             key={item.id}
             className={styles.thumbnail}
-            data-viewer-selected={imageId === item.id || undefined}
+            data-viewer-selected={
+              (singleThumbnail ? imageId !== null : imageId === item.id) || undefined
+            }
           >
             <ActionButton
               type="button"
@@ -35,13 +45,19 @@ function Gallery({ items, initialId }: { items: ImageViewerItem[]; initialId: st
               className={styles.trigger}
             >
               <motion.span
-                layoutId={reducedMotion ? undefined : `${item.id}:frame`}
-                layoutCrossfade={false}
+                layoutId={
+                  reducedMotion
+                    ? undefined
+                    : `${singleThumbnail ? 'gallery-thumbnail' : item.id}:frame`
+                }
                 className={styles.frame}
               >
                 <motion.span
-                  layoutId={reducedMotion ? undefined : `${item.id}:image`}
-                  layoutCrossfade={false}
+                  layoutId={
+                    reducedMotion
+                      ? undefined
+                      : `${singleThumbnail ? 'gallery-thumbnail' : item.id}:image`
+                  }
                   className={styles.content}
                   style={{ width: `${Math.max(1, (item.aspectRatio ?? 4 / 5) / (4 / 5)) * 100}%` }}
                 >
@@ -58,6 +74,7 @@ function Gallery({ items, initialId }: { items: ImageViewerItem[]; initialId: st
       </div>
       <ImageViewer
         items={items}
+        layoutId={singleThumbnail ? 'gallery-thumbnail' : undefined}
         navigation={{ imageId, onSelect: setImageId, onClose: () => setImageId(null) }}
       />
     </ImageViewerGroup>
@@ -96,4 +113,9 @@ export const Linked: Story = {
     ],
     initialId: null,
   },
+};
+
+/** 대표 썸네일 하나에 여러 사진을 연결한 뒤 다른 사진에서도 같은 자리로 복귀합니다. */
+export const SingleThumbnailGallery: Story = {
+  args: { items: ITEMS, initialId: null, singleThumbnail: true },
 };
