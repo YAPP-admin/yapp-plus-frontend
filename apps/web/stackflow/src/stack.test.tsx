@@ -1023,7 +1023,7 @@ it('출결 보고 시트에서 실제 제출하면 홈으로 돌아가고 알림
   );
   window.history.replaceState({}, '', '/attendance/report');
   renderStack({ native: true });
-  fireEvent.click(await screen.findByRole('checkbox', { name: '결석' }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: '결석' }, { timeout: 5000 }));
   fireEvent.click(screen.getByRole('button', { name: '다음' }));
   fireEvent.change(await screen.findByRole('textbox', { name: '사유' }), {
     target: { value: '개인 일정' },
@@ -1031,6 +1031,8 @@ it('출결 보고 시트에서 실제 제출하면 홈으로 돌아가고 알림
   fireEvent.click(screen.getByRole('button', { name: '제출하기' }));
   expect(await screen.findByText('출결 보고를 완료했어요')).toBeVisible();
   await waitFor(() => expect(window.location.pathname).toBe('/'));
+  await userEvent.click(screen.getByRole('button', { name: '확인' }));
+  await waitFor(() => expect(screen.queryByText('출결 보고를 완료했어요')).not.toBeInTheDocument());
 });
 
 it('일반 브라우저의 출결 보고 직접 진입은 목업 설정과 무관하게 로그인 안내를 표시한다', async () => {

@@ -1,6 +1,6 @@
 /** SEED 탭 동작을 합성해도 기존 하단 메뉴의 배치와 터치 영역을 유지합니다. */
 import { vars } from '@seed-design/css/vars';
-import { globalStyle, style } from '@vanilla-extract/css';
+import { style } from '@vanilla-extract/css';
 
 export const bottomBar = style({
   position: 'sticky',
@@ -80,16 +80,4 @@ export const itemLabel = style({
 export const homeIndicatorArea = style({
   // 네이티브 브리지가 iPhone 홈 인디케이터 영역을 전달한다. 고정 높이를 더하면 여백이 두 번 적용된다.
   height: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))',
-});
-
-globalStyle('.seed-snackbar-region', {
-  position: 'fixed',
-  left: 0,
-  right: 0,
-  bottom: 'calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 108px)',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  pointerEvents: 'none',
-  zIndex: 1000,
 });
