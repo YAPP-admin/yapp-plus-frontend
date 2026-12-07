@@ -2,6 +2,7 @@ import type * as SeedDesign from '@seed-design/react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createBrowserHistory, createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -254,18 +255,56 @@ describe('관리자 라우팅', () => {
     expect(generationRequestCount).toBe(0);
   });
 
-  it('기수 API가 401이면 token을 삭제하고 로그인으로 이동한다', async () => {
+  it('기수 조회 오류에서 로그아웃 버튼으로 로그인 화면에 이동한다', async () => {
+    const user = userEvent.setup();
     server.use(
       http.get(`${apiBaseUrl}/api/admin/generations`, () =>
         HttpResponse.json({ code: 'STAFF_AUTHENTICATION_FAILED' }, { status: 401 }),
       ),
     );
-
     const router = await renderRoute('/sessions');
-
+    const button = await screen.findByRole('button', { name: '로그아웃하고 다시 로그인' });
+    const clear = vi.spyOn(QueryClient.prototype, 'clear');
+    expect(screen.getByText('관리자 기수 정보를 불러오지 못했습니다.')).toBeVisible();
+    expect(router.state.location.pathname).toBe('/sessions');
+    await user.click(button);
     expect(await screen.findByRole('heading', { name: 'YAPP Admin' })).toBeVisible();
-    expect(router.state.location.pathname).toBe('/login');
     expect(localStorage.getItem('yapp-plus-admin.access-token.v1')).toBeNull();
+    expect(clear).toHaveBeenCalledOnce();
+    clear.mockRestore();
+  });
+
+  it('공지 조회 오류에서도 로그아웃 버튼을 제공한다', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/generations/:generationId/posts/:postId`, () =>
+        HttpResponse.json({}, { status: 401 }),
+      ),
+    );
+    const router = await renderRoute('/notices/101');
+    expect(await screen.findByText('공지 정보를 불러오지 못했습니다.')).toBeVisible();
+    expect(screen.getByRole('button', { name: '로그아웃하고 다시 로그인' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/notices/101');
+  });
+
+  it('토큰 삭제에 실패하면 오류 화면에서 재시도한다', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/generations`, () => HttpResponse.json({}, { status: 401 })),
+    );
+    const router = await renderRoute('/sessions');
+    const button = await screen.findByRole('button', { name: '로그아웃하고 다시 로그인' });
+    const remove = vi.spyOn(localStorage, 'removeItem').mockImplementation(() => {
+      throw new Error('storage unavailable');
+    });
+    try {
+      await user.click(button);
+      expect(await screen.findByText('로그아웃하지 못했어요. 다시 시도해 주세요.')).toBeVisible();
+      expect(router.state.location.pathname).toBe('/sessions');
+    } finally {
+      remove.mockRestore();
+    }
+    await user.click(button);
+    expect(await screen.findByRole('heading', { name: 'YAPP Admin' })).toBeVisible();
   });
 
   it('기수 API의 일반 오류는 다시 시도로 관리자 작업 영역을 복구한다', async () => {
@@ -1488,6 +1527,28 @@ describe('알림 발송 내역 탐색', () => {
     });
     expect(await screen.findByText('알림을 성공적으로 보냈어요.')).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('예약 취소 요청이 401이면 화면을 유지하고 토스트를 표시한다', async () => {
+    server.use(
+      http.post(`${apiBaseUrl}/api/admin/notifications/:notificationId/cancel`, () =>
+        HttpResponse.json({}, { status: 401 }),
+      ),
+    );
+    const user = userEvent.setup();
+    const router = await renderRoute('/notifications');
+    await user.click(
+      await screen.findByRole('button', {
+        name: '3차 세미나가 내일 오후 2시에 시작돼요. 장소를 다시 확인해 주세요. 더보기',
+      }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: '예약 취소' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: '예약 취소' }),
+    );
+    expect(await screen.findByText('로그인이 만료되었어요. 다시 로그인해 주세요.')).toBeVisible();
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+    expect(router.state.location.pathname).toBe('/notifications');
   });
 
   it('예약 취소 대상이 없으면 모달을 유지하고 하단 스낵바로 안내한다', async () => {

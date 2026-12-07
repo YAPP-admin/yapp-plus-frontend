@@ -2,6 +2,7 @@ import { createContext, Suspense, useContext, type ReactNode } from 'react';
 import { CatchBoundary, ClientOnly } from '@tanstack/react-router';
 import { QueryErrorResetBoundary, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { ActionButton } from '@yapp-plus/ui';
+import { LogoutButton } from '~/shared/ui/logout-button';
 
 const AttendanceQueryErrorMessage = createContext('출석 정보를 불러오지 못했습니다.');
 
@@ -48,6 +49,7 @@ function AttendanceQueryError({ reset }: { reset: () => void }) {
       >
         다시 시도
       </ActionButton>
+      <LogoutButton />
     </div>
   );
 }
