@@ -15,7 +15,8 @@ DSN·토큰 실제 값은 문서에 기록하지 않는다. SDK 인증과 CI 업
 
 웹·관리자 빌드는 VITE_SENTRY_ENABLED, VITE_SENTRY_ENVIRONMENT, VITE_SENTRY_RELEASE와
 앱별 VITE_SENTRY_WEB_DSN·VITE_SENTRY_ADMIN_DSN을 사용한다. enabled는 기본 false이며
-활성화 시 true 값과 정확한 두 환경 값·유효한 HTTPS DSN·release를 검증한다.
+활성화 시 true 값과 정확한 두 환경 값·비어 있지 않은 DSN·release를 확인한다.
+DSN 해석은 SDK에 맡기며 불완전한 runtime 설정은 예외를 던지지 않고 수집을 비활성화한다.
 서버는 SENTRY_ENABLED·SENTRY_ENVIRONMENT·SENTRY_RELEASE·SENTRY_ADMIN_DSN을 사용한다.
 Cloudflare는 runtime binding에서 읽고 Vercel은 서버 런타임 환경에서 읽는다.
 두 서버에 DSN·환경·릴리스를 실제로 제공하고 빌드 변수만 주입한 것으로 완료 처리하지 않는다.
@@ -28,7 +29,8 @@ SHA는 EXPO_PUBLIC_SENTRY_GIT_SHA로 JS에 주입하며 app.config.extra·네이
 Doppler dev/prd의 앱별 DSN을 배포별로 선택한다. 업로드에는 SENTRY_ORG·SENTRY_PROJECT·
 SENTRY_AUTH_TOKEN만 필요한 단계에 전달한다. 모바일 공개 env template의 허용 목록에 토큰은 넣지 않는다.
 SENTRY_AUTH_TOKEN은 client prefix·Expo extra·캐시 키·배포 runtime binding에 넣지 않는다.
-Turbo에는 활성화 여부·공개 DSN·환경·release·preset을 입력으로 선언하고 업로드는 캐시와 분리한다.
+Turbo에는 활성화 여부·공개 DSN·환경·release·preset을 입력으로 선언한다. 회원 웹 업로드는 캐시와 분리하고, 관리자는 공식 플러그인 업로드를 포함한 build의 캐시를 끈다. 관리자 빌드 플러그인만 passThroughEnv로 토큰을 받는다.
+Vercel 관리자 고정 runtime 설정은 Doppler yapp-plus-admin/prd의 Production sync에서 제공하며, 이 config에는 업로드 토큰을 두지 않는다. SHA별 release만 배포 명령에 전달한다.
 
 ## 관측 기능과 보고 데이터
 

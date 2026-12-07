@@ -45,9 +45,9 @@
 - [x] T017 [US2] apps/admin/vite.config.ts와 src/monitoring/server-node.ts에 빌드 상수 기반 dynamic import로 Node/Worker를 분리하고 Node import가 Worker에 남지 않는지 실제 workerd로 확인한다.
 - [x] T018 [US2] apps/admin/src/client.tsx, src/server.ts, src/start.ts에 초기화·SSR/server function capture를 연결하며 opts·CSRF 기본 보호를 보존한다.
 - [x] T019 [US2] apps/admin/src/monitoring/browser.test.ts·server-options.test.ts와 src/query-client.ts에 분류·정제·요청 격리·중복 보고를 적용하고 테스트한다.
-- [ ] T020 [US2] apps/admin/vite.config.ts, apps/admin/wrangler.json과 .github/workflows/ci.yml에 개발 서버 runtime 설정과 최종 서버 소스맵 업로드를 연결한다.
-- [ ] T021 [US2] .github/actions/vercel-deploy/action.yml과 .github/workflows/deploy-manual.yml에 운영 서버 runtime 설정·업로드·비밀 격리를 연결한다.
-- [ ] T022 [US2] 두 preset 새 빌드·workerd·CSRF·실제 오류와 PR 변경량을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
+- [x] T020 [US2] apps/admin/vite.config.ts와 .github/workflows/ci.yml에 개발 서버 runtime 배포 인자와 최종 브라우저·서버 소스맵 업로드를 연결한다.
+- [x] T021 [US2] .github/actions/vercel-deploy/action.yml과 .github/workflows/deploy-manual.yml에 운영 서버 runtime 설정·업로드·비밀 격리를 연결한다.
+- [x] T022 [US2] 두 preset 새 빌드·workerd·CSRF·실제 오류와 PR 변경량을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
 
 **리뷰 지점**: T015는 `DongjaJ/sentry-admin`에서 먼저 리뷰한다. Start 업그레이드와 두 SDK 설치를 합치면 lockfile만 803줄이므로 SDK 설치·연결은 후속 PR로 분리한다. Cloudflare 어댑터 gate 실패 시 완료로 표시하지 않는다. 플랫폼 변경은 별도 리뷰한다.
 

@@ -242,3 +242,34 @@
 - Node·Cloudflare preset을 각각 새 빌드해 통과했다. 두 런타임의 /login 200·없는 경로 404·CSRF 403과 Document-Policy: js-profiling을 확인했다. Worker의 Node SDK/제한된 Node import와 브라우저의 서버 SDK 표식 검색 결과 0건을 확인했고 검증 서버를 종료했다. VITE_SENTRY_ADMIN_DSN을 Turbo build/dev 공개 입력에도 추가했다. Turbo 캐시 재사용은 없다.
 - 이번에는 실제 Sentry 프로젝트 수신·Replay 녹화·profiling·브라우저 시각 QA와 전체 check/build·Expo Doctor를 실행하지 않았다. 모니터링 관련 Modern Web Guidance 검색은 두 번 수행했으나 해당 오류 수집 가이드는 없어 Sentry 공식 지침·SDK 소스를 적용했다. 실패 테스트 수정은 UI·인증 API 계약을 바꾸지 않았다.
 - 사용자 승인으로 앱 코드·설정·테스트 14개 파일을 ad036eb0으로 커밋했고 format/lint/commitlint hook이 통과했다. server-policy.ts→policy.ts 이동은 Git에서 rename(84%)으로 인식됐으며 문서는 별도 커밋으로 분리한다.
+
+## 2026-12-07 관리자 배포 연결·실제 소스맵 검증
+
+- 사용자 승인으로 7692198a에서 DongjaJ/sentry-admin-delivery를 생성·전환했다. PR base는 DongjaJ/sentry-admin-browser이며 이번 단계는 미커밋·미푸시·PR 미생성·실제 배포 미실행이다.
+- 공식 sentryTanstackStart 플러그인을 두 preset에 적용해 hidden map과 최종 Nitro 서버 map을 원본 src까지 합성한다. Cloudflare에서는 Node 시작 훅을 실행하지 않는 공식 동작을 사용하며 최종 Worker의 Node SDK·제한된 Node import 누출은 없었다. 별도 영구 배포 스크립트·의존성은 추가하지 않았다.
+- Cloudflare CI와 Vercel composite에 관리자 공개 빌드 설정·admin@SHA·원본 map 업로드를 연결했다. 서버 설정은 각각 wrangler --var와 vercel deploy --env로 전달한다. 운영 수동 workflow는 이미 해당 composite에 app-id와 prd Doppler 토큰을 전달하므로 변경하지 않았다. 기존 대상·트리거·채널은 유지한다.
+- Doppler yapp-plus dev/prd에 서버·브라우저용 관리자 DSN을 등록했다. 두 환경은 같은 프로젝트를 사용하고 environment로 분리한다. 프로젝트의 IP 제거와 $user.geo.** 제거 설정을 조회·적용·재조회했고 실제 값은 출력하지 않았다.
+- 두 preset을 캐시 없이 새 빌드했다. CLI inject 후 Cloudflare 공개 66개·서버 73개, Vercel 공개 66개·서버 72개 JS/map 쌍의 debug ID 일치를 확인했다. node_modules는 Vercel inject/upload에서 제외했다. dev/prd의 실제 업로드 토큰으로 최종 산출물 업로드와 서버 처리가 모두 성공했다.
+- 임시 API route의 실제 초기화 경로에서 예외를 발생시켰다. Node production 이벤트 c648183d14d34846b6d295daf05d43eb와 Worker development 이벤트 03d1b3abc21e43a9a20576c3140c0148이 [시험 이슈 YAPP-PLUS-ADMIN-1](https://yapp-0k.sentry.io/issues/7886201003/)에 수신됐다. release=admin@delivery-probe와 원본 monitoring-delivery-probe.ts:7·코드 문맥을 각각 확인했다. user/IP/geo의 비어 있지 않은 필드는 두 이벤트 모두 0개였다. 임시 route는 제거하고 route tree를 재생성했다. 배포 없이 로컬 Node/workerd에서 실제 수신만 검증했으며 시험 이벤트의 production 표시는 환경 매핑 시험이다.
+- 두 런타임의 /login 200·없는 경로 404·외부 Origin serverFn POST 403과 Document-Policy: js-profiling을 새 실행으로 확인했다. 실제 Actions 셸을 가짜 CLI로 실행한 웹/관리자×개발/운영×성공/업로드 실패 8시나리오가 통과했다. 실패 시 deploy 미호출·map 보존, 성공 시 공개 map 삭제, 빌드 토큰 제거와 업로드 단계 토큰 전달을 검증했다. 영구 테스트 파일은 추가하지 않았다.
+- VERCEL_ENV=preview에 공개 enabled=true를 주입한 새 빌드에서 map 0개와 임시 route 표식 0개를 확인했다. Node 서버도 남아 있는 활성화 값보다 Preview 제외가 우선하도록 기존 설정 테스트에 회귀 사례를 추가했다.
+- 새 실행: 관리자 모니터링 31테스트, 타입 검사·lint·변경 파일 포맷, actionlint 1.7.12+shellcheck 0.11.0의 CI/운영 workflow 검사. Turbo 캐시 재사용은 없다. 전체 check/build·Expo Doctor는 이 단계에서 실행하지 않았다. 브라우저 Replay 실제 녹화·browser profiling과 Node/Worker profiling 지원 확인은 T038에 남긴다. 운영 플랫폼의 실제 배포 결과와 원격 map 접근 차단은 배포 후 확인해야 한다.
+- 마지막 로컬 비활성 Node 빌드도 새 실행으로 통과했고 map 0개·임시 route 표식 0개를 확인했다. Worker Preview 산출물도 임시 표식 0개다. 최종 변경량은 base DongjaJ/sentry-admin-browser 대비 추가·삭제 합계 156줄로 800줄 제한 이하다.
+
+## 2026-12-07 공식 연동으로 관리자 배포 단순화
+
+- 사용자 요청으로 관리자 소스맵 처리를 공식 sentryTanstackStart 자동 업로드·삭제로 전환했다. 개발/운영의 관리자 inject·upload·find 명령과 Vercel의 DSN 조회를 제거했다. 회원 웹의 기존 CLI 업로드와 Cloudflare runtime 전달은 유지한다. 별도 실행 스크립트·의존성은 추가하지 않았다.
+- apps/admin/turbo.json에서 상위 build의 공개 env·의존성·출력을 상속하고 cache=false·SENTRY_AUTH_TOKEN passThroughEnv만 지정했다. Turbo dry-run에서 cache=false·공개 env 12개·dependsOn=^build를 확인했다. 관리자는 매번 새 빌드하며 다른 앱의 캐시는 유지한다. 업로드 토큰은 SDK 빌드 플러그인에만 제공하고 캐시 키·runtime에는 넣지 않는다.
+- Doppler의 기존 Vercel 연결을 재사용해 yapp-plus-admin/prd → 관리자 Production의 Dynamic sync를 생성했다. 초기 시도는 비활성화로 실패했다. 브라우저로 공개되는 기존 VITE 변수 3개를 unmasked로 지정하고 기존 값 충돌은 prefer_doppler로 처리해 재생성했다. 첫 실패 sync만 제거했으며 Vercel의 기존 변수는 삭제하지 않았다. 새 sync ea2f8de0-9df8-4794-baa7-e3e036edea05의 enabled=true·status=synced를 재조회했다. 이 config에는 업로드 토큰이 없다. 고정 DSN·활성화·환경은 sync에서, SHA별 release만 deploy --env에서 제공한다. 실제 배포는 실행하지 않았다.
+- 실제 SDK 업로드의 실패 시험에서 토큰 401 오류가 발생해도 빌드 exit=0인 고정 버전 동작을 재현했다. 공식 errorHandler에 오류 재던지기를 추가한 뒤 같은 실패 시험이 exit=1로 종료됐다. 토큰 누락도 빌드 설정에서 차단한다. runtime 설정 실패는 기존처럼 수집을 비활성화하고 앱에 예외를 던지지 않는다.
+- 두 preset을 Turbo 캐시 우회로 새 빌드해 플러그인의 client/server 자동 업로드가 각각 성공했다. 최종 산출물에서 공개·서버 map이 0개였다. 업로드 토큰의 산출물 포함 여부를 286개 파일에서 검사해 0건이었다. 재시도는 SDK가 안내하는 임시 map 디렉터리의 수동 업로드 또는 같은 SHA의 새 빌드·업로드로 처리하며 자동 배포 경로는 새 빌드를 사용한다.
+- 같은 임시 API route에서 공식 플러그인 업로드만으로 Node production 이벤트 b1aa81b25825496ca8f411409d29d13f·Worker development 이벤트 18c03f9c799d4097aecd85904868b86b의 실제 수신을 확인했다. 두 이벤트 모두 release=admin@plugin-probe, 원본 src/routes/monitoring-delivery-probe.ts:7과 코드 문맥이 복원됐다. 비어 있지 않은 user/IP/geo 필드는 0개였다. 시험 route는 제거했다.
+- 새 실행: 모니터링 31테스트·관리자 타입 검사·lint, 수정한 Actions 셸의 웹/관리자×개발/운영×성공/업로드 실패 8시나리오, actionlint·shellcheck. 웹은 CLI 업로드 실패, 관리자는 플러그인 빌드 실패 때 배포 미호출을 확인했다. 캐시 재사용은 없다. 전체 check/build·Expo Doctor·원격 실제 배포는 실행하지 않았다.
+- errorHandler 수정 후 실제 토큰을 사용하는 최종 활성 Node 빌드에서도 client/server 업로드 2회가 성공했다. 최종 Node 산출물의 map과 임시 route 표식은 0개였고 Preview Worker 빌드도 map·임시 표식 0개였다.
+
+## 2026-12-07 stacked PR 준비 검사
+
+- 사용자 요청으로 현재 배포 코드·설정 6개 파일을 7378a053으로 커밋했다. format/lint/commitlint hook이 통과했고 문서는 별도 커밋으로 분리한다.
+- 최상위 작업 트리에서 node --run check와 node --run build를 새 실행해 통과했다. lint·typecheck 각 7태스크, 테스트 5태스크 2,212개(app-bridge 132·mobile 339·ui 10·web 917·admin 814), build 3태스크가 모두 새 실행이며 Turbo 캐시 재사용은 0건이다. 아직 push·PR 생성·실제 배포는 실행하지 않았다.
+- 기존 Sentry PR이 없어 준비 → 웹 오류 → 웹 관측 → 웹 배포 → 관리자 호환 버전 → SDK/어댑터 → 서버 → 브라우저 → 배포의 9개 Draft PR을 계획했다. 각각 직전 브랜치를 base로 하고 첫 PR만 main을 대상으로 한다. 모바일 구현·관리자 Replay/profiling 추가 검증이 남아 있어 이슈 #720을 자동 종료하지 않는다.
+- origin/main과 첫 준비 브랜치의 git merge-tree 진단에서 pnpm-lock.yaml 충돌을 확인했다. 작업 트리의 실제 병합·rebase는 시작하지 않았으며 최신 main으로 스택을 재적용할 별도 승인을 요청했다. 승인 전에는 push하지 않는다.

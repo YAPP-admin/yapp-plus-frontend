@@ -77,3 +77,13 @@ SDK 결함은 수정 바이너리를 배포한다. 운영 롤백 시험은 대�
 - 실패한 업로드는 map을 보존하므로 같은 산출물로 재시도할 수 있다. 이미 map을 삭제한 성공 산출물은 빌드/cache에서 원본을 복구해 업로드 단계를 다시 수행한다. 업로드는 Turbo cache 밖에서 매번 실행한다.
 - PR Preview 배포 workflow는 제거하고 PR CI 검증은 유지한다. 검사용 CI 빌드의 Sentry 수집은 비활성화한다. Vercel Preview는 프로젝트에 활성화 값이 남아 있어도 Vite에서 비활성화를 강제한다.
 - 업로드 실패·Preview 제외·토큰 격리는 실제 Actions 셸 명령을 가짜 CLI로 치환한 격리 검증으로 확인한다. 별도 배포 스크립트·테스트·타입 설정은 두지 않는다. 실제 지원 브라우저의 Replay·프로파일 수신과 운영 원본 스택은 별도 검증한다.
+
+## 관리자 배포 설정·재시도
+
+- 빌드용 Doppler yapp-plus dev/prd의 VITE_SENTRY_ADMIN_DSN·SENTRY_AUTH_TOKEN을 사용한다. 활성 빌드에는 공개 활성화·환경·admin@<GITHUB_SHA>를 기존 Actions에서 전달한다. 로컬·일반 CI·Preview는 기본 비활성화다.
+- 공식 sentryTanstackStart 플러그인이 두 preset의 hidden map 생성·원본 코드 합성·debug ID·업로드·삭제를 처리한다. 별도 관리자 소스맵 CLI 단계는 없다. 토큰 누락은 빌드 설정에서 차단하고 업로드 실패는 공식 errorHandler에서 다시 던져 빌드·배포를 중단한다. 실패 재시도는 같은 SHA를 새로 빌드한다.
+- apps/admin/turbo.json은 build 캐시를 끄고 SENTRY_AUTH_TOKEN만 passThroughEnv로 추가한다. 상위 공개 환경·의존성·출력을 상속하고 다른 앱의 캐시 설정은 유지한다. 토큰은 빌드 플러그인에만 사용하며 공개 prefix·runtime·캐시 키에 넣지 않는다.
+- Vercel 운영 runtime은 Doppler yapp-plus-admin/prd → yapp-plus-admin Production의 Dynamic sync에서 SENTRY_ADMIN_DSN·SENTRY_ENABLED=true·SENTRY_ENVIRONMENT=production을 자동 제공한다. 기존 VITE 공개 변수는 unmasked로 지정한다. 업로드 토큰은 이 config에 등록하지 않는다. SHA별 SENTRY_RELEASE만 deploy --env로 전달한다.
+- 빌드 DSN과 runtime DSN은 같은 관리자 프로젝트를 가리킨다. DSN을 교체하면 yapp-plus의 빌드용 값과 yapp-plus-admin/prd의 runtime 값을 함께 바꾼다. Doppler 연결과 sync는 원격 설정이며 코드만으로 완료 처리하지 않는다.
+- Cloudflare 개발 runtime은 기존 wrangler --var로 서버 활성화·환경·release·DSN을 전달한다. 공식 Workers 자동 sync는 없으며 Pages 연동으로 대체하지 않는다.
+- Preview는 Node에서도 VERCEL_ENV=preview이면 수집하지 않는다. 수집 문제는 설정 비활성화와 이전 정상 플랫폼 배포로 복구한다. 실제 배포·롤백은 별도 승인 범위다.

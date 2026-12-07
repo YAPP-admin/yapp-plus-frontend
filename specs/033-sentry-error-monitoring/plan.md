@@ -52,7 +52,7 @@ origin/main `c9800764`까지 fast-forward하고 최신 앱·배포 지침을 재
 - 관리자는 NITRO_PRESET에서 정한 빌드 상수와 상대 경로 dynamic import로 Node·Worker 서버 모듈을 분리하고 브라우저에서 서버 코드를 import하지 않는다.
   Start는 1.169.0 이상 호환 버전으로 최소 업그레이드하며 CSRF 기본 보호를 보존한다.
 - Vercel은 공식 TanStack SDK의 서버 시작 초기화·request/function middleware를 사용한다.
-- Node 빌드에는 공식 sentryTanstackStart 플러그인과 instrument.server.ts를 사용해 Nitro 시작 시 초기화한다. 플러그인의 소스맵 처리·release 생성·telemetry는 끄고 업로드는 배포 단계에 남긴다. start.ts는 createIsomorphicFn으로 서버 middleware를 브라우저 번들에서 제외하고 CSRF middleware를 명시한다.
+- 두 preset에 공식 sentryTanstackStart 플러그인을 적용해 활성 빌드의 hidden 소스맵·debug ID와 최종 Nitro map의 원본 코드 합성을 사용한다. Node는 instrument.server.ts의 Nitro 시작 훅으로 초기화하고 Workers는 요청별 바인딩으로 초기화한다. 활성 관리자 빌드에서는 플러그인이 업로드·map 삭제까지 담당하고 release 자동 생성·telemetry는 끈다. 관리자 build만 캐시를 끄고 업로드 토큰을 passThroughEnv로 전달해 재실행에서도 업로드를 보장한다. start.ts는 createIsomorphicFn으로 서버 middleware를 브라우저 번들에서 제외하고 CSRF middleware를 명시한다.
 - 관리자의 공통 정책은 monitoring/policy.ts·observability.ts에서 공유하고, client 진입점이 SDK 보고·Router 추적 함수를 report-error.ts에 등록한다. 공유 앱 코드는 브라우저 SDK를 직접 import하지 않는다. React 19 root 오류 콜백은 수집 활성 상태에만 연결하며 서버 응답 middleware에서 Document-Policy를 제공한다.
 - Cloudflare는 Nitro가 요청에 제공하는 runtime.cloudflare의 env·context를 검증해 Worker SDK의
   withSentry에 전달하는 소스 관리 서버 어댑터를 사용한다. Start handler의 opts와 waitUntil을 보존한다.
@@ -75,7 +75,7 @@ origin/main `c9800764`까지 fast-forward하고 최신 앱·배포 지침을 재
 - 모바일은 Hermes JS·iOS native profiling과 Replay 지원·마스킹을 새 바이너리로 확인한다. WebView 내용은 웹 Replay가 담당하고 모바일 Replay의 WebView 영역은 차단·마스킹을 검증해 이중 원문 녹화를 막는다.
 - 웹 build는 hidden 소스맵을 만들고 배포 upload는 Turbo 캐시로 생략되지 않게 별도 실행한다.
   debug ID 주입이 최종 파일과 대응되는지 확인한 뒤 업로드하고 공개 .map을 제거한 후 게시한다.
-- 두 관리자 preset의 서버·클라이언트 산출물을 각각 업로드한다. release는 앱명과 checkout SHA로 고정한다.
+- 두 관리자 preset은 공식 플러그인으로 최종 서버·클라이언트 산출물을 각각 업로드하고 생성한 map을 제거한다. release는 앱명과 checkout SHA로 고정한다.
 - IPA는 빌드 시 JS 소스맵·dSYM 업로드 성공을 요구하며 업로드 비밀 없이 public config 평가가 가능해야 한다.
 - OTA는 기존 환경 동기화 뒤 같은 환경으로 expo export를 한 번 실행하고 해당 dist를 업로드한다.
   성공 후 eas update --skip-bundler --input-dir로 같은 산출물만 게시한다. 환경·channel·runtime을 교차 확인한다.
@@ -137,3 +137,11 @@ commit·push·PR 생성은 별도 승인 후 수행하고 같은 PR에서 commit
 - 2026-12-07 사용자 지시로 deploy-preview.yml과 해당 workflow만 사용하던 deployment-config-changed action을 제거한다. Vercel action의 Preview 분기·전용 입력도 제거하고 운영 배포만 지원한다. 개발·운영·PR CI·Storybook 배포와 EAS preview 환경은 유지한다.
 
 - 웹 실제 수신 검증에서 서버 추정 지역 정보가 남는 것을 확인해 프로젝트의 IP 저장 차단과 $user.geo.** 제거 규칙을 적용한다. SDK의 전송 전 정제만으로 서버 추정 값까지 제거됐다고 간주하지 않는다. 이후 앱 단계에도 같은 서버 설정을 확인한다.
+
+## T020부터 T022 관리자 배포 구현 경계
+
+- 개발 Cloudflare와 운영 Vercel은 활성 관리자 빌드에서 공식 Sentry 플러그인으로 소스맵을 업로드·삭제한다. 별도 관리자 inject/upload/find 명령을 두지 않는다. 기존 배포 대상·트리거와 Cloudflare의 최신 main 확인을 유지한다.
+- apps/admin/turbo.json은 상위 env·의존성·출력을 상속하고 build의 cache만 끈다. SENTRY_AUTH_TOKEN은 passThroughEnv로 SDK 빌드 플러그인에 전달하며 캐시 키·공개 번들·runtime에는 넣지 않는다. 업로드 실패는 공식 errorHandler에서 오류를 다시 던져 빌드·배포를 중단한다. 재시도는 같은 SHA의 새 빌드·업로드로 처리한다.
+- Vercel 고정 runtime 설정은 Doppler yapp-plus-admin/prd의 Production sync로 제공한다. DSN·활성화·환경은 자동 동기화하고 SHA별 SENTRY_RELEASE만 deploy --env로 전달한다. 이 config에는 업로드 토큰을 등록하지 않는다.
+- Cloudflare는 네이티브 Doppler sync가 없어 기존 wrangler deploy --var 전달을 유지한다. 공유 yapp-plus dev/prd의 빌드 설정과 업로드 토큰은 기존 Doppler 실행 경로를 사용한다. 회원 웹의 캐시 밖 CLI 업로드는 이번 관리자 단계에서 바꾸지 않는다.
+- Preview는 공개 활성화 값보다 비활성화를 우선하며 서버도 VERCEL_ENV=preview이면 초기화하지 않는다. 실제 서버 오류를 두 런타임에서 수신해 원본 코드와 환경·release를 검증한 뒤 임시 시험 route를 제거한다.
