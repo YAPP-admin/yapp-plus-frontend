@@ -1,6 +1,6 @@
 'use client';
 
-import { tabIndicator, tabList, tabTrigger } from './notice-tabs.css';
+import { tabContent, tabIndicator, tabList, tabRoot, tabTrigger } from './notice-tabs.css';
 import { Tabs } from '@seed-design/react';
 import type { ReactNode } from 'react';
 
@@ -22,6 +22,7 @@ export type NoticeTabsProps = {
 export function NoticeTabs({ selected, onSelect, children }: NoticeTabsProps) {
   return (
     <Tabs.Root
+      className={tabRoot}
       value={selected}
       onValueChange={(value) => {
         const category = NOTICE_CATEGORIES.find(({ id }) => id === value);
@@ -39,7 +40,9 @@ export function NoticeTabs({ selected, onSelect, children }: NoticeTabsProps) {
         ))}
         <Tabs.Indicator className={tabIndicator} aria-hidden="true" />
       </Tabs.List>
-      <Tabs.Content value={selected}>{children}</Tabs.Content>
+      <Tabs.Content value={selected} className={tabContent}>
+        {children}
+      </Tabs.Content>
     </Tabs.Root>
   );
 }
