@@ -14,6 +14,7 @@ const ENV = {
 it.each([
   {},
   { ...ENV, SENTRY_ENABLED: 'false' },
+  { ...ENV, VERCEL_ENV: 'preview' },
   { ...ENV, SENTRY_ENVIRONMENT: 'preview' },
   { ...ENV, SENTRY_ADMIN_DSN: '' },
   { ...ENV, SENTRY_RELEASE: '' },
