@@ -81,7 +81,7 @@ export const fieldLabel = style({
 });
 
 export const required = style({
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const dateTimeFields = style({
@@ -150,14 +150,14 @@ export const inviteOption = style({
 });
 
 export const inviteOptionSelected = style({
-  borderColor: vars.$color.stroke.informativeSolid,
+  borderColor: vars.$color.fg.informativeContrast,
   background: vars.$color.bg.informativeWeak,
-  color: vars.$color.fg.informative,
+  color: vars.$color.fg.informativeContrast,
   fontWeight: vars.$fontWeight.bold,
 });
 
 export const inviteOptionCheck = style({
-  color: vars.$color.fg.informative,
+  color: vars.$color.fg.informativeContrast,
   fontWeight: vars.$fontWeight.bold,
 });
 
@@ -183,7 +183,7 @@ export const inviteDescription = style({
 
 export const previewError = style({
   margin: `${vars.$dimension.x2} 0 0`,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t1,
   lineHeight: vars.$lineHeight.t1,
 });
