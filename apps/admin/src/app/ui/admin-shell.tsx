@@ -22,7 +22,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const currentItem = navigationItems[navigation.menu];
 
   return (
-    <div className={styles.shell} data-seed-color-mode="dark-only">
+    <div className={styles.shell}>
       <SideNavigation.Provider collapsed={false}>
         <Box
           display={{ base: 'none', lg: 'block' }}

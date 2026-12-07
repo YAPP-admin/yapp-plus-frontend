@@ -278,7 +278,6 @@ export const datetimeInput = style({
   color: vars.$color.fg.neutral,
   font: 'inherit',
   fontSize: vars.$fontSize.t2,
-  colorScheme: 'dark',
 });
 export const formError = style({
   margin: '12px 0 0',

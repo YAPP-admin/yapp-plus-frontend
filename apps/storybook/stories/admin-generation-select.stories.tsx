@@ -10,9 +10,10 @@ type Generation = {
 
 type GenerationSelectProps = {
   generations: Generation[];
+  defaultOpen?: boolean;
 };
 
-function GenerationSelect({ generations }: GenerationSelectProps) {
+function GenerationSelect({ generations, defaultOpen }: GenerationSelectProps) {
   const [generationId, setGenerationId] = useState(generations[0]?.generationId);
   const currentGeneration = generations.find(
     (generation) => generation.generationId === generationId,
@@ -23,8 +24,9 @@ function GenerationSelect({ generations }: GenerationSelectProps) {
   }
 
   return (
-    <div style={{ width: 320 }} data-seed-color-mode="dark-only">
+    <div style={{ width: 320 }}>
       <Select.Root
+        defaultOpen={defaultOpen}
         value={[String(generationId)]}
         onValueChange={(values) => {
           const nextGenerationId = Number(values[0]);
@@ -35,7 +37,7 @@ function GenerationSelect({ generations }: GenerationSelectProps) {
           <Select.Value>{currentGeneration.generationName}</Select.Value>
         </Select.Trigger>
         <Select.Positioner>
-          <Select.Content data-seed-color-mode="dark-only">
+          <Select.Content>
             <Select.ScrollArea>
               <Select.Group>
                 {generations.map((generation) => (
@@ -77,6 +79,30 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   name: '기본',
+};
+
+export const Light: Story = {
+  name: '라이트 모드 · 열린 선택',
+  args: { defaultOpen: true },
+  decorators: [
+    (Story) => (
+      <div data-seed-color-mode="light-only">
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export const Dark: Story = {
+  name: '다크 모드 · 열린 선택',
+  args: { defaultOpen: true },
+  decorators: [
+    (Story) => (
+      <div data-seed-color-mode="dark-only">
+        <Story />
+      </div>
+    ),
+  ],
 };
 
 export const LongGenerationName: Story = {

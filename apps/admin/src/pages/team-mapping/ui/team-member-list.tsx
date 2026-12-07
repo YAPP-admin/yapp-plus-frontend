@@ -65,7 +65,7 @@ export function TeamMemberList({
                 </Select.Trigger>
                 {panelElement !== null && (
                   <Select.Positioner container={panelRef}>
-                    <Select.Content data-seed-color-mode="dark-only">
+                    <Select.Content>
                       <Select.ScrollArea>
                         <Select.Group>
                           <Select.Item value={teamMemberChangeSelectValues.none} label="변경 없음">

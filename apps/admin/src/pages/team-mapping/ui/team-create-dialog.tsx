@@ -173,7 +173,7 @@ export function TeamCreateDialog({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content className={styles.dialog} data-seed-color-mode="dark-only">
+          <Dialog.Content className={styles.dialog}>
             <Dialog.Header>
               <Dialog.Title>{isEdit ? '팀 수정하기' : '팀 만들기'}</Dialog.Title>
               <Dialog.Description>

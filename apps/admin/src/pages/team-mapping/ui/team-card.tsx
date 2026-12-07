@@ -87,7 +87,7 @@ export function TeamCard({
             <Ellipsis size={18} aria-hidden="true" />
           </ActionButton>
         </Menu.Trigger>
-        <Menu.Positioner data-seed-color-mode="dark-only">
+        <Menu.Positioner>
           <Menu.Content>
             <Menu.ScrollArea>
               <Menu.Group>

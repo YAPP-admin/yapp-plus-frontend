@@ -26,7 +26,7 @@ export function MemberEditDialog({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content className={styles.dialog} data-seed-color-mode="dark-only">
+          <Dialog.Content className={styles.dialog}>
             <Dialog.Header>
               <Dialog.Title>회원 정보 수정</Dialog.Title>
               <Dialog.Description>{member.name} 회원의 정보를 수정해요.</Dialog.Description>

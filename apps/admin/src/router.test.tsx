@@ -1506,7 +1506,9 @@ describe('알림 발송 내역 탐색', () => {
 
     await user.click(await screen.findByRole('button', { name: '알림 보내기' }));
 
-    expect(await screen.findByRole('dialog')).toHaveTextContent('알림 보내기');
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('알림 보내기');
+    expect(dialog.closest('[data-seed-color-mode="dark-only"]')).toBeNull();
     expect(screen.getByRole('button', { name: '보내기' })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: '취소' }));

@@ -6,7 +6,6 @@ export const page = style({
   padding: 'clamp(80px, 31.944vh, 345px) 24px 48px',
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutral,
-  colorScheme: 'dark',
   '@media': { '(max-width: 767px)': { paddingTop: '64px' } },
 });
 

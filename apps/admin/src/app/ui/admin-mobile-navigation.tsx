@@ -36,7 +36,7 @@ export function AdminMobileNavigation({
       <Portal>
         <SidePanel.Backdrop className={styles.panelBackdrop} />
         <SidePanel.Positioner>
-          <SidePanel.Content className={styles.mobilePanel} data-seed-color-mode="dark-only">
+          <SidePanel.Content className={styles.mobilePanel}>
             <SidePanel.Header>
               <SidePanel.Title>관리자 메뉴</SidePanel.Title>
               <SidePanel.CloseButton className={styles.closeButton} aria-label="메뉴 닫기">

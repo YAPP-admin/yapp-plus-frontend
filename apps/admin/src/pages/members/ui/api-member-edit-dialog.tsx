@@ -76,7 +76,7 @@ export function ApiMemberEditDialog({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content className={dialogStyles.dialog} data-seed-color-mode="dark-only">
+          <Dialog.Content className={dialogStyles.dialog}>
             <Dialog.Header>
               <VStack gap="x1">
                 <Text className={dialogStyles.eyebrow}>EDIT MEMBER</Text>
