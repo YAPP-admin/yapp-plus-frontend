@@ -28,14 +28,14 @@ export const body = style({
 
 export const eyebrow = style({
   marginBlockEnd: vars.$dimension.x1,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t1,
   fontWeight: vars.$fontWeight.bold,
   letterSpacing: '0.02em',
 });
 
 export const rejectionEyebrow = style({
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const requestSummary = style({
