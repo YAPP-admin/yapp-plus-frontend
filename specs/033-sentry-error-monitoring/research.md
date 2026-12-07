@@ -60,7 +60,7 @@ nodejs_compat 필요 여부도 실제 고정 버전 import graph와 Workers 실�
 
 ## fingerprint와 비밀
 
-**결정**: SDK 추가 시 앱 버전을 증가시키고 fingerprint policy를 유지한다.
+**결정**: 공동 출시 계약에 따라 SDK를 포함한 출시 버전은 1.0.12로 유지하고 fingerprint policy를 사용한다. SDK 추가로 fingerprint가 바뀐 Dev·운영 바이너리를 새로 만든다. 기능별 버전 증가는 강제하지 않는다.
 SHA·CI ID를 Expo extra와 네이티브 plugin 설정에 넣지 않는다. DSN과 환경 공개 입력은
 빌드·OTA에 일치시키고 비밀은 공개 env 동기화 허용 목록에 넣지 않는다.
 **이유**: 매 SHA마다 native runtime이 바뀌면 OTA를 받지 못한다. 단순히 변수명을 JS용으로
@@ -82,3 +82,10 @@ SHA·CI ID를 Expo extra와 네이티브 plugin 설정에 넣지 않는다. DSN�
 
 사용자 약 50명 규모에서 개발·운영 오류·Tracing·Replay·지원 Profiling을 100%로 시작하고 명시적 진단 로그를 허용한다. Replay 기본 마스킹과 각 전송 경로 정제는 유지한다. 브라우저 profiling은 Chromium 전용이며 React Native의 Hermes/iOS profiling은 새 바이너리에서 검증한다. 서버 profiling은 런타임별 지원 확인 전 완료로 간주하지 않는다.
 근거: [웹 profiling](https://docs.sentry.io/platforms/javascript/guides/react/profiling/), [Replay 개인정보](https://docs.sentry.io/platforms/javascript/guides/react/session-replay/privacy/), [React Native profiling](https://docs.sentry.io/platforms/react-native/profiling/).
+
+## 2026-12-07 모바일 SDK·Expo 호환성 확인
+
+- npm의 최신 안정 React Native SDK는 8.38.0이었지만 실제 Expo 58.1.1 Doctor가 ~8.28.1을 요구해 19/20으로 실패했다. Expo 권장 8.28.1로 고정한 뒤 20/20을 통과했으며 install.exclude를 추가하지 않았다. 이전 8.37.0 후보 조사는 이 확인으로 대체한다.
+- 공식 Expo plugin과 getSentryExpoConfig를 사용한다. Metro는 .mjs를 지원하므로 저장소의 no-require-imports 규칙을 우회하지 않고 metro.config.mjs의 ESM import로 구성했다. 실제 Hermes export에서 bundle/map debug ID 일치와 원본 TSX source를 확인했다.
+- SDK가 사용하는 JS SDK는 10.75.2, 네이티브·OTA 업로드 CLI는 3.8.0이다. 전이 bundler plugin의 CLI 2.58.6 설치 스크립트는 사용하지 않아 차단하고, 실제 SDK CLI 3.8.0의 바이너리 설치만 정확한 버전으로 허용한다. 전체 공급망 보호는 유지한다.
+- 공식 설정은 [Sentry Expo 가이드](https://docs.sentry.io/platforms/react-native/guides/expo/)와 [Expo Sentry 가이드](https://docs.expo.dev/guides/using-sentry/)를 확인하고 설치된 8.28.1의 plugin·Metro·Xcode 스크립트와 대조했다. 원격 EAS·Sentry 계정 연동은 선택 기능이며 이번 준비 단계에서 추가하지 않았다.
