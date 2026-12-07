@@ -1,6 +1,6 @@
-/** 뷰어의 사진 이동·닫기와 스크롤·핀치 이후 클릭의 구분을 검증합니다. */
+/** 뷰어의 사진 이동과 명시적인 뒤로가기·Escape 닫기를 검증합니다. */
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { ImageViewer, type ImageViewerItem } from './image-viewer';
@@ -25,7 +25,7 @@ function Gallery({ items = ITEMS }: { items?: ImageViewerItem[] }) {
   );
 }
 
-it('선택 사진을 열고 버튼·방향키로 이동하며 순환하지 않고 탭으로 닫는다', async () => {
+it('선택 사진을 열고 버튼·방향키로 이동하며 순환하지 않고 뒤로가기 버튼으로 닫는다', async () => {
   const user = userEvent.setup();
   render(<Gallery />);
   await user.click(screen.getByRole('button', { name: '사진 열기' }));
@@ -34,35 +34,23 @@ it('선택 사진을 열고 버튼·방향키로 이동하며 순환하지 않�
   expect(within(dialog).getByRole('button', { name: '이전 사진' })).toBeDisabled();
   await user.click(within(dialog).getByRole('button', { name: '다음 사진' }));
   expect(within(dialog).getByText('2 / 2')).toBeVisible();
+  await waitFor(() => expect(within(dialog).getAllByRole('img')).toHaveLength(1));
   expect(within(dialog).getByRole('button', { name: '다음 사진' })).toBeDisabled();
   await user.keyboard('{ArrowLeft}');
   expect(within(dialog).getByText('1 / 2')).toBeVisible();
-  await user.click(within(dialog).getByAltText('첫 사진'));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await user.click(within(dialog).getByRole('button', { name: '전체보기 뒤로가기' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
-it('드래그·스크롤·핀치 직후 클릭은 무시하고 다음 정상 탭은 닫는다', async () => {
+it('사진과 배경을 눌러도 뷰어를 닫지 않는다', async () => {
   const user = userEvent.setup();
   render(<Gallery />);
   await user.click(screen.getByRole('button', { name: '사진 열기' }));
-  const viewport = screen.getByRole('button', { name: '사진 또는 배경을 눌러 전체보기 닫기' });
-  // 네이티브 스크롤·다중 포인터 취소는 userEvent가 재현하지 않아 실제 이벤트 순서를 전달합니다.
-  fireEvent.pointerDown(viewport, { pointerId: 1, clientX: 10, clientY: 10 });
-  fireEvent.pointerMove(viewport, { pointerId: 1, clientX: 10, clientY: 50 });
-  fireEvent.pointerUp(viewport, { pointerId: 1 });
-  fireEvent.click(viewport);
-  expect(screen.getByRole('dialog')).toBeVisible();
-  fireEvent.scroll(viewport);
-  fireEvent.click(viewport);
-  expect(screen.getByRole('dialog')).toBeVisible();
-  fireEvent.pointerDown(viewport, { pointerId: 1 });
-  fireEvent.pointerDown(viewport, { pointerId: 2 });
-  fireEvent.pointerCancel(viewport, { pointerId: 1 });
-  fireEvent.pointerCancel(viewport, { pointerId: 2 });
-  fireEvent.click(viewport);
-  expect(screen.getByRole('dialog')).toBeVisible();
-  await user.click(viewport);
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  const dialog = screen.getByRole('dialog', { name: '이미지 전체보기' });
+  await user.click(within(dialog).getByAltText('첫 사진'));
+  expect(dialog).toBeVisible();
+  await user.click(dialog);
+  expect(dialog).toBeVisible();
 });
 
 it('사진 실패 후에도 이동하고 조회 결과에서 사진이 사라지면 뷰어를 닫는다', async () => {
@@ -75,7 +63,7 @@ it('사진 실패 후에도 이동하고 조회 결과에서 사진이 사라지
   fireEvent.load(screen.getByAltText('두 번째 사진'));
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
   rerender(<Gallery items={[]} />);
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
 it('한 장의 만료 사진도 닫을 수 있고 Escape 닫기 요청을 화면에 전달한다', async () => {
@@ -83,7 +71,7 @@ it('한 장의 만료 사진도 닫을 수 있고 Escape 닫기 요청을 화면
   await userEvent.click(screen.getByRole('button', { name: '사진 열기' }));
   const dialog = screen.getByRole('dialog');
   expect(screen.queryByRole('button', { name: '다음 사진' })).not.toBeInTheDocument();
-  // DOM 환경은 Escape의 네이티브 cancel 동작을 실행하지 않습니다.
-  fireEvent(dialog, new Event('cancel', { cancelable: true }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(dialog).toHaveAttribute('aria-modal', 'true');
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
