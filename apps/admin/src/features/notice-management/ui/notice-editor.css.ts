@@ -3,7 +3,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { vars } from '@seed-design/css/vars';
 
 export const editorRoot = style({
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: 12,
   background: vars.$color.bg.layerFloating,
   color: vars.$color.fg.neutral,
@@ -21,7 +21,8 @@ globalStyle(`${editorRoot} .tiptap`, {
 });
 
 globalStyle(`${editorRoot} .tiptap:focus-visible`, {
-  boxShadow: `inset 0 0 0 2px ${vars.$color.fg.brand}`,
+  outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+  outlineOffset: -2,
 });
 
 globalStyle(`${editorRoot} .tiptap p`, { margin: `0 0 ${vars.$dimension.x3}` });
@@ -50,7 +51,7 @@ globalStyle(`${editorRoot} .tiptap a`, {
 
 globalStyle(`${editorRoot} .tiptap p.is-editor-empty:first-child::before`, {
   content: 'attr(data-placeholder)',
-  color: 'GrayText',
+  color: vars.$color.fg.neutralMuted,
   float: 'left',
   height: 0,
   pointerEvents: 'none',

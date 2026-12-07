@@ -134,7 +134,7 @@ export const inviteOption = style({
   alignItems: 'center',
   gap: vars.$dimension.x1,
   padding: `0 ${vars.$dimension.x3}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutralMuted,

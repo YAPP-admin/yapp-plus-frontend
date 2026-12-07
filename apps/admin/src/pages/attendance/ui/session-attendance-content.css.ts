@@ -41,7 +41,7 @@ export const attendanceSelect = style({
       outlineOffset: '0.125rem',
     },
     '&[data-state="open"]': {
-      borderColor: vars.$color.fg.brand,
+      borderColor: vars.$color.stroke.brandSolid,
     },
     '&:disabled, &[aria-disabled="true"]': {
       cursor: 'not-allowed',
@@ -186,7 +186,7 @@ export const attendanceChoice = style({
       outlineOffset: '0.125rem',
     },
     '&:hover': {
-      borderColor: vars.$color.fg.brand,
+      borderColor: vars.$color.stroke.brandSolid,
     },
   },
 });
@@ -196,7 +196,7 @@ export const attendanceSingleChoice = style({
   gridTemplateRows: 'auto auto',
 });
 export const attendanceChoiceSelected = style({
-  borderColor: vars.$color.fg.brand,
+  borderColor: vars.$color.stroke.neutralContrast,
   background: vars.$color.bg.brandWeak,
 });
 export const attendanceChoiceLabel = style({
@@ -258,7 +258,7 @@ export const attendanceTimeChoice = style({
       outlineOffset: '0.125rem',
     },
     '&:hover': {
-      borderColor: vars.$color.fg.brand,
+      borderColor: vars.$color.stroke.brandSolid,
     },
   },
 });
