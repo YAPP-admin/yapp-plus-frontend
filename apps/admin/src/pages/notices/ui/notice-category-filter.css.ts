@@ -22,7 +22,13 @@ export const filterItem = style({
   color: vars.$color.fg.neutralMuted,
   cursor: 'pointer',
   selectors: {
-    '&[data-checked]': { borderBottomColor: vars.$color.fg.brand, color: vars.$color.fg.neutral },
-    '&[data-focus-visible]': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: 2 },
+    '&[data-checked]': {
+      borderBottomColor: vars.$color.stroke.neutralContrast,
+      color: vars.$color.fg.neutral,
+    },
+    '&[data-focus-visible]': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: 2,
+    },
   },
 });

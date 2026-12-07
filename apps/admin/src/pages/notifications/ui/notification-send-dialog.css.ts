@@ -140,7 +140,10 @@ export const roleOption = style({
   fontWeight: vars.$fontWeight.bold,
   cursor: 'pointer',
   selectors: {
-    '&:focus-within': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: 2 },
+    '&:focus-within': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: 2,
+    },
   },
 });
 export const roleOptionSelected = style({
@@ -241,7 +244,10 @@ export const scheduleOption = style({
   textAlign: 'left',
   cursor: 'pointer',
   selectors: {
-    '&:focus-within': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: 2 },
+    '&:focus-within': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: 2,
+    },
   },
 });
 export const scheduleOptionSelected = style({

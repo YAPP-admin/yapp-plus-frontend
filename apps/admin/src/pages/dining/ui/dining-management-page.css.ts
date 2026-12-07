@@ -87,7 +87,7 @@ export const filter = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.neutral}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '2px',
     },
   },
@@ -154,7 +154,7 @@ export const titleLink = style({
   selectors: {
     '&:hover': { textDecoration: 'underline' },
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.neutral}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '2px',
     },
   },

@@ -49,7 +49,7 @@ export const tab = style({
   selectors: {
     '&[aria-current="page"]': { color: vars.$color.fg.neutral, fontWeight: vars.$fontWeight.bold },
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.neutral}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '0.125rem',
     },
   },

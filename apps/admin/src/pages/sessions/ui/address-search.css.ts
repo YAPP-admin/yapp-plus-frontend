@@ -75,7 +75,10 @@ export const result = style({
   overflowWrap: 'anywhere',
   selectors: {
     '&[aria-pressed="true"]': { background: vars.$color.bg.neutralWeak },
-    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: -3 },
+    '&:focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: -3,
+    },
     '&:disabled': { cursor: 'default', opacity: 0.5 },
   },
   '@media': {

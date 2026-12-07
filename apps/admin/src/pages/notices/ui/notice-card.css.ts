@@ -39,7 +39,10 @@ export const titleLink = style({
   color: vars.$color.fg.neutral,
   textDecoration: 'none',
   ':hover': { textDecoration: 'underline', textUnderlineOffset: 3 },
-  ':focus-visible': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: 3 },
+  ':focus-visible': {
+    outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+    outlineOffset: 3,
+  },
 });
 
 export const meta = style({

@@ -143,14 +143,14 @@ export const inviteOption = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.neutral}`,
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
       outlineOffset: '2px',
     },
   },
 });
 
 export const inviteOptionSelected = style({
-  borderColor: vars.$color.fg.informativeContrast,
+  borderColor: vars.$color.stroke.informativeSolid,
   background: vars.$color.bg.informativeWeak,
   color: vars.$color.fg.informativeContrast,
   fontWeight: vars.$fontWeight.bold,
