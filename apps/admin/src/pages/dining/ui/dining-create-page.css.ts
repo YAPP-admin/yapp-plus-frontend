@@ -143,7 +143,7 @@ export const inviteOption = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '2px',
     },
   },

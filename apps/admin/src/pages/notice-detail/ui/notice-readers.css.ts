@@ -8,7 +8,7 @@ export const scroll = style({
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r3,
   background: vars.$color.bg.layerFloating,
-  ':focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: 2 },
+  ':focus-visible': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: 2 },
 });
 
 export const table = style({

@@ -37,7 +37,7 @@ export const attendanceSelect = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
     '&[data-state="open"]': {
@@ -141,7 +141,7 @@ export const attendancePickerClose = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
     '&:hover': {
@@ -182,7 +182,7 @@ export const attendanceChoice = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
     '&:hover': {
@@ -254,7 +254,7 @@ export const attendanceTimeChoice = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
     '&:hover': {
@@ -323,7 +323,7 @@ export const scroll = style({
   outlineOffset: '2px',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
     },
   },
 });
@@ -344,7 +344,7 @@ export const tab = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
   },
@@ -362,7 +362,7 @@ export const activeTab = style({
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
   },

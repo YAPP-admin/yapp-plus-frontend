@@ -4,7 +4,7 @@ import { vars } from '@seed-design/css/vars';
 export const scroll = style({
   overflowX: 'auto',
   selectors: {
-    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: 2 },
+    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: 2 },
   },
 });
 export const table = style({

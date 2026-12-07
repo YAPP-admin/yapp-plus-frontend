@@ -37,7 +37,7 @@ export const backLink = style({
   selectors: {
     '&:hover': { color: vars.$color.fg.neutral, textDecoration: 'underline' },
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
   },
@@ -112,7 +112,7 @@ export const tabs = style({
   gap: vars.$dimension.x6,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
   selectors: {
-    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: 2 },
+    '&:focus-visible': { outline: `2px solid ${vars.$color.fg.neutral}`, outlineOffset: 2 },
   },
 });
 
@@ -144,7 +144,7 @@ export const tab = style({
       background: vars.$color.fg.brand,
     },
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
   },

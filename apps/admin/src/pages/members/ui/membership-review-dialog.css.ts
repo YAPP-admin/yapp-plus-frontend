@@ -235,6 +235,6 @@ export const readOnlyField = style({
 });
 
 globalStyle(`${candidate}:focus-within`, {
-  outline: `2px solid ${vars.$color.fg.brand}`,
+  outline: `2px solid ${vars.$color.fg.neutral}`,
   outlineOffset: 2,
 });

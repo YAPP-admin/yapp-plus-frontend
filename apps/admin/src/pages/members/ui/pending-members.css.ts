@@ -44,7 +44,7 @@ export const tableRegion = style({
   maxWidth: '100%',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: 2,
     },
   },

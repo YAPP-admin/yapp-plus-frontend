@@ -66,7 +66,7 @@ export const input = style({
   selectors: {
     '&::placeholder': { color: vars.$color.fg.neutralMuted },
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '3px',
     },
     '&[aria-invalid="true"]': { borderColor: vars.$color.stroke.criticalSolid },
@@ -87,7 +87,7 @@ export const submit = style({
       fontWeight: vars.$fontWeight.bold,
     },
     '&&:focus-visible': {
-      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '4px',
     },
     '&&:disabled': { opacity: 0.6 },
