@@ -25,8 +25,26 @@ export const WithAction: Story = {
   },
 };
 export const PageError: Story = {
-  name: '큰 오류 안내',
-  args: { ...WithAction.args, size: 'large', title: '앗, 오류가 발생했어요!' },
+  name: '페이지형 오류 액션',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '페이지형의 진한 복구 버튼을 확인합니다. 웹 전용 배치·그림·모션은 /dev/routes의 오류 미리보기에서 확인합니다.',
+      },
+    },
+  },
+  args: {
+    ...WithAction.args,
+    size: 'large',
+    title: '앗, 오류가 발생했어요!',
+    primaryActionProps: {
+      type: 'button',
+      children: '다시 시도',
+      variant: 'neutralSolid',
+      size: 'medium',
+    },
+  },
 };
 export const SectionError: Story = {
   name: '작은 오류 안내 · 긴 문구',
@@ -36,7 +54,12 @@ export const AppRecovery: Story = {
   name: '최종 복구 · 보조 액션',
   args: {
     ...PageError.args,
-    primaryActionProps: { type: 'button', children: '새로고침' },
+    primaryActionProps: {
+      type: 'button',
+      children: '새로고침',
+      variant: 'neutralSolid',
+      size: 'medium',
+    },
     secondaryActionProps: { asChild: true, children: <a href="/">홈으로 이동</a> },
   },
 };

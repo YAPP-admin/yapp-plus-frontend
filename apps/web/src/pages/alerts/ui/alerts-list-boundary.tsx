@@ -11,12 +11,5 @@ export function AlertsListBoundary({ children }: { children: ReactNode }) {
 }
 
 function AlertsListError({ resetErrorBoundary }: FallbackProps) {
-  return (
-    <ErrorState
-      variant="page"
-      title="알림을 불러오지 못했어요"
-      titleAs="h2"
-      onRetry={resetErrorBoundary}
-    />
-  );
+  return <ErrorState variant="page" titleAs="h2" onRetry={resetErrorBoundary} />;
 }

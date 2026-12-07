@@ -15,7 +15,8 @@ describe('ErrorState', () => {
       '앗, 오류가 발생했어요!',
     );
     expect(within(alert).getByText('잠시 후 다시 시도해 주세요.')).toBeVisible();
-    expect(within(alert).getByRole('presentation')).toHaveAttribute('alt', '');
+    expect(alert.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(alert.querySelector('svg')).toHaveAttribute('focusable', 'false');
     expect(within(alert).queryByRole('img')).not.toBeInTheDocument();
     expect(alert.outerHTML).not.toMatch(/비공개 서버 오류|내부 경로/);
     expect(within(alert).queryByRole('link')).not.toBeInTheDocument();
@@ -38,22 +39,25 @@ describe('ErrorState', () => {
     expect(screen.queryByRole('presentation')).not.toBeInTheDocument();
   });
 
-  it('폼 안에서도 재시도는 제출하지 않고 키보드로 호출한다', async () => {
-    const user = userEvent.setup();
-    const onRetry = vi.fn<() => void>();
-    const onSubmit = vi.fn<(event: FormEvent) => void>((event) => event.preventDefault());
-    render(
-      <form onSubmit={onSubmit}>
-        <ErrorState variant="section" onRetry={onRetry} />
-      </form>,
-    );
-    expect(onRetry).not.toHaveBeenCalled();
-    await user.tab();
-    expect(screen.getByRole('button', { name: '다시 시도' })).toHaveFocus();
-    await user.keyboard('{Enter}');
-    expect(onRetry).toHaveBeenCalledOnce();
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
+  it.each(['page', 'section'] as const)(
+    '%s의 재시도는 폼을 제출하지 않고 키보드로 호출한다',
+    async (variant) => {
+      const user = userEvent.setup();
+      const onRetry = vi.fn<() => void>();
+      const onSubmit = vi.fn<(event: FormEvent) => void>((event) => event.preventDefault());
+      render(
+        <form onSubmit={onSubmit}>
+          <ErrorState variant={variant} onRetry={onRetry} />
+        </form>,
+      );
+      expect(onRetry).not.toHaveBeenCalled();
+      await user.tab();
+      expect(screen.getByRole('button', { name: '다시 시도' })).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(onRetry).toHaveBeenCalledOnce();
+      expect(onSubmit).not.toHaveBeenCalled();
+    },
+  );
 
   it('최종 복구용 액션 문구와 홈 링크를 명시적으로 제공할 수 있다', async () => {
     const user = userEvent.setup();

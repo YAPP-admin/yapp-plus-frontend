@@ -32,12 +32,14 @@ export function SchedulePage() {
   return (
     <VStack as="main" width="full" maxWidth="480px" mx="auto" minHeight="100%" bg="bg.layerDefault">
       <h1 className={srOnly}>일정</h1>
-      <VStack width="full" pt="x2_5" px="x5" pb="x10">
+      <VStack width="full" flexGrow={1}>
         {canQuery ? (
           <ScheduleErrorBoundary>
-            <Suspense fallback={<ScheduleLoading />}>
-              <ScheduleList />
-            </Suspense>
+            <VStack width="full" pt="x2_5" px="x5" pb="x10">
+              <Suspense fallback={<ScheduleLoading />}>
+                <ScheduleList />
+              </Suspense>
+            </VStack>
           </ScheduleErrorBoundary>
         ) : (
           <output>일정은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.</output>

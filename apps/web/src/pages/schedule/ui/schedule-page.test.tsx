@@ -122,7 +122,7 @@ it('최초 실패 후 키보드로 재시도할 수 있다', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
   renderPage();
-  expect(await screen.findByRole('alert')).toHaveTextContent('일정을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   server.use(http.get(url, () => HttpResponse.json(response)));
   await user.tab();
   expect(screen.getByRole('button', { name: '다시 시도' })).toHaveFocus();
@@ -138,7 +138,7 @@ it('재조회 실패 시 목록을 오류 화면으로 교체하고 재시도한
   await screen.findByText('기획 세션');
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
   await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('일정을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   expect(screen.queryByText('기획 세션')).not.toBeInTheDocument();
   server.use(http.get(url, () => HttpResponse.json(response)));
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
@@ -220,7 +220,7 @@ it('개발용 오류 시나리오에서 재시도하면 정상 목록으로 복�
   server.use(...createSessionHandlers(apiBaseUrl, 'error'));
   const user = userEvent.setup();
   renderPage();
-  expect(await screen.findByRole('alert')).toHaveTextContent('일정을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('list', { name: '세션 일정 목록' })).toBeVisible();
 });
@@ -238,7 +238,7 @@ it('네트워크 오류 뒤 재시도로 오류 화면에서 목록을 복구한
   await screen.findByText('기획 세션');
   server.use(http.get(url, () => HttpResponse.error()));
   await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('일정을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   expect(screen.queryByText('기획 세션')).not.toBeInTheDocument();
   server.use(
     http.get(url, () =>
