@@ -3,10 +3,10 @@ import { style } from '@vanilla-extract/css';
 
 export const page = style({
   minHeight: '100dvh',
-  padding: 'clamp(80px, 31.944vh, 345px) 24px 48px',
+  padding: `clamp(80px, 31.944vh, 345px) ${vars.$dimension.x6} ${vars.$dimension.x12}`,
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutral,
-  '@media': { '(max-width: 767px)': { paddingTop: '64px' } },
+  '@media': { '(max-width: 767px)': { paddingTop: vars.$dimension.x16 } },
 });
 
 export const layout = style({
@@ -17,15 +17,15 @@ export const layout = style({
   marginInline: 'auto',
   alignItems: 'start',
   '@media': {
-    '(max-width: 1100px)': { columnGap: '48px', justifyContent: 'center' },
-    '(max-width: 767px)': { gridTemplateColumns: 'minmax(0, 402px)', rowGap: '48px' },
+    '(max-width: 1100px)': { columnGap: vars.$dimension.x12, justifyContent: 'center' },
+    '(max-width: 767px)': { gridTemplateColumns: 'minmax(0, 402px)', rowGap: vars.$dimension.x12 },
   },
 });
 
 export const brand = style({
   margin: 0,
   fontSize: '100px',
-  fontWeight: 600,
+  fontWeight: vars.$fontWeight.bold,
   lineHeight: 1.5,
   letterSpacing: '0.57px',
   textAlign: 'center',
