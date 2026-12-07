@@ -1,6 +1,6 @@
 /** 팀 상세 패널의 원본 팀원과 배정 변경 Select를 제공한다. */
 import type { RefObject } from 'react';
-import { Select } from '@seed-design/react';
+import { HStack, Select } from '@seed-design/react';
 import { Check, ChevronDown } from 'lucide-react';
 import {
   getMemberByActivityId,
@@ -44,7 +44,14 @@ export function TeamMemberList({
         const selection = getSelection(activityId);
         const member = getMemberByActivityId(snapshot, activityId);
         return (
-          <li key={activityId} className={styles.memberItem}>
+          <HStack
+            as="li"
+            key={activityId}
+            className={styles.memberItem}
+            gap="x3"
+            align="center"
+            justify="space-between"
+          >
             <div className={styles.memberInfo}>
               <span className={styles.memberName}>{getTeamMemberLabel(snapshot, activityId)}</span>
               <span className={styles.memberMeta}>현재 팀 소속</span>
@@ -111,7 +118,7 @@ export function TeamMemberList({
                 <Select.HiddenSelect />
               </Select.Root>
             )}
-          </li>
+          </HStack>
         );
       })}
     </ul>

@@ -1,4 +1,5 @@
 /** 팀 상세 패널에서 현재 작업 중인 회원 배정 변경 예정만 표시한다. */
+import { HStack } from '@seed-design/react';
 import { ActionButton } from '@yapp-plus/ui';
 import {
   getMemberByActivityId,
@@ -57,14 +58,14 @@ export function TeamPendingChanges({
 
   return (
     <section className={styles.pendingSection} aria-labelledby="team-pending-changes-title">
-      <div className={styles.sectionHeader}>
+      <HStack gap="x3" align="center" justify="space-between">
         <h3 id="team-pending-changes-title" className={styles.sectionTitle}>
           변경 예정
         </h3>
         <ActionButton type="button" variant="neutralWeak" size="small" onClick={onClear}>
           전체 취소
         </ActionButton>
-      </div>
+      </HStack>
       <ul className={styles.pendingList}>
         {changes.map((change) => {
           const member = getMemberByActivityId(snapshot, change.activityId);
@@ -73,7 +74,14 @@ export function TeamPendingChanges({
           }
 
           return (
-            <li key={change.activityId} className={styles.pendingItem}>
+            <HStack
+              as="li"
+              key={change.activityId}
+              className={styles.pendingItem}
+              gap="x3"
+              align="center"
+              justify="space-between"
+            >
               <div className={styles.pendingText}>
                 <span className={styles.pendingName}>{member.name}</span>
                 <span className={styles.pendingMeta}>
@@ -90,7 +98,7 @@ export function TeamPendingChanges({
               >
                 예정 취소
               </ActionButton>
-            </li>
+            </HStack>
           );
         })}
       </ul>
