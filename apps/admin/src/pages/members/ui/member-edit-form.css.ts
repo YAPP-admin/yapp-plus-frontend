@@ -52,7 +52,7 @@ export const historyMeta = style({
 
 export const historyChange = style({ color: vars.$color.fg.neutralMuted });
 
-export const historyAfter = style({ color: vars.$color.fg.brand });
+export const historyAfter = style({ color: vars.$color.fg.neutral });
 
 export const actions = style({
   display: 'flex',
