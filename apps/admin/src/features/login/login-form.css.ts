@@ -97,7 +97,7 @@ export const submit = style({
 export const feedback = style({
   minHeight: '24px',
   margin: `${vars.$dimension.x10} 0 0`,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t4,
   fontWeight: vars.$fontWeight.medium,
   lineHeight: vars.$lineHeight.t4,
@@ -108,7 +108,7 @@ export const feedback = style({
 
 export const fieldError = style({
   margin: 0,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t3,
   lineHeight: vars.$lineHeight.t3,
 });
