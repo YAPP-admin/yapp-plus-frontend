@@ -8,10 +8,10 @@ export const page = style({
   display: 'grid',
   width: 'min(100%, 75rem)',
   marginInline: 'auto',
-  padding: '48px 44px 100px',
+  padding: `${vars.$dimension.x12} ${vars.$dimension.x10} 100px`,
   '@media': {
     [narrowScreen]: {
-      padding: '32px 16px 80px',
+      padding: `${vars.$dimension.x8} ${vars.$dimension.x4} 80px`,
     },
   },
 });
@@ -19,7 +19,7 @@ export const page = style({
 export const historySection = style({
   display: 'grid',
   gap: vars.$dimension.x3_5,
-  marginTop: 39,
+  marginTop: vars.$dimension.x10,
 });
 
 export const historyHeader = style({
@@ -239,7 +239,7 @@ export const cancelMenu = style({
   right: 8,
   zIndex: 1,
   width: 105,
-  padding: 5,
+  padding: vars.$dimension.x1,
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerFloating,
@@ -350,7 +350,7 @@ export const illustrationIconBox = style({
 });
 
 export const emptyTitle = style({
-  margin: '15px 0 0',
+  margin: `${vars.$dimension.x4} 0 0`,
   color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t5,
   fontWeight: vars.$fontWeight.bold,

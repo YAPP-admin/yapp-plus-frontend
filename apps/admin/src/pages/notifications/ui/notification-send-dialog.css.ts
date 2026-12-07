@@ -2,7 +2,7 @@ import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
 
 export const backdrop = style({
-  background: 'rgba(4, 4, 5, 0.79)',
+  background: vars.$color.bg.overlay,
   backdropFilter: 'blur(3px)',
 });
 
@@ -30,7 +30,7 @@ export const dialogHeader = style({
   alignItems: 'flex-start',
   justifyContent: 'space-between',
   minHeight: 120,
-  padding: '24px 27px 21px',
+  padding: `${vars.$dimension.x6} ${vars.$dimension.x7} ${vars.$dimension.x5}`,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
 });
 
@@ -43,7 +43,7 @@ export const dialogEyebrow = style({
 });
 
 export const dialogTitle = style({
-  margin: '7px 0 0',
+  margin: `${vars.$dimension.x2} 0 0`,
   color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t6,
   fontWeight: vars.$fontWeight.bold,
@@ -51,7 +51,7 @@ export const dialogTitle = style({
 });
 
 export const dialogDescription = style({
-  margin: '7px 0 0',
+  margin: `${vars.$dimension.x2} 0 0`,
   color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
   lineHeight: vars.$lineHeight.t2,
@@ -62,7 +62,7 @@ export const closeButton = style({
   placeItems: 'center',
   width: 24,
   height: 24,
-  marginTop: 2,
+  marginTop: vars.$dimension.x0_5,
   border: 0,
   background: 'transparent',
   color: vars.$color.fg.neutralMuted,
@@ -75,7 +75,7 @@ export const body = style({
   flex: 1,
   minHeight: 0,
   overflowY: 'auto',
-  padding: '0 27px',
+  padding: `0 ${vars.$dimension.x7}`,
   scrollbarGutter: 'stable',
 });
 
@@ -111,7 +111,7 @@ export const stepDescription = style({
 });
 export const fieldLabel = style({
   display: 'block',
-  margin: '17px 0 0',
+  margin: `${vars.$dimension.x4} 0 0`,
   color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
@@ -156,7 +156,7 @@ export const radioMark = style({
   height: 14,
   flexShrink: 0,
   border: `1px solid ${vars.$color.stroke.neutralSolid}`,
-  borderRadius: '50%',
+  borderRadius: vars.$radius.full,
 });
 export const radioMarkSelected = style({
   border: `4px solid ${vars.$color.stroke.informativeSolid}`,
@@ -181,7 +181,7 @@ export const disciplineRow = style({
   columnGap: vars.$dimension.spacingX.betweenChips,
   rowGap: vars.$dimension.x2,
   alignItems: 'center',
-  margin: '9px 0 0',
+  margin: `${vars.$dimension.x2} 0 0`,
   padding: 0,
   border: 0,
 });
@@ -214,7 +214,7 @@ export const textarea = style({
   resize: 'vertical',
   minHeight: 76,
   marginTop: vars.$dimension.x2,
-  padding: '11px 12px',
+  padding: vars.$dimension.x3,
   border: `1px solid ${vars.$color.stroke.neutralSolid}`,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.layerDefault,
@@ -305,7 +305,7 @@ export const footer = style({
   justifyContent: 'space-between',
   gap: vars.$dimension.x3,
   minHeight: 68,
-  padding: '16px 27px',
+  padding: `${vars.$dimension.x4} ${vars.$dimension.x7}`,
   borderTop: `1px solid ${vars.$color.stroke.neutralMuted}`,
   background: vars.$color.bg.layerDefault,
 });
@@ -314,8 +314,8 @@ export const recipientCount = style({
   color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
 });
-export const cancelButton = style({ height: 36, paddingInline: 16 });
-export const submitButton = style({ minWidth: 72, height: 36, paddingInline: 16 });
+export const cancelButton = style({ height: 36, paddingInline: vars.$dimension.x4 });
+export const submitButton = style({ minWidth: 72, height: 36, paddingInline: vars.$dimension.x4 });
 export const submitButtonEnabled = style({
   borderColor: vars.$color.bg.neutralSolid,
   background: vars.$color.bg.neutralSolid,
