@@ -207,7 +207,7 @@ export const characterCount = style({
 
 export const error = style({
   margin: 0,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontSize: vars.$fontSize.t1,
 });
 

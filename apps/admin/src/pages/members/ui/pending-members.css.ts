@@ -92,7 +92,7 @@ export const error = style({
   padding: vars.$dimension.x4,
   borderRadius: vars.$radius.r3,
   background: vars.$color.bg.layerFloating,
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const panel = style({
