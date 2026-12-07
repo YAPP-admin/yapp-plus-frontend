@@ -11,21 +11,17 @@ import { List, VStack } from '@seed-design/react';
 import { useNativeAuthSession } from '@/features/auth';
 import { formatKoreanTime, koreanTimestamp } from '@/shared/lib/korean-date-time';
 import { scheduleQueryOptions } from '../model/schedule-query';
+import { getScheduleTiming } from '../model/schedule-timing';
 import { list, srOnly } from './schedule-page.css';
 import { ScheduleEmpty } from './schedule-empty';
 import { ScheduleItem } from './schedule-item';
 import { ScheduleErrorBoundary } from './schedule-error-boundary';
 import { ScheduleLoading } from './schedule-loading';
 
-const dayLabels = {
-  MONDAY: '월',
-  TUESDAY: '화',
-  WEDNESDAY: '수',
-  THURSDAY: '목',
-  FRIDAY: '금',
-  SATURDAY: '토',
-  SUNDAY: '일',
-};
+const KOREAN_WEEKDAY = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  weekday: 'short',
+});
 
 export function SchedulePage() {
   const { phase } = useNativeAuthSession();
@@ -63,18 +59,21 @@ function ScheduleList() {
     <>
       {data.sessions.length ? (
         <List.Root className={list} aria-label="세션 일정 목록">
-          {data.sessions.map((session) => (
-            <li key={String(session.sessionId)}>
-              <ScheduleItem
-                title={session.name}
-                date={`${Number(session.date.slice(5, 7))}.${Number(session.date.slice(8))} (${dayLabels[session.dayOfWeek]})`}
-                location={session.location ?? '-'}
-                time={`${formatKoreanTime(session.startTime)} ~ ${formatKoreanTime(session.endTime)}`}
-                chipText={session.type === 'REGULAR' ? '정규 세션' : undefined}
-                isPast={koreanTimestamp(session.date, session.endTime) <= dataUpdatedAt}
-              />
-            </li>
-          ))}
+          {data.sessions.map((session) => {
+            const timing = getScheduleTiming(session);
+            return (
+              <li key={String(session.sessionId)}>
+                <ScheduleItem
+                  title={session.name}
+                  date={`${Number(session.date.slice(5, 7))}.${Number(session.date.slice(8))} (${KOREAN_WEEKDAY.format(koreanTimestamp(session.date))})`}
+                  location={session.location ?? '-'}
+                  time={`${formatKoreanTime(session.startTime)} ~ ${timing.endsNextDay ? '다음 날 ' : ''}${formatKoreanTime(session.endTime)}`}
+                  chipText={session.type === 'REGULAR' ? '정규 세션' : undefined}
+                  isPast={timing.endsAt <= dataUpdatedAt}
+                />
+              </li>
+            );
+          })}
         </List.Root>
       ) : (
         <ScheduleEmpty />

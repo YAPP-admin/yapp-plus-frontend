@@ -185,6 +185,36 @@ it('시간 경과만으로 바꾸지 않고 재조회 시 지난 일정 표시�
   await waitFor(() => expect(item).toHaveAccessibleName('11.7 (토) 기획 세션 (종료)'));
 });
 
+it('시작 날짜의 요일과 다음 날 시간을 표시하고 실제 보정 종료 시각에만 종료 처리한다', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-21T10:00:00+09:00'));
+  server.use(
+    http.get(url, () =>
+      HttpResponse.json({
+        ...response,
+        sessions: [
+          {
+            ...response.sessions[0],
+            name: '얍크샵',
+            startDate: '2026-11-22',
+            startTime: '14:30',
+            endTime: '10:00',
+          },
+        ],
+      }),
+    ),
+  );
+  const { client } = renderPage();
+  const item = await screen.findByRole('article', { name: '11.22 (일) 얍크샵' });
+  expect(within(item).getByText('오후 2시 30분 ~ 다음 날 오전 10시')).toBeVisible();
+  vi.setSystemTime(new Date('2026-11-23T09:59:59+09:00'));
+  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  expect(item).toHaveAccessibleName('11.22 (일) 얍크샵');
+  vi.setSystemTime(new Date('2026-11-23T10:00:00+09:00'));
+  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await waitFor(() => expect(item).toHaveAccessibleName('11.22 (일) 얍크샵 (종료)'));
+});
+
 it('개발용 오류 시나리오에서 재시도하면 정상 목록으로 복구한다', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(...createSessionHandlers(apiBaseUrl, 'error'));
