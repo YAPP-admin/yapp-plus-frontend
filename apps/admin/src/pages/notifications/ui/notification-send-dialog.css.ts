@@ -6,7 +6,7 @@ export const backdrop = style({
   backdropFilter: 'blur(3px)',
 });
 
-export const positioner = style({ padding: 16 });
+export const positioner = style({ padding: vars.$dimension.x4 });
 
 export const dialog = style({
   display: 'flex',
@@ -85,7 +85,6 @@ export const section = style({
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
 });
 
-export const stepHeader = style({ display: 'flex', alignItems: 'flex-start', gap: 8 });
 export const stepNumber = style({
   display: 'grid',
   placeItems: 'center',
@@ -105,7 +104,7 @@ export const stepTitle = style({
   lineHeight: vars.$lineHeight.t2,
 });
 export const stepDescription = style({
-  margin: '4px 0 0',
+  margin: `${vars.$dimension.spacingY.betweenText} 0 0`,
   color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
   lineHeight: vars.$lineHeight.t2,
@@ -176,7 +175,8 @@ export const disciplineHint = style({
 export const disciplineRow = style({
   display: 'flex',
   flexWrap: 'wrap',
-  gap: vars.$dimension.x1,
+  columnGap: vars.$dimension.spacingX.betweenChips,
+  rowGap: vars.$dimension.x2,
   alignItems: 'center',
   margin: '9px 0 0',
   padding: 0,
@@ -208,7 +208,8 @@ export const textareaLabel = style({
 export const textarea = style({
   width: '100%',
   height: 76,
-  resize: 'none',
+  resize: 'vertical',
+  minHeight: 76,
   marginTop: vars.$dimension.x2,
   padding: '11px 12px',
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
@@ -216,14 +217,15 @@ export const textarea = style({
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutral,
   font: 'inherit',
-  fontSize: vars.$fontSize.t2,
+  fontSize: `max(1rem, ${vars.$fontSize.t5})`,
+  lineHeight: vars.$lineHeight.t5,
 });
 
 export const scheduleGroup = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
   gap: vars.$dimension.x2,
-  marginTop: vars.$dimension.x4,
+  marginTop: vars.$dimension.x4_5,
 });
 export const scheduleOption = style({
   display: 'flex',
@@ -253,7 +255,12 @@ export const scheduleIcon = style({
   color: vars.$color.fg.informative,
 });
 export const scheduleRadioMark = style({ marginLeft: 'auto' });
-export const scheduleText = style({ display: 'grid', minWidth: 0, flex: 1, gap: 3 });
+export const scheduleText = style({
+  display: 'grid',
+  minWidth: 0,
+  flex: 1,
+  gap: vars.$dimension.spacingY.betweenText,
+});
 export const scheduleTitle = style({
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.bold,
@@ -262,7 +269,6 @@ export const scheduleDescription = style({
   color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
 });
-export const scheduleDateField = style({ display: 'grid', gap: vars.$dimension.x2, marginTop: 12 });
 export const datetimeLabel = style({
   color: vars.$color.fg.neutral,
   fontSize: vars.$fontSize.t2,
@@ -277,10 +283,11 @@ export const datetimeInput = style({
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutral,
   font: 'inherit',
-  fontSize: vars.$fontSize.t2,
+  fontSize: `max(1rem, ${vars.$fontSize.t5})`,
+  lineHeight: vars.$lineHeight.t5,
 });
 export const formError = style({
-  margin: '12px 0 0',
+  margin: `${vars.$dimension.x3} 0 0`,
   color: vars.$color.fg.critical,
   fontSize: vars.$fontSize.t2,
 });
@@ -301,7 +308,6 @@ export const recipientCount = style({
   color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
 });
-export const footerActions = style({ display: 'flex', gap: vars.$dimension.x2 });
 export const cancelButton = style({ height: 36, paddingInline: 16 });
 export const submitButton = style({ minWidth: 72, height: 36, paddingInline: 16 });
 export const submitButtonEnabled = style({
