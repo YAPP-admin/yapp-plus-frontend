@@ -590,7 +590,8 @@ describe('Stackflow FSD 화면 연결', () => {
 
     const loginScreen = await waitForTopHeading(/당신의 작은 아이디어가/);
     await user.click(loginScreen.getByRole('button', { name: '애플로 계속하기' }));
-    expect(loginScreen.getByText(/YAPP\+ 앱에서 이용할 수 있어요/)).toBeInTheDocument();
+    const dialog = await screen.findByRole('alertdialog', { name: '앗, 오류가 발생했어요!' });
+    expect(within(dialog).getByText(/YAPP\+ 앱에서 이용할 수 있어요/)).toBeInTheDocument();
 
     rendered.unmount();
     window.history.replaceState({}, '', '/signup');
