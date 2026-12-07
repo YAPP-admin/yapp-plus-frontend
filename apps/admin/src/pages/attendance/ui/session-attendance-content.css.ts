@@ -71,32 +71,44 @@ export const attendanceStatusDot = style({
   width: '0.75rem',
   height: '0.75rem',
   flexShrink: 0,
-  border: '1px solid rgba(80, 88, 96, 0.28)',
+  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: '50%',
 });
-export const attendanceStatusDotUndecided = style({ background: '#cfd5dc' });
-export const attendanceStatusDotPresent = style({ background: '#d5edb5' });
-export const attendanceStatusDotLateOneHour = style({ background: '#ffc6a5' });
-export const attendanceStatusDotLateThreeHours = style({ background: '#b9ddef' });
-export const attendanceStatusDotAbsent = style({ background: '#f4c5c1' });
-export const attendanceStatusDotEarlyLeaveOneHour = style({ background: '#d9c4eb' });
-export const attendanceStatusDotEarlyLeaveThreeHours = style({ background: '#e1e6e9' });
-export const attendanceStatusDotUnauthorizedLateOneHour = style({ background: '#8a4600' });
-export const attendanceStatusDotUnauthorizedLateThreeHours = style({ background: '#0e63ad' });
-export const attendanceStatusDotUnauthorizedAbsent = style({ background: '#c50000' });
-export const attendanceStatusDotUnauthorizedEarlyLeaveOneHour = style({ background: '#d0d8e2' });
-export const attendanceStatusDotUnauthorizedEarlyLeaveThreeHours = style({ background: '#aebacc' });
+export const attendanceStatusDotUndecided = style({ background: vars.$color.fg.neutralMuted });
+export const attendanceStatusDotPresent = style({ background: vars.$color.fg.positive });
+export const attendanceStatusDotLateOneHour = style({ background: vars.$color.fg.warning });
+export const attendanceStatusDotLateThreeHours = style({ background: vars.$color.fg.warning });
+export const attendanceStatusDotAbsent = style({ background: vars.$color.fg.critical });
+export const attendanceStatusDotEarlyLeaveOneHour = style({
+  background: vars.$color.fg.informative,
+});
+export const attendanceStatusDotEarlyLeaveThreeHours = style({
+  background: vars.$color.fg.informative,
+});
+export const attendanceStatusDotUnauthorizedLateOneHour = style({
+  background: vars.$color.fg.critical,
+});
+export const attendanceStatusDotUnauthorizedLateThreeHours = style({
+  background: vars.$color.fg.critical,
+});
+export const attendanceStatusDotUnauthorizedAbsent = style({ background: vars.$color.fg.critical });
+export const attendanceStatusDotUnauthorizedEarlyLeaveOneHour = style({
+  background: vars.$color.fg.critical,
+});
+export const attendanceStatusDotUnauthorizedEarlyLeaveThreeHours = style({
+  background: vars.$color.fg.critical,
+});
 export const attendanceStatusDotLateOneHourAndEarlyLeaveOneHour = style({
-  background: '#d0d8e2',
+  background: vars.$color.fg.warning,
 });
 export const attendanceStatusDotLateThreeHoursAndEarlyLeaveOneHour = style({
-  background: '#aebacc',
+  background: vars.$color.fg.warning,
 });
 export const attendanceStatusDotLateOneHourAndEarlyLeaveThreeHours = style({
-  background: '#8799b1',
+  background: vars.$color.fg.warning,
 });
 export const attendanceStatusDotLateThreeHoursAndEarlyLeaveThreeHours = style({
-  background: '#969b9f',
+  background: vars.$color.fg.warning,
 });
 export const attendancePicker = style({
   width: 'min(25rem, calc(100vw - 2rem))',
@@ -106,7 +118,7 @@ export const attendancePicker = style({
   border: `1px solid ${vars.$color.stroke.neutralMuted}`,
   borderRadius: vars.$radius.r3,
   background: vars.$color.bg.neutralWeak,
-  boxShadow: '0 0.75rem 2rem rgba(0, 0, 0, 0.18)',
+  boxShadow: vars.$shadow.s2,
 });
 export const attendancePickerHeader = style({
   display: 'flex',
