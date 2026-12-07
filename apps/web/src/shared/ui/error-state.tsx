@@ -1,6 +1,8 @@
 /** 회원 웹의 오류 표시만 담당한다. 조회 재시도와 인증·탐색 정책은 호출자가 소유한다. */
-import { ResultSection } from '@yapp-plus/ui';
-import { graphic, root } from './error-state.css';
+import { Text, VStack } from '@seed-design/react';
+import { ActionButton, ResultSection } from '@yapp-plus/ui';
+import { ErrorIllustration } from './error-illustration';
+import { actions, actionTarget, content, pageRoot, root } from './error-state.css';
 
 /** 안전한 표시 문구와 복구 행동을 받는다. 원본 Error·요청 정보는 받거나 DOM에 전달하지 않는다. */
 export type ErrorStateProps = {
@@ -23,25 +25,48 @@ export function ErrorState({
   retryLabel = '다시 시도',
   secondaryAction,
 }: ErrorStateProps) {
+  if (variant === 'page') {
+    return (
+      <VStack className={pageRoot} role="alert" align="center">
+        <VStack className={content} align="center" gap="x1_5">
+          <ErrorIllustration />
+          <VStack gap="x1_5" align="center" width="full">
+            <Text as={titleAs} textStyle="t7Bold" color="fg.neutral" align="center">
+              {title}
+            </Text>
+            <Text as="p" textStyle="t5Regular" color="fg.neutralMuted" align="center">
+              {description}
+            </Text>
+          </VStack>
+          <VStack className={actions} align="center" gap="x5">
+            <ActionButton
+              className={actionTarget}
+              type="button"
+              variant="neutralSolid"
+              size="medium"
+              onClick={onRetry}
+            >
+              {retryLabel}
+            </ActionButton>
+            {secondaryAction && (
+              <ActionButton className={actionTarget} asChild variant="ghost" size="small">
+                <a href={secondaryAction.href}>{secondaryAction.label}</a>
+              </ActionButton>
+            )}
+          </VStack>
+        </VStack>
+      </VStack>
+    );
+  }
+
   return (
     <ResultSection
       className={root}
       role="alert"
-      size={variant === 'page' ? 'large' : 'medium'}
+      size="medium"
       title={title}
       titleAs={titleAs}
       description={description}
-      asset={
-        variant === 'page' ? (
-          <img
-            className={graphic}
-            src="/images/notices/graphic-error.svg"
-            width={350}
-            height={170}
-            alt=""
-          />
-        ) : undefined
-      }
       primaryActionProps={{ type: 'button', children: retryLabel, onClick: onRetry }}
       secondaryActionProps={
         secondaryAction

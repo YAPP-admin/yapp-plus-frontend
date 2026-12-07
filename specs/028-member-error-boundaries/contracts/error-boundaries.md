@@ -5,7 +5,8 @@ HTTP API·생성 SDK·브리지 wire 계약은 변경하지 않는다. 아래 �
 ## ErrorState
 
 - 입력: `variant: 'page' | 'section'`, `title`, `description`, `titleAs`(기본 h2), `onRetry`, `retryLabel`, 선택적 `secondaryAction: { label, href }`.
-- `page`는 기존 정적 회색 그림을 제공하고 `section`은 큰 그림을 생략한다. 기본 문구는
+- `page`는 원본 회색 그림의 2초 모션을 두 번 재생한 뒤 정지하며 `section`은 큰 그림을 생략한다.
+  화면 비활성 시간은 제외하고 완료된 모션은 복귀로 재시작하지 않는다. 모션 줄이기 설정에서는 정적으로 표시한다. 기본 문구는
   “앗, 오류가 발생했어요!”·“잠시 후 다시 시도해 주세요.”이며 영역형은 조회 대상을 제목으로 전달한다.
 - 액션은 UI props로 받는다. 자체 refetch·location 변경·인증 판별·원문 오류 출력은 없다.
 - Local의 기본 액션은 다시 시도 하나다. App의 액션은 새로고침과 홈으로 이동이다.

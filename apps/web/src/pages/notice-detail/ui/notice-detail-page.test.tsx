@@ -283,7 +283,7 @@ it('일반 재조회 실패는 헤더를 유지한 오류 화면으로 교체하
     client.invalidateQueries({ queryKey: memberNoticeDetailQueryOptions(2).queryKey }),
   );
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('공지 상세를 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   expect(screen.getByText('공지사항')).toBeVisible();
   expect(
     screen.queryByRole('heading', { level: 1, name: '사용자 테스트 결과 제출' }),
@@ -313,7 +313,7 @@ it('초기 조회 실패 후 오류 경계의 재시도로 상세를 복구한�
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
   renderPage();
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('공지 상세를 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   server.use(http.get(url, () => HttpResponse.json(memberNoticeDetailFixture)));
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
 
@@ -326,7 +326,7 @@ it('존재하지 않는 공지의 404 응답을 상세 오류 경계로 표시�
   vi.spyOn(console, 'error').mockImplementation(() => {});
   renderPage('999');
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('공지 상세를 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
 });
 
 it('잘못된 ID는 네트워크 요청 없이 오류 콘텐츠를 표시한다', async () => {

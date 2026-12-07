@@ -106,7 +106,7 @@ it('초기 조회 오류를 재시도로 복구한다', async () => {
   const url = `${apiBaseUrl}/api/users/me/notifications`;
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 503 })));
   renderPage();
-  expect(await screen.findByRole('alert')).toHaveTextContent('알림을 불러오지 못했어요');
+  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
   server.use(http.get(url, () => HttpResponse.json({ items: [], nextCursor: null })));
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByText('아직 알림이 없어요')).toBeVisible();
@@ -126,7 +126,7 @@ it('재조회 실패는 기존 알림을 공통 오류 UI로 교체한다', asyn
     await client.invalidateQueries({ queryKey: alertsInfiniteQueryOptions().queryKey });
   });
 
-  expect(await screen.findByRole('heading', { name: '알림을 불러오지 못했어요' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: '앗, 오류가 발생했어요!' })).toBeVisible();
   expect(screen.queryByText('내일 오후 2시, 정기 세션이 열려요.')).not.toBeInTheDocument();
 });
 

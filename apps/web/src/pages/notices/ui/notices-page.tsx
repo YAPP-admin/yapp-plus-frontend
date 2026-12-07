@@ -44,13 +44,15 @@ export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: N
     <VStack as="main" width="full" maxWidth="480px" mx="auto" bg="bg.layerDefault" minHeight="100%">
       <h1 className={srOnly}>게시판</h1>
 
-      <VStack pt="x2_5" px="x5" width="full" flexGrow={1}>
-        {import.meta.env.DEV && <a href="/dining">뒤풀이</a>}
+      <VStack width="full" flexGrow={1}>
         {canQuery ? (
           <NoticeListBoundary>
-            <Suspense fallback={<NoticeListLoading />}>
-              <NoticeList category={category} onCategoryChange={onCategoryChange} />
-            </Suspense>
+            <VStack pt="x2_5" px="x5" width="full" flexGrow={1}>
+              {import.meta.env.DEV && <a href="/dining">뒤풀이</a>}
+              <Suspense fallback={<NoticeListLoading />}>
+                <NoticeList category={category} onCategoryChange={onCategoryChange} />
+              </Suspense>
+            </VStack>
           </NoticeListBoundary>
         ) : (
           <output>게시판은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.</output>
