@@ -7,8 +7,12 @@ export const page = style({
   width: 'min(100%, 75rem)',
   gap: vars.$dimension.x4,
   marginInline: 'auto',
-  padding: '48px 44px 110px',
-  '@media': { '(width < 768px)': { padding: '32px 16px 100px' } },
+  padding: `${vars.$dimension.x12} ${vars.$dimension.x10} 110px`,
+  '@media': {
+    '(width < 768px)': {
+      padding: `${vars.$dimension.x8} ${vars.$dimension.x4} 100px`,
+    },
+  },
 });
 
 export const createLink = style({
@@ -16,10 +20,10 @@ export const createLink = style({
   right: vars.$dimension.x6,
   bottom: vars.$dimension.x6,
   zIndex: 3,
-  gap: 9,
+  gap: vars.$dimension.x2,
   minHeight: 50,
   padding: `0 ${vars.$dimension.x5}`,
-  borderRadius: 25,
-  boxShadow: '0 12px 30px #0006',
+  borderRadius: vars.$radius.full,
+  boxShadow: vars.$shadow.s2,
   fontSize: vars.$fontSize.t2,
 });

@@ -5,7 +5,7 @@ import { vars } from '@seed-design/css/vars';
 export const filter = style({
   display: 'flex',
   gap: vars.$dimension.x6,
-  marginTop: 22,
+  marginTop: vars.$dimension.x5,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
 });
 
@@ -13,7 +13,7 @@ export const filterItem = style({
   display: 'flex',
   alignItems: 'center',
   minHeight: 44,
-  padding: '0 2px',
+  padding: `0 ${vars.$dimension.x0_5}`,
   border: 0,
   borderBottom: '2px solid transparent',
   background: 'transparent',
