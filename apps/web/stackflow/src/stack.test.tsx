@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { TeamAttendancePhotoDraftProvider } from '@/pages/team-attendance-upload';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { fakeUserTeamPhotoDetailResponse } from '@yapp-plus/api/generated/faker';
 import { currentWeekFixture } from '@/mocks/session-handlers';
 import { koreanDateString } from '@/shared/lib/korean-date-time';
 import { delay, http, HttpResponse } from 'msw';
@@ -1354,3 +1355,53 @@ it.each(['/my/settlements/4', '/my/settlements/4/5', '/my/settlements/4/7/edit']
     expect(screen.queryByRole('button', { name: '송금 완료' })).toBeNull();
   },
 );
+
+it('홈의 제출 사진은 browser back·상단 뒤로가기로 뷰어만 닫고 같은 홈을 유지한다', async () => {
+  const photo = {
+    ...fakeUserTeamPhotoDetailResponse(),
+    photoId: 123,
+    status: 'PENDING',
+    imageUrl: 'https://image.yapp.test/team.jpg',
+    uploader: { userId: 1, name: '김야뿌' },
+    uploadedTime: '14:00',
+    selectedMemberCount: 3,
+  };
+  server.use(
+    http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
+      HttpResponse.json({
+        ...currentWeekFixture,
+        session: {
+          ...currentWeekFixture.session,
+          sessionId: 42,
+          type: 'TEAM',
+          attendanceStatus: 'PENDING_APPROVAL',
+          canSubmitTeamPhoto: false,
+        },
+      }),
+    ),
+    http.get(`${apiBaseUrl}/api/sessions/42/team-attendance-photos`, () =>
+      HttpResponse.json({ photo }),
+    ),
+  );
+  renderStack({ native: true, reducedMotion: true, staleTime: Infinity });
+  const trigger = await screen.findByRole('button', { name: '제출한 팀 인증 사진 전체보기' });
+  const before = window.history.length;
+  await userEvent.click(trigger);
+  const viewer = await screen.findByRole('dialog', { name: '이미지 전체보기' });
+  expect(within(viewer).getByAltText('제출한 팀 인증 사진')).toHaveAttribute('src', photo.imageUrl);
+  await waitFor(() => expect(window.history.length).toBe(before + 1));
+  window.history.back();
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: '이미지 전체보기' })).not.toBeInTheDocument(),
+  );
+  expect(window.location.pathname).toBe('/');
+  expect(screen.getByText('14:00 김야뿌 업로드 (참석 3명)')).toBeVisible();
+  window.history.forward();
+  await screen.findByRole('dialog', { name: '이미지 전체보기' });
+  await userEvent.click(screen.getByRole('button', { name: '전체보기 뒤로가기' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: '이미지 전체보기' })).not.toBeInTheDocument(),
+  );
+  expect(window.location.pathname).toBe('/');
+  expect(trigger).toBeVisible();
+});

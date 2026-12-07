@@ -89,6 +89,8 @@ export function TabsActivity() {
   return (
     <ActivityScreen
       title={TAB_TITLES[activeTab]}
+      preventSwipeBack={activityParams.imageId !== undefined}
+      scrollLocked={activityParams.imageId !== undefined}
       background={activeTab === 'home' ? 'layerBasement' : 'layerDefault'}
     >
       <TabsLayout

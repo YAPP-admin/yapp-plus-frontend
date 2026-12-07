@@ -15,7 +15,7 @@ import { notificationNavigationPlugin } from './notification-navigation';
 import type { StackflowInitialContext } from './platform';
 import { NoticeDetailActivity } from './activities/notice-detail-activity';
 
-type TabsParams = ActivityBaseParams & TabsState;
+type TabsParams = ActivityBaseParams & TabsState & { imageId?: string };
 type TeamPhotoParams = ActivityBaseParams & {
   stage?: 'upload' | 'complete';
   error?: 'true';
