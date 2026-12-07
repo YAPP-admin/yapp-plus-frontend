@@ -38,6 +38,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Set up EAS CLI
+        id: eas
         uses: ./.github/actions/setup-eas
       - name: Install Doppler CLI
         uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
@@ -67,12 +68,26 @@ jobs:
         if: steps.latest.outputs.publish == 'true'
         working-directory: apps/mobile
         env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           SOURCE_SHA: ${{ inputs.sha }}
-        run: >-
-          eas update --platform ios --channel testflight --environment production
-          --message "main:$SOURCE_SHA run:$GITHUB_RUN_ID attempt:$GITHUB_RUN_ATTEMPT"
-          --non-interactive
+          EXPO_PUBLIC_SENTRY_GIT_SHA: ${{ inputs.sha }}
+          EAS_CLI_ENTRY: ${{ steps.eas.outputs.entrypoint }}
+        run: |
+          doppler run --only-secrets EXPO_PUBLIC_SENTRY_DSN \
+            --mount "$RUNNER_TEMP/production-public.env" --mount-template ../../.github/templates/mobile-production.env.tmpl --no-fallback -- \
+            bash -seu <<'UPDATE'
+              env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+                env:push production --path "$DOPPLER_CLI_SECRETS_PATH" --force
+              env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" node_modules/expo/bin/cli \
+                export --platform ios --source-maps --output-dir dist
+              doppler run --only-secrets SENTRY_AUTH_TOKEN --no-fallback -- \
+                env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" \
+                node_modules/@sentry/react-native/scripts/expo-upload-sourcemaps.js dist
+              env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+                update --skip-bundler --input-dir dist --platform ios --channel testflight --environment production \
+                --message "main:$SOURCE_SHA run:$GITHUB_RUN_ID attempt:$GITHUB_RUN_ATTEMPT" --non-interactive
+          UPDATE
       - name: Remove temporary Firebase configuration
         if: always()
         run: rm -f "$RUNNER_TEMP/GoogleService-Info.plist"

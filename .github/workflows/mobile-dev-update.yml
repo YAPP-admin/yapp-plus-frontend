@@ -76,14 +76,20 @@ jobs:
           EAS_BUILD_PROFILE: testflight-dev
           EAS_CLI_ENTRY: ${{ steps.eas.outputs.entrypoint }}
           SOURCE_SHA: ${{ inputs.sha }}
+          EXPO_PUBLIC_SENTRY_GIT_SHA: ${{ inputs.sha }}
         run: |
-          doppler run --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID \
+          doppler run --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID,EXPO_PUBLIC_SENTRY_DSN \
             --mount "$RUNNER_TEMP/dev-public.env" --mount-template ../../.github/templates/mobile-dev.env.tmpl --no-fallback -- \
-            env -u DOPPLER_TOKEN bash -seu <<'DEV_UPDATE'
-              node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+            bash -seu <<'DEV_UPDATE'
+              env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
                 env:push preview --path "$DOPPLER_CLI_SECRETS_PATH" --force
-              node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
-                update --platform ios --channel dev --environment preview --non-interactive \
+              env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" node_modules/expo/bin/cli \
+                export --platform ios --source-maps --output-dir dist
+              doppler run --only-secrets SENTRY_AUTH_TOKEN --no-fallback -- \
+                env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" \
+                node_modules/@sentry/react-native/scripts/expo-upload-sourcemaps.js dist
+              env -u DOPPLER_TOKEN node --env-file="$DOPPLER_CLI_SECRETS_PATH" "$EAS_CLI_ENTRY" \
+                update --skip-bundler --input-dir dist --platform ios --channel dev --environment preview --non-interactive \
                 --message "main:$SOURCE_SHA run:$GITHUB_RUN_ID attempt:$GITHUB_RUN_ATTEMPT"
           DEV_UPDATE
       - name: Remove temporary Firebase configuration
