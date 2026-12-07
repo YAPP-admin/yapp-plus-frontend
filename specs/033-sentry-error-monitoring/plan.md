@@ -53,6 +53,7 @@ origin/main `c9800764`까지 fast-forward하고 최신 앱·배포 지침을 재
   Start는 1.169.0 이상 호환 버전으로 최소 업그레이드하며 CSRF 기본 보호를 보존한다.
 - Vercel은 공식 TanStack SDK의 서버 시작 초기화·request/function middleware를 사용한다.
 - Node 빌드에는 공식 sentryTanstackStart 플러그인과 instrument.server.ts를 사용해 Nitro 시작 시 초기화한다. 플러그인의 소스맵 처리·release 생성·telemetry는 끄고 업로드는 배포 단계에 남긴다. start.ts는 createIsomorphicFn으로 서버 middleware를 브라우저 번들에서 제외하고 CSRF middleware를 명시한다.
+- 관리자의 공통 정책은 monitoring/policy.ts·observability.ts에서 공유하고, client 진입점이 SDK 보고·Router 추적 함수를 report-error.ts에 등록한다. 공유 앱 코드는 브라우저 SDK를 직접 import하지 않는다. React 19 root 오류 콜백은 수집 활성 상태에만 연결하며 서버 응답 middleware에서 Document-Policy를 제공한다.
 - Cloudflare는 Nitro가 요청에 제공하는 runtime.cloudflare의 env·context를 검증해 Worker SDK의
   withSentry에 전달하는 소스 관리 서버 어댑터를 사용한다. Start handler의 opts와 waitUntil을 보존한다.
   request/function middleware는 보고 소유자를 정해 중복 초기화·보고를 피한다.
