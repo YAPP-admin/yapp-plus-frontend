@@ -1,4 +1,5 @@
 /** 생성 API를 통한 완료·취소·되돌리기와 계좌 복사 결과를 사용자 흐름으로 검증합니다. */
+import { useState } from 'react';
 import type * as AppBridge from '@yapp-plus/app-bridge/web';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -8,6 +9,13 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { SettlementSendPage } from './settlement-send-page';
+
+vi.mock('../model/use-settlement-photo-viewer', () => ({
+  useSettlementPhotoViewer: () => {
+    const [imageId, setImageId] = useState<string | null>(null);
+    return { imageId, onSelect: setImageId, onClose: () => setImageId(null) };
+  },
+}));
 
 const copyClipboard = vi.hoisted(() => vi.fn<(text: string) => Promise<void>>());
 vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
@@ -67,9 +75,10 @@ it('복사 원문·완료 후 잔액 재조회·되돌리기 취소와 확정을
   const first = within(await screen.findByRole('region', { name: '이야뿌님 정산' }));
   first.getByRole('button', { name: '증빙 사진 1장 보기' }).focus();
   await user.keyboard('{Enter}');
-  const proof = within(await screen.findByRole('dialog', { name: '증빙 사진' }));
-  expect(proof.getByText('증빙 사진 1을 볼 수 없어요.')).toBeVisible();
-  await user.click(proof.getByRole('button', { name: '닫기' }));
+  const proof = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
+  expect(proof.getByText('이미지를 표시하지 못했어요.')).toBeVisible();
+  await user.click(proof.getByRole('button', { name: '전체보기 뒤로가기' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   await user.click(first.getByRole('button', { name: '복사' }));
   expect(copy).toHaveBeenCalledWith('1000-1234-5678');
   expect(await screen.findByText('계좌번호를 복사했어요')).toBeVisible();

@@ -73,7 +73,7 @@ export const activityComponents = {
       default: SettlementStatusActivity,
     })),
   ),
-  SettlementSend: lazy<{ diningId: string }>(() =>
+  SettlementSend: lazy<{ diningId: string; imageId?: string }>(() =>
     import('./activities/activities').then(({ SettlementSendActivity }) => ({
       default: SettlementSendActivity,
     })),

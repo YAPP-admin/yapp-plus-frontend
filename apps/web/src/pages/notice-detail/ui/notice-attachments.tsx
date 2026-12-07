@@ -46,7 +46,6 @@ export function NoticeAttachments({ images }: { images: MemberNoticeDetail['imag
               <motion.span
                 key={image.imageKey}
                 layoutId={reducedMotion ? undefined : `${image.imageKey}:frame`}
-                layoutCrossfade={false}
                 data-viewer-selected={viewer.imageId === image.imageKey || undefined}
                 className={attachmentSurface}
                 onLoadCapture={(event) => {
@@ -63,7 +62,6 @@ export function NoticeAttachments({ images }: { images: MemberNoticeDetail['imag
               >
                 <motion.span
                   layoutId={reducedMotion ? undefined : `${image.imageKey}:image`}
-                  layoutCrossfade={false}
                   className={attachmentContent}
                   style={{
                     width: `${Math.max(1, (aspectRatios[image.imageKey] ?? 4 / 5) / (4 / 5)) * 100}%`,

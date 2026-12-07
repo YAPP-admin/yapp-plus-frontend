@@ -35,14 +35,12 @@ export function TeamPhotoThumbnail({
           <motion.span
             className={styles.teamPhotoThumbnail}
             layoutId={reducedMotion ? undefined : `${image.id}:frame`}
-            layoutCrossfade={false}
             data-viewer-selected={navigation.imageId === image.id || undefined}
           >
             {/* 정사각형 자르기는 유지하고 원본 비율의 안쪽 이미지만 비례 확대합니다. */}
             <motion.span
               className={styles.teamPhotoContent[orientation]}
               layoutId={reducedMotion ? undefined : `${image.id}:image`}
-              layoutCrossfade={false}
             >
               <img
                 src={image.src}

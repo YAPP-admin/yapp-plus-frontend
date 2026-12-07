@@ -52,13 +52,19 @@ export const imageArea = style({
   containerType: 'size',
   position: 'relative',
 });
-export const imageSurface = style({
-  display: 'block',
-  width: '100%',
-  position: 'relative',
-  overflow: 'hidden',
-});
-export const imageContent = style({ display: 'block', width: '100%' });
+// 복귀 중 이전 뷰어도 썸네일의 투영을 따라 그려지도록 기본 crossfade만 억제합니다.
+const sharedImage = style({ opacity: '1 !important' });
+
+export const imageSurface = style([
+  sharedImage,
+  {
+    display: 'block',
+    width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+]);
+export const imageContent = style([sharedImage, { display: 'block', width: '100%' }]);
 export const image = style({ display: 'block', width: '100%', height: 'auto', flexShrink: 0 });
 export const message = style({
   position: 'absolute',

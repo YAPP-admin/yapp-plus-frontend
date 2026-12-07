@@ -2,25 +2,10 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
-import {
-  AlertDialog,
-  ResponsivePair,
-  Box,
-  HStack,
-  VStack,
-  DialogRoot,
-  DialogTrigger,
-  DialogPositioner,
-  DialogBackdrop,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogAction,
-  Portal,
-} from '@seed-design/react';
+import { AlertDialog, ResponsivePair, Box, HStack, VStack, Portal } from '@seed-design/react';
 import { ActionButton, Badge, Text, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 import { useCopySettlementAccount } from '../model/use-copy-settlement-account';
+import { SettlementPhotos } from './settlement-photos';
 import { BANKS } from './settlement-bank-sheet';
 import { useSettlementPayment, type useSettlementSend } from '../model/use-settlement-send';
 import * as styles from './settlement-send-page.css';
@@ -77,7 +62,6 @@ export function SettlementSendCard({
       },
     );
   }
-  const firstPhoto = settlement.photos[0];
   return (
     <VStack as="section" className={styles.section} aria-label={`${settlement.creatorName}님 정산`}>
       <HStack className={styles.row}>
@@ -94,59 +78,11 @@ export function SettlementSendCard({
             {settlement.myAmount.toLocaleString('ko-KR')}원
           </Text>
         </Box>
-        {firstPhoto && (
-          <DialogRoot>
-            <DialogTrigger asChild>
-              <ActionButton
-                variant="ghost"
-                size="small"
-                type="button"
-                className={styles.thumbnail}
-                aria-label={`증빙 사진 ${settlement.photos.length}장 보기`}
-              >
-                {firstPhoto.readUrl && (
-                  <img className={styles.image} src={firstPhoto.readUrl} alt="증빙 사진" />
-                )}
-                {settlement.photos.length > 1 && (
-                  <Text as="span" textStyle="t2Regular" className={styles.count}>
-                    +{settlement.photos.length - 1}
-                  </Text>
-                )}
-              </ActionButton>
-            </DialogTrigger>
-            <Portal>
-              <DialogPositioner className={styles.dialog}>
-                <DialogBackdrop />
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>증빙 사진</DialogTitle>
-                  </DialogHeader>
-                  <VStack className={styles.gallery}>
-                    {settlement.photos.map((photo, index) =>
-                      photo.readUrl ? (
-                        <img
-                          key={photo.imageId ?? index}
-                          className={styles.proof}
-                          src={photo.readUrl}
-                          alt={`증빙 사진 ${index + 1}`}
-                        />
-                      ) : (
-                        <Text as="p" key={photo.imageId ?? index}>
-                          증빙 사진 {index + 1}을 볼 수 없어요.
-                        </Text>
-                      ),
-                    )}
-                  </VStack>
-                  <DialogFooter>
-                    <DialogAction asChild>
-                      <ActionButton variant="neutralWeak">닫기</ActionButton>
-                    </DialogAction>
-                  </DialogFooter>
-                </DialogContent>
-              </DialogPositioner>
-            </Portal>
-          </DialogRoot>
-        )}
+        <SettlementPhotos
+          key={settlement.photos[0]?.readUrl}
+          settlementId={settlement.settlementId}
+          photos={settlement.photos}
+        />
       </HStack>
       {paid ? (
         <HStack className={styles.row}>
