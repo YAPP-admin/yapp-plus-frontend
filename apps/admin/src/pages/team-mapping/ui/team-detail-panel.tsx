@@ -74,7 +74,6 @@ export function TeamDetailPanel({
               setPanelElement(element);
             }}
             className={styles.panel}
-            data-seed-color-mode="dark-only"
           >
             <SidePanel.Header>
               <SidePanel.Title>{team.name}</SidePanel.Title>

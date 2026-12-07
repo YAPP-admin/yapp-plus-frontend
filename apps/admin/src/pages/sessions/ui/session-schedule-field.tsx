@@ -99,7 +99,7 @@ function SchedulePickerDialog({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content className={styles.pickerDialog} data-seed-color-mode="dark-only">
+          <Dialog.Content className={styles.pickerDialog}>
             <Dialog.Header>
               <Dialog.Title>{label} 선택</Dialog.Title>
             </Dialog.Header>

@@ -323,7 +323,7 @@ export function DiningCreatePage() {
                     <Select.SuffixIcon svg={<ChevronDown aria-hidden="true" size={16} />} />
                   </Select.Trigger>
                   <Select.Positioner>
-                    <Select.Content data-seed-color-mode="dark-only">
+                    <Select.Content>
                       <Select.Group>
                         {generationOptions.map((option) => (
                           <Select.Item

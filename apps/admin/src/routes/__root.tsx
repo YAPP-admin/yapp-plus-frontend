@@ -29,6 +29,7 @@ function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html
       lang="ko"
+      style={{ colorScheme: 'light dark' }}
       data-seed=""
       data-seed-color-mode="system"
       data-seed-user-color-scheme="light"

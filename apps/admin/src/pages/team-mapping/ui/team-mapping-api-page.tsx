@@ -565,7 +565,7 @@ function TeamDetailPanelShell({
       <Portal>
         <SidePanel.Backdrop />
         <SidePanel.Positioner>
-          <SidePanel.Content className={detailStyles.panel} data-seed-color-mode="dark-only">
+          <SidePanel.Content className={detailStyles.panel}>
             <SidePanel.Header>
               <SidePanel.Title>{teamName}</SidePanel.Title>
               <SidePanel.CloseButton aria-label="닫기">

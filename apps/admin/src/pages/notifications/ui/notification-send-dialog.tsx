@@ -77,7 +77,6 @@ export function NotificationSendDialog({
         <Dialog.Positioner className={styles.positioner}>
           <Dialog.Content
             className={`${styles.dialog} ${styles.responsive}`}
-            data-seed-color-mode="dark-only"
             aria-labelledby="notification-send-title"
           >
             <Dialog.Header className={styles.dialogHeader}>

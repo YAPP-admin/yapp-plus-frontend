@@ -266,7 +266,7 @@ function ReviewDialogShell({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content className={className} data-seed-color-mode="dark-only">
+          <Dialog.Content className={className}>
             <Dialog.Header>
               <Dialog.Title>{title}</Dialog.Title>
               <Dialog.CloseButton aria-label="가입 심사 닫기">
@@ -314,7 +314,7 @@ function MatchMemberDialog({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content className={styles.matchDialog} data-seed-color-mode="dark-only">
+          <Dialog.Content className={styles.matchDialog}>
             <Dialog.Header>
               <div className={styles.eyebrow}>MATCH MEMBER</div>
               <Dialog.Title>
@@ -520,7 +520,7 @@ function RegistrationDialog({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content className={styles.registrationDialog} data-seed-color-mode="dark-only">
+          <Dialog.Content className={styles.registrationDialog}>
             <Dialog.Header>
               <div className={styles.eyebrow}>REGISTRATION</div>
               <Dialog.Title>신규 회원 등록</Dialog.Title>
@@ -634,7 +634,7 @@ function RejectionDialog({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content className={styles.rejectionDialog} data-seed-color-mode="dark-only">
+          <Dialog.Content className={styles.rejectionDialog}>
             <Dialog.Header>
               <div className={`${styles.eyebrow} ${styles.rejectionEyebrow}`}>REJECT</div>
               <Dialog.Title>가입 거절</Dialog.Title>

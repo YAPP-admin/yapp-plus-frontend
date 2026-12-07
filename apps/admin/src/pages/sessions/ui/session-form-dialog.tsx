@@ -40,7 +40,7 @@ export function SessionFormDialog({
         <Dialog.Backdrop />
         <Dialog.Positioner>
           {/* Portal 밖의 어드민 셸과 같은 다크 테마를 적용합니다. */}
-          <Dialog.Content className={styles.dialog} data-seed-color-mode="dark-only">
+          <Dialog.Content className={styles.dialog}>
             <Dialog.Header>
               <Dialog.Title>{title}</Dialog.Title>
               <Dialog.Description>
