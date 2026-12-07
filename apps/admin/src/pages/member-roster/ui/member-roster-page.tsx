@@ -6,8 +6,8 @@ import {
   useQueryErrorResetBoundary,
   useSuspenseInfiniteQuery,
 } from '@tanstack/react-query';
-import { ApiError } from '@yapp-plus/api';
 import { ActionButton, ResultSection } from '@yapp-plus/ui';
+import { LogoutButton } from '~/shared/ui/logout-button';
 import { formatMemberPhoneNumber, normalizeMemberPhoneNumber } from '~/features/member-management';
 import { PageHeader } from '~/shared/ui/page-header';
 import { rosterQueryOptions } from '../model/roster-query';
@@ -64,12 +64,8 @@ export function MemberRosterPage({
   );
 }
 
-function RosterQueryError({ error, reset }: { error: unknown; reset: () => void }) {
+function RosterQueryError({ reset }: { reset: () => void }) {
   const query = useQueryErrorResetBoundary();
-  // 인증 만료는 관리자 작업 영역의 기존 세션 복구 경계가 처리합니다.
-  if (error instanceof ApiError && error.status === 401) {
-    throw error;
-  }
   return (
     <div role="alert" className={styles.notice}>
       <p>업로드 명단을 불러오지 못했어요.</p>
@@ -82,6 +78,7 @@ function RosterQueryError({ error, reset }: { error: unknown; reset: () => void 
       >
         다시 시도
       </ActionButton>
+      <LogoutButton />
     </div>
   );
 }
