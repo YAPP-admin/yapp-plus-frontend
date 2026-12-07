@@ -86,7 +86,7 @@ export const status = style({
 });
 
 export const statusError = style({
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
 });
 
 export const summary = style({
@@ -102,12 +102,12 @@ export const returnLink = style({
   width: 'fit-content',
   minHeight: '2.75rem',
   alignItems: 'center',
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
   textUnderlineOffset: '0.25em',
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
   },

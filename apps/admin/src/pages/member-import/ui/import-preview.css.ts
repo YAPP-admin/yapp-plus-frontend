@@ -20,7 +20,7 @@ export const notice = style({
   padding: vars.$dimension.x3,
   borderRadius: vars.$radius.r2,
   background: vars.$color.bg.neutralWeak,
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
 });
 
 export const summary = style({
@@ -85,7 +85,7 @@ export const rowHeader = style({
 });
 
 export const error = style({
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   whiteSpace: 'normal',
 });
 
