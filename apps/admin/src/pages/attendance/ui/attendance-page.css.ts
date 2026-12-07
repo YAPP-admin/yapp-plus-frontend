@@ -72,7 +72,7 @@ export const scoreValue = style({
 });
 
 export const scoreWarning = style({
-  color: vars.$color.fg.critical,
+  color: vars.$color.fg.criticalContrast,
   fontWeight: vars.$fontWeight.bold,
 });
 

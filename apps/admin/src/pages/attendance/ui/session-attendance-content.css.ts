@@ -418,12 +418,14 @@ export const photoLink = style({
   display: 'inline-flex',
   minHeight: '2.75rem',
   alignItems: 'center',
-  color: vars.$color.fg.brand,
+  color: vars.$color.fg.neutral,
   fontWeight: vars.$fontWeight.bold,
+  textDecoration: 'underline',
+  textUnderlineOffset: '0.25em',
   touchAction: 'manipulation',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${vars.$color.fg.brand}`,
+      outline: `2px solid ${vars.$color.fg.neutral}`,
       outlineOffset: '0.125rem',
     },
   },
