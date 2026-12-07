@@ -388,16 +388,21 @@ export const table = style({
   width: '100%',
   minWidth: '42rem',
   borderCollapse: 'separate',
-  borderSpacing: '0 0.5rem',
+  borderSpacing: `0 ${vars.$dimension.x2}`,
   textAlign: 'left',
   fontSize: vars.$fontSize.t3,
 });
 
 globalStyle(`${table} th, ${table} td`, { padding: vars.$dimension.x4 });
 globalStyle(`${table} tbody tr`, { background: vars.$color.bg.neutralWeak });
-globalStyle(`${table} tbody th`, { borderRadius: '0.75rem 0 0 0.75rem' });
-globalStyle(`${table} tbody td:last-child`, { borderRadius: '0 0.75rem 0.75rem 0' });
-globalStyle(`${stat} dd`, { margin: '0.5rem 0 0', fontWeight: vars.$fontWeight.bold });
+globalStyle(`${table} tbody th`, { borderRadius: `${vars.$radius.r3} 0 0 ${vars.$radius.r3}` });
+globalStyle(`${table} tbody td:last-child`, {
+  borderRadius: `0 ${vars.$radius.r3} ${vars.$radius.r3} 0`,
+});
+globalStyle(`${stat} dd`, {
+  margin: `${vars.$dimension.x2} 0 0`,
+  fontWeight: vars.$fontWeight.bold,
+});
 export const sessionActions = style({
   display: 'flex',
   flexWrap: 'wrap',
