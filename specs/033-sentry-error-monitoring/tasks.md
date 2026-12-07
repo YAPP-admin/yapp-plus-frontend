@@ -64,10 +64,10 @@ SDK 설치·Cloudflare 어댑터 gate는 `DongjaJ/sentry-admin-sdk`에서 별도
 - [x] T023 [US3] apps/mobile/src/monitoring/monitoring.test.ts에 variant·debug 비활성화·정제·예상 실패 제외를 검증한다.
 - [x] T024 [US3] apps/mobile/src/monitoring/index.ts와 app/_layout.tsx에 조기 초기화·루트 wrapper·update 태그를 연결한다.
 - [x] T025 [US3] apps/mobile/app/index.tsx의 공개 WebView callback에 생명주기 장애 보고·Replay 마스킹을 연결하고 웹 예외를 중복 전송하지 않는다. 브리지 공개 계약·원문 메시지는 변경하지 않는다.
-- [ ] T026 [US3] T042의 SDK·Expo/Metro 준비를 기반으로 apps/mobile/app.config.ts와 eas.json의 실행·배포 설정을 마무리하고 공동 출시 버전 1.0.12·fingerprint 정책을 유지한다.
+- [x] T026 [US3] T042의 SDK·Expo/Metro 준비를 기반으로 apps/mobile/app.config.ts와 eas.json의 실행·배포 설정을 마무리하고 공동 출시 버전 1.0.12·fingerprint 정책을 유지한다.
 - [ ] T027 [US3] .github/templates/mobile-dev.env.tmpl과 .github/workflows/mobile-manual.yml에 두 IPA의 공개 입력·업로드 비밀을 분리하고 JS map·dSYM 업로드 실패를 빌드 실패로 처리한다.
-- [ ] T028 [US3] .github/workflows/mobile-dev-update.yml과 mobile-delivery.yml에 동일 환경 export→업로드→skip-bundler 게시를 적용한다.
-- [ ] T029 [US3] apps/mobile/scripts/sentry-delivery.test.ts에 variant 혼용·설정 누락·업로드 실패 시 게시 미호출을 검증한다.
+- [x] T028 [US3] .github/workflows/mobile-dev-update.yml과 mobile-delivery.yml에 동일 환경 export→업로드→skip-bundler 게시를 적용한다.
+- [x] T029 [US3] apps/mobile/scripts/sentry-delivery.test.ts에 variant 혼용·설정 누락·업로드 실패 시 게시 미호출을 검증한다.
 - [x] T030 [US3] apps/mobile/scripts/native-snapshot.ts로 SDK 추가 전후와 JS/SHA만 바꾼 지문을 비교하고 검증 결과를 specs/033-sentry-error-monitoring/validation.md에 남긴다.
 - [ ] T031 [US3] Expo Doctor·두 새 IPA·실기기 오류·OTA 격리·심볼 검증과 변경량을 specs/033-sentry-error-monitoring/validation.md에 제출한다.
 
@@ -108,3 +108,12 @@ T007부터 T010의 완료 표시는 이전 오류 전용 구현에 한한다. �
 ## 모바일 수집 연결 — 2026-12-07
 
 T023부터 T025의 JS 수집·환경 매핑·정제·루트 wrap·WebView 보고를 DongjaJ/sentry-mobile-monitoring에서 연결했다. 생성 API interceptor는 원본 오류·결과를 유지하며 nativeSession은 확정한 내부 회원 ID만 동기화한다. Replay·profiling·진단 로그 설정은 연결했으나 native 자체 오류/Replay/profile 실제 수신·마스킹은 T031/T039에 남긴다. SDK 준비 PR base는 main, 이번 수집 PR base는 DongjaJ/sentry-mobile이다.
+
+## 모바일 배포 연결 리뷰
+
+수집 코드는 f7c8a8ac, 문서는 235a9371로 나눠 커밋했다. 사용자 승인으로 이 지점에서
+DongjaJ/sentry-mobile-delivery를 생성·전환했으며 base는 DongjaJ/sentry-mobile-monitoring이다.
+T026·T028·T029의 기존 설정 재사용·공개 DSN 동기화·IPA 업로드·동일 번들 OTA 게시와 회귀 검사를 연결했다.
+T027의 공개 입력·업로드 비밀 분리는 완료했으나 SDK 내부 패치를 제거했으므로 dSYM 업로드 실패의
+IPA 빌드 차단은 보장하지 않으며 미완료로 남긴다.
+실제 IPA 빌드·서명·제출과 OTA 게시·실기기 수신은 실행하지 않았으므로 T031은 미완료다.
