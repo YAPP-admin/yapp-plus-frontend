@@ -29,7 +29,8 @@ export const control = style({
     '&:hover': { background: vars.$color.bg.layerFloating },
     '&[aria-pressed="true"]': {
       background: vars.$color.bg.informativeWeak,
-      color: vars.$color.fg.informative,
+      borderColor: vars.$color.fg.informativeContrast,
+      color: vars.$color.fg.informativeContrast,
     },
     '&:focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: -2 },
     '&:disabled': { opacity: 0.35, cursor: 'default' },
