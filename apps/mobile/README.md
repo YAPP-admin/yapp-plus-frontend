@@ -390,6 +390,7 @@ metro.config.mjs가 Expo 기본 설정에 debug ID·소스맵 생성을 연결�
 지정하며 업로드 토큰·DSN·commit SHA를 app.config 또는 extra에 넣지 않는다. 토큰은 향후 빌드·업로드
 단계의 SENTRY_AUTH_TOKEN으로만 전달한다. 공동 출시 버전 1.0.12와 fingerprint runtime은 유지한다.
 
-현재는 설치·네이티브 설정 준비까지다. 오류 수집 초기화·WebView 장애 보고·IPA/OTA 업로드 환경은
-후속 Sentry 단계에서 연결한다. SDK 추가로 runtime이 바뀌므로 출시 전에 새 Dev·운영 IPA가 필요하며,
+오류 수집 초기화·WebView 장애 보고·내부 회원 ID 연결을 추가했다. **DEV**·Expo Go와 DSN이 없는
+실행에서는 수집하지 않으며 기존 manifest variant로 개발/운영을 구분한다. release/dist는 SDK 기본값을
+유지하고 WebView는 native Replay에서 마스킹한다. IPA/OTA 업로드 환경은 후속 단계에서 연결한다. SDK 추가로 runtime이 바뀌므로 출시 전에 새 Dev·운영 IPA가 필요하며,
 실제 빌드·제출·실기기 검증이 완료된 것으로 간주하지 않는다.

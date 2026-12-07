@@ -61,9 +61,9 @@ SDK 설치·Cloudflare 어댑터 gate는 `DongjaJ/sentry-admin-sdk`에서 별도
 
 **독립 검증**: 개발·운영 새 iOS 설치본에서 JS·native·WebView 오류와 OTA 원본 스택을 확인한다.
 
-- [ ] T023 [US3] apps/mobile/src/monitoring/monitoring.test.ts에 variant·debug 비활성화·정제·예상 실패 제외를 검증한다.
-- [ ] T024 [US3] apps/mobile/src/monitoring/index.ts와 app/_layout.tsx에 조기 초기화·루트 wrapper·update 태그를 연결한다.
-- [ ] T025 [US3] apps/mobile/app/index.tsx와 src/bridge.ts에 WebView 생명주기 장애를 연결하고 웹 예외를 중복 전송하지 않는다.
+- [x] T023 [US3] apps/mobile/src/monitoring/monitoring.test.ts에 variant·debug 비활성화·정제·예상 실패 제외를 검증한다.
+- [x] T024 [US3] apps/mobile/src/monitoring/index.ts와 app/_layout.tsx에 조기 초기화·루트 wrapper·update 태그를 연결한다.
+- [x] T025 [US3] apps/mobile/app/index.tsx의 공개 WebView callback에 생명주기 장애 보고·Replay 마스킹을 연결하고 웹 예외를 중복 전송하지 않는다. 브리지 공개 계약·원문 메시지는 변경하지 않는다.
 - [ ] T026 [US3] T042의 SDK·Expo/Metro 준비를 기반으로 apps/mobile/app.config.ts와 eas.json의 실행·배포 설정을 마무리하고 공동 출시 버전 1.0.12·fingerprint 정책을 유지한다.
 - [ ] T027 [US3] .github/templates/mobile-dev.env.tmpl과 .github/workflows/mobile-manual.yml에 두 IPA의 공개 입력·업로드 비밀을 분리하고 JS map·dSYM 업로드 실패를 빌드 실패로 처리한다.
 - [ ] T028 [US3] .github/workflows/mobile-dev-update.yml과 mobile-delivery.yml에 동일 환경 export→업로드→skip-bundler 게시를 적용한다.
@@ -104,3 +104,7 @@ T007부터 T010의 완료 표시는 이전 오류 전용 구현에 한한다. �
 - [x] T042 [US3] Expo 58 권장 @sentry/react-native 8.28.1을 catalog로 설치하고 공식 Expo plugin·metro.config.mjs를 연결한다. 토큰 없는 공개 설정·격리 iOS prebuild·Hermes bundle/map debug ID·SDK/variant/JS/SHA/token의 fingerprint 영향을 확인한다.
 
 이번 리뷰는 T005의 모바일 설치와 T042·T030까지다. SDK 설치·네이티브 설정만으로 오류 수집이 시작되지 않으며 Sentry.init·루트 wrapper·WebView 보고는 T023부터 T025에서 연결한다. IPA/OTA 업로드 입력과 실제 빌드·수신은 T027부터 T031에 남긴다.
+
+## 모바일 수집 연결 — 2026-12-07
+
+T023부터 T025의 JS 수집·환경 매핑·정제·루트 wrap·WebView 보고를 DongjaJ/sentry-mobile-monitoring에서 연결했다. 생성 API interceptor는 원본 오류·결과를 유지하며 nativeSession은 확정한 내부 회원 ID만 동기화한다. Replay·profiling·진단 로그 설정은 연결했으나 native 자체 오류/Replay/profile 실제 수신·마스킹은 T031/T039에 남긴다. SDK 준비 PR base는 main, 이번 수집 PR base는 DongjaJ/sentry-mobile이다.
