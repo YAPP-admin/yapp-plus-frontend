@@ -170,7 +170,22 @@ export const attachmentImage = style({
   background: vars.$color.bg.neutralMuted,
 });
 
+// 자르는 프레임과 원본 비율의 이미지를 각각 측정해 이미지가 같은 배율로 확대되게 합니다.
+export const attachmentSurface = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '100%',
+  aspectRatio: '4 / 5',
+  overflow: 'hidden',
+  selectors: { '&[data-viewer-selected]': { visibility: 'hidden' } },
+});
+
+export const attachmentContent = style({ display: 'block', flexShrink: 0 });
+
 export const attachmentTrigger = style({
+  // 브라우저의 터치 하이라이트가 이미지 전환 위에 덧씌워지지 않게 합니다.
+  WebkitTapHighlightColor: 'transparent',
   selectors: {
     '&&': {
       display: 'block',
@@ -185,7 +200,7 @@ export const attachmentTrigger = style({
   ':focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: '2px' },
 });
 
-// 원본 비율과 관계없이 이미지를 4:5 프레임에 꽉 채운다.
+// 원본 비율의 내부 이미지는 바깥 4:5 프레임에서 잘라 표시합니다.
 globalStyle(`${attachmentImage} img`, { objectFit: 'cover' });
 
 export const attachmentFallback = style({

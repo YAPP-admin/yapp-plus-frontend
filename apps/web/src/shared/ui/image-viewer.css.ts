@@ -2,59 +2,63 @@
 import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
 
+export const positioner = style({
+  selectors: { '&&': { padding: 0, zIndex: 200 } },
+});
+export const backdrop = style({
+  selectors: { '&&': { background: vars.$color.palette.staticBlack, animation: 'none' } },
+});
 export const dialog = style({
-  position: 'fixed',
-  inset: 0,
-  margin: 0,
-  padding: 0,
-  border: 0,
-  width: '100%',
-  maxWidth: 'none',
-  height: '100dvh',
-  maxHeight: 'none',
-  background: vars.$color.palette.staticBlack,
-  color: vars.$color.palette.staticWhite,
-  overflow: 'hidden',
-  overscrollBehavior: 'contain',
-  touchAction: 'auto',
-  selectors: { '&[open]': { display: 'grid', gridTemplateRows: 'minmax(0, 1fr) auto' } },
-  '::backdrop': {
-    background: vars.$color.palette.staticBlack,
-    overflow: 'hidden',
-    overscrollBehavior: 'contain',
+  selectors: {
+    '&&': {
+      display: 'grid',
+      gridTemplateRows: 'minmax(0, 1fr) auto',
+      width: '100%',
+      maxWidth: 'none',
+      height: '100dvh',
+      maxHeight: 'none',
+      padding: 0,
+      margin: 0,
+      border: 0,
+      borderRadius: 0,
+      background: 'transparent',
+      color: vars.$color.palette.staticWhite,
+      overflow: 'hidden',
+      overscrollBehavior: 'contain',
+      touchAction: 'auto',
+      animation: 'none',
+    },
   },
 });
 
 export const viewport = style({
-  selectors: {
-    '&&': {
-      display: 'block',
-      width: '100%',
-      height: '100%',
-      minHeight: 0,
-      margin: 0,
-      padding: 0,
-      border: 0,
-      background: 'transparent',
-      color: 'inherit',
-      overflow: 'auto',
-      overscrollBehavior: 'contain',
-      touchAction: 'auto',
-      cursor: 'zoom-out',
-    },
-  },
-  ':focus-visible': {
-    outline: `2px solid ${vars.$color.palette.staticWhite}`,
-    outlineOffset: '-2px',
-  },
+  width: '100%',
+  height: '100%',
+  minHeight: 0,
+  boxSizing: 'border-box',
+  paddingTop: `calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 44px + ${vars.$dimension.x2})`,
+  overflow: 'auto',
+  overscrollBehavior: 'contain',
+  touchAction: 'auto',
 });
 export const imageArea = style({
   display: 'flex',
-  flexDirection: 'column',
+  alignItems: 'center',
   justifyContent: 'center',
-  minHeight: '100%',
+  width: '100%',
+  height: '100%',
+  minHeight: 0,
+  // 상단·하단 조작 영역을 제외한 실제 가용 너비와 높이를 기준으로 맞춥니다.
+  containerType: 'size',
   position: 'relative',
 });
+export const imageSurface = style({
+  display: 'block',
+  width: '100%',
+  position: 'relative',
+  overflow: 'hidden',
+});
+export const imageContent = style({ display: 'block', width: '100%' });
 export const image = style({ display: 'block', width: '100%', height: 'auto', flexShrink: 0 });
 export const message = style({
   position: 'absolute',

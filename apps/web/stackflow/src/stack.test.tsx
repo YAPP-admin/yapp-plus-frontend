@@ -1,3 +1,4 @@
+import { useReducedMotion } from 'motion/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { seedPlugin } from '@seed-design/stackflow';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -437,6 +438,7 @@ describe('Stackflow FSD 화면 연결', () => {
   }, 15000);
 
   it('공지 사진 이동은 이력을 늘리지 않고 browser back은 전체보기만 닫는다', async () => {
+    vi.mocked(useReducedMotion).mockReturnValue(false);
     const first = memberNoticeDetailFixture.images[0];
     if (!first) {
       throw new Error('첨부 이미지 fixture가 필요합니다.');
