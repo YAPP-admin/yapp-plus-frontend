@@ -524,7 +524,7 @@ describe('Stackflow FSD 화면 연결', () => {
     );
     window.history.replaceState({}, '', '/notices/2');
     renderStack();
-    await screen.findByRole('heading', { name: '공지 상세를 불러오지 못했어요' });
+    await screen.findByRole('heading', { name: '앗, 오류가 발생했어요!' });
 
     server.use(
       http.get(`${apiBaseUrl}/api/posts/2`, () => HttpResponse.json(memberNoticeDetailFixture)),
