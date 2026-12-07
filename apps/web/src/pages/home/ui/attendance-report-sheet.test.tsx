@@ -129,13 +129,54 @@ it('유형과 공백 사유는 제출 뒤 오류를 표시하고 요청하지 �
   (await screen.findByRole('dialog')).style.transform = 'none';
   await user.click(await screen.findByRole('button', { name: '다음' }));
   expect(await screen.findByText('출결 유형을 선택해 주세요.')).toBeVisible();
+  const late = screen.getByRole('checkbox', { name: '지각' });
+  expect(late).toHaveAttribute('aria-invalid', 'true');
+  expect(late).toHaveAccessibleDescription('출결 유형을 선택해 주세요.');
   await user.click(screen.getByRole('checkbox', { name: '결석' }));
+  expect(late).toHaveAttribute('aria-invalid', 'false');
+  expect(late).not.toHaveAttribute('aria-describedby');
   await user.click(screen.getByRole('button', { name: '다음' }));
   await user.type(screen.getByRole('textbox', { name: '사유' }), '   ');
   await user.click(screen.getByRole('button', { name: '제출하기' }));
 
   expect(await screen.findByText('사유를 입력해 주세요.')).toBeVisible();
   expect(request).not.toHaveBeenCalled();
+});
+
+it('항목의 라벨과 빈 영역을 클릭하고 키보드로 복수 선택·해제한다', async () => {
+  setup();
+  const user = userEvent.setup();
+  (await screen.findByRole('dialog')).style.transform = 'none';
+  const late = await screen.findByRole('checkbox', { name: '지각' });
+  const earlyLeave = screen.getByRole('checkbox', { name: '조퇴' });
+  const absent = screen.getByRole('checkbox', { name: '결석' });
+
+  await user.click(screen.getByText('지각', { exact: true }));
+  expect(late).toBeChecked();
+  // 빈 영역을 포함한 항목 전체가 네이티브 input의 label로 연결되어야 합니다.
+  const lateLabel = late.closest('label');
+  if (!lateLabel) {
+    throw new Error('출결 항목 전체를 감싸는 label이 필요합니다.');
+  }
+  await user.click(lateLabel);
+  expect(late).not.toBeChecked();
+  expect(late).toHaveFocus();
+
+  await user.keyboard(' ');
+  await user.tab();
+  expect(earlyLeave).toHaveFocus();
+  await user.keyboard(' ');
+  expect(late).toBeChecked();
+  expect(earlyLeave).toBeChecked();
+
+  await user.tab();
+  expect(absent).toHaveFocus();
+  await user.keyboard(' ');
+  expect(absent).toBeChecked();
+  expect(late).not.toBeChecked();
+  expect(earlyLeave).not.toBeChecked();
+  await user.keyboard(' ');
+  expect(absent).not.toBeChecked();
 });
 
 it('저장한 복수 유형과 사유로 다시 열고 수정한 결과도 재진입에 반영한다', async () => {
