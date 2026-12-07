@@ -10,7 +10,9 @@
     "start": "vite preview --config vite.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "storybook": "storybook dev -p 6007 --no-open",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@karrotmarket/react-monochrome-icon": "catalog:",
@@ -43,6 +45,7 @@
   },
   "devDependencies": {
     "@seed-design/vite-plugin": "catalog:",
+    "@storybook/react-vite": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",
@@ -55,6 +58,7 @@
     "happy-dom": "catalog:",
     "msw": "catalog:",
     "oxc-transform-react": "catalog:",
+    "storybook": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

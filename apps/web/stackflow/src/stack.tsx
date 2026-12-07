@@ -35,6 +35,7 @@ declare module '@stackflow/config' {
     Alerts: AlertsParams;
     NoticeDetail: {
       noticeId: string;
+      imageId?: string;
     };
     NotFound: EmptyActivityParams;
     Attendance: EmptyActivityParams;

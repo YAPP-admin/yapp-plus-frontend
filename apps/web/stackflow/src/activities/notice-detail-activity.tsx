@@ -5,6 +5,7 @@ import {
   layout,
   loading,
   structuredActivityComponent,
+  useActivityParams,
   type CustomErrorBoundary,
 } from '@stackflow/react';
 import { PageShell } from '@/app/layouts/page-shell';
@@ -32,14 +33,18 @@ export const NoticeDetailActivity = structuredActivityComponent<'NoticeDetail'>(
         <NoticeDetailPage noticeId={params.noticeId} />
       )),
     })),
-  layout: layout<'NoticeDetail'>(({ children }) => (
-    <ActivityScreen title="게시판 상세">
-      <PageShell header={null}>
-        {/* 상세 헤더와 본문이 셸의 단일 본문 행 안에서 함께 흐르도록 묶습니다. */}
-        <div>{children}</div>
-      </PageShell>
-    </ActivityScreen>
-  )),
+  layout: layout<'NoticeDetail'>(({ children }) => {
+    const { imageId } = useActivityParams<'NoticeDetail'>();
+    const viewerOpen = imageId !== undefined;
+    return (
+      <ActivityScreen title="게시판 상세" preventSwipeBack={viewerOpen} scrollLocked={viewerOpen}>
+        <PageShell header={null}>
+          {/* 상세 헤더와 본문이 셸의 단일 본문 행 안에서 함께 흐르도록 묶습니다. */}
+          <div>{children}</div>
+        </PageShell>
+      </ActivityScreen>
+    );
+  }),
   loading: loading<'NoticeDetail'>(NoticeDetailLoading),
   errorHandler: errorHandler<'NoticeDetail'>(({ reset }) => <NoticeDetailError onRetry={reset} />, {
     boundary: NoticeDetailBoundary,

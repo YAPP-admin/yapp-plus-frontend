@@ -436,6 +436,41 @@ describe('Stackflow FSD 화면 연결', () => {
     expect(await waitForTopHeading('사용자 테스트 결과 제출')).toBeTruthy();
   }, 15000);
 
+  it('공지 사진 이동은 이력을 늘리지 않고 browser back은 전체보기만 닫는다', async () => {
+    const first = memberNoticeDetailFixture.images[0];
+    if (!first) {
+      throw new Error('첨부 이미지 fixture가 필요합니다.');
+    }
+    server.use(
+      http.get(`${apiBaseUrl}/api/posts/2`, () =>
+        HttpResponse.json({
+          ...memberNoticeDetailFixture,
+          images: [first, { ...first, imageKey: 'second-photo', filename: '두 번째 사진.png' }],
+        }),
+      ),
+    );
+    window.history.replaceState({}, '', '/notices/2');
+    renderStack({ reducedMotion: true });
+    const detail = await waitForTopHeading('사용자 테스트 결과 제출');
+    const trigger = detail.getByRole('button', { name: `${first.filename} 전체보기` });
+    const before = window.history.length;
+    await userEvent.click(trigger);
+    const viewer = await screen.findByRole('dialog', { name: '이미지 전체보기' });
+    await waitFor(() => expect(window.history.length).toBe(before + 1));
+    await userEvent.click(within(viewer).getByRole('button', { name: '다음 사진' }));
+    expect(within(viewer).getByText('2 / 2')).toBeVisible();
+    expect(window.history.length).toBe(before + 1);
+    expect(window.location.pathname).toBe('/notices/2');
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await waitForTopHeading('사용자 테스트 결과 제출')).toBeTruthy();
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole('button', { name: '전체보기 뒤로가기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
+    expect(await waitForTopHeading('게시판')).toBeTruthy();
+  }, 15000);
+
   it('Home 위에 Alerts를 push하고 뒤로가면 Home을 복원한다', async () => {
     const user = userEvent.setup();
     renderStack();
