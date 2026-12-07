@@ -231,3 +231,14 @@
 - 관리자 타입·변경 파일 lint/포맷·서버 테스트 23개와 두 preset 빌드를 모두 새 실행해 통과했다. Worker 산출물의 Node SDK/제한된 Node import와 두 브라우저 산출물의 서버 SDK 표식 검색 결과는 0건이었다. 빌드 상수와 이전 alias 문자열도 서버 산출물에 남지 않았다.
 - 생성 Node handler와 로컬 workerd에서 각각 /login 200·없는 경로 404·origin 불일치/누락 POST 403을 확인하고 서버를 종료했다. Turbo 캐시 재사용은 없다. 활성 오류·trace·로그 envelope와 병렬 scope 검증은 앞 단계 결과이며 이번 로딩 변경 뒤에는 재실행하지 않았다. 전체 check/build·실제 Sentry 수신·제품 배포·commit·push는 실행하지 않았다.
 - 사용자 승인으로 서버 코드·설정·테스트 13개 파일을 3e49672c로 커밋했고 format/lint/commitlint hook이 통과했다. 문서는 별도 커밋으로 나누며, 후속 브라우저 초기화·Query/오류 경계 연결은 PR 크기 제한에 따라 분리한다.
+
+## 2026-12-07 관리자 브라우저 연결·실패 테스트 수정
+
+- 서버 코드는 3e49672c, 문서는 4da2432f로 분리 커밋했고 사용자 승인으로 해당 지점에서 DongjaJ/sentry-admin-browser를 생성·전환했다. PR base는 DongjaJ/sentry-admin-monitoring이다. 브라우저 단계 변경은 아직 미커밋·미푸시·PR 미생성이다.
+- instrument.client.ts를 hydration 전에 불러와 오류·trace·Replay·지원 browser profiling·명시적 로그를 개발/운영 1.0 정책으로 구성했다. 공통 정제를 policy.ts·observability.ts에서 공유하고 SDK 기본 전송·압축·Replay 마스킹·미디어 차단을 유지했다. 내부 관리자 ID를 토큰에서 추정하거나 별도 저장하는 기능은 추가하지 않았다.
+- 공유 Provider·Query·Router는 SDK 없는 report-error.ts를 사용하고 브라우저 초기화가 보고/추적 함수를 등록한다. API interceptor는 원본 오류를 반환해 로그인처럼 실패를 결과값으로 변환하는 경로도 보고하며 Query/Mutation·React 오류 콜백은 같은 원본 오류를 전달한다. SDK 동일 객체 중복 제거를 사용하며 별도 중복 저장소는 만들지 않았다. 비활성이면 React 기본 오류 콜백과 기존 화면 복구를 유지한다.
+- 처음 실행한 30테스트 중 2개가 실패했다. React 오류 callback mock이 두 번째 React 정보 인자까지 capture spy에 넘긴 문제와 Providers import가 기본 API 주소를 다시 설정해 로그인 요청이 mock 주소를 벗어난 문제였다. mock은 원본 오류만 위임하고, 로그인 테스트는 VITE_API_BASE_URL을 mock 주소로 stub한 뒤 client 설정도 확인하도록 수정했다. 환경 stub은 테스트 종료 시 복원한다.
+- 수정 후 브라우저 7테스트가 2.32초에 통과했고 서버 관련 테스트를 포함한 3파일/30테스트도 2.10초에 새 실행으로 통과했다. 기존 로그인·세션·라우팅 3파일/131테스트, 관리자 타입 검사·변경 파일 lint/포맷도 새 실행으로 통과했다. SDK 초기화·수집 실패가 제품 오류로 전파되지 않는 경우와 Replay 메타데이터·오프라인 분류를 포함한다.
+- Node·Cloudflare preset을 각각 새 빌드해 통과했다. 두 런타임의 /login 200·없는 경로 404·CSRF 403과 Document-Policy: js-profiling을 확인했다. Worker의 Node SDK/제한된 Node import와 브라우저의 서버 SDK 표식 검색 결과 0건을 확인했고 검증 서버를 종료했다. VITE_SENTRY_ADMIN_DSN을 Turbo build/dev 공개 입력에도 추가했다. Turbo 캐시 재사용은 없다.
+- 이번에는 실제 Sentry 프로젝트 수신·Replay 녹화·profiling·브라우저 시각 QA와 전체 check/build·Expo Doctor를 실행하지 않았다. 모니터링 관련 Modern Web Guidance 검색은 두 번 수행했으나 해당 오류 수집 가이드는 없어 Sentry 공식 지침·SDK 소스를 적용했다. 실패 테스트 수정은 UI·인증 API 계약을 바꾸지 않았다.
+- 사용자 승인으로 앱 코드·설정·테스트 14개 파일을 ad036eb0으로 커밋했고 format/lint/commitlint hook이 통과했다. server-policy.ts→policy.ts 이동은 Git에서 rename(84%)으로 인식됐으며 문서는 별도 커밋으로 분리한다.
