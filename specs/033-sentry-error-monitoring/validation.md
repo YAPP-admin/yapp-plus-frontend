@@ -298,3 +298,25 @@
 - 테스트에서 span의 url.full이 식별자를 보존하는 누락을 발견해 URL 필드 식별식을 수정했고 root trace data도 같은 정책으로 정제했다. 첫 Replay 검증 실패는 init mock이 integration callback을 실행하지 않은 시험 구성 문제였다. callback을 직접 평가해 기존 integration 보존·명시적 마스킹/본문 제외 설정을 확인하도록 고쳤다.
 - 새 실행: 모니터링 16테스트와 모바일 전체 26파일/355테스트·타입 검사·lint·포맷, iOS Hermes export. bundle/map debug ID가 일치하고 원본 monitoring/index.ts를 포함했다. 이 JS 구현 후 fingerprint는 SDK 준비 단계의 5dbdd4ab7d2c9830c9174ca3cd029de7ecb700c5와 같았다. Expo Doctor 20/20을 새 실행으로 확인했다. Turbo 캐시 재사용은 없다.
 - Doppler yapp-plus dev/prd에 EXPO_PUBLIC_SENTRY_DSN을 등록했고 모바일 프로젝트의 scrubIPAddresses=true와 $user.geo.** 제거를 적용·재조회했다. 값·토큰은 출력하지 않았다. IPA/OTA 환경 전달·업로드 실패 차단은 아직 구현하지 않았으며 실제 Sentry native 수신·Replay 녹화·Hermes/iOS profile·native payload·iPhone UI는 미검증이다. 전체 check/build는 SDK 준비 단계에서 통과했고 이번 JS 연결에서는 재실행하지 않았다.
+
+## 2026-12-07 모바일 IPA·OTA 소스맵 배포 연결
+
+- 사용자 승인으로 수집 코드를 f7c8a8ac, 문서를 235a9371로 커밋했고 format/lint/commitlint hook이 통과했다. 이어 DongjaJ/sentry-mobile-delivery를 생성·전환했다. base는 DongjaJ/sentry-mobile-monitoring이며 이번 배포 연결은 미커밋·미푸시·PR 미생성이다.
+- 기존 app.config.ts·eas.json·식별자·1.0.12·fingerprint 정책·채널·트리거를 유지했다. dev/prd의 DSN만 공개 template로 EAS preview/production에 전달하고 SHA는 JS 환경 변수에만 둔다. 토큰은 별도 Doppler run으로 IPA 빌드/OTA 업로드에만 전달해 EAS env:push·export·게시에서 제외한다. 새 배포 실행 스크립트나 의존성은 추가하지 않았다.
+- 공식 SDK 8.28.1의 sentry-xcode-debug-files.sh는 dSYM 업로드 실패 시 error를 출력한 후 exit=0으로 끝나는 경로가 있었다. 최초 검증에서 종료 코드 보존 한 줄의 pnpm patch를 시험했으나 사용자 리뷰에 따라 제거했다. SDK 원본을 유지하며 dSYM 업로드 실패의 IPA 차단은 미검증·미완료로 남긴다. JS map 업로드는 기존 SDK의 비정상 종료 경로를 사용한다.
+- OTA는 동일 공개 입력의 expo export --source-maps → 공식 SDK 업로드 → eas update --skip-bundler --input-dir dist 순서다. 고정 EAS CLI 27.4.1의 publish 소스와 Sentry CLI docs 안내로 기존 산출물 게시 경로를 확인했다. 별도 custom transport나 소스맵 생성/재작성 도구는 추가하지 않았다. Turbo를 거치지 않아 업로드가 캐시로 생략되지 않는다.
+- 개발·운영 iOS Hermes export와 각 Doppler 업로드 토큰을 사용한 실제 Sentry map 업로드가 새 실행으로 성공했다. 두 bundle/map Debug ID 일치·원본 monitoring/index.ts 포함·산출물의 업로드 토큰 0건을 확인했다. 실제 API·OAuth 대신 가짜 개발 입력을 쓴 빌드/업로드 검증이며 IPA·실기기 실행을 뜻하지 않는다.
+- 제거한 patch를 시험했을 때 production fingerprint는 c394ab6945bdcd07b117757c039d1c928771dee1, 개발 fixture fingerprint는 512abc35b65651b37cec2608308e7e344bafbfa1로 서로 달랐다. 이 값은 제거한 패치가 포함된 과거 시험 값이며 현재 배포 fingerprint로 사용하지 않는다. 실제 배포 fingerprint는 해당 Firebase 설정을 포함한 빌드에서 정해지며 새 Dev·운영 IPA가 필요하다.
+- 실제 SDK 업로드에 잘못된 시험 토큰을 주었을 때 exit=1을 확인했다. SHA·업로드 토큰만 바꿔 다시 계산한 production fingerprint도 같았다. 실패 시험에서는 게시 명령을 실행하지 않았다.
+- 실제 workflow 셸을 가짜 CLI로 실행한 회귀 검사 6개와 당시 패치한 SDK의 dSYM 종료 코드 검사 2개가 통과했다. 이후 SDK 패치와 SDK 내부 종료 코드 검사 2개는 제거했다. 두 variant의 공개 동기화에 토큰 미포함·업로드에만 토큰 전달·동일 번들 게시·채널 분리·업로드 실패/설정 누락 시 미게시를 확인했다. 초기 시험의 셸 template literal 이스케이프와 재사용 job에 steps가 없는 YAML fixture 스키마 문제를 수정했다.
+- 새 실행: 모바일 27파일/363테스트·타입 검사·lint·포맷, frozen-lockfile 설치·공급망 검사, Expo Doctor 20/20, actionlint 1.7.12와 shellcheck 0.11.0. actionlint의 기존 xcode-27 label은 임시 검사 설정에 등록했으며 runner 설정은 변경하지 않았다. Turbo 캐시 재사용은 없다. 전체 check/build는 이전 SDK 준비 단계 결과를 유지하며 이번에는 재실행하지 않았다.
+- 실제 Xcode archive·CocoaPods·서명·IPA 제출·OTA 게시·native 오류/Replay/profile 수신·기기 UI·원격 native payload 검증은 실행하지 않았다. 배포 후 원본 iOS 심볼 복원·OTA 격리와 운영 수신은 T031/T032/T039에 남긴다. 재시도는 같은 main SHA의 workflow 재실행이며 복구는 기존 동일 variant/runtime OTA 또는 수정 native 바이너리 절차를 따른다.
+
+- 사용자 리뷰 후 SDK 패치 파일·patchedDependencies·패치 전용 테스트 2개를 제거하고 pnpm install로 원본 SDK를 복원했다. pnpm-workspace.yaml과 pnpm-lock.yaml은 base와 동일하다. 같은 APNS production 입력의 Expo fingerprint는 제거 전후 c394ab6945bdcd07b117757c039d1c928771dee1로 같았으며, 앞선 변경을 패치만의 fingerprint 영향으로 단정하지 않는다. SDK 추가에 따른 새 IPA 요구는 유지한다.
+- 제거 후 새 실행: 배포 회귀 6테스트·변경 테스트 lint·포맷·Expo Doctor 20/20이 통과했다. Turbo 캐시 재사용은 없다. 전체 테스트·타입 검사·check/build·실제 업로드·IPA/OTA 배포는 이번 제거 수정에서 재실행하지 않았다. OTA 업로드 실패 차단은 유지하며 dSYM 실패의 IPA 차단은 T027에 미완료로 남겼다.
+
+## 2026-12-07 모바일 스택 push 준비
+
+- 사용자 승인으로 배포 코드·테스트·공개 template 6개 파일을 12376de2로 커밋했다. format/lint/commitlint hook이 통과했고 README·명세·검증 문서는 별도 커밋으로 분리한다. SDK 내부 patch는 없고 lockfile·workspace 설정은 base와 같다.
+- push 전 node --run check와 node --run build를 새 실행해 통과했다. lint/typecheck 각 7태스크, 테스트 5태스크 2,239개(app-bridge 132·mobile 361·ui 10·web 922·admin 814), build 3태스크가 모두 새 실행이며 Turbo 캐시 재사용은 0건이다. Expo Doctor는 패치 제거 후 새 실행한 20/20 결과를 유지한다.
+- 최신 origin/main은 3a34573a이며 모바일 스택은 SDK 준비(main 대비 589줄) → 수집 구현(직전 base 대비 763줄) → 배포 연결로 나눈다. 각 PR CI와 최종 main CI는 별도 확인한다. PR 생성·main 머지·IPA 빌드/제출·OTA 게시·심사 제출은 이번 commit/push 승인에 포함하지 않는다. 원격 완료 상태는 실제 push 후 대화에서 보고한다.
