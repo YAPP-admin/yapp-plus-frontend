@@ -162,6 +162,22 @@ async function waitForAdminWorkspace() {
 }
 
 describe('관리자 라우팅', () => {
+  it('뒤풀이 상세에서 응답 필터를 선택한다', async () => {
+    const user = userEvent.setup();
+    await renderRoute('/dining/9001');
+
+    expect(await screen.findByRole('heading', { name: '33기 겨울 뒤풀이' })).toBeVisible();
+    const filters = screen.getByRole('navigation', { name: '응답 상태 필터' });
+    const attending = within(filters).getByRole('button', { name: '참석' });
+    await user.click(attending);
+
+    expect(attending).toHaveAttribute('aria-pressed', 'true');
+    expect(within(filters).getByRole('button', { name: '전체' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
   it('개발 환경의 회원 목록에 고정 예시 입력을 전달한다', async () => {
     vi.stubEnv('DEV', true);
     try {

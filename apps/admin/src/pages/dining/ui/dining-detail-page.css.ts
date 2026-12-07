@@ -36,13 +36,6 @@ export const eyebrow = style({
   lineHeight: vars.$lineHeight.t2,
 });
 
-export const titleRow = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.$dimension.x3,
-  marginTop: vars.$dimension.x2,
-});
-
 export const title = style({
   margin: 0,
   fontSize: vars.$fontSize.t8,
@@ -139,11 +132,6 @@ export const sectionCount = style({
   color: vars.$color.fg.neutralMuted,
   fontSize: vars.$fontSize.t2,
   fontWeight: vars.$fontWeight.regular,
-});
-
-export const responseFilters = style({
-  display: 'flex',
-  gap: vars.$dimension.x1,
 });
 
 export const responseFilter = style({
