@@ -286,6 +286,40 @@ describe('관리자 라우팅', () => {
     expect(router.state.location.pathname).toBe('/notices/101');
   });
 
+  it('업로드 명단 조회 오류에서 로그아웃 버튼을 표시한다', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/generations/:generationId/roster-entries`, () =>
+        HttpResponse.json({}, { status: 401 }),
+      ),
+    );
+    const router = await renderRoute('/members/roster');
+    expect(await screen.findByText('업로드 명단을 불러오지 못했어요.')).toBeVisible();
+    expect(screen.getByRole('button', { name: '로그아웃하고 다시 로그인' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/members/roster');
+  });
+
+  it('조회 오류에서 로그아웃한 뒤 로그인하면 어드민 홈으로 이동한다', async () => {
+    const user = userEvent.setup();
+    let generationRequests = 0;
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/generations`, () => {
+        generationRequests += 1;
+        return generationRequests === 1
+          ? HttpResponse.json({}, { status: 401 })
+          : HttpResponse.json({
+              generations: [{ generationId: 33, generationNumber: 33, generationName: '33기' }],
+            });
+      }),
+    );
+    const router = await renderRoute('/notices');
+    await user.click(await screen.findByRole('button', { name: '로그아웃하고 다시 로그인' }));
+    await user.type(await screen.findByRole('textbox', { name: '아이디' }), 'test');
+    await user.type(screen.getByLabelText('비밀번호'), 'test');
+    await user.click(screen.getByRole('button', { name: '로그인' }));
+    expect(await screen.findByRole('heading', { name: '세션 관리', level: 1 })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/sessions');
+  });
+
   it('토큰 삭제에 실패하면 오류 화면에서 재시도한다', async () => {
     const user = userEvent.setup();
     server.use(
