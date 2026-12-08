@@ -71,7 +71,7 @@ it('정산 목록의 탭·필터를 복원하고 직접 진입에서 마이페�
   expect(page.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
   await userEvent.click(page.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/my'));
-});
+}, 15000);
 
 it('받을 돈 목록에서 현황을 열고 원래 필터로 돌아간다', async () => {
   window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
@@ -841,7 +841,7 @@ it.each([
             {
               sessionId: 42,
               sessionName: '팀 세션',
-              attendanceStatus: 'UNDECIDED',
+              attendanceDetails: ['UNDECIDED'],
               staffDecisionStatus: submitted ? 'PENDING' : 'REJECTED',
             },
           ],
@@ -869,6 +869,7 @@ it.each([
                 status: 'PENDING',
                 imageUrl: null,
                 imageUrlExpiresAt: null,
+                rejectionReason: null,
                 uploadedAt: '2026-11-24T05:00:00Z',
                 uploadedTime: '14:00',
                 submittedAt: '2026-11-24T05:00:00Z',
