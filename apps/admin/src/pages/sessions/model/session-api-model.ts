@@ -80,7 +80,7 @@ export function toSessionViewModel(response: unknown): SessionViewModel {
   const data = sessionResponseSchema.parse(response);
 
   const base = {
-    id: Number(data.sessionId),
+    id: data.sessionId,
     name: data.name,
     startDate: data.startDate,
     endDate: data.endDate,
