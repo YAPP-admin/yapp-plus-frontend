@@ -144,9 +144,31 @@ it('복사 실패와 서버 변경 실패를 성공으로 표시하지 않는다
     await screen.findByText('복사하지 못했어요. 계좌번호를 직접 선택해 복사해 주세요.'),
   ).toBeVisible();
   await user.click(first.getByRole('button', { name: '송금했어요' }));
-  expect(await first.findByRole('alert')).toHaveTextContent('변경하지 못했어요');
+  expect(await first.findByRole('alert')).toHaveTextContent('변경 여부를 확인하지 못했어요');
   expect(screen.getByText('50,000원')).toBeVisible();
   expect(first.getByText('미송금')).toBeVisible();
+});
+
+it('송금 응답이 잘못되면 상태를 다시 조회하고 자동 재전송하지 않는다', async () => {
+  let detailRequests = 0;
+  let paymentRequests = 0;
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/1/settlements/1`, () => {
+      detailRequests += 1;
+      return undefined;
+    }),
+    http.put(`${apiBaseUrl}/api/afterparties/1/settlements/1/payment`, () => {
+      paymentRequests += 1;
+      return HttpResponse.json({ paymentStatus: 'INVALID' });
+    }),
+  );
+  const user = mount();
+  const first = within(await screen.findByRole('region', { name: '이야뿌님 정산' }));
+  const initialDetailRequests = detailRequests;
+  await user.click(first.getByRole('button', { name: '송금했어요' }));
+  expect(await first.findByRole('alert')).toHaveTextContent('변경 여부를 확인하지 못했어요');
+  await waitFor(() => expect(detailRequests).toBeGreaterThan(initialDetailRequests));
+  expect(paymentRequests).toBe(1);
 });
 
 it('되돌리기 실패 시 확인창과 완료 상태를 유지하고 재시도 성공 후 닫는다', async () => {
@@ -167,7 +189,7 @@ it('되돌리기 실패 시 확인창과 완료 상태를 유지하고 재시도
   expect(dialogElement).toBeVisible();
   await user.click(dialog.getByRole('button', { name: '되돌리기' }));
   expect(await dialog.findByRole('alert')).toHaveTextContent(
-    '변경하지 못했어요. 다시 시도해 주세요.',
+    '변경 여부를 확인하지 못했어요. 상태를 확인한 후 다시 시도해 주세요.',
   );
   expect(dialogElement).toBeVisible();
   expect(screen.getByText('1 / 2 완료')).toBeVisible();
