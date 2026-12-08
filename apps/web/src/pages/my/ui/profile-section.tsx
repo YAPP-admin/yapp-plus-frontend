@@ -52,6 +52,7 @@ function ProfileSummary({
     name: '—',
     membershipStatus: '—',
     generation: '—',
+    teamName: null,
     position: '—',
     profileImageSrc: '/images/my/user-profile.svg',
   },
@@ -70,7 +71,10 @@ function ProfileSummary({
             <span className={activeChip}>{profile.membershipStatus}</span>
           </HStack>
           <HStack align="center" gap="x2_5">
-            <span className={subText}>{profile.generation}</span>
+            <span className={subText}>
+              {profile.generation}
+              {profile.teamName ? ` ${profile.teamName}` : ''}
+            </span>
             <span className={subDivider} aria-hidden="true" />
             <span className={subText}>{profile.position}</span>
           </HStack>

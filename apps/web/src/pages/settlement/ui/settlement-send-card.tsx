@@ -1,6 +1,7 @@
 /** 한 정산의 계좌 복사·증빙 열람·송금 표시와 되돌리기 확인을 제공합니다. */
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { koreanDateString } from '@/shared/lib/korean-date-time';
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { AlertDialog, ResponsivePair, Box, HStack, VStack, Portal } from '@seed-design/react';
 import { ActionButton, Badge, Text, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
@@ -27,6 +28,10 @@ export function SettlementSendCard({
     snackbar.create({ render: () => <Snackbar message={message} /> });
   const copy = useCopySettlementAccount(settlement.accountNumber);
   const paid = settlement.paymentStatus === 'PAID';
+  const paidAt = settlement.statusChangedAt ? Date.parse(settlement.statusChangedAt) : NaN;
+  const paidDate = Number.isFinite(paidAt)
+    ? koreanDateString(paidAt).slice(5).replace('-', '.')
+    : null;
   function recordSettlementAction(
     name: 'settlement_marked_paid' | 'settlement_paid_reverted' | 'settlement_account_copied',
   ) {
@@ -87,7 +92,7 @@ export function SettlementSendCard({
       {paid ? (
         <HStack className={styles.row}>
           <Text color="fg.neutralSubtle" textStyle="t4Regular">
-            송금했어요
+            {paidDate ? `${paidDate}에 송금했어요` : '송금했어요'}
           </Text>
           <AlertDialog.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
             <AlertDialog.Trigger asChild>

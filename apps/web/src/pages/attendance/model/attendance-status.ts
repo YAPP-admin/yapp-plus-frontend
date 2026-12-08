@@ -22,10 +22,15 @@ const decisions = {
   NOT_SELECTED: '미선택',
   APPROVED: '미확정',
 };
-export function attendanceLabel(item: AttendanceHistoryItemResponse) {
+export function attendanceLabels(item: AttendanceHistoryItemResponse) {
   const details = item.attendanceDetails.filter((detail) => detail !== 'UNDECIDED');
   if (details.length) {
-    return details.map((detail) => labels[detail]).join(' · ');
+    return details.map((detail) => ({ detail, label: labels[detail] }));
   }
-  return item.staffDecisionStatus === null ? '미확정' : decisions[item.staffDecisionStatus];
+  return [
+    {
+      detail: 'UNDECIDED' as const,
+      label: item.staffDecisionStatus === null ? '미확정' : decisions[item.staffDecisionStatus],
+    },
+  ];
 }

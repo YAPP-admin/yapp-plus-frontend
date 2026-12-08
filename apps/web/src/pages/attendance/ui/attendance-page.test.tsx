@@ -82,6 +82,27 @@ it('실제 집계·전체 배지와 미지원 진행률을 표시한다', async 
   expect(screen.getAllByText('미확정')).toHaveLength(2);
   expect(screen.getByText('—')).toBeVisible();
 });
+it('지각과 조퇴가 함께 있으면 각각의 배지를 표시한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/attendance-history`, () =>
+      HttpResponse.json({
+        ...historyFixture,
+        items: [
+          {
+            sessionId: 1,
+            sessionName: '팀 세션',
+            attendanceDetails: ['LATE_ONE_HOUR', 'UNEXCUSED_EARLY_LEAVE_THREE_HOUR'],
+            staffDecisionStatus: null,
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+  );
+  renderPage();
+  expect(await screen.findByText('지각 1시간')).toBeVisible();
+  expect(screen.getByText('무단 조퇴 3시간')).toBeVisible();
+});
 it.each([9, 10])('결석 %i회의 경고 경계를 적용한다', async (absentCount) => {
   server.use(
     http.get(`${apiBaseUrl}/api/attendance-scores/me`, () =>

@@ -90,6 +90,20 @@ describe('MyPage', () => {
     );
   });
 
+  it('프로필에 소속 팀이 있으면 기수와 함께 표시한다', async () => {
+    server.use(
+      http.get(profileUrl, () =>
+        HttpResponse.json({
+          ...profileFixture,
+          team: { teamId: 4, teamName: 'Web 4팀' },
+        }),
+      ),
+    );
+    renderPage(true);
+    expect(await screen.findByText('28기 Web 4팀')).toBeVisible();
+    expect(screen.getByText('Web')).toBeVisible();
+  });
+
   it('긴 API 이름을 줄바꿈 가능한 프로필 영역에 표시한다', async () => {
     const longName = '긴이름을가진프로필회원긴이름을가진프로필회원';
     server.use(

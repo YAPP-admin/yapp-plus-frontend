@@ -29,6 +29,7 @@ export function toProfileDisplay(profile: UserProfileResponse) {
     membershipStatus:
       profile.membershipStatus === null ? '—' : membershipStatusLabel[profile.membershipStatus],
     generation: profile.generationNumber === null ? '—' : `${profile.generationNumber}기`,
+    teamName: profile.team?.teamName ?? null,
     position: profile.position === null ? '—' : positionLabel[profile.position],
   };
 }
