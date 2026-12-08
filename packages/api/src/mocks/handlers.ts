@@ -1,6 +1,6 @@
 import { base, en, Faker } from '@faker-js/faker';
 import { http, HttpResponse, type JsonBodyType, onUnhandledRequest } from 'msw';
-import { z, type ZodType } from 'zod';
+import type { ZodType } from 'zod';
 import type {
   AdminAfterpartyResponse,
   AdminAttendanceListResponse,
@@ -12,20 +12,6 @@ import * as generatedFaker from '../generated/@faker-js/faker.gen';
 import { createMswHandlers } from '../generated/msw.gen';
 import * as schemas from '../generated/zod.gen';
 import * as fixtures from './fixtures';
-
-const mockAttendanceSelectionSchema = z.object({
-  status: z.enum(['undecided', 'present', 'late', 'earlyLeave', 'absent']),
-  penaltyCategory: z.enum(['regular', 'unauthorized']).nullable(),
-  durationBand: z.enum(['withinOneHour', 'withinThreeHours']).nullable(),
-  reason: z.string().nullable().optional(),
-});
-const mockOverrideBodySchema = schemas.zOverrideBody.extend({
-  mockSelections: z.array(mockAttendanceSelectionSchema).min(1).optional(),
-});
-type MockAttendanceSelection = z.infer<typeof mockAttendanceSelectionSchema>;
-type MockAttendanceRow = AdminAttendanceListResponse['items'][number] & {
-  mockSelections?: MockAttendanceSelection[];
-};
 
 function normalizeBaseUrl(value: string): string {
   if (!/^https?:\/\//.test(value)) {
@@ -147,63 +133,6 @@ function effectiveStatusForStatuses(
     return 'ABSENT';
   }
   return 'UNDECIDED';
-}
-
-function statusForMockSelection(
-  selection: MockAttendanceSelection,
-): AttendanceOverrideStatus | null {
-  switch (selection.status) {
-    case 'present':
-      return 'PRESENT';
-    case 'absent':
-      return selection.penaltyCategory === 'unauthorized' ? 'UNEXCUSED_ABSENT' : 'ABSENT';
-    case 'late':
-      if (selection.durationBand === null) {
-        return null;
-      }
-      if (selection.penaltyCategory === 'unauthorized') {
-        return selection.durationBand === 'withinThreeHours'
-          ? 'UNEXCUSED_LATE_THREE_HOUR'
-          : 'UNEXCUSED_LATE_ONE_HOUR';
-      }
-      return selection.durationBand === 'withinThreeHours' ? 'LATE_THREE_HOUR' : 'LATE_ONE_HOUR';
-    case 'earlyLeave':
-      if (selection.durationBand === null) {
-        return null;
-      }
-      if (selection.penaltyCategory === 'unauthorized') {
-        return selection.durationBand === 'withinThreeHours'
-          ? 'UNEXCUSED_EARLY_LEAVE_THREE_HOUR'
-          : 'UNEXCUSED_EARLY_LEAVE_ONE_HOUR';
-      }
-      return selection.durationBand === 'withinThreeHours'
-        ? 'EARLY_LEAVE_THREE_HOUR'
-        : 'EARLY_LEAVE_ONE_HOUR';
-    case 'undecided':
-      return null;
-  }
-  return null;
-}
-
-function scoreDeltaForMockSelection(selection: MockAttendanceSelection) {
-  switch (selection.status) {
-    case 'late':
-    case 'earlyLeave':
-      if (selection.durationBand === 'withinThreeHours') {
-        return selection.penaltyCategory === 'unauthorized' ? -14 : -8;
-      }
-      return selection.penaltyCategory === 'unauthorized' ? -10 : -4;
-    case 'absent':
-      return selection.penaltyCategory === 'unauthorized' ? -20 : -12;
-    case 'present':
-    case 'undecided':
-      return 0;
-  }
-  return 0;
-}
-
-function scoreDeltaForSelections(selections: MockAttendanceSelection[]) {
-  return selections.reduce((total, selection) => total + scoreDeltaForMockSelection(selection), 0);
 }
 
 export function createApiMockHandlers(
@@ -566,7 +495,7 @@ export function createApiMockHandlers(
           return HttpResponse.json({ code: 'INVALID_ATTENDANCE_REQUEST' }, { status: 400 });
         }
 
-        const parsedBody = mockOverrideBodySchema.safeParse(body);
+        const parsedBody = schemas.zOverrideBody.safeParse(body);
         if (!parsedBody.success) {
           return HttpResponse.json({ code: 'INVALID_ATTENDANCE_REQUEST' }, { status: 400 });
         }
@@ -580,24 +509,10 @@ export function createApiMockHandlers(
           return HttpResponse.json({ code: 'MEMBERSHIP_NOT_FOUND' }, { status: 404 });
         }
 
-        const mockMember = member as MockAttendanceRow;
-        const selections = parsedBody.data.mockSelections;
-        if (selections === undefined) {
-          member.selectedStatuses = parsedBody.data.statuses;
-          member.effectiveStatus = effectiveStatusForStatuses(parsedBody.data.statuses);
-          member.status = statusForStatuses(parsedBody.data.statuses);
-          member.scoreDelta = scoreDeltaForStatuses(parsedBody.data.statuses);
-        } else {
-          mockMember.mockSelections = selections;
-          const selectedStatuses = selections.flatMap((selection) => {
-            const status = statusForMockSelection(selection);
-            return status === null ? [] : [status];
-          });
-          member.selectedStatuses = selectedStatuses;
-          member.effectiveStatus = effectiveStatusForStatuses(selectedStatuses);
-          member.status = statusForStatuses(selectedStatuses);
-          member.scoreDelta = scoreDeltaForSelections(selections);
-        }
+        member.selectedStatuses = parsedBody.data.statuses;
+        member.effectiveStatus = effectiveStatusForStatuses(parsedBody.data.statuses);
+        member.status = statusForStatuses(parsedBody.data.statuses);
+        member.scoreDelta = scoreDeltaForStatuses(parsedBody.data.statuses);
         return HttpResponse.json({}, { status: 200 });
       },
     ),

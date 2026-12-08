@@ -10,7 +10,6 @@ export {
   type SessionType,
 } from './model/session';
 export {
-  createSession,
   closeAttendance,
   cancelAttendance,
   deleteSession,
@@ -24,7 +23,6 @@ export {
   updateMemberAttendance,
   updateMemberBadge,
   listSessions,
-  listMemberScores,
   updateSession,
 } from './service';
 export {
@@ -34,8 +32,6 @@ export {
   sessionAttendanceQueryOptions,
   attendanceOverrideMutationOptions,
   attendanceBadgeMutationOptions,
-  attendanceCloseMutationOptions,
-  attendanceCloseCancelMutationOptions,
   attendanceCodeIssueMutationOptions,
   attendanceCodeReissueMutationOptions,
   teamReviewDecisionMutationOptions,
@@ -47,11 +43,9 @@ export {
   useSessionAttendanceQuery,
   useSessionAttendanceQueryState,
   useAttendanceCodeQueryState,
-  useCreateSessionMutation,
   useSessionsQuery,
   useSessionsQueryState,
   useMemberScoresQuery,
-  useUpdateSessionMutation,
 } from './model/session-queries';
 export { AttendanceQueryBoundary } from './ui/attendance-query-boundary';
 export {
