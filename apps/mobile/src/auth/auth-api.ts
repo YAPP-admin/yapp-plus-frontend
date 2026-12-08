@@ -69,6 +69,7 @@ export const nativeAuthApi = {
   ): Promise<NativeAuthenticationApiResult> => {
     const result = await authenticateApple({
       ...input,
+      responseValidator: input.responseValidator,
       throwOnError: false,
       responseStyle: 'fields',
     });
@@ -80,6 +81,7 @@ export const nativeAuthApi = {
   ): Promise<NativeAuthenticationApiResult> => {
     const result = await authenticateGoogle({
       ...input,
+      responseValidator: input.responseValidator,
       throwOnError: false,
       responseStyle: 'fields',
     });
@@ -89,7 +91,10 @@ export const nativeAuthApi = {
   register: async (
     input: Options<Register1Data, false>,
   ): Promise<NativeAuthenticationApiResult> => {
-    const result = await register1(input);
+    const result = await register1({
+      ...input,
+      responseValidator: input.responseValidator,
+    });
 
     return result;
   },
@@ -97,6 +102,7 @@ export const nativeAuthApi = {
     try {
       const result = await renew({
         ...input,
+        responseValidator: input.responseValidator,
         throwOnError: false,
         responseStyle: 'fields',
         timeout: 20_000,
@@ -111,6 +117,7 @@ export const nativeAuthApi = {
     try {
       const result = await revoke({
         ...input,
+        responseValidator: input.responseValidator,
         throwOnError: false,
         responseStyle: 'fields',
         timeout: 20_000,
@@ -130,6 +137,7 @@ export const nativeAuthApi = {
     try {
       const result = await withdraw({
         ...input,
+        responseValidator: input.responseValidator,
         throwOnError: false,
         responseStyle: 'fields',
         timeout: 20_000,

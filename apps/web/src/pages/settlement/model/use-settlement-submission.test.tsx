@@ -60,7 +60,10 @@ it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 �
     http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, async ({ request }) => {
       expect(await request.json()).toEqual({ ...body(), imageIds: [7] });
       calls.push('create');
-      return HttpResponse.json({ settlementId: 9 }, { status: 201 });
+      return HttpResponse.json(
+        { settlementId: 9, isMe: true, paymentStatus: null, statusChangedAt: null },
+        { status: 201 },
+      );
     }),
   );
   const { result, client } = mount();
@@ -84,7 +87,12 @@ it('사진 업로드 실패에서는 정산 생성을 호출하지 않는다', a
     ),
     http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, () => {
       created = true;
-      return HttpResponse.json({ settlementId: 1 });
+      return HttpResponse.json({
+        settlementId: 1,
+        isMe: true,
+        paymentStatus: null,
+        statusChangedAt: null,
+      });
     }),
   );
   const { result } = mount();
@@ -144,7 +152,10 @@ it.each(['presign', 'create'])(
         calls.push('create');
         notifyStarted?.();
         await response;
-        return HttpResponse.json({ settlementId: 9 }, { status: 201 });
+        return HttpResponse.json(
+          { settlementId: 9, isMe: true, paymentStatus: null, statusChangedAt: null },
+          { status: 201 },
+        );
       }),
     );
     const { result, unmount, client } = mount();
@@ -161,3 +172,20 @@ it.each(['presign', 'create'])(
     client.clear();
   },
 );
+
+it('저장 응답의 계약 오류는 중복 요청을 막고 확인을 안내한다', async () => {
+  let calls = 0;
+  server.use(
+    http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, () => {
+      calls += 1;
+      return HttpResponse.json({ settlementId: 9 }, { status: 201 });
+    }),
+  );
+  const { result } = mount();
+  await act(async () => {
+    expect(await result.current.submit(body(), [])).toBe(false);
+  });
+  expect(calls).toBe(1);
+  expect(result.current.uncertain).toBe(true);
+  expect(result.current.error).toContain('등록 여부를 확인하지 못했어요');
+});

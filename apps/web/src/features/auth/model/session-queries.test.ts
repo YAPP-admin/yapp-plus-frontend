@@ -66,7 +66,15 @@ it('홈의 401 갱신을 세션 cache에 반영하고 다음 일정 요청이 �
       tokens.push(token);
       return token === 'Bearer test-one'
         ? HttpResponse.json({ status: 401 }, { status: 401 })
-        : HttpResponse.json({ account: 1 });
+        : HttpResponse.json({
+            account: 1,
+            weekStartDate: '2026-01-04',
+            weekEndDate: '2026-01-10',
+            session: null,
+            generationId: 1,
+            generationNumber: 1,
+            sessions: [],
+          });
     }),
   );
   const renewed = { ...first, tokenVersion: 2, accessToken: 'test-renewed' };
@@ -84,7 +92,7 @@ it('홈의 401 갱신을 세션 cache에 반영하고 다음 일정 요청이 �
   await client.fetchQuery(find7Options(nativeAuthClientOptions(current.session, client)));
   expect(tokens).toEqual(['Bearer test-one', 'Bearer test-renewed', 'Bearer test-renewed']);
   expect(bridge.refreshNativeSession).toHaveBeenCalledTimes(1);
-  expect(client.getQueryData(find6Options().queryKey)).toEqual({ account: 1 });
+  expect(client.getQueryData(find6Options().queryKey)).toMatchObject({ account: 1 });
 });
 
 it.each(['logout', 'withdraw', 'account', 'resume'] as const)(

@@ -30,6 +30,23 @@ const session: AuthSession = {
   accessToken: 'test-old',
   expiresAt: 9999999999,
 };
+const validPayload = {
+  weekStartDate: '2026-01-04',
+  weekEndDate: '2026-01-10',
+  session: null,
+  generationId: 1,
+  generationNumber: 1,
+  sessions: [],
+  postId: 2,
+  type: 'SESSION',
+  title: '공지',
+  contentMarkdown: '본문',
+  createdDate: '2026-01-01',
+  assignment: null,
+  images: [],
+  readCount: 0,
+  read: false,
+};
 let controller: AbortController;
 beforeEach(() => {
   vi.resetAllMocks();
@@ -45,7 +62,7 @@ it.each([find6, find7])(
         tokens.push(req.headers.get('Authorization'));
         return tokens.length === 1
           ? new HttpResponse(null, { status: 401 })
-          : HttpResponse.json({ ok: true });
+          : HttpResponse.json({ ...validPayload, ok: true });
       }),
     );
     vi.mocked(refreshNativeSession).mockResolvedValue({
@@ -75,7 +92,7 @@ it('공지 상세 GET도 401 갱신 후 새 토큰으로 한 번 재시도한다
       tokens.push(request.headers.get('Authorization'));
       return tokens.length === 1
         ? new HttpResponse(null, { status: 401 })
-        : HttpResponse.json({ postId: 2 });
+        : HttpResponse.json({ ...validPayload, postId: 2 });
     }),
   );
   vi.mocked(refreshNativeSession).mockResolvedValue({
@@ -230,7 +247,7 @@ it('생성 queryOptions가 401 갱신 후 응답을 성공 데이터로 저장�
     http.get(`${apiBaseUrl}/api/*`, () =>
       ++count === 1
         ? HttpResponse.json({ status: 401 }, { status: 401 })
-        : HttpResponse.json({ session: null }),
+        : HttpResponse.json(validPayload),
     ),
   );
   vi.mocked(refreshNativeSession).mockResolvedValue({
@@ -241,7 +258,7 @@ it('생성 queryOptions가 401 갱신 후 응답을 성공 데이터로 저장�
   const queryClient = new QueryClient();
   await expect(
     queryClient.fetchQuery({ ...find6Options(nativeAuthClientOptions(session)), retry: false }),
-  ).resolves.toEqual({ session: null });
+  ).resolves.toMatchObject({ session: null });
   expect(count).toBe(2);
 });
 
@@ -301,7 +318,7 @@ it.each(sessionQueries)(
         tokens.push(token);
         return token === 'Bearer test-old'
           ? new HttpResponse(null, { status: 401 })
-          : HttpResponse.json({ account: 'new' });
+          : HttpResponse.json({ ...validPayload, account: 'new' });
       }),
     );
     vi.mocked(refreshNativeSession).mockImplementation(() => {
@@ -321,7 +338,7 @@ it.each(sessionQueries)(
       accessToken: 'test-account-new',
     };
     const nextOptions = options(nativeAuthClientOptions(nextSession));
-    await expect(fetch(client, nextSession)).resolves.toEqual({ account: 'new' });
+    await expect(fetch(client, nextSession)).resolves.toMatchObject({ account: 'new' });
     finishRefresh({
       status: 'SIGNED_IN',
       reviewTransition: 'NONE',
@@ -329,7 +346,7 @@ it.each(sessionQueries)(
     });
     await refreshResult;
     expect(tokens).toEqual(['Bearer test-old', 'Bearer test-account-new']);
-    expect(client.getQueryData(nextOptions.queryKey)).toEqual({ account: 'new' });
+    expect(client.getQueryData(nextOptions.queryKey)).toMatchObject({ account: 'new' });
     expect(refreshNativeSession).toHaveBeenCalledTimes(1);
     client.clear();
   },
@@ -342,7 +359,7 @@ it.each(sessionQueries)(
     server.use(
       http.get(`${apiBaseUrl}/api/*`, ({ request }) => {
         tokens.push(request.headers.get('Authorization'));
-        return HttpResponse.json({ revision: tokens.length });
+        return HttpResponse.json({ ...validPayload, revision: tokens.length });
       }),
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -351,10 +368,10 @@ it.each(sessionQueries)(
     const nextSession = { ...session, tokenVersion: 2, accessToken: 'test-new' };
     const renewed = options(nativeAuthClientOptions(nextSession));
     expect(renewed.queryKey).toEqual(initial.queryKey);
-    expect(client.getQueryData(renewed.queryKey)).toEqual({ revision: 1 });
+    expect(client.getQueryData(renewed.queryKey)).toMatchObject({ revision: 1 });
     await fetch(client, nextSession);
     expect(tokens).toEqual(['Bearer test-old', 'Bearer test-new']);
-    expect(client.getQueryData(renewed.queryKey)).toEqual({ revision: 2 });
+    expect(client.getQueryData(renewed.queryKey)).toMatchObject({ revision: 2 });
     expect(refreshNativeSession).not.toHaveBeenCalled();
     client.clear();
   },
@@ -377,7 +394,7 @@ it('병렬 성공 응답이 끼어도 갱신은 한 번이고 최종 401은 로�
   server.use(
     http.get(`${apiBaseUrl}/api/posts/:postId`, async ({ params }) => {
       if (params.postId === '3') {
-        return HttpResponse.json({ postId: 3 });
+        return HttpResponse.json({ ...validPayload, postId: 3 });
       }
       if (++calls === 2) {
         await detail3({ ...options, path: { postId: 3 }, throwOnError: true });

@@ -94,6 +94,7 @@ const submittedPhoto = (status: 'PENDING' | 'APPROVED' | 'REJECTED') => ({
     teamId: 1,
     teamName: 'YAPP+',
     status,
+    rejectionReason: null,
     imageUrl: 'https://image.yapp.test/team-attendance.jpg',
     imageUrlExpiresAt: null,
     uploadedAt: '2026-11-07T05:00:00Z',

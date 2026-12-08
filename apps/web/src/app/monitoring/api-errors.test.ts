@@ -128,6 +128,7 @@ it('응답 검증 오류가 많아도 최대 10개 필드만 기록한다', asyn
     ),
   );
   const result = await find7({
+    responseValidator: undefined,
     responseTransformer: (value) => schema.parseAsync(value),
     throwOnError: false,
   });

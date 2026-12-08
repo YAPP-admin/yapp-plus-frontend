@@ -26,6 +26,7 @@ const attendanceResponse = {
   items: [
     {
       membershipId: 1001,
+      attendanceRegistered: true,
       userName: '테스트 회원',
       position: 'IOS',
       latestReportType: 'LATE',

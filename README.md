@@ -290,8 +290,7 @@ OPENAPI_INPUT=https://api.example.com/openapi.json \
   pnpm --filter @yapp-plus/api generate
 ```
 
-SDK 요청 및 응답 검증은 기본적으로 비활성화되어 있습니다. Hey API의 Zod validator 연동을
-활성화하려면 같은 명령에 `HEY_API_SDK_VALIDATION=true`를 설정합니다.
+SDK의 성공 JSON 응답은 생성된 Zod 스키마로 검증합니다. 전역 요청 검증과 응답 transformer는 비활성화되어 있습니다.
 
 ## Spec Kit
 

@@ -152,8 +152,9 @@ export function createWebEventFilter(config: {
           ...value,
           type: scrubDiagnosticText(value.type),
           value:
-            api?.kind === 'response_validation' && value.type === 'ZodError'
-              ? 'API 응답 검증 실패'
+            (api?.kind === 'response_validation' || api?.kind === 'request_validation') &&
+            value.type === 'ZodError'
+              ? `API ${api?.kind === 'request_validation' ? '요청' : '응답'} 검증 실패`
               : scrubDiagnosticText(value.value),
           mechanism: value.mechanism && { ...value.mechanism, data: undefined, meta: undefined },
           stacktrace: value.stacktrace && {
