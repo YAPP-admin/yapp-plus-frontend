@@ -841,7 +841,7 @@ it.each([
             {
               sessionId: 42,
               sessionName: '팀 세션',
-              attendanceStatus: 'UNDECIDED',
+              attendanceDetails: ['UNDECIDED'],
               staffDecisionStatus: submitted ? 'PENDING' : 'REJECTED',
             },
           ],
@@ -869,6 +869,7 @@ it.each([
                 status: 'PENDING',
                 imageUrl: null,
                 imageUrlExpiresAt: null,
+                rejectionReason: null,
                 uploadedAt: '2026-11-24T05:00:00Z',
                 uploadedTime: '14:00',
                 submittedAt: '2026-11-24T05:00:00Z',
