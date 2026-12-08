@@ -20,27 +20,10 @@ const teamSessionResponseSchema = zAdminSessionResponse.extend({
   longitude: z.null(),
 });
 
-const sessionResponseSchema = z.preprocess(
-  (input) => {
-    // 관리자 API 계약이 배포되는 동안 기존 date 응답도 동일 날짜의 기간으로 복원한다.
-    if (typeof input !== 'object' || input === null) {
-      return input;
-    }
-    const parsed = z.record(z.string(), z.unknown()).safeParse(input);
-    if (!parsed.success) {
-      return input;
-    }
-    const value = parsed.data;
-    if (typeof value.startDate === 'string' && typeof value.endDate === 'string') {
-      return value;
-    }
-    if (typeof value.date === 'string') {
-      return { ...value, startDate: value.date, endDate: value.date };
-    }
-    return value;
-  },
-  z.discriminatedUnion('type', [regularSessionResponseSchema, teamSessionResponseSchema]),
-);
+const sessionResponseSchema = z.discriminatedUnion('type', [
+  regularSessionResponseSchema,
+  teamSessionResponseSchema,
+]);
 
 type SessionAttendanceViewModel = {
   started: boolean;
