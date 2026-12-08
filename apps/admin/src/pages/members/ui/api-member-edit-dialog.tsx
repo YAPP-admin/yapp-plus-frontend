@@ -172,7 +172,7 @@ function ApiMemberEditContent({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitError(undefined);
-    if (isWithdrawn) {
+    if (isWithdrawn || status === 'WITHDRAWN') {
       setSubmitError('탈퇴한 회원은 정정할 수 없어요.');
       return;
     }
@@ -183,19 +183,13 @@ function ApiMemberEditContent({
       return;
     }
 
-    const body = Object.assign(
-      {
-        position: position === noPositionValue ? null : position,
-        // STAFF는 최신 백엔드 enum이지만 생성 SDK에는 아직 반영되지 않았습니다.
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- OpenAPI 생성물 갱신 전까지 API 경계를 임시 호환한다.
-        status: status as AdminMemberUpdateRequest['status'],
-        expectedRevision: detail.revision,
-      },
-      {
-        name: trimmedName,
-        generationId: Number(selectedGenerationId),
-      },
-    );
+    const body = {
+      position: position === noPositionValue ? null : position,
+      status,
+      expectedRevision: detail.revision,
+      name: trimmedName,
+      targetGenerationId: Number(selectedGenerationId),
+    } satisfies AdminMemberUpdateRequest;
 
     save.mutate({
       path: { generationId, memberId: detail.memberId },
