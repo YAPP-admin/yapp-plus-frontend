@@ -6,10 +6,6 @@ export { NoticeEditor } from './ui/notice-editor';
 export type { Member, Notice, NoticeContent } from './model/notice';
 export { NoticeError } from './model/notice-error';
 export {
-  useNoticesQuery,
-  useNoticeQuery,
-  useNoticeDetailQuery,
-  useNoticeMutations,
   useAdminNoticeListQuery,
   useAdminNoticeQuery,
   useAdminNoticeRecipientsQuery,
@@ -18,6 +14,13 @@ export {
   adminNoticeRecipientsQueryOptions,
 } from './model/notice-queries';
 export { getNoticeAudience } from './model/notice-audience';
+export {
+  API_TYPE_BY_NOTICE_CATEGORY,
+  NOTICE_CATEGORY_LABELS,
+  toNoticeCategory,
+  getNoticeCategoryLabel,
+  getNoticeAudienceLabel,
+} from './model/notice-api-display';
 export { getNoticeSummary, getNoticeDeadline, getNoticeReaders } from './model/notice-summary';
 
 export { getNoticeFormValues } from './model/notice-form';

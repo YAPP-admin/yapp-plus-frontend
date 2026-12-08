@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NOTICE_CATEGORY_LABELS } from '~/features/notice-management';
 
 export const noticeCategorySchema = z.enum(['all', 'session', 'submission', 'operation']);
 
@@ -11,7 +12,5 @@ export const noticeSearchSchema = z.object({
 
 export const noticeCategoryLabels = {
   all: '전체',
-  session: '세션',
-  submission: '과제',
-  operation: '기타',
+  ...NOTICE_CATEGORY_LABELS,
 } satisfies Record<NoticeCategory, string>;

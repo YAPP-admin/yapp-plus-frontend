@@ -3,9 +3,12 @@ import {
   create4Mutation,
   delete2Mutation,
   detail2Options,
+  detail2QueryKey,
   list1InfiniteOptions,
+  list1InfiniteQueryKey,
   presign2Mutation,
   recipients1InfiniteOptions,
+  recipients1InfiniteQueryKey,
   update3Mutation,
 } from '@yapp-plus/api/generated';
 import {
@@ -13,10 +16,10 @@ import {
   useInfiniteQuery,
   useMutation,
   useSuspenseQuery,
-  useSuspenseQueries,
   useQueryClient,
 } from '@tanstack/react-query';
 import type { NoticeContent } from './notice';
+import { API_TYPE_BY_NOTICE_CATEGORY } from './notice-api-display';
 import {
   createNotice,
   deleteNotice,
@@ -30,15 +33,9 @@ const noticesKey = ['admin', 'notices'] as const;
 
 export type NoticeListCategory = 'all' | 'session' | 'submission' | 'operation';
 
-const apiTypeByCategory = {
-  session: 'SESSION',
-  submission: 'ASSIGNMENT',
-  operation: 'OPERATION',
-} as const;
-
 /** 생성 SDK의 cursor 응답을 TanStack Query infinite query로 바로 연결한다. */
 export function adminNoticeListQueryOptions(generationId: number, category: NoticeListCategory) {
-  const query = category === 'all' ? {} : { type: apiTypeByCategory[category] };
+  const query = category === 'all' ? {} : { type: API_TYPE_BY_NOTICE_CATEGORY[category] };
   const generated = list1InfiniteOptions({ path: { generationId }, query });
 
   return {
@@ -95,15 +92,19 @@ export function useAdminNoticeRecipientsQuery(generationId: number, noticeId: st
   };
 }
 
-function invalidateGeneratedNoticeQueries(client: ReturnType<typeof useQueryClient>) {
+function invalidateGeneratedNoticeQueries(
+  client: ReturnType<typeof useQueryClient>,
+  generationId: number,
+  postId?: number,
+) {
   void client.invalidateQueries({
-    predicate: ({ queryKey }) => {
-      const key = queryKey[0];
-      const operationId =
-        typeof key === 'object' && key !== null ? Reflect.get(key, '_id') : undefined;
-      return operationId === 'list' || operationId === 'detail1' || operationId === 'recipients';
-    },
+    queryKey: list1InfiniteQueryKey({ path: { generationId } }),
   });
+  if (postId !== undefined) {
+    const path = { generationId, postId };
+    void client.invalidateQueries({ queryKey: detail2QueryKey({ path }) });
+    void client.invalidateQueries({ queryKey: recipients1InfiniteQueryKey({ path }) });
+  }
 }
 
 /** 생성 SDK mutation 옵션을 그대로 사용한다. 별도 API 어댑터나 응답 변환을 두지 않는다. */
@@ -113,17 +114,19 @@ export function useAdminNoticeMutations(generationId: number) {
   const create = useMutation({
     ...create4Mutation(),
     retry: false,
-    onSuccess: () => invalidateGeneratedNoticeQueries(client),
+    onSuccess: (_, { path }) => invalidateGeneratedNoticeQueries(client, path.generationId),
   });
   const update = useMutation({
     ...update3Mutation(),
     retry: false,
-    onSuccess: () => invalidateGeneratedNoticeQueries(client),
+    onSuccess: (_, { path }) =>
+      invalidateGeneratedNoticeQueries(client, path.generationId, path.postId),
   });
   const remove = useMutation({
     ...delete2Mutation(),
     retry: false,
-    onSuccess: () => invalidateGeneratedNoticeQueries(client),
+    onSuccess: (_, { path }) =>
+      invalidateGeneratedNoticeQueries(client, path.generationId, path.postId),
   });
   const presign = useMutation({ ...presign2Mutation(), retry: false });
 
@@ -145,29 +148,6 @@ export const noticeMembersQueryOptions = queryOptions({
 /** 상세 캐시 키는 목록 키 뒤에 ID를 붙인다. */
 export const noticeQueryOptions = (id: string) =>
   queryOptions({ queryKey: [...noticesKey, id], queryFn: () => getNotice(id), retry: false });
-
-/** 목록과 읽음 집계용 회원을 동시에 조회한다. */
-export function useNoticesQuery() {
-  const [notices, members] = useSuspenseQueries({
-    queries: [noticesQueryOptions, noticeMembersQueryOptions],
-  });
-
-  return { notices: notices.data, members: members.data };
-}
-
-/** 수정 화면에서 공지 한 건을 조회한다. 없는 ID는 null이다. */
-export function useNoticeQuery(id: string) {
-  return useSuspenseQuery(noticeQueryOptions(id));
-}
-
-/** 상세 공지와 읽음 대상 명단을 동시에 조회한다. */
-export function useNoticeDetailQuery(id: string) {
-  const [notice, members] = useSuspenseQueries({
-    queries: [noticeQueryOptions(id), noticeMembersQueryOptions],
-  });
-
-  return { notice: notice.data, members: members.data };
-}
 
 /** 성공 시에만 관련 조회를 무효화한다. 실패 시 캐시를 먼저 바꾸지 않는다. */
 export function useNoticeMutations() {

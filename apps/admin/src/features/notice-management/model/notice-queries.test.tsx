@@ -3,12 +3,21 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { type QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import {
+  detail2QueryKey,
+  list1InfiniteQueryKey,
+  recipients1InfiniteQueryKey,
+} from '@yapp-plus/api/generated';
+import { fakeAdminPostDetailResponse } from '@yapp-plus/api/generated/faker';
+import { apiBaseUrl, server } from '~/mocks/server';
 import { noticeContentSchema, noticeSchema } from './notice';
 import {
   noticeMembersQueryOptions,
   noticeQueryOptions,
   noticesQueryOptions,
   useNoticeMutations,
+  useAdminNoticeMutations,
 } from './notice-queries';
 import * as service from './notices';
 import { createAdminQueryClient } from '../../../query-client';
@@ -67,6 +76,41 @@ afterEach(() => {
 });
 
 describe('공지 변경 후 캐시 처리', () => {
+  it('실제 공지 수정은 해당 기수 목록과 해당 공지 상세·열람 캐시만 무효화한다', async () => {
+    server.use(
+      http.patch(`${apiBaseUrl}/api/admin/generations/33/posts/7`, () =>
+        HttpResponse.json(fakeAdminPostDetailResponse()),
+      ),
+    );
+    const { client, wrapper } = setup();
+    const changed = [
+      list1InfiniteQueryKey({ path: { generationId: 33 }, query: { type: 'SESSION' } }),
+      detail2QueryKey({ path: { generationId: 33, postId: 7 } }),
+      recipients1InfiniteQueryKey({ path: { generationId: 33, postId: 7 } }),
+    ];
+    const unchanged = [
+      list1InfiniteQueryKey({ path: { generationId: 34 } }),
+      detail2QueryKey({ path: { generationId: 33, postId: 8 } }),
+      recipients1InfiniteQueryKey({ path: { generationId: 33, postId: 8 } }),
+    ];
+    for (const key of [...changed, ...unchanged]) {
+      client.setQueryData(key, {});
+    }
+    const { result } = renderHook(() => useAdminNoticeMutations(33), { wrapper });
+    await act(async () => {
+      await result.current.update.mutateAsync({
+        path: { generationId: 33, postId: 7 },
+        body: { title: '변경한 제목', contentMarkdown: '본문', imageKeys: [] },
+      });
+    });
+    for (const key of changed) {
+      expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    }
+    for (const key of unchanged) {
+      expect(client.getQueryState(key)?.isInvalidated).toBe(false);
+    }
+  });
+
   it.each(['create', 'update'] as const)(
     '비활성 목록은 %s 성공 뒤 목록 재진입 때 최신 결과를 조회한다',
     async (kind) => {

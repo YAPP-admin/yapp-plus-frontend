@@ -13,6 +13,8 @@ import {
   NoticeLeaveDialog,
   emptyNoticeForm,
   useAdminNoticeMutations,
+  API_TYPE_BY_NOTICE_CATEGORY,
+  toNoticeCategory,
   type NoticeFormValues,
   type NoticeFormContent,
 } from '~/features/notice-management';
@@ -31,16 +33,6 @@ const jobByApiPosition = {
   SERVER: 'Server',
   AI_NATIVE: 'AI Native',
 } as const;
-
-function getNoticeType(category: NoticeFormContent['category']) {
-  if (category === 'submission') {
-    return 'ASSIGNMENT' as const;
-  }
-  if (category === 'session') {
-    return 'SESSION' as const;
-  }
-  return 'OPERATION' as const;
-}
 
 function getAssignment(content: NoticeFormContent) {
   if (content.category !== 'submission') {
@@ -75,12 +67,7 @@ function getInitialValues(notice?: AdminPostDetailResponse) {
             COMPLETED_MEMBER: 'completed',
           } as const
         )[notice.audience.target ?? 'ALL_USERS'];
-  let category: 'session' | 'submission' | 'operation' = 'operation';
-  if (notice.type === 'ASSIGNMENT') {
-    category = 'submission';
-  } else if (notice.type === 'SESSION') {
-    category = 'session';
-  }
+  const category = toNoticeCategory(notice.type);
 
   return {
     title: notice.title,
@@ -219,7 +206,7 @@ export function NoticeEditorForm({ notice }: { notice?: AdminPostDetailResponse 
         setEntries,
       );
       const requestBody = {
-        type: getNoticeType(content.category),
+        type: API_TYPE_BY_NOTICE_CATEGORY[content.category],
         audience: getAudience(content),
         title: content.title.trim(),
         contentMarkdown: body,
