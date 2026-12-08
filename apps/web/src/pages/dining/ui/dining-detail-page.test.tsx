@@ -1,4 +1,5 @@
 /** 실제 생성 Query를 MSW에 연결해 목록 cursor·필터와 상세 응답·실패를 확인합니다. */
+import { SnackbarProvider } from '@yapp-plus/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -38,7 +39,7 @@ function mount(page: React.ReactNode) {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      {page}
+      <SnackbarProvider>{page}</SnackbarProvider>
     </QueryClientProvider>,
   );
 }
@@ -110,7 +111,7 @@ it('개발 기본 모킹으로 목록과 상세를 조회한다', async () => {
   list.unmount();
   mount(<DiningDetailPage diningId="1" />);
   expect(await screen.findByRole('heading', { name: '세션 뒤풀이' })).toBeVisible();
-  expect(screen.getByText('참석 7명')).toBeVisible();
+  expect(screen.getByRole('button', { name: '제출하기' })).toBeDisabled();
 });
 
 it.each(['목록', '상세'] as const)(
@@ -218,4 +219,130 @@ it('정산자의 myAmount가 0이어도 요약의 인당 금액을 표시한다'
   expect(await screen.findByText('김야뿌님 정산')).toBeVisible();
   expect(screen.getByText('333원')).toBeVisible();
   expect(screen.getByText('총 3명')).toBeVisible();
+});
+
+it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
+  '미응답 상세에서 %s를 저장하고 재진입하면 결과를 조회한다',
+  async (choice) => {
+    let response = 'UNANSWERED';
+    const save = vi.fn<({ request }: { request: Request }) => Promise<Response>>(
+      async ({ request }) => {
+        const body: unknown = await request.json();
+        expect(body).toEqual({ response: choice });
+        response = choice;
+        return HttpResponse.json({
+          afterpartyId: 42,
+          response,
+          respondedAt: new Date().toISOString(),
+        });
+      },
+    );
+    const deadline = new Date(Date.now() + 60_000).toISOString();
+    server.use(
+      http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+        HttpResponse.json({
+          ...item,
+          startsAt: deadline,
+          deadline,
+          content: '안내',
+          response,
+          attendingCount: response === 'UNANSWERED' ? null : 7,
+        }),
+      ),
+      http.put(`${apiBaseUrl}/api/afterparties/42/response`, save),
+    );
+    const view = mount(<DiningDetailPage diningId="42" />);
+    expect(await screen.findByRole('button', { name: '제출하기' })).toBeDisabled();
+    await userEvent.click(
+      screen.getByRole('radio', { name: choice === 'ATTENDING' ? '참석' : '불참' }),
+    );
+    expect(save).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: '제출하기' }));
+    expect(
+      await screen.findByText(`${choice === 'ATTENDING' ? '참석' : '불참'}으로 제출했어요`),
+    ).toBeVisible();
+    expect(await screen.findByText('참석 7명')).toBeVisible();
+    expect(save).toHaveBeenCalledTimes(1);
+    view.unmount();
+    mount(<DiningDetailPage diningId="42" />);
+    expect(await screen.findByText('참석 7명')).toBeVisible();
+    expect(screen.queryByRole('button', { name: '제출하기' })).not.toBeInTheDocument();
+  },
+);
+
+it.each([503, 409])(
+  '제출 중 중복 요청을 막고 %i 응답은 선택 보존 또는 마감으로 처리한다',
+  async (status) => {
+    let finish: (() => void) | undefined;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const save = vi.fn<() => Promise<Response>>(async () => {
+      await pending;
+      return new HttpResponse(null, { status });
+    });
+    const deadline = new Date(Date.now() + 60_000).toISOString();
+    server.use(
+      http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+        HttpResponse.json({
+          ...item,
+          startsAt: deadline,
+          deadline,
+          content: '안내',
+          response: 'UNANSWERED',
+          attendingCount: null,
+        }),
+      ),
+      http.put(`${apiBaseUrl}/api/afterparties/42/response`, save),
+    );
+    mount(<DiningDetailPage diningId="42" />);
+    const submit = await screen.findByRole('button', { name: '제출하기' });
+    await userEvent.click(screen.getByRole('radio', { name: '참석' }));
+    await userEvent.dblClick(submit);
+    expect(submit).toBeDisabled();
+    await act(async () => {
+      finish?.();
+      await pending;
+    });
+    expect(
+      await screen.findByText(
+        status === 409
+          ? '참석 조사가 마감되었어요.'
+          : '저장하지 못했어요. 선택을 확인하고 다시 제출해 주세요.',
+      ),
+    ).toBeVisible();
+    expect(submit).toHaveProperty('disabled', status === 409);
+    expect(screen.getByRole('radio', { name: '참석' })).toBeChecked();
+    expect(save).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('저장 후 재조회 실패는 조회 재시도를 제공하고 저장 오류로 바꾸지 않는다', async () => {
+  let saved = false;
+  const deadline = new Date(Date.now() + 60_000).toISOString();
+  const save = vi.fn<() => Response>(() => {
+    saved = true;
+    return HttpResponse.json({ respondedAt: new Date().toISOString() });
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+      saved
+        ? new HttpResponse(null, { status: 503 })
+        : HttpResponse.json({
+            ...item,
+            startsAt: deadline,
+            deadline,
+            content: '안내',
+            response: 'UNANSWERED',
+            attendingCount: null,
+          }),
+    ),
+    http.put(`${apiBaseUrl}/api/afterparties/42/response`, save),
+  );
+  mount(<DiningDetailPage diningId="42" />);
+  await userEvent.click(await screen.findByRole('radio', { name: '참석' }));
+  await userEvent.click(screen.getByRole('button', { name: '제출하기' }));
+  expect(await screen.findByRole('button', { name: '다시 시도' })).toBeVisible();
+  expect(screen.queryByText(/저장하지 못했어요/)).not.toBeInTheDocument();
+  expect(save).toHaveBeenCalledTimes(1);
 });

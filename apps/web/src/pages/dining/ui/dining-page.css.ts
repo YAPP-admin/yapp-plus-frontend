@@ -147,14 +147,14 @@ export const calendarIcon = style({
   color: vars.$color.fg.neutralSubtle,
 });
 
-export const detailPage = style({ minHeight: '100%' });
+export const detailPage = style({
+  minHeight: '100%',
+});
 
 export const detailHeader = style({
   background: vars.$color.bg.layerDefault,
-  display: 'grid',
-  gridTemplateColumns: '40px 1fr 40px',
-  minHeight: '56px',
-  alignItems: 'center',
+  minHeight: '51px',
+  flexShrink: 0,
   padding: '0 12px',
 });
 
@@ -170,24 +170,19 @@ export const detailBackButton = style({
 });
 
 export const detailInformation = style({
+  flexShrink: 0,
   padding: '14px 20px 24px',
   background: vars.$color.bg.layerDefault,
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'flex-start',
 });
 export const description = style({
-  margin: `${vars.$dimension.x2} 0 0`,
+  margin: 0,
   color: vars.$color.fg.neutralMuted,
 });
 
 export const informationRows = style({
   width: '100%',
-  display: 'grid',
-  gridTemplateColumns: '64px 1fr',
   columnGap: vars.$dimension.x4,
-  rowGap: vars.$dimension.x2,
-  marginTop: vars.$dimension.x4,
+  margin: `${vars.$dimension.x2} 0 0`,
   paddingTop: vars.$dimension.x4,
   borderTop: `1px solid ${vars.$color.stroke.neutralSubtle}`,
 });

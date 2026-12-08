@@ -1183,7 +1183,7 @@ it('프로덕션 뒤풀이 상세 직접 진입도 목록으로 복귀한다', a
   vi.stubEnv('DEV', false);
   window.history.replaceState({}, '', '/dining/1');
   renderStack({ native: true });
-  const detail = await waitForTopHeading('뒤풀이');
+  const detail = await waitForTopHeading('참석 여부');
   await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/dining'));
   expect(screen.getByRole('tab', { name: '커뮤니티' })).toBeVisible();
@@ -1240,7 +1240,7 @@ it('홈 회식 배너는 기존 상세로 이동하고 뒤로가면 홈 미리�
   const link = await screen.findByRole('link', { name: '세션 뒤풀이 투표하기' });
   await userEvent.click(link);
   await waitFor(() => expect(window.location.pathname).toBe('/dining/1'));
-  const detail = await waitForTopHeading('뒤풀이');
+  const detail = await waitForTopHeading('참석 여부');
   expect(detail.getByRole('heading', { name: '세션 뒤풀이' })).toBeVisible();
   await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/dev/home-dining'));

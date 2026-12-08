@@ -8,12 +8,22 @@ import { isSettlementOpen } from '@/features/settlement';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { DiningSettlementSection, type DiningSettlementSummary } from './dining-settlement-section';
 import { DiningLiveSettlements } from './dining-live-settlements';
-import { Text } from '@yapp-plus/ui';
+import { Badge, Text } from '@yapp-plus/ui';
+import { Box, Grid, HStack, VStack } from '@seed-design/react';
 import type { ReactNode } from 'react';
 import { getDiningDeadline, type Dining } from '../model/dining-model';
 import { useDiningDetail } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
+import { DiningResponseForm } from './dining-response-form';
 import {
+  answerSummaryItem,
+  attendeeSection,
+  editButton,
+  noticeBox,
+  surveySection,
+} from './dining-attendance-section.css';
+import {
+  deadlineChip,
   description,
   detailHeader,
   detailInformation,
@@ -24,7 +34,7 @@ import {
   page,
 } from './dining-page.css';
 
-/** 회식 상세는 실제 서버 응답을 표시합니다. 차수별 응답·명단은 계약 확정 전 표시하지 않습니다. */
+/** 서버 응답을 기준으로 미응답 투표와 응답 결과·정산 영역을 표시합니다. */
 export function DiningDetailPage({
   diningId,
   settlements,
@@ -33,22 +43,26 @@ export function DiningDetailPage({
   settlements?: readonly DiningSettlementSummary[];
 }) {
   return (
-    <main className={[page, detailPage].join(' ')}>
-      <header className={detailHeader}>
-        <BackButton
-          fallbackActivityName="Tabs"
-          fallbackActivityParams={{ initialTab: 'community' }}
-          iconOnly
-        />
-        <Text as="h1" textStyle="t6Bold" className={detailTitle}>
-          뒤풀이
-        </Text>
-      </header>
-
-      <DiningQueryBoundary diningId={diningId}>
+    <VStack as="main" className={[page, detailPage].join(' ')}>
+      <DiningQueryBoundary diningId={diningId} fallbackHeader={<DiningDetailHeader />}>
         <DiningDetailContent diningId={diningId} settlements={settlements} />
       </DiningQueryBoundary>
-    </main>
+    </VStack>
+  );
+}
+
+function DiningDetailHeader({ title = '뒤풀이' }: { title?: string }) {
+  return (
+    <Grid as="header" columns="40px 1fr 40px" alignItems="center" className={detailHeader}>
+      <BackButton
+        fallbackActivityName="Tabs"
+        fallbackActivityParams={{ initialTab: 'community' }}
+        iconOnly
+      />
+      <Text as="h1" textStyle="t6Bold" className={detailTitle}>
+        {title}
+      </Text>
+    </Grid>
   );
 }
 
@@ -68,6 +82,8 @@ function DiningDetailContent({
   const open = isSettlementOpen(Date.parse(dining.startsAt), query.dataUpdatedAt);
   const hasProvidedSettlements = settlements !== undefined;
   const showSettlement = open && (hasProvidedSettlements || import.meta.env.DEV);
+  const showResponseForm =
+    !showSettlement && dining.state === 'OPEN' && dining.response === 'UNANSWERED';
   return (
     <DiningPageFrame
       dining={{
@@ -77,35 +93,57 @@ function DiningDetailContent({
         surveyClosesAt: Date.parse(dining.deadline),
       }}
       now={query.dataUpdatedAt}
+      navigationTitle={showSettlement ? '뒤풀이' : '참석 여부'}
+      showDeadlineBadge={showResponseForm}
     >
       {showSettlement && hasProvidedSettlements && (
         <DiningSettlementSection items={settlements} diningId={diningId} />
       )}
       {showSettlement && !hasProvidedSettlements && <DiningLiveSettlements diningId={diningId} />}
-      {!showSettlement && (
-        <section aria-label="참석 응답">
-          <Text as="h2" textStyle="t5Bold">
-            뒤풀이 참여 여부
-          </Text>
-          <Text as="p" textStyle="t4Regular">
-            {{ UNANSWERED: '미응답', ATTENDING: '참석', NOT_ATTENDING: '불참' }[dining.response]}
-          </Text>
+      {showResponseForm && <DiningResponseForm diningId={diningId} deadline={dining.deadline} />}
+      {!showSettlement && !showResponseForm && (
+        <>
+          <Box as="section" className={surveySection} aria-label="참석 응답">
+            <HStack align="center" justify="space-between" mb="x4">
+              <Text as="h2" textStyle="t5Bold">
+                회식 참여 여부
+              </Text>
+              {dining.state === 'OPEN' && (
+                <ActivityLink
+                  className={editButton}
+                  activityName="DiningAttendance"
+                  activityParams={{ diningId }}
+                >
+                  수정
+                </ActivityLink>
+              )}
+            </HStack>
+            <HStack className={answerSummaryItem}>
+              <Text textStyle="t4Medium" color="fg.neutralSubtle">
+                내 응답
+              </Text>
+              <Text textStyle="t5Bold">
+                {
+                  { UNANSWERED: '미응답', ATTENDING: '참석', NOT_ATTENDING: '불참' }[
+                    dining.response
+                  ]
+                }
+              </Text>
+            </HStack>
+            <Text as="p" textStyle="t4Regular" className={noticeBox}>
+              {dining.state === 'OPEN'
+                ? '참석 여부가 바뀌면 꼭 수정해 주세요. 당일 변동 시 운영진과 식당이 어려움을 겪을 수 있어요.'
+                : '기한이 지났어요. 변경은 운영진에게 문의해 주세요.'}
+            </Text>
+          </Box>
           {dining.attendingCount !== null && (
-            <Text as="p" textStyle="t4Regular">
-              참석 {dining.attendingCount}명
-            </Text>
+            <Box as="section" className={attendeeSection} aria-label="참석 인원">
+              <Text as="p" textStyle="t4Medium" color="fg.neutralSubtle">
+                참석 {dining.attendingCount}명
+              </Text>
+            </Box>
           )}
-          {dining.state === 'OPEN' && (
-            <ActivityLink activityName="DiningAttendance" activityParams={{ diningId }}>
-              참석 여부 확인
-            </ActivityLink>
-          )}
-          {dining.state !== 'OPEN' && (
-            <Text as="p" textStyle="t4Regular">
-              기한이 지났어요. 변경은 운영진에게 문의해 주세요.
-            </Text>
-          )}
-        </section>
+        </>
       )}
     </DiningPageFrame>
   );
@@ -116,7 +154,11 @@ function DiningPageFrame({
   dining,
   now,
   children,
+  navigationTitle,
+  showDeadlineBadge,
 }: {
+  navigationTitle: string;
+  showDeadlineBadge: boolean;
   dining: Pick<Dining, 'title' | 'description' | 'startsAt' | 'surveyClosesAt'>;
   now: number;
   children: ReactNode;
@@ -124,28 +166,40 @@ function DiningPageFrame({
   const deadline = getDiningDeadline(dining.surveyClosesAt, now);
   return (
     <>
-      <section className={detailInformation} aria-labelledby="dining-title">
+      <DiningDetailHeader title={navigationTitle} />
+      <VStack
+        as="section"
+        align="flex-start"
+        gap="x2"
+        className={detailInformation}
+        aria-labelledby="dining-title"
+      >
+        {showDeadlineBadge && (
+          <Badge variant="weak" tone="brand" className={deadlineChip}>
+            {deadline.label}
+          </Badge>
+        )}
         <Text as="h2" id="dining-title" textStyle="t8Bold">
           {dining.title}
         </Text>
         <Text as="p" textStyle="t4Regular" className={description}>
           {dining.description}
         </Text>
-        <dl className={informationRows}>
-          <Text as="dt" textStyle="t3Medium" color="fg.neutralSubtle">
-            뒤풀이 날짜
+        <Grid as="dl" columns="64px 1fr" gap="x2" className={informationRows}>
+          <Text as="dt" textStyle="t4Medium" color="fg.neutralSubtle">
+            회식 날짜
           </Text>
-          <Text as="dd" textStyle="t3Medium" className={informationValue}>
+          <Text as="dd" textStyle="t4Medium" className={informationValue}>
             {formatDiningDate(dining.startsAt)}
           </Text>
-          <Text as="dt" textStyle="t3Medium" color="fg.neutralSubtle">
-            조사 기한
+          <Text as="dt" textStyle="t4Medium" color="fg.neutralSubtle">
+            {showDeadlineBadge ? '마감 기한' : '조사 기한'}
           </Text>
-          <Text as="dd" textStyle="t3Medium" className={informationValue}>
+          <Text as="dd" textStyle="t4Medium" className={informationValue}>
             {formatDeadline(dining.surveyClosesAt, deadline.status === 'closed')}
           </Text>
-        </dl>
-      </section>
+        </Grid>
+      </VStack>
       {children}
     </>
   );
