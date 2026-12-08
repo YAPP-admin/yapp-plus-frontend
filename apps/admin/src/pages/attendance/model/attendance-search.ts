@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MEMBER_PART_LABELS } from '~/features/member-management';
 
 export const attendancePartSchema = z.enum([
   'all',
@@ -23,12 +24,5 @@ export const attendanceSessionSearchSchema = z.object({
 export const partLabels = {
   all: '모든 직군',
   common: '전체 직군 대상',
-  pm: 'PM',
-  design: '디자인',
-  android: 'Android',
-  ios: 'iOS',
-  web: 'Web',
-  mobile: 'Mobile',
-  server: 'Server',
-  'ai-native': 'AI Native',
+  ...MEMBER_PART_LABELS,
 } satisfies Record<AttendanceSessionPart, string>;
