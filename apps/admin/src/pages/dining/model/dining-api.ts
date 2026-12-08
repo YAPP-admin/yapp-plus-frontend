@@ -175,10 +175,6 @@ export function asCount(value: number | null | undefined) {
   return value ?? '-';
 }
 
-export function asNumber(value: number | null | undefined) {
-  return value ?? 0;
-}
-
 export function responseRate(
   respondedCount: number | null | undefined,
   totalCount: number | null | undefined,
