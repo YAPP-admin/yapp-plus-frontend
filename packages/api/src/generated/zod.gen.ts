@@ -70,16 +70,18 @@ export const zSettlementUpdateRequest = z.object({
   perPersonAmount: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), {
     error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
   }),
-  recipientIds: z.array(
-    z.coerce
-      .bigint()
-      .min(BigInt('-9223372036854775808'), {
-        error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-      })
-      .max(BigInt('9223372036854775807'), {
-        error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-      }),
-  ),
+  recipientIds: z
+    .array(
+      z.coerce
+        .bigint()
+        .min(BigInt('-9223372036854775808'), {
+          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
+        })
+        .max(BigInt('9223372036854775807'), {
+          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
+        }),
+    )
+    .nullish(),
   imageIds: z
     .array(
       z.coerce
@@ -92,6 +94,18 @@ export const zSettlementUpdateRequest = z.object({
         }),
     )
     .max(5),
+  recipientUserIds: z
+    .array(
+      z.coerce
+        .bigint()
+        .min(BigInt('-9223372036854775808'), {
+          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
+        })
+        .max(BigInt('9223372036854775807'), {
+          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
+        }),
+    )
+    .nullish(),
   expectedRevision: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), {
     error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
   }),
@@ -356,6 +370,19 @@ export const zSettlementDetailResponse = z.object({
     })
     .optional(),
   createdAt: z.iso.datetime().optional(),
+  statusChangedAt: z.iso.datetime().nullable(),
+  recipientUserIds: z
+    .array(
+      z.coerce
+        .bigint()
+        .min(BigInt('-9223372036854775808'), {
+          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
+        })
+        .max(BigInt('9223372036854775807'), {
+          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
+        }),
+    )
+    .optional(),
   isMe: z.boolean(),
 });
 
@@ -846,16 +873,18 @@ export const zSettlementWriteRequest = z.object({
   perPersonAmount: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), {
     error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
   }),
-  recipientIds: z.array(
-    z.coerce
-      .bigint()
-      .min(BigInt('-9223372036854775808'), {
-        error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-      })
-      .max(BigInt('9223372036854775807'), {
-        error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-      }),
-  ),
+  recipientIds: z
+    .array(
+      z.coerce
+        .bigint()
+        .min(BigInt('-9223372036854775808'), {
+          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
+        })
+        .max(BigInt('9223372036854775807'), {
+          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
+        }),
+    )
+    .nullish(),
   imageIds: z
     .array(
       z.coerce
@@ -868,6 +897,18 @@ export const zSettlementWriteRequest = z.object({
         }),
     )
     .max(5),
+  recipientUserIds: z
+    .array(
+      z.coerce
+        .bigint()
+        .min(BigInt('-9223372036854775808'), {
+          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
+        })
+        .max(BigInt('9223372036854775807'), {
+          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
+        }),
+    )
+    .nullish(),
 });
 
 export const zSettlementPresignRequest = z.object({
@@ -1472,6 +1513,18 @@ export const zAdminPostDetailResponse = z.object({
   images: z.array(zPostImageResponse),
 });
 
+export const zUserProfileTeamResponse = z.object({
+  teamId: z.coerce
+    .bigint()
+    .min(BigInt('-9223372036854775808'), {
+      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
+    })
+    .max(BigInt('9223372036854775807'), {
+      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
+    }),
+  teamName: z.string(),
+});
+
 export const zUserProfileResponse = z.object({
   userId: z.coerce
     .bigint()
@@ -1517,6 +1570,7 @@ export const zUserProfileResponse = z.object({
       z.literal('AI_NATIVE'),
     ])
     .nullable(),
+  team: zUserProfileTeamResponse.nullable(),
 });
 
 export const zUserNotificationListItemResponse = z.object({
@@ -1807,6 +1861,26 @@ export const zUserPostDetailResponse = z.object({
   read: z.boolean(),
 });
 
+export const zUserGenerationListItemResponse = z.object({
+  generationId: z.coerce
+    .bigint()
+    .min(BigInt('-9223372036854775808'), {
+      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
+    })
+    .max(BigInt('9223372036854775807'), {
+      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
+    }),
+  generationNumber: z
+    .int()
+    .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+  generationName: z.string(),
+});
+
+export const zUserGenerationListResponse = z.object({
+  generations: z.array(zUserGenerationListItemResponse),
+});
+
 export const zCurrentGenerationSessionItemResponse = z.object({
   sessionId: z.coerce
     .bigint()
@@ -1818,6 +1892,7 @@ export const zCurrentGenerationSessionItemResponse = z.object({
     }),
   name: z.string(),
   date: z.iso.date(),
+  endDate: z.iso.date(),
   dayOfWeek: z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']),
   location: z.string().nullable(),
   startTime: z.string(),
@@ -1902,15 +1977,26 @@ export const zAttendanceHistoryItemResponse = z.object({
       error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
     }),
   sessionName: z.string(),
-  attendanceStatus: z.enum([
-    'UNDECIDED',
-    'PRESENT',
-    'LATE',
-    'EARLY_LEAVE',
-    'LATE_AND_EARLY_LEAVE',
-    'ABSENT',
-    'EXCUSED_ABSENCE',
-  ]),
+  attendanceDetails: z
+    .array(
+      z.enum([
+        'UNDECIDED',
+        'EXCUSED_ABSENCE',
+        'PRESENT',
+        'ABSENT',
+        'UNEXCUSED_ABSENT',
+        'LATE_ONE_HOUR',
+        'LATE_THREE_HOUR',
+        'UNEXCUSED_LATE_ONE_HOUR',
+        'UNEXCUSED_LATE_THREE_HOUR',
+        'EARLY_LEAVE_ONE_HOUR',
+        'EARLY_LEAVE_THREE_HOUR',
+        'UNEXCUSED_EARLY_LEAVE_ONE_HOUR',
+        'UNEXCUSED_EARLY_LEAVE_THREE_HOUR',
+      ]),
+    )
+    .min(1)
+    .max(2),
   staffDecisionStatus: z
     .union([
       z.literal('NOT_SUBMITTED'),
@@ -2123,7 +2209,7 @@ export const zSettlementPersonResponse = z.object({
     .max(BigInt('9223372036854775807'), {
       error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
     })
-    .optional(),
+    .nullable(),
   userId: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -2648,6 +2734,7 @@ export const zAdminAttendanceRow = z.object({
   correctedAt: z.iso.datetime().nullable(),
   latestReportTypes: z.array(z.string()),
   latestReportSubmittedAt: z.iso.datetime().nullable(),
+  attendanceRegistered: z.boolean(),
 });
 
 export const zAdminAttendanceListResponse = z.object({
@@ -4516,6 +4603,11 @@ export const zDetail3Path = z.object({
 export const zDetail3Response = zUserPostDetailResponse;
 
 /**
+ * 전체 기수 목록 조회 성공
+ */
+export const zList4Response = zUserGenerationListResponse;
+
+/**
  * 조회 성공
  */
 export const zFind7Response = zCurrentGenerationSessionsResponse;
@@ -4553,7 +4645,7 @@ export const zFind8Query = z.object({
  */
 export const zFind8Response = zAttendanceHistoryResponse;
 
-export const zList4Query = z.object({
+export const zList5Query = z.object({
   filter: z.enum(['ALL', 'OPEN', 'CLOSED']).optional().default('ALL'),
   cursor: z.string().optional(),
 });
@@ -4561,7 +4653,7 @@ export const zList4Query = z.object({
 /**
  * 성공
  */
-export const zList4Response = zAppAfterpartyPageResponse;
+export const zList5Response = zAppAfterpartyPageResponse;
 
 export const zDetail4Path = z.object({
   afterpartyId: z.coerce
@@ -4793,7 +4885,7 @@ export const zFindCandidatesResponse = z.array(zRosterCandidateView);
 /**
  * 전체 기수 목록 조회 성공
  */
-export const zList5Response = zAdminGenerationListResponse;
+export const zList6Response = zAdminGenerationListResponse;
 
 export const zCandidatesPath = z.object({
   generationId: z.coerce
@@ -4815,7 +4907,7 @@ export const zCandidatesQuery = z.object({
  */
 export const zCandidatesResponse = z.array(zTeamMemberCandidateResponse);
 
-export const zList6Path = z.object({
+export const zList7Path = z.object({
   generationId: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -4837,9 +4929,9 @@ export const zList6Path = z.object({
 /**
  * 팀 사진 목록
  */
-export const zList6Response = zTeamPhotoListResponse;
+export const zList7Response = zTeamPhotoListResponse;
 
-export const zList7Path = z.object({
+export const zList8Path = z.object({
   generationId: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -4858,7 +4950,7 @@ export const zList7Path = z.object({
     }),
 });
 
-export const zList7Query = z.object({
+export const zList8Query = z.object({
   cursor: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -4874,9 +4966,9 @@ export const zList7Query = z.object({
 /**
  * PLAYER 출석 목록. nextCursor는 추가 페이지가 있을 때 마지막 반환 membershipId이며 마지막 페이지에서는 null이다.
  */
-export const zList7Response = zAdminAttendanceListResponse;
+export const zList8Response = zAdminAttendanceListResponse;
 
-export const zList8Path = z.object({
+export const zList9Path = z.object({
   generationId: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -4887,14 +4979,14 @@ export const zList8Path = z.object({
     }),
 });
 
-export const zList8Query = z.object({
+export const zList9Query = z.object({
   cursor: z.string().optional(),
 });
 
 /**
  * 조회 성공
  */
-export const zList8Response = zGenerationRosterListResponse;
+export const zList9Response = zGenerationRosterListResponse;
 
 export const zRecipients1Path = z.object({
   generationId: z.coerce
@@ -4948,7 +5040,7 @@ export const zDetail5Path = z.object({
  */
 export const zDetail5Response = zAdminAttendanceStatisticsDetailResponse;
 
-export const zList9Path = z.object({
+export const zList10Path = z.object({
   generationId: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -4959,7 +5051,7 @@ export const zList9Path = z.object({
     }),
 });
 
-export const zList9Query = z.object({
+export const zList10Query = z.object({
   name: z.string().optional(),
   position: z
     .enum(['PM', 'DESIGN', 'ANDROID', 'IOS', 'WEB', 'MOBILE', 'SERVER', 'AI_NATIVE'])
@@ -4979,7 +5071,7 @@ export const zList9Query = z.object({
 /**
  * 조회 성공
  */
-export const zList9Response = zAdminMemberListResponse;
+export const zList10Response = zAdminMemberListResponse;
 
 export const zTeamOptionsPath = z.object({
   generationId: z.coerce
@@ -4997,7 +5089,7 @@ export const zTeamOptionsPath = z.object({
  */
 export const zTeamOptionsResponse = z.array(zAdminMemberTeamOptionResponse);
 
-export const zList10Path = z.object({
+export const zList11Path = z.object({
   generationId: z.coerce
     .bigint()
     .min(BigInt('-9223372036854775808'), {
@@ -5008,7 +5100,7 @@ export const zList10Path = z.object({
     }),
 });
 
-export const zList10Query = z.object({
+export const zList11Query = z.object({
   position: z
     .enum(['PM', 'DESIGN', 'WEB', 'MOBILE', 'ANDROID', 'IOS', 'SERVER', 'AI_NATIVE'])
     .optional(),
@@ -5017,7 +5109,7 @@ export const zList10Query = z.object({
 /**
  * 조회 성공. 승인 회원이 없으면 items는 빈 배열
  */
-export const zList10Response = zAdminAttendanceStatisticsListResponse;
+export const zList11Response = zAdminAttendanceStatisticsListResponse;
 
 export const zPreviewPath = z.object({
   generationId: z.coerce

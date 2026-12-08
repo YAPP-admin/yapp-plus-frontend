@@ -72,7 +72,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
         })),
       }),
     ),
-    factory.pick.list4(({ request }) => {
+    factory.pick.list5(({ request }) => {
       const filter = new URL(request.url).searchParams.get('filter');
       const items = dinings
         .filter((item) => !filter || filter === 'ALL' || item.state === filter)

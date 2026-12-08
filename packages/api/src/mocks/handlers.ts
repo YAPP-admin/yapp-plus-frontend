@@ -249,7 +249,7 @@ export function createApiMockHandlers(
 
     const attendance = empty
       ? { items: [], nextCursor: null }
-      : generatedFaker.fakeList7Response200({
+      : generatedFaker.fakeList8Response200({
           faker: (() => {
             const faker = new Faker({ locale: [en, base] });
             faker.seed(107);
@@ -553,7 +553,7 @@ export function createApiMockHandlers(
       `${normalizedBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
       ({ params }) => {
         const sessionKey = `${String(params.generationId)}:${String(params.sessionId)}`;
-        return response(getAttendance(sessionKey), schemas.zList7Response, 200);
+        return response(getAttendance(sessionKey), schemas.zList8Response, 200);
       },
     ),
     http.patch(
@@ -682,12 +682,12 @@ export function createApiMockHandlers(
           generatedFaker.fakeFindCandidatesResponse200,
           schemas.zFindCandidatesResponse,
         ),
-        list5: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
+        list6: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
         candidates: fakerResponse(
           generatedFaker.fakeCandidatesResponse200,
           schemas.zCandidatesResponse,
         ),
-        list7: fakerResponse(generatedFaker.fakeList7Response200, schemas.zList7Response),
+        list8: fakerResponse(generatedFaker.fakeList8Response200, schemas.zList8Response),
         recipients1: fixedResponse(
           empty ? fixtures.emptyRecipients : fixtures.postRecipients,
           schemas.zRecipients1Response,

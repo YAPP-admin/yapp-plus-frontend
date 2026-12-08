@@ -46,12 +46,15 @@ import {
   warningText,
 } from './attendance-page.css';
 
-const attendanceBadgeStyles: Partial<
-  Record<AttendanceHistoryItemResponse['attendanceStatus'], string>
-> = {
-  ABSENT: absentChip,
-  LATE: lateChip,
-};
+function attendanceBadgeClass(record: AttendanceHistoryItemResponse) {
+  if (record.attendanceDetails.some((detail) => detail.includes('ABSENT'))) {
+    return absentChip;
+  }
+  if (record.attendanceDetails.some((detail) => detail.includes('LATE'))) {
+    return lateChip;
+  }
+  return attendedChip;
+}
 
 export function AttendancePage() {
   const { phase } = useNativeAuthSession();
@@ -157,9 +160,7 @@ function AttendanceContent() {
             {currentRecords.map((record) => (
               <div key={record.sessionId} className={sessionItem}>
                 <span className={sessionName}>{record.sessionName}</span>
-                <span className={attendanceBadgeStyles[record.attendanceStatus] ?? attendedChip}>
-                  {attendanceLabel(record)}
-                </span>
+                <span className={attendanceBadgeClass(record)}>{attendanceLabel(record)}</span>
               </div>
             ))}
           </div>

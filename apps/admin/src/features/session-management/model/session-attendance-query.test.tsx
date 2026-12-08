@@ -3,7 +3,7 @@ import { QueryClientProvider, useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense, type ReactNode } from 'react';
 import { HttpResponse, http } from 'msw';
 import { expect, it } from 'vitest';
-import { zList7Response } from '@yapp-plus/api/generated';
+import { zList8Response } from '@yapp-plus/api/generated';
 import { z } from 'zod';
 import { createAdminQueryClient } from '~/query-client';
 import { apiBaseUrl, server } from '~/mocks/server';
@@ -457,7 +457,7 @@ it('복수 출결 상태를 하나의 PATCH 요청으로 전송한다', async ()
 it('mock 출결 수정 결과가 다시 조회한 명단에 반영된다', async () => {
   const attendanceUrl = `${apiBaseUrl}/api/admin/generations/997/sessions/998/attendance?size=50`;
   const initialResponse = await fetch(attendanceUrl);
-  const initial = zList7Response.parse(await initialResponse.json());
+  const initial = zList8Response.parse(await initialResponse.json());
   const [member] = initial.items;
 
   expect(initialResponse.ok).toBe(true);
@@ -475,7 +475,7 @@ it('mock 출결 수정 결과가 다시 조회한 명단에 반영된다', async
     },
   );
   const refreshedResponse = await fetch(attendanceUrl);
-  const refreshed = zList7Response.parse(await refreshedResponse.json());
+  const refreshed = zList8Response.parse(await refreshedResponse.json());
   const refreshedMember = refreshed.items.find(
     (candidate) => candidate.membershipId === member.membershipId,
   );
@@ -487,7 +487,7 @@ it('mock 출결 수정 결과가 다시 조회한 명단에 반영된다', async
 it('mock 무단결석 선택은 -20점과 선택 정보를 다시 조회해도 유지한다', async () => {
   const attendanceUrl = `${apiBaseUrl}/api/admin/generations/1001/sessions/1002/attendance`;
   const initialResponse = await fetch(attendanceUrl);
-  const initial = zList7Response.parse(await initialResponse.json());
+  const initial = zList8Response.parse(await initialResponse.json());
   const membershipId = initial.items[0]?.membershipId;
   expect(membershipId).toBeDefined();
 

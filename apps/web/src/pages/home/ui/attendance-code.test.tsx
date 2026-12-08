@@ -626,18 +626,18 @@ it('목업 출석 성공은 홈 완료 표시와 이미 조회한 출석 내역�
   const view = setup();
   const options = { ...find8Options(), staleTime: Infinity };
   const before = await view.client.fetchQuery(options);
-  expect(before.items.find(({ sessionId }) => sessionId === 39902)?.attendanceStatus).toBe(
+  expect(before.items.find(({ sessionId }) => sessionId === 39902)?.attendanceDetails).toEqual([
     'UNDECIDED',
-  );
+  ]);
   const user = await enter('1234');
   await user.keyboard('{Enter}');
   await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
   view.close();
   expect(await screen.findByRole('button', { name: '출석했어요!' })).toBeDisabled();
   const after = await view.client.fetchQuery(options);
-  expect(after.items.find(({ sessionId }) => sessionId === 39902)?.attendanceStatus).toBe(
+  expect(after.items.find(({ sessionId }) => sessionId === 39902)?.attendanceDetails).toEqual([
     'PRESENT',
-  );
+  ]);
 });
 
 it('조회 중 코드 입력을 숨기고 시트를 닫을 수 있다', async () => {

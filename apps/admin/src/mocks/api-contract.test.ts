@@ -4,7 +4,7 @@ import {
   zAdminGenerationListResponse,
   zDetail1Response,
   zDetail2Response,
-  zList7Response,
+  zList8Response,
   zPresign2Response,
   zSubmit1Response,
 } from '@yapp-plus/api/generated';
@@ -14,7 +14,7 @@ it.each([
   ['POST', '/api/attendance-reports', zSubmit1Response],
   ['GET', '/api/admin/generations', zAdminGenerationListResponse],
   ['POST', '/api/admin/generations/1/post-images/presign', zPresign2Response],
-  ['GET', '/api/admin/generations/1/sessions/1/attendance', zList7Response],
+  ['GET', '/api/admin/generations/1/sessions/1/attendance', zList8Response],
   ['GET', '/api/admin/generations/1/posts/1', zDetail2Response],
   ['GET', '/api/admin/generations/1/members/1', zDetail1Response],
 ])('기존 %s %s 모킹을 같은 응답 계약으로 유지한다', async (method, path, schema) => {

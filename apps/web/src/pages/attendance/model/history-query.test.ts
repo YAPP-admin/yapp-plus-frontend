@@ -12,7 +12,7 @@ const page = (id = 1, nextCursor: string | null = null): AttendanceHistoryRespon
     {
       sessionId: id,
       sessionName: `세션 ${id}`,
-      attendanceStatus: 'PRESENT',
+      attendanceDetails: ['PRESENT'],
       staffDecisionStatus: null,
     },
   ],
@@ -24,7 +24,7 @@ it.each([
   { summary: { totalSessionCount: 1, startedSessionCount: 2 } },
   { nextCursor: '' },
   { items: [{ ...page().items[0], sessionId: '9007199254740993' }] },
-  { items: [{ ...page().items[0], attendanceStatus: 'UNKNOWN' }] },
+  { items: [{ ...page().items[0], attendanceDetails: ['UNKNOWN'] }] },
 ])('잘못된 응답을 실패로 처리한다: %j', async (change) => {
   server.use(http.get(url, () => HttpResponse.json({ ...page(), ...change })));
   await expect(createAppQueryClient().fetchInfiniteQuery(historyQueryOptions())).rejects.toThrow(

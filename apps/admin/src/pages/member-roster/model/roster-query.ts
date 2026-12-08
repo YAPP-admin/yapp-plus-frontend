@@ -1,13 +1,13 @@
 /** 사전 명단의 생성 SDK 옵션에 응답 검증과 커서 탐색 정책을 연결합니다. */
 import {
-  list8InfiniteOptions,
+  list9InfiniteOptions,
   zGenerationRosterListResponse,
   type GenerationRosterListResponse,
 } from '@yapp-plus/api/generated';
 
 /** 기수별 캐시를 사용하며 마지막 페이지의 null 커서에서 조회를 종료합니다. */
 export function rosterQueryOptions(generationId: number) {
-  const generated = list8InfiniteOptions({
+  const generated = list9InfiniteOptions({
     path: { generationId },
     responseValidator: (value) => {
       if (!zGenerationRosterListResponse.safeParse(value).success) {

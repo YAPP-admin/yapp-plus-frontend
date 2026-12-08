@@ -9,6 +9,7 @@ const profile = {
   generationId: 28,
   generationNumber: 28,
   position: 'WEB',
+  team: null,
 } satisfies UserProfileResponse;
 
 describe('toProfileDisplay', () => {
