@@ -9,8 +9,6 @@ import {
 import type { AdminPostRecipientResponse } from '@yapp-plus/api/generated';
 import * as styles from './notice-readers.css';
 
-export type NoticeReader = AdminPostRecipientResponse;
-
 /** 읽음 표에서 사용하는 정렬 기능과 비교 함수만 등록한다. */
 export const readerFeatures = tableFeatures({
   rowSortingFeature,
@@ -18,7 +16,7 @@ export const readerFeatures = tableFeatures({
   sortFns,
 });
 
-const column = createColumnHelper<typeof readerFeatures, NoticeReader>();
+const column = createColumnHelper<typeof readerFeatures, AdminPostRecipientResponse>();
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   dateStyle: 'short',
