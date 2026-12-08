@@ -462,10 +462,28 @@ export function DiningDetailActivity() {
 }
 export function DiningAttendanceActivity() {
   const { diningId } = useActivityParams<'DiningAttendance'>();
+  const flow = useFlow();
+  const { isRoot } = useActivity();
+  const snackbar = useSnackbarAdapter();
   return (
-    <ActivityScreen title="회식" snackbarPosition="safeArea">
+    <ActivityScreen title="참석 여부" snackbarPosition="safeArea" preventSwipeBack>
       <PageShell header={null} plain>
-        <DiningAttendancePage diningId={diningId} />
+        <DiningAttendancePage
+          diningId={diningId}
+          onSubmitted={(message) => {
+            // 화면을 닫아도 유지되는 상위 스낵바 영역에 저장 결과를 표시합니다.
+            snackbar.create({
+              render: () => (
+                <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />
+              ),
+            });
+            if (isRoot) {
+              flow.replace('DiningDetail', { diningId });
+            } else {
+              flow.pop();
+            }
+          }}
+        />
       </PageShell>
     </ActivityScreen>
   );

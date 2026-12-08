@@ -1,5 +1,5 @@
 /** 상세의 단일 참석 응답을 저장하며 미제출 선택은 폼 수명에만 유지합니다. */
-import { Box, Grid, VStack, RadioGroup as SeedRadioGroup } from '@seed-design/react';
+import { Box, Grid, HStack, VStack, RadioGroup as SeedRadioGroup } from '@seed-design/react';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
@@ -21,12 +21,25 @@ import {
   responseFooter,
   responseForm,
   responseNotice,
+  responseNoticeIcon,
   responseSubmit,
 } from './dining-response-form.css';
 
-/** 응답 저장 성공과 후속 재조회 실패를 구분하고 서버 마감 거절 후에는 재제출하지 않습니다. */
-export function DiningResponseForm({ diningId, deadline }: { diningId: string; deadline: string }) {
-  const [response, setResponse] = useState<AfterpartyVoteRequest['response']>();
+/** 초기 응답은 마운트할 때만 복사하며 재조회로 초안을 덮어쓰지 않습니다. 저장 후 화면 복귀는 호출자가 결정합니다. */
+export function DiningResponseForm({
+  diningId,
+  deadline,
+  initialResponse,
+  onSubmitted,
+}: {
+  diningId: string;
+  deadline: string;
+  initialResponse?: AfterpartyVoteRequest['response'];
+  onSubmitted?: (message: string) => void;
+}) {
+  const [response, setResponse] = useState<AfterpartyVoteRequest['response'] | undefined>(
+    initialResponse,
+  );
   const [deadlineReached, setDeadlineReached] = useState(() => Date.now() >= Date.parse(deadline));
   const snackbar = useSnackbarAdapter();
   const notify = (message: string) =>
@@ -67,8 +80,14 @@ export function DiningResponseForm({ diningId, deadline }: { diningId: string; d
         mutation.mutate(
           { ...options, body: { response } },
           {
-            onSuccess: (_data, { body }) =>
-              notify(`${body.response === 'ATTENDING' ? '참석' : '불참'}으로 제출했어요`),
+            onSuccess: (_data, { body }) => {
+              const message = `${body.response === 'ATTENDING' ? '참석' : '불참'}으로 ${initialResponse ? '수정' : '제출'}했어요`;
+              if (onSubmitted) {
+                onSubmitted(message);
+              } else {
+                notify(message);
+              }
+            },
             onError: (error) => {
               if (!isAuthenticationError(error)) {
                 notify(
@@ -109,9 +128,27 @@ export function DiningResponseForm({ diningId, deadline }: { diningId: string; d
             </SeedRadioGroup.Item>
           </Grid>
         </RadioGroup>
-        <Text as="p" textStyle="t4Regular" className={responseNotice}>
-          사전 조사 인원을 기준으로 예약해요. 참석 여부가 바뀌면 꼭 수정해 주세요.
-        </Text>
+        {initialResponse ? (
+          <HStack align="center" gap="x3" className={responseNotice}>
+            <img
+              src="/images/settlement/info.svg"
+              width={16}
+              height={16}
+              alt=""
+              className={responseNoticeIcon}
+            />
+            <Text as="p" textStyle="t4Regular">
+              <Text as="strong" textStyle="t4Bold">
+                신중하게 선택해 주세요
+              </Text>{' '}
+              당일 변동 시 운영진과 식당이 어려움을 겪을 수 있어요.
+            </Text>
+          </HStack>
+        ) : (
+          <Text as="p" textStyle="t4Regular" className={responseNotice}>
+            사전 조사 인원을 기준으로 예약해요. 참석 여부가 바뀌면 꼭 수정해 주세요.
+          </Text>
+        )}
       </Box>
       <Box as="footer" className={responseFooter}>
         <ActionButton
@@ -122,7 +159,7 @@ export function DiningResponseForm({ diningId, deadline }: { diningId: string; d
           loading={mutation.isPending}
           disabled={!response || blocked}
         >
-          제출하기
+          {initialResponse ? '수정' : '제출하기'}
         </ActionButton>
       </Box>
     </VStack>

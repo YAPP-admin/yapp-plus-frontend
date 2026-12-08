@@ -1,29 +1,84 @@
-/** 회식 상세를 공유하고 차수별 입력 계약 확정 전에는 준비 상태만 표시합니다. */
+/** 기존 응답을 수정 초안으로 제공하고 저장·취소 뒤에는 해당 뒤풀이 상세로 복귀합니다. */
+import { Box, VStack } from '@seed-design/react';
+import { Text } from '@yapp-plus/ui';
+import type { ReactNode } from 'react';
 import { BackButton } from '@/app/navigation/back-button';
 import { useDiningDetail } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
+import { DiningHeader, DiningPageFrame } from './dining-page-frame';
+import { DiningResponseForm } from './dining-response-form';
+import { detailPage, page } from './dining-page.css';
+import { surveySection } from './dining-attendance-section.css';
 
-/** 로딩·실패는 경계에 맡기고 화면은 조회에 성공한 회식만 표시합니다. */
-export function DiningAttendancePage({ diningId }: { diningId: string }) {
+/** 초안은 화면을 떠날 때 폐기합니다. 저장 성공 문구는 onSubmitted로 전달해 호출자가 알림·복귀를 처리합니다. */
+export function DiningAttendancePage({
+  diningId,
+  onSubmitted,
+}: {
+  diningId: string;
+  onSubmitted: (message: string) => void;
+}) {
+  const backButton = (
+    <BackButton
+      fallbackActivityName="DiningDetail"
+      fallbackActivityParams={{ diningId }}
+      iconOnly
+    />
+  );
   return (
-    <main>
-      <BackButton fallbackActivityName="DiningDetail" fallbackActivityParams={{ diningId }} />
-      <h1>참석 여부</h1>
-      <DiningQueryBoundary diningId={diningId}>
-        <DiningAttendanceContent diningId={diningId} />
+    <VStack as="main" className={[page, detailPage].join(' ')}>
+      <DiningQueryBoundary
+        diningId={diningId}
+        fallbackHeader={<DiningHeader title="참석 여부" backButton={backButton} />}
+      >
+        <DiningAttendanceContent
+          diningId={diningId}
+          backButton={backButton}
+          onSubmitted={onSubmitted}
+        />
       </DiningQueryBoundary>
-    </main>
+    </VStack>
   );
 }
 
-function DiningAttendanceContent({ diningId }: { diningId: string }) {
-  const { data } = useDiningDetail(diningId);
+function DiningAttendanceContent({
+  diningId,
+  backButton,
+  onSubmitted,
+}: {
+  diningId: string;
+  backButton: ReactNode;
+  onSubmitted: (message: string) => void;
+}) {
+  const query = useDiningDetail(diningId);
+  const dining = query.data;
+  const canRespond = dining.state === 'OPEN' && Date.parse(dining.deadline) > query.dataUpdatedAt;
   return (
-    <>
-      <h2>{data.title}</h2>
-      <p>
-        {data.state === 'OPEN' ? '참석 여부 변경은 준비 중이에요.' : '참석 조사가 마감되었어요.'}
-      </p>
-    </>
+    <DiningPageFrame
+      dining={dining}
+      now={query.dataUpdatedAt}
+      backButton={backButton}
+      navigationTitle={dining.response === 'UNANSWERED' ? '참석 여부' : '참석 여부 수정'}
+      showDeadlineBadge={canRespond && dining.response === 'UNANSWERED'}
+    >
+      {canRespond ? (
+        <DiningResponseForm
+          key={diningId}
+          diningId={diningId}
+          deadline={dining.deadline}
+          initialResponse={dining.response === 'UNANSWERED' ? undefined : dining.response}
+          onSubmitted={onSubmitted}
+        />
+      ) : (
+        <Box as="section" className={surveySection}>
+          <Text as="h2" textStyle="t5Bold">
+            참석 조사가 마감되었어요.
+          </Text>
+          <Text as="p" textStyle="t4Regular" color="fg.neutralMuted">
+            참석 여부를 변경할 수 없어요. 변경은 운영진에게 문의해 주세요.
+          </Text>
+        </Box>
+      )}
+    </DiningPageFrame>
   );
 }
