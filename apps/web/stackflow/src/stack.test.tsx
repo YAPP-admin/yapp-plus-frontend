@@ -325,9 +325,11 @@ describe('Stackflow FSD 화면 연결', () => {
     act(() => navigation.getByRole('tab', { name: '게시판' }).focus());
 
     for (const [key, label, path] of [
+      ['ArrowRight', '커뮤니티', '/dining'],
       ['ArrowRight', 'MY', '/my'],
       ['Home', '홈', '/'],
       ['End', 'MY', '/my'],
+      ['ArrowLeft', '커뮤니티', '/dining'],
       ['ArrowLeft', '게시판', '/notices'],
     ] as const) {
       await user.keyboard(`{${key}}`);
