@@ -11,13 +11,7 @@ import {
   type AfterpartyRecipientResponse,
   type AdminAfterpartyResponse,
 } from '@yapp-plus/api/generated';
-import {
-  type QueryClient,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { type DiningPeriod, type DiningResponseFilter } from './dining-search';
 
@@ -228,14 +222,4 @@ export function groupLabel(group: AfterpartyGroupResponse) {
     return '기타';
   }
   return asDisplayValue(group.name);
-}
-
-export function getAfterpartyListQueryKey(generationId: number, period: DiningPeriod) {
-  return diningListQueryOptions(generationId, period).queryKey;
-}
-
-export function invalidateAfterpartyLists(queryClient: QueryClient, generationId: number) {
-  return queryClient.invalidateQueries({
-    queryKey: ['list2', { path: { generationId } }],
-  });
 }
