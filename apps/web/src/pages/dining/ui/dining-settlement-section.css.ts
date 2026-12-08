@@ -5,24 +5,37 @@ import { style } from '@vanilla-extract/css';
 export const section = style({
   display: 'flex',
   flexDirection: 'column',
-  gap: vars.$dimension.x2,
-  padding: `${vars.$dimension.x4_5} ${vars.$dimension.x5} ${vars.$dimension.x2}`,
+  gap: vars.$dimension.x4,
+  padding: `${vars.$dimension.x4_5} ${vars.$dimension.x5} ${vars.$dimension.x1}`,
   borderTop: `8px solid ${vars.$color.bg.layerBasement}`,
   background: vars.$color.bg.layerDefault,
 });
+export const emptySection = style({ paddingBottom: vars.$dimension.x5 });
 export const empty = style({ padding: `${vars.$dimension.x7} 0`, textAlign: 'center' });
-export const list = style({ margin: `${vars.$dimension.x1_5} 0 0`, padding: 0 });
+export const list = style({ width: '100%' });
 export const row = style({
-  padding: `${vars.$dimension.x3} 0`,
+  padding: 0,
   selectors: {
-    '&:not(:last-child)': { borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}` },
+    '&:not(:last-child)': { borderBottom: `1px solid ${vars.$color.stroke.neutralSubtle}` },
   },
 });
 export const title = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.$dimension.x1,
-  overflowWrap: 'anywhere',
+  minWidth: 0,
+  flexWrap: 'wrap',
+});
+export const rowTitle = style({ minWidth: 0, overflowWrap: 'anywhere' });
+export const rowLink = style({
+  color: vars.$color.fg.neutral,
+  textDecoration: 'none',
+  selectors: {
+    '&:focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outlineOffset: '2px',
+    },
+  },
 });
 export const footer = style({
   marginTop: 'auto',
@@ -30,7 +43,6 @@ export const footer = style({
   bottom: 0,
   display: 'grid',
   padding: `${vars.$dimension.x3} ${vars.$dimension.x5}`,
-  paddingBottom: `max(${vars.$dimension.x3}, env(safe-area-inset-bottom))`,
   borderTop: `1px solid ${vars.$color.stroke.neutralSubtle}`,
   background: vars.$color.bg.layerDefault,
 });
