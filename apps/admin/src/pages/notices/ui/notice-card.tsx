@@ -4,17 +4,14 @@ import { HStack } from '@seed-design/react';
 import type { AdminPostListItemResponse } from '@yapp-plus/api/generated';
 import { Ellipsis } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
-import { NoticeDeleteDialog } from '~/features/notice-management';
+import {
+  NoticeDeleteDialog,
+  getNoticeAudienceLabel,
+  toNoticeCategory,
+} from '~/features/notice-management';
 import { noticeCategoryLabels } from '../model/notice-search';
 import type { NoticeCategory } from '../model/notice-search';
 import * as styles from './notice-card.css';
-
-const audienceLabels = {
-  ALL_USERS: '전체 사용자',
-  PLAYER: '활동회원',
-  OB: '정회원',
-  COMPLETED_MEMBER: '수료회원',
-} as const;
 
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
@@ -22,24 +19,6 @@ const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   month: '2-digit',
   day: '2-digit',
 });
-
-/** 제출 공지는 활동회원 내 선택 직군을 표시하고 일반 공지는 회원 구분을 표시한다. */
-function categoryOf(notice: AdminPostListItemResponse): NoticeCategory {
-  if (notice.type === 'SESSION') {
-    return 'session';
-  }
-  if (notice.type === 'ASSIGNMENT') {
-    return 'submission';
-  }
-  return 'operation' as const;
-}
-
-function audienceLabel(notice: AdminPostListItemResponse) {
-  if (notice.audience.type === 'POSITION') {
-    return `활동회원 · ${notice.audience.positions.join(', ')}`;
-  }
-  return audienceLabels[notice.audience.target ?? 'ALL_USERS'];
-}
 
 /** 원본 공지와 전체 명단으로 상세 화면과 같은 계산 함수를 사용한다. */
 export function NoticeCard({
@@ -51,7 +30,7 @@ export function NoticeCard({
   generationId: number;
   now: Date;
 }) {
-  const category = categoryOf(notice);
+  const category = toNoticeCategory(notice.type);
   return (
     <article className={styles.card} aria-label={notice.title}>
       <NoticeIdentity notice={notice} category={category} now={now} />
@@ -102,7 +81,7 @@ function NoticeIdentity({
       <p className={styles.meta}>
         <time dateTime={notice.publishedAt}>{dateFormat.format(new Date(notice.publishedAt))}</time>
         <span aria-hidden="true">·</span>
-        <span>{audienceLabel(notice)}</span>
+        <span>{getNoticeAudienceLabel(notice.audience)}</span>
       </p>
     </div>
   );

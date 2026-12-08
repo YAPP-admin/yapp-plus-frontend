@@ -7,19 +7,12 @@ import {
   NoticeBody,
   NoticeAttachments,
   useAdminNoticeRecipientsQuery,
+  getNoticeCategoryLabel,
+  getNoticeAudienceLabel,
 } from '~/features/notice-management';
 import type { NoticeDetailTab } from '../model/notice-detail-search';
 import { NoticeReaders } from './notice-readers';
 import * as styles from './notice-detail-page.css';
-
-const categoryLabels = { SESSION: '세션', OPERATION: '기타', ASSIGNMENT: '과제' } as const;
-
-const audienceLabels = {
-  ALL_USERS: '전체 사용자',
-  PLAYER: '활동회원',
-  OB: '정회원',
-  COMPLETED_MEMBER: '수료회원',
-} as const;
 
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
@@ -47,12 +40,7 @@ export function NoticeDetailContent({
       ? Math.round((notice.readCount / notice.recipientCount) * 100)
       : 0,
   };
-  let category: string = categoryLabels.OPERATION;
-  if (notice.type === 'SESSION') {
-    category = categoryLabels.SESSION;
-  } else if (notice.type === 'ASSIGNMENT') {
-    category = categoryLabels.ASSIGNMENT;
-  }
+  const category = getNoticeCategoryLabel(notice.type);
 
   function renderReaders() {
     if (readersQuery.isPending) {
@@ -198,15 +186,6 @@ function NoticeReadSummary({
   );
 }
 
-/** 대상 문구는 공지 종류와 대상 값에서 계산하며 중간 상태를 변경하지 않는다. */
-function getAudienceLabel(notice: AdminPostDetailResponse) {
-  if (notice.audience.type === 'POSITION') {
-    return `활동회원 · ${notice.audience.positions.join(', ')}`;
-  }
-
-  return audienceLabels[notice.audience.target ?? 'ALL_USERS'];
-}
-
 /** 종류·대상·제목·작성 시각을 하나의 정보 영역으로 표시한다. */
 function NoticeDetailHeader({
   notice,
@@ -222,7 +201,7 @@ function NoticeDetailHeader({
           {category}
         </Badge>
         <Badge variant="weak" tone="neutral">
-          {getAudienceLabel(notice)}
+          {getNoticeAudienceLabel(notice.audience)}
         </Badge>
         <span className={styles.metaSeparator} aria-hidden="true" />
         <time className={styles.createdAt} dateTime={notice.publishedAt}>
