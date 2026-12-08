@@ -8,6 +8,10 @@ import {
 import { useState, type ReactNode } from 'react';
 import { Popover } from '@seed-design/react';
 import { ActionButton } from '@yapp-plus/ui';
+import {
+  closeMutation as closeAttendanceMutation,
+  cancel1Mutation as cancelAttendanceMutation,
+} from '@yapp-plus/api/generated';
 import { Check, ChevronDown, X } from 'lucide-react';
 import {
   closeAttendance,
@@ -16,8 +20,6 @@ import {
   attendanceBadgeMutationOptions,
   attendanceCodeIssueMutationOptions,
   attendanceCodeReissueMutationOptions,
-  attendanceCloseCancelMutationOptions,
-  attendanceCloseMutationOptions,
   attendanceHistoryQueryOptions,
   attendanceOverrideMutationOptions,
   attendanceCodeQueryOptions,
@@ -1060,32 +1062,47 @@ function SessionAttendanceView({
       : attendanceCodeReissueMutationOptions(generationId, sessionId)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: attendanceCodeApiQueryKey }),
   });
-  const closeMutation = useMutation({
-    ...(generationId === undefined
-      ? {
-          mutationFn: async () => {
-            await closeAttendance(sessionId);
-          },
-        }
-      : attendanceCloseMutationOptions(generationId, sessionId)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: attendanceApiQueryKey });
-      void queryClient.invalidateQueries({ queryKey: sessionsApiQueryKey });
-    },
+  function invalidateAttendance() {
+    void queryClient.invalidateQueries({ queryKey: attendanceApiQueryKey });
+    void queryClient.invalidateQueries({ queryKey: sessionsApiQueryKey });
+  }
+  const apiClose = useMutation({
+    ...closeAttendanceMutation(),
+    onSuccess: invalidateAttendance,
   });
-  const cancelMutation = useMutation({
-    ...(generationId === undefined
-      ? {
-          mutationFn: async () => {
-            await cancelAttendance(sessionId);
-          },
-        }
-      : attendanceCloseCancelMutationOptions(generationId, sessionId)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: attendanceApiQueryKey });
-      void queryClient.invalidateQueries({ queryKey: sessionsApiQueryKey });
-    },
+  const apiCancel = useMutation({
+    ...cancelAttendanceMutation(),
+    onSuccess: invalidateAttendance,
   });
+  const previewClose = useMutation({
+    mutationFn: () => closeAttendance(sessionId),
+    onSuccess: invalidateAttendance,
+  });
+  const previewCancel = useMutation({
+    mutationFn: () => cancelAttendance(sessionId),
+    onSuccess: invalidateAttendance,
+  });
+  const closeMutation = generationId === undefined ? previewClose : apiClose;
+  const cancelMutation = generationId === undefined ? previewCancel : apiCancel;
+  const sessionPath =
+    generationId === undefined ? undefined : { generationId, sessionId: Number(sessionId) };
+  if (sessionPath && !Number.isInteger(sessionPath.sessionId)) {
+    throw new Error('세션 ID는 숫자 식별자여야 합니다.');
+  }
+  function handleClose() {
+    if (sessionPath) {
+      apiClose.mutate({ path: sessionPath });
+    } else {
+      previewClose.mutate();
+    }
+  }
+  function handleCancel() {
+    if (sessionPath) {
+      apiCancel.mutate({ path: sessionPath });
+    } else {
+      previewCancel.mutate();
+    }
+  }
   const teamReviewMutation = useMutation({
     ...(generationId === undefined
       ? {
@@ -1125,10 +1142,10 @@ function SessionAttendanceView({
         generationId={generationId}
         closePending={closeMutation.isPending}
         closeError={closeMutation.isError}
-        onClose={() => closeMutation.mutate()}
+        onClose={handleClose}
         cancelPending={cancelMutation.isPending}
         cancelError={cancelMutation.isError}
-        onCancel={() => cancelMutation.mutate()}
+        onCancel={handleCancel}
         teamDecisionPending={teamReviewMutation.isPending}
         teamDecisionError={teamReviewMutation.isError}
         onTeamDecision={(input) => teamReviewMutation.mutate(input)}
@@ -1160,10 +1177,10 @@ function SessionAttendanceView({
       onHistoryClose={() => setHistoryMember(null)}
       closePending={closeMutation.isPending}
       closeError={closeMutation.isError}
-      onClose={() => closeMutation.mutate()}
+      onClose={handleClose}
       cancelPending={cancelMutation.isPending}
       cancelError={cancelMutation.isError}
-      onCancel={() => cancelMutation.mutate()}
+      onCancel={handleCancel}
     />
   );
 }

@@ -1,10 +1,8 @@
 import {
   mutationOptions,
   queryOptions,
-  useMutation,
   useInfiniteQuery,
   useQuery,
-  useQueryClient,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from '@tanstack/react-query';
@@ -16,8 +14,6 @@ import {
   list7,
   list11Options,
   badge,
-  cancel1,
-  close,
   decide,
   detail5Options,
   override,
@@ -30,9 +26,7 @@ import {
   type TeamPhotoWithUrl,
 } from '@yapp-plus/api/generated';
 import { useEffect } from 'react';
-import type { CreateSessionInput } from './session';
 import { attendanceResultSchema } from './attendance';
-import { attendanceEditInputSchema } from './attendance-input';
 import type {
   AttendanceEditInput,
   AttendanceMutationInput,
@@ -45,23 +39,7 @@ import type {
   MemberScoreViewModel,
   TeamReviewViewModel,
 } from './attendance-view-model';
-import {
-  createSession,
-  getAttendanceHistory,
-  getAttendanceCode,
-  getTeamReviews,
-  updateSession,
-} from '../service';
-
-type MockAttendanceSelection = Pick<
-  AttendanceEditInput,
-  'status' | 'penaltyCategory' | 'durationBand'
-> & {
-  reason?: string | null;
-};
-type MockAttendanceRow = AdminAttendanceListResponse['items'][number] & {
-  mockSelections?: MockAttendanceSelection[];
-};
+import { getAttendanceHistory, getAttendanceCode, getTeamReviews } from '../service';
 
 const POSITION_BY_API_VALUE: Record<string, string> = {
   PM: 'pm',
@@ -407,19 +385,9 @@ function toMemberViewModel(
     toReportType(row.latestReportType) ??
     row.latestReportTypes.map(toReportType).find((type) => type !== null) ??
     null;
-  const mockSelections = (row as MockAttendanceRow).mockSelections;
-  const attendanceEdits =
-    mockSelections?.flatMap((selection) => {
-      const parsed = attendanceEditInputSchema.safeParse({
-        membershipId: String(row.membershipId),
-        reason: selection.reason ?? null,
-        ...selection,
-      });
-      return parsed.success ? [parsed.data] : [];
-    }) ??
-    row.selectedStatuses.map((selectedStatus) =>
-      toAttendanceEditFromSelectedStatus(String(row.membershipId), selectedStatus),
-    );
+  const attendanceEdits = row.selectedStatuses.map((selectedStatus) =>
+    toAttendanceEditFromSelectedStatus(String(row.membershipId), selectedStatus),
+  );
   return {
     membershipId: String(row.membershipId),
     name: row.userName,
@@ -539,15 +507,6 @@ export function toAttendanceOverrideRequest(
   };
 }
 
-function toMockAttendanceSelection(input: AttendanceEditInput): MockAttendanceSelection {
-  return {
-    status: input.status,
-    penaltyCategory: input.penaltyCategory,
-    durationBand: input.durationBand,
-    reason: input.reason,
-  };
-}
-
 function toAttendanceOverridePath(
   generationId: number,
   sessionId: string,
@@ -569,21 +528,6 @@ export const attendanceOverrideMutationOptions = (generationId: number, sessionI
         return;
       }
 
-      if (import.meta.env.VITE_API_MOCKING === 'true') {
-        const body: OverrideAttendanceRequest & {
-          mockSelections: MockAttendanceSelection[];
-        } = {
-          ...toAttendanceOverrideRequest(input),
-          mockSelections: inputs.map(toMockAttendanceSelection),
-        };
-        await override({
-          path: toAttendanceOverridePath(generationId, sessionId, primaryInput),
-          body,
-          throwOnError: true,
-        });
-        return;
-      }
-
       await override({
         path: toAttendanceOverridePath(generationId, sessionId, primaryInput),
         body: toAttendanceOverrideRequest(input),
@@ -602,26 +546,6 @@ export const attendanceBadgeMutationOptions = (generationId: number, sessionId: 
           membershipId: toNumberId(input.membershipId, '회원 ID'),
         },
         body: { enabled: input.verified },
-        throwOnError: true,
-      });
-    },
-  });
-
-export const attendanceCloseMutationOptions = (generationId: number, sessionId: string) =>
-  mutationOptions({
-    mutationFn: async () => {
-      await close({
-        path: { generationId, sessionId: toNumberId(sessionId, '세션 ID') },
-        throwOnError: true,
-      });
-    },
-  });
-
-export const attendanceCloseCancelMutationOptions = (generationId: number, sessionId: string) =>
-  mutationOptions({
-    mutationFn: async () => {
-      await cancel1({
-        path: { generationId, sessionId: toNumberId(sessionId, '세션 ID') },
         throwOnError: true,
       });
     },
@@ -852,25 +776,4 @@ export function useSessionsQueryState(generationId: number) {
 
 export function useMemberScoresQuery(generationId: number) {
   return useSuspenseQuery(memberScoresQueryOptions(generationId));
-}
-
-/** 생성 결과가 목록과 개수에 반영될 때까지 저장 완료를 기다립니다. */
-export function useCreateSessionMutation() {
-  const client = useQueryClient();
-
-  return useMutation({
-    mutationFn: createSession,
-    onSuccess: () => client.invalidateQueries({ queryKey: ['admin', 'generations'] }),
-  });
-}
-
-/** 수정 후에도 현재 필터를 유지하며 목록·정렬·개수를 다시 조회합니다. */
-export function useUpdateSessionMutation() {
-  const client = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: CreateSessionInput }) =>
-      updateSession(id, input),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['admin', 'generations'] }),
-  });
 }

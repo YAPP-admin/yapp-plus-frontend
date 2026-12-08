@@ -3,16 +3,13 @@ import { QueryClientProvider, useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense, type ReactNode } from 'react';
 import { HttpResponse, http } from 'msw';
 import { expect, it } from 'vitest';
-import { zList8Response } from '@yapp-plus/api/generated';
-import { z } from 'zod';
+import { closeMutation, cancel1Mutation, zList8Response } from '@yapp-plus/api/generated';
 import { createAdminQueryClient } from '~/query-client';
 import { apiBaseUrl, server } from '~/mocks/server';
 import {
   attendanceBadgeMutationOptions,
   attendanceCodeIssueMutationOptions,
   attendanceCodeReissueMutationOptions,
-  attendanceCloseCancelMutationOptions,
-  attendanceCloseMutationOptions,
   attendanceOverrideMutationOptions,
   attendanceCodeApiQueryOptions,
   memberScoreDetailQueryOptions,
@@ -397,12 +394,12 @@ it('출결 변경 mutation이 생성 SDK 계약에 맞는 요청을 보낸다', 
     .execute({ membershipId: '1001', verified: true });
   await client
     .getMutationCache()
-    .build(client, attendanceCloseMutationOptions(33, '101'))
-    .execute(undefined);
+    .build(client, closeMutation())
+    .execute({ path: { generationId: 33, sessionId: 101 } });
   await client
     .getMutationCache()
-    .build(client, attendanceCloseCancelMutationOptions(33, '101'))
-    .execute(undefined);
+    .build(client, cancel1Mutation())
+    .execute({ path: { generationId: 33, sessionId: 101 } });
 
   expect(overrideBody).toEqual({
     statuses: ['LATE_THREE_HOUR'],
@@ -498,18 +495,10 @@ it('mock 무단결석 선택은 -20점과 선택 정보를 다시 조회해도 �
     body: JSON.stringify({
       statuses: ['UNEXCUSED_ABSENT'],
       reason: null,
-      mockSelections: [
-        {
-          status: 'absent',
-          penaltyCategory: 'unauthorized',
-          durationBand: null,
-          reason: null,
-        },
-      ],
     }),
   });
   const refreshedResponse = await fetch(attendanceUrl);
-  const refreshed = z.object({ items: z.array(z.unknown()) }).parse(await refreshedResponse.json());
+  const refreshed = zList8Response.parse(await refreshedResponse.json());
 
   expect(updateResponse.ok).toBe(true);
   expect(refreshed.items).toEqual(
@@ -518,9 +507,8 @@ it('mock 무단결석 선택은 -20점과 선택 정보를 다시 조회해도 �
         membershipId: Number(membershipId),
         status: 'ABSENT',
         scoreDelta: -20,
-        mockSelections: [
-          expect.objectContaining({ status: 'absent', penaltyCategory: 'unauthorized' }),
-        ],
+        selectedStatuses: ['UNEXCUSED_ABSENT'],
+        effectiveStatus: 'ABSENT',
       }),
     ]),
   );
