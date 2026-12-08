@@ -77,14 +77,14 @@ export function useSettlementSend(afterpartyId: number) {
   };
 }
 
-/** 성공하거나 응답을 확인할 수 없을 때 서버 상태를 다시 조회합니다. */
+/** 성공 후 생성 Query key를 무효화합니다. 조회 실패는 저장 실패로 바꾸지 않습니다. */
 export function useSettlementPayment(afterpartyId: number, settlementId: number) {
   const { apiOptions } = useNativeAuthSession();
   const queryClient = useQueryClient();
   const options = { ...apiOptions, path: { afterpartyId, settlementId } };
   return useMutation({
     ...paymentMutation(apiOptions),
-    onSettled: () => {
+    onSuccess: () => {
       const listOptions = { ...apiOptions, path: { afterpartyId } };
       [
         detailQueryKey(options),
