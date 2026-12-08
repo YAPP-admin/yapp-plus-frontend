@@ -11,3 +11,5 @@ export { SettlementSendPage } from './ui/settlement-send-page';
 export { SettlementStatusPage } from './ui/settlement-status-page';
 
 export { SettlementEditPage } from './ui/settlement-edit-page';
+
+export { SettlementListLivePage } from './ui/settlement-list-live-page';

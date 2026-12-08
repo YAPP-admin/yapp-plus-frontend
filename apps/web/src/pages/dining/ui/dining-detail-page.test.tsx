@@ -19,10 +19,16 @@ vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({
     children,
     activityParams,
+    activityName,
   }: {
     children: React.ReactNode;
-    activityParams: { diningId: string };
-  }) => <a href={`/dining/${activityParams.diningId}`}>{children}</a>,
+    activityName: string;
+    activityParams: { diningId: string; settlementId?: string };
+  }) => (
+    <a href={`${activityName}/${activityParams.diningId}/${activityParams.settlementId ?? ''}`}>
+      {children}
+    </a>
+  ),
 }));
 const item = {
   ...fakeAppAfterpartyListItemResponse(),
@@ -353,4 +359,54 @@ it('저장 후 재조회 실패는 조회 재시도를 제공하고 저장 오�
   expect(await screen.findByRole('button', { name: '다시 시도' })).toBeVisible();
   expect(screen.queryByText(/저장하지 못했어요/)).not.toBeInTheDocument();
   expect(save).toHaveBeenCalledTimes(1);
+});
+
+it('정산자와 납부 대상은 역할별 API와 링크를 사용한다', async () => {
+  const summaries: string[] = [];
+  const details: string[] = [];
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlements`, () =>
+      HttpResponse.json({
+        items: [true, false, false].map((isMe, index) => ({
+          settlementId: index + 10,
+          afterpartyId: 3,
+          creatorName: isMe ? '본인' : '다른 회원',
+          participantCount: 3,
+          myAmount: isMe ? 0 : 700,
+          isMe,
+          paymentStatus: isMe || index === 2 ? null : 'UNPAID',
+          bank: null,
+          accountNumber: null,
+          accountHolder: null,
+        })),
+        nextCursor: null,
+      }),
+    ),
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlements/:id/summary`, ({ params }) => {
+      summaries.push(String(params.id));
+      return HttpResponse.json({ perPersonAmount: 500 });
+    }),
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlements/:id`, ({ params }) => {
+      details.push(String(params.id));
+      return HttpResponse.json({
+        perPersonAmount: 700,
+        paymentStatus: 'UNPAID',
+        statusChangedAt: null,
+        isMe: false,
+      });
+    }),
+  );
+  mount(<DiningDetailPage diningId="3" />);
+  expect(await screen.findByRole('link', { name: '본인님 정산' })).toHaveAttribute(
+    'href',
+    'SettlementStatus/3/10',
+  );
+  expect(screen.getByRole('link', { name: '다른 회원님 정산' })).toHaveAttribute(
+    'href',
+    'SettlementSend/3/',
+  );
+  expect(screen.getByText('500원')).toBeVisible();
+  expect(screen.getByText('700원')).toBeVisible();
+  expect(summaries).toEqual(['10']);
+  expect(details).toEqual(['11']);
 });

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   listInfiniteOptions,
   summaryOptions,
+  detailOptions,
   zSettlementListResponse,
   zSettlementListItemResponse,
   zSettlementSummaryResponse,
@@ -37,9 +38,13 @@ export function DiningLiveSettlements({ diningId }: { diningId: string }) {
     initialPageParam: { path: { afterpartyId: Number(diningId) } },
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
-  const items = list.data.pages.flatMap((page) => LIST_SCHEMA.parse(page).items);
+  const items = list.data.pages
+    .flatMap((page) => LIST_SCHEMA.parse(page).items)
+    .filter((item) => item.isMe || item.paymentStatus !== null);
+  const ownItems = items.filter((item) => item.isMe);
+  const payableItems = items.filter((item) => !item.isMe);
   const summaries = useSuspenseQueries({
-    queries: items.map((item) => ({
+    queries: ownItems.map((item) => ({
       ...summaryOptions({
         ...apiOptions,
         path: { afterpartyId: Number(diningId), settlementId: item.settlementId },
@@ -47,13 +52,30 @@ export function DiningLiveSettlements({ diningId }: { diningId: string }) {
       select: (data: unknown) => SUMMARY_SCHEMA.parse(data),
     })),
   });
+  const details = useSuspenseQueries({
+    queries: payableItems.map((item) => ({
+      ...detailOptions({
+        ...apiOptions,
+        path: { afterpartyId: Number(diningId), settlementId: item.settlementId },
+      }),
+      select: (data: unknown) => SUMMARY_SCHEMA.parse(data),
+    })),
+  });
+  const amounts = new Map([
+    ...ownItems.map(
+      (item, index) => [item.settlementId, summaries[index]?.data.perPersonAmount] as const,
+    ),
+    ...payableItems.map(
+      (item, index) => [item.settlementId, details[index]?.data.perPersonAmount] as const,
+    ),
+  ]);
   return (
     <>
       <DiningSettlementSection
         diningId={diningId}
-        items={items.map((item, index) => {
-          const summary = summaries[index];
-          if (!summary) {
+        items={items.map((item) => {
+          const chargeAmount = amounts.get(item.settlementId);
+          if (chargeAmount === undefined) {
             throw new Error('정산 요약을 불러오지 못했어요.');
           }
           return {
@@ -61,7 +83,7 @@ export function DiningLiveSettlements({ diningId }: { diningId: string }) {
             payerName: item.creatorName,
             isMine: item.isMe,
             memberCount: item.participantCount,
-            chargeAmount: summary.data.perPersonAmount,
+            chargeAmount,
           };
         })}
       />

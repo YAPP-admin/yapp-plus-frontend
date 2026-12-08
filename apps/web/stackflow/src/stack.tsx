@@ -79,13 +79,9 @@ export const activityComponents = {
     })),
   ),
   SettlementList: lazy<Partial<SettlementListSelection>>(() =>
-    import.meta.env.DEV
-      ? import('./development/settlement-list-preview').then(({ SettlementListPreview }) => ({
-          default: SettlementListPreview,
-        }))
-      : import('./activities/activities').then(({ NotFoundActivity }) => ({
-          default: NotFoundActivity,
-        })),
+    import('./activities/activities').then(({ SettlementListActivity }) => ({
+      default: SettlementListActivity,
+    })),
   ),
   Tabs: lazy<TabsParams>(() =>
     import('./activities/activities').then(({ TabsActivity }) => ({

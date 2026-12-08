@@ -50,10 +50,43 @@ vi.mock(import('@yapp-plus/app-bridge/web'), async (importOriginal) => ({
 const popstateListeners: EventListenerOrEventListenerObject[] = [];
 const stackflowIntervals = new Set<ReturnType<typeof globalThis.setInterval>>();
 
+function mockSettlementList() {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties`, () =>
+      HttpResponse.json({
+        items: [
+          { afterpartyId: 1, title: '33기 OT 뒤풀이', startsAt: '2026-03-21T09:30:00Z' },
+          { afterpartyId: 3, title: '32기 데모데이 회식', startsAt: '2025-08-30T10:00:00Z' },
+        ],
+        nextCursor: null,
+      }),
+    ),
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlements`, () =>
+      HttpResponse.json({
+        items: [
+          {
+            settlementId: 6,
+            creatorUserId: 1,
+            isMe: true,
+            myAmount: 0,
+            paymentStatus: null,
+            bank: null,
+            accountNumber: null,
+            accountHolder: null,
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+  );
+}
+
 it('정산 목록의 탭·필터를 복원하고 직접 진입에서 마이페이지로 돌아간다', async () => {
+  mockSettlementList();
   window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
   // 탭·필터 복원 검증에는 실제 화면 전환 시간 대기가 필요하지 않습니다.
   renderStack({ reducedMotion: true });
+  await screen.findByRole('link', { name: '32기 데모데이 회식' }, { timeout: 5000 });
   const page = await waitForTopHeading('뒤풀이 정산');
   expect(page.getByRole('tab', { name: '받을 돈' })).toHaveAttribute('aria-selected', 'true');
   expect(page.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
@@ -74,10 +107,12 @@ it('정산 목록의 탭·필터를 복원하고 직접 진입에서 마이페�
 }, 15000);
 
 it('받을 돈 목록에서 현황을 열고 원래 필터로 돌아간다', async () => {
+  mockSettlementList();
   window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
   renderStack();
+  await screen.findByRole('link', { name: '32기 데모데이 회식' }, { timeout: 5000 });
   const list = await waitForTopHeading('뒤풀이 정산');
-  await userEvent.click(list.getByRole('link', { name: '32기 데모데이 회식' }));
+  await userEvent.click(await list.findByRole('link', { name: '32기 데모데이 회식' }));
   const status = await waitForTopHeading('정산 현황');
   expect(await status.findByText('송금을 완료했어요!')).toBeVisible();
   await userEvent.click(status.getByRole('button', { name: '뒤로가기' }));
@@ -154,12 +189,12 @@ it('회식의 본인 정산에서 동일한 현황으로 이동하고 회식으�
   await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
 });
 
-it('운영에서는 개발용 정산 목록을 노출하지 않는다', async () => {
+it('운영 정산 목록은 로그인 안내를 제공하고 예시 금액을 표시하지 않는다', async () => {
   vi.stubEnv('DEV', false);
   window.history.replaceState({}, '', '/my/settlements');
   renderStack();
-  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
-  expect(screen.queryByRole('tab', { name: '받을 돈' })).toBeNull();
+  expect(await screen.findByText('YAPP+ 앱에 로그인한 후 정산을 확인할 수 있어요.')).toBeVisible();
+  expect(screen.queryByText('남은 금액 50,000원')).toBeNull();
 });
 const addWindowListener = window.addEventListener.bind(window);
 const addInterval = globalThis.setInterval.bind(globalThis);
@@ -1270,13 +1305,15 @@ it('정산 명단 직접 진입과 개발 등록 링크가 같은 화면을 열�
   expect(await screen.findByRole('checkbox', { name: '서야뿌' })).toBeVisible();
 });
 
-it('운영에서는 정산 명단 개발 단계를 노출하지 않는다', async () => {
+it('운영 로그인 회원은 정산 명단을 열고 상세로 복귀한다', async () => {
   vi.stubEnv('DEV', false);
   vi.stubEnv('VITE_API_MOCKING', 'false');
   window.history.replaceState({}, '', '/dining/3/settlements/new');
-  renderStack();
-  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
-  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  renderStack({ native: true });
+  const page = await waitForTopHeading('정산할 사람');
+  expect(await page.findByRole('checkbox', { name: '서야뿌' })).toBeVisible();
+  await userEvent.click(page.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
 });
 
 it('정산 금액 step에서 browser back으로 명단에 돌아와도 입력 초안을 유지한다', async () => {
@@ -1356,19 +1393,38 @@ it('송금 상세 직접 진입에서 상태를 변경하고 보낼 돈 목록�
   await waitFor(() => expect(window.location.pathname).toBe('/my/settlements'));
 });
 
-it.each(['/my/settlements/4', '/my/settlements/4/5', '/my/settlements/4/7/edit'])(
-  '운영에서는 정산 상세·현황·수정 직접 진입을 노출하지 않는다: %s',
-  async (path) => {
-    vi.stubEnv('DEV', false);
-    window.history.replaceState({}, '', path);
-    renderStack();
-    const page = await waitForTopHeading('페이지를 찾을 수 없어요');
-    expect(page.getByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: '수정하기' })).toBeNull();
-    expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.queryByRole('button', { name: '송금 완료' })).toBeNull();
-  },
-);
+it.each([
+  { path: '/my/settlements/4', title: '뒤풀이 정산' },
+  { path: '/my/settlements/4/5', title: '정산 현황' },
+  { path: '/my/settlements/4/7/edit', title: '정산 수정' },
+])('운영 정산 직접 진입도 인증 안내를 유지한다: $path', async ({ path, title }) => {
+  vi.stubEnv('DEV', false);
+  window.history.replaceState({}, '', path);
+  renderStack();
+  expect(
+    (
+      await screen.findAllByText(
+        path.endsWith('/edit')
+          ? 'YAPP+ 앱에 로그인한 후 정산을 수정할 수 있어요.'
+          : 'YAPP+ 앱에 로그인한 후 정산을 확인할 수 있어요.',
+      )
+    ).length,
+  ).toBeGreaterThan(0);
+  await waitForTopHeading(title);
+  expect(screen.queryByRole('button', { name: '송금했어요' })).toBeNull();
+});
+
+it.each([
+  { path: '/my/settlements/1', title: '뒤풀이 정산', content: '이야뿌님 정산' },
+  { path: '/my/settlements/4/5', title: '정산 현황', content: '내 정산' },
+  { path: '/my/settlements/4/7/edit', title: '정산 수정', content: '총 금액' },
+])('운영 로그인 회원은 정산 화면을 연다: $path', async ({ path, title, content }) => {
+  vi.stubEnv('DEV', false);
+  window.history.replaceState({}, '', path);
+  renderStack({ native: true });
+  expect(await screen.findByText(content)).toBeVisible();
+  await waitForTopHeading(title);
+});
 
 it('홈의 제출 사진은 browser back·상단 뒤로가기로 뷰어만 닫고 같은 홈을 유지한다', async () => {
   const photo = {

@@ -97,20 +97,18 @@ export function MyPage() {
       <hr className={sectionDivider} />
 
       <VStack as="nav" px="x5" mt="x2_5" aria-label="마이페이지 메뉴">
-        {import.meta.env.DEV && (
-          <HStack asChild align="center" justify="space-between" py="x4">
-            <ActivityLink activityName="SettlementList" activityParams={{}} className={menuItem}>
-              <span className={menuLabel}>뒤풀이 정산</span>
-              <Image
-                src="/images/my/chevron-right.svg"
-                alt=""
-                width={24}
-                height={24}
-                className={menuChevron}
-              />
-            </ActivityLink>
-          </HStack>
-        )}
+        <HStack asChild align="center" justify="space-between" py="x4">
+          <ActivityLink activityName="SettlementList" activityParams={{}} className={menuItem}>
+            <span className={menuLabel}>뒤풀이 정산</span>
+            <Image
+              src="/images/my/chevron-right.svg"
+              alt=""
+              width={24}
+              height={24}
+              className={menuChevron}
+            />
+          </ActivityLink>
+        </HStack>
         <HStack asChild align="center" justify="space-between" py="x4">
           <ActivityLink activityName="Attendance" activityParams={{}} className={menuItem}>
             <span className={menuLabel}>출석 내역</span>

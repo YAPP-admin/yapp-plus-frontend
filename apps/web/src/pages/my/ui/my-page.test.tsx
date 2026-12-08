@@ -420,3 +420,9 @@ it.each([
     expect(screen.queryByLabelText(`${area} 불러오는 중`)).not.toBeInTheDocument();
   },
 );
+
+it('운영 마이페이지에도 뒤풀이 정산 메뉴를 표시한다', async () => {
+  vi.stubEnv('DEV', false);
+  renderPage(true);
+  expect(await screen.findByRole('link', { name: '뒤풀이 정산' })).toBeVisible();
+});
