@@ -1208,7 +1208,7 @@ it('회식 신청 직접 진입은 실제 상세를 조회하고 뒤로가면 �
   window.history.replaceState({}, '', '/dining/42/attendance');
   renderStack();
   const view = await waitForTopHeading('참석 여부');
-  expect(await view.findByText('참석 여부 변경은 준비 중이에요.')).toBeVisible();
+  expect(await view.findByRole('heading', { name: '참석 조사가 마감되었어요.' })).toBeVisible();
   await userEvent.click(view.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
   const detail = await waitForTopHeading('뒤풀이');
@@ -1486,4 +1486,75 @@ it('정산 증빙은 카드별 사진을 구분하고 이동·만료·뒤로가�
   await userEvent.click(first.getByRole('button', { name: '증빙 사진 3장 보기' }));
   viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
   expect(viewer.getByText('1 / 3')).toBeVisible();
+});
+
+it('응답 수정 직접 진입은 저장 후 부모 상세와 최신 응답·완료 안내로 복귀한다', async () => {
+  let response = 'ATTENDING';
+  const deadline = new Date(Date.now() + 86_400_000).toISOString();
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+      HttpResponse.json({
+        afterpartyId: 42,
+        title: '응답 수정 회식',
+        content: '안내',
+        startsAt: deadline,
+        deadline,
+        state: 'OPEN',
+        response,
+        attendingCount: 7,
+      }),
+    ),
+    http.put(`${apiBaseUrl}/api/afterparties/42/response`, async ({ request }) => {
+      expect(await request.json()).toEqual({ response: 'NOT_ATTENDING' });
+      response = 'NOT_ATTENDING';
+      return HttpResponse.json({ response, respondedAt: new Date().toISOString() });
+    }),
+  );
+  window.history.replaceState({}, '', '/dining/42/attendance');
+  renderStack();
+  const edit = await waitForTopHeading('참석 여부 수정');
+  expect(edit.getByRole('radio', { name: '참석' })).toBeChecked();
+  await userEvent.click(edit.getByRole('radio', { name: '불참' }));
+  await userEvent.click(edit.getByRole('button', { name: '수정' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
+  const detail = await waitForTopHeading('참석 여부');
+  expect(within(detail.getByRole('region', { name: '참석 응답' })).getByText('불참')).toBeVisible();
+  expect(screen.getByText('불참으로 수정했어요')).toBeVisible();
+});
+
+it('응답 수정의 뒤로가기·브라우저 뒤로가기는 저장하지 않고 기존 응답을 유지한다', async () => {
+  const deadline = new Date(Date.now() + 86_400_000).toISOString();
+  const save = vi.fn<() => Response>(() => HttpResponse.json({ respondedAt: null }));
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+      HttpResponse.json({
+        afterpartyId: 42,
+        title: '수정 취소 회식',
+        content: '안내',
+        startsAt: deadline,
+        deadline,
+        state: 'OPEN',
+        response: 'ATTENDING',
+        attendingCount: 7,
+      }),
+    ),
+    http.put(`${apiBaseUrl}/api/afterparties/42/response`, save),
+  );
+  window.history.replaceState({}, '', '/dining/42');
+  renderStack();
+  let detail = await waitForTopHeading('참석 여부');
+  await userEvent.click(detail.getByRole('link', { name: '수정' }));
+  let edit = await waitForTopHeading('참석 여부 수정');
+  await userEvent.click(edit.getByRole('radio', { name: '불참' }));
+  await userEvent.click(edit.getByRole('button', { name: '뒤로가기' }));
+  detail = await waitForTopHeading('참석 여부');
+  expect(within(detail.getByRole('region', { name: '참석 응답' })).getByText('참석')).toBeVisible();
+  await userEvent.click(detail.getByRole('link', { name: '수정' }));
+  edit = await waitForTopHeading('참석 여부 수정');
+  expect(edit.getByRole('radio', { name: '참석' })).toBeChecked();
+  await userEvent.click(edit.getByRole('radio', { name: '불참' }));
+  act(() => window.history.back());
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
+  await waitForTopHeading('참석 여부');
+  expect(save).not.toHaveBeenCalled();
 });

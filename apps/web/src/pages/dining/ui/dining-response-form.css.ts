@@ -53,3 +53,8 @@ export const responseChoice = style({
 });
 
 export const responseChoiceLabel = style({ color: 'inherit', font: 'inherit' });
+
+export const responseNoticeIcon = style({
+  flexShrink: 0,
+  '@media': { '(prefers-color-scheme: dark)': { filter: 'invert(1)' } },
+});
