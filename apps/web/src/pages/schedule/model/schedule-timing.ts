@@ -1,18 +1,12 @@
-/** 종료 날짜가 없는 회원 일정의 임시 날짜 계산을 표시와 종료 판정에서 공유합니다. */
+/** 서버가 제공한 KST 종료 날짜를 일정 표시와 종료 판정에서 공유합니다. */
 import type { CurrentGenerationSessionItemResponse } from '@yapp-plus/api/generated';
-import {
-  koreanDateString,
-  koreanTimestamp,
-  nextKoreanMidnight,
-} from '@/shared/lib/korean-date-time';
+import { koreanTimestamp, nextKoreanMidnight } from '@/shared/lib/korean-date-time';
 
-/** 검증·정규화된 KST 일정만 받습니다. 실제 endDate 계약 도입 시 다음 날 추정을 제거합니다. */
+/** 시간의 대소 관계로 날짜를 추정하지 않고 응답의 실제 종료일을 사용합니다. */
 export function getScheduleTiming(
-  session: Pick<CurrentGenerationSessionItemResponse, 'date' | 'startTime' | 'endTime'>,
+  session: Pick<CurrentGenerationSessionItemResponse, 'date' | 'endDate' | 'endTime'>,
 ) {
-  const startsAt = koreanTimestamp(session.date, session.startTime);
-  const sameDayEnd = koreanTimestamp(session.date, session.endTime);
-  const endsNextDay = sameDayEnd < startsAt;
-  const endDate = endsNextDay ? koreanDateString(nextKoreanMidnight(session.date)) : session.date;
+  const endDate = session.endDate;
+  const endsNextDay = koreanTimestamp(endDate) === nextKoreanMidnight(session.date);
   return { endsNextDay, endDate, endsAt: koreanTimestamp(endDate, session.endTime) };
 }
