@@ -1,21 +1,11 @@
 /** 상태별 수금 명단과 오류·빈 목록·추가 조회를 표시합니다. */
+import { POSITION_LABELS } from '@/shared/lib/position-label';
 import { Avatar, Box, HStack, Skeleton, VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import { useSettlementRecipients } from '../model/use-settlement-status';
 import { SettlementStatusSkeleton } from './settlement-status-skeleton';
 import * as statusStyles from './settlement-status-page.css';
-
-const POSITION_LABELS = {
-  PM: 'PM',
-  DESIGN: 'Designer',
-  WEB: 'Web',
-  ANDROID: 'Android',
-  IOS: 'iOS',
-  MOBILE: 'Mobile',
-  SERVER: 'Server',
-  AI_NATIVE: 'AI Native',
-};
 
 /** 요약의 1인 금액을 표시하며 명단을 별도로 조회·페이지네이션합니다. */
 export function SettlementRecipientList({

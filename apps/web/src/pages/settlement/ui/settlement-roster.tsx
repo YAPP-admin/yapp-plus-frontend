@@ -1,21 +1,11 @@
 /** 검색·필터는 받은 후보 목록 안에서 처리하고 선택 초안은 상위 폼이 소유합니다. */
+import { POSITION_LABELS } from '@/shared/lib/position-label';
 import { useState } from 'react';
 import { HStack, VStack, Checkbox } from '@seed-design/react';
 import { IconCheckmarkLine, IconMagnifyingglassLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Badge, Text, TextField, TextFieldInput } from '@yapp-plus/ui';
 import type { SettlementCandidate } from '../model/settlement-candidates';
 import * as styles from './settlement-roster.css';
-
-const POSITION_LABELS = {
-  PM: 'PM',
-  DESIGN: 'Designer',
-  ANDROID: 'Android',
-  IOS: 'iOS',
-  WEB: 'Web',
-  MOBILE: 'Mobile',
-  SERVER: 'Server',
-  AI_NATIVE: 'AI Native',
-};
 
 const FILTERS = ['전체', '선택', '미선택'] as const;
 

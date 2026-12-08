@@ -86,6 +86,32 @@ export function createMemberDiningHandlers(baseUrl: string) {
         }));
       return HttpResponse.json({ items, nextCursor: null });
     }),
+    factory.pick.attendees(({ params }) => {
+      const dining = dinings.find((item) => String(item.afterpartyId) === params.afterpartyId);
+      if (!dining) {
+        return new HttpResponse(null, { status: 404 });
+      }
+      if (dining.response === 'UNANSWERED') {
+        return new HttpResponse(null, { status: 403 });
+      }
+      const names = ['김야뿌', '이야뿌', '박야뿌', '최야뿌', '정야뿌', '강야뿌', '서야뿌'];
+      const positions = ['DESIGN', 'DESIGN', 'PM', 'ANDROID', 'IOS', 'WEB', 'SERVER'] as const;
+      return HttpResponse.json({
+        afterpartyId: dining.afterpartyId,
+        attendingCount: 7,
+        nextCursor: null,
+        items: names.map((name, index) => ({
+          recipientId: index + 100,
+          userId: index + (dining.response === 'ATTENDING' ? 1 : 2),
+          membershipId: index + 1,
+          name,
+          teamId: (index % 4) + 1,
+          teamName: `${(index % 4) + 1}팀`,
+          position: positions[index],
+          isMe: dining.response === 'ATTENDING' && index === 0,
+        })),
+      });
+    }),
     factory.pick.detail4(({ params }) => {
       const dining = dinings.find((item) => String(item.afterpartyId) === params.afterpartyId);
       return dining ? HttpResponse.json(dining) : new HttpResponse(null, { status: 404 });
