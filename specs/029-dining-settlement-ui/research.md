@@ -1,5 +1,8 @@
 # 조사와 결정
 
+아래는 초기 조사 이력이다. 최신 정책·계약·진행 상태는 [명세](spec.md), [API 계약](contracts/api.md),
+[작업 목록의 R 작업](tasks.md)을 따른다. 과거 표의 미구현·확인 대기를 현재 상태로 해석하지 않는다.
+
 - 초기 조사 당시 `pages/dining`에는 목록·응답·수정 시트·마감 명단이 있었고 정산 UI는 없었다. 현재는 #580으로 회식·정산 SDK가 반영됐다. API 연결과 4B 이후 UI는 아직 미구현이다.
 - 참석 신청·수정 URL은 `/dining/:diningId/attendance`로 분리한다. 이전 fixture 구현의 상세 수명 Context는 제거 대상이며 API 연결 후 저장 결과는 서버에서 재조회한다. 참석 단위는 Q1 답변 대기다. 정산 표시 UI는 개시 전·후 읽기 전용 fixture로 검수한다.
 - 개발 전용 인증 예외는 `stackflow/src/account-boundary.tsx`에 있다. 새 DEV Activity만 같은 방식으로 연결한다.
