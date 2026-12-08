@@ -14,6 +14,7 @@ afterEach(() => vi.unstubAllEnvs());
 const session = {
   ...fakeCurrentGenerationSessionItemResponse(),
   date: '2026-11-07',
+  endDate: '2026-11-07',
   startTime: '13:30',
   endTime: '18:00',
 };
@@ -48,7 +49,7 @@ it.each([
   { date: '2026-02-29' },
   { startTime: '25:00' },
   { endTime: '25:00' },
-  { startDate: 'invalid' },
+  { endDate: 'invalid' },
   { sessionId: Number.MAX_SAFE_INTEGER + 1 },
   { type: 'UNKNOWN' },
 ])('잘못된 일정 %j를 Zod로 거부한다', async (change) => {
@@ -64,7 +65,7 @@ it.each([
   expect(client.getQueryData(options.queryKey)).toBeUndefined();
 });
 
-it('두 번째 일정의 시간 역전을 허용하고 startDate를 실제 Query 결과에 반영한다', async () => {
+it('서버의 여러 날 일정을 실제 Query 결과에 보존한다', async () => {
   const response = {
     ...scheduleFixture,
     sessions: [
@@ -72,8 +73,8 @@ it('두 번째 일정의 시간 역전을 허용하고 startDate를 실제 Query
       {
         ...session,
         sessionId: 222,
-        date: undefined,
-        startDate: '2026-11-21',
+        date: '2026-11-21',
+        endDate: '2026-11-24',
         startTime: '14:30',
         endTime: '10:00',
       },
@@ -84,40 +85,41 @@ it('두 번째 일정의 시간 역전을 허용하고 startDate를 실제 Query
   );
   const client = new QueryClient();
   const data = await client.fetchQuery(options);
-  expect(data.sessions[1]).toMatchObject({ sessionId: 222, date: '2026-11-21' });
+  expect(data.sessions[1]).toMatchObject({
+    sessionId: 222,
+    date: '2026-11-21',
+    endDate: '2026-11-24',
+  });
   expect(client.getQueryData(options.queryKey)).toEqual(data);
   const overnight = data.sessions[1];
   if (!overnight) {
     throw new Error('두 번째 일정이 필요합니다.');
   }
   expect(getScheduleTiming(overnight)).toEqual({
-    endsNextDay: true,
-    endDate: '2026-11-22',
-    endsAt: Date.parse('2026-11-22T10:00:00+09:00'),
+    endsNextDay: false,
+    endDate: '2026-11-24',
+    endsAt: Date.parse('2026-11-24T10:00:00+09:00'),
   });
 });
 
-it.each([
-  [{ startDate: '2026-11-21' }, '2026-11-21'],
-  [{ startDate: null }, session.date],
-  [{ startDate: undefined }, session.date],
-] as const)('시작 날짜의 nullish 우선순위를 적용한다: %j', (change, date) => {
-  const data = scheduleSchema.parse({ ...scheduleFixture, sessions: [{ ...session, ...change }] });
-  expect(data.sessions[0]?.date).toBe(date);
+it('명세 밖의 startDate로 서버의 시작 날짜를 덮어쓰지 않는다', () => {
+  const data = scheduleSchema.parse({
+    ...scheduleFixture,
+    sessions: [{ ...session, startDate: '2026-11-21' }],
+  });
+  expect(data.sessions[0]?.date).toBe(session.date);
 });
 
 it.each([
-  ['2026-11-21', '14:30', '10:00', '2026-11-22', true],
-  ['2026-01-31', '23:59:59', '00:00', '2026-02-01', true],
-  ['2026-12-31', '23:00', '01:00', '2027-01-01', true],
-  ['2028-02-28', '23:00', '01:00', '2028-02-29', true],
-  ['2028-02-29', '23:00', '01:00', '2028-03-01', true],
-  ['2026-11-21', '14:30', '14:30:00', '2026-11-21', false],
-  ['2026-11-21', '14:30:01', '14:30', '2026-11-22', true],
+  ['2026-11-21', '2026-11-21', '18:00', false],
+  ['2026-11-21', '2026-11-22', '10:00', true],
+  ['2026-12-31', '2027-01-01', '01:00', true],
+  ['2028-02-28', '2028-02-29', '01:00', true],
+  ['2026-11-21', '2026-11-24', '18:00', false],
 ] as const)(
-  'KST 날짜 경계를 계산한다: %s %s → %s',
-  (date, startTime, endTime, endDate, endsNextDay) => {
-    expect(getScheduleTiming({ date, startTime, endTime })).toEqual({
+  '서버의 KST 종료 날짜를 사용한다: %s → %s %s',
+  (date, endDate, endTime, endsNextDay) => {
+    expect(getScheduleTiming({ date, endDate, endTime })).toEqual({
       endDate,
       endsNextDay,
       endsAt: Date.parse(`${endDate}T${endTime}+09:00`),

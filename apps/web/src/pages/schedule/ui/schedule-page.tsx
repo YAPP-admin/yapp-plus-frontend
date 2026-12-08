@@ -63,13 +63,14 @@ function ScheduleList() {
         <List.Root className={list} aria-label="세션 일정 목록">
           {data.sessions.map((session) => {
             const timing = getScheduleTiming(session);
+            const endDateLabel = formatScheduleEndDate(session.date, timing);
             return (
               <li key={String(session.sessionId)}>
                 <ScheduleItem
                   title={session.name}
                   date={`${Number(session.date.slice(5, 7))}.${Number(session.date.slice(8))} (${KOREAN_WEEKDAY.format(koreanTimestamp(session.date))})`}
                   location={session.location ?? '-'}
-                  time={`${formatKoreanTime(session.startTime)} ~ ${timing.endsNextDay ? '다음 날 ' : ''}${formatKoreanTime(session.endTime)}`}
+                  time={`${formatKoreanTime(session.startTime)} ~ ${endDateLabel}${formatKoreanTime(session.endTime)}`}
                   chipText={session.type === 'REGULAR' ? '정규 세션' : undefined}
                   isPast={timing.endsAt <= dataUpdatedAt}
                 />
@@ -82,4 +83,14 @@ function ScheduleList() {
       )}
     </>
   );
+}
+
+function formatScheduleEndDate(
+  startDate: string,
+  { endDate, endsNextDay }: ReturnType<typeof getScheduleTiming>,
+) {
+  if (endDate === startDate) {
+    return '';
+  }
+  return endsNextDay ? '다음 날 ' : `${Number(endDate.slice(5, 7))}.${Number(endDate.slice(8))} `;
 }
