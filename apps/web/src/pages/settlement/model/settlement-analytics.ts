@@ -25,9 +25,9 @@ export function getSettlementSavedEvent(
           ...(
             ['bank', 'accountNumber', 'accountHolder', 'totalAmount', 'perPersonAmount'] as const
           ).filter((field) => original[field] !== submitted[field]),
-          ...(sameIds(original.recipientIds ?? [], submitted.recipientIds ?? [])
+          ...(sameIds(original.recipientUserIds ?? [], submitted.recipientUserIds ?? [])
             ? []
-            : ['recipientIds']),
+            : ['recipientUserIds']),
           ...(sameIds(original.imageIds, submitted.imageIds) ? [] : ['imageIds']),
         ]
       : undefined;
@@ -39,7 +39,7 @@ export function getSettlementSavedEvent(
       },
     };
   }
-  const participantCount = (submitted.recipientIds ?? []).length + 1;
+  const participantCount = (submitted.recipientUserIds ?? []).length + 1;
   return {
     name: 'settlement_created',
     properties: {

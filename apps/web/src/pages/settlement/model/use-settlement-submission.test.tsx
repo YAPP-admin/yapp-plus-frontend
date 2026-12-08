@@ -13,7 +13,7 @@ const BODY = {
   accountHolder: '김야뿌',
   totalAmount: 1001,
   perPersonAmount: 500,
-  recipientIds: [2],
+  recipientUserIds: [2],
 } as const;
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -24,7 +24,7 @@ function mount() {
   });
   return { ...result, client };
 }
-const body = () => ({ ...BODY, recipientIds: [...BODY.recipientIds] });
+const body = () => ({ ...BODY, recipientUserIds: [...BODY.recipientUserIds] });
 
 it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 무효화한다', async () => {
   const calls: string[] = [];

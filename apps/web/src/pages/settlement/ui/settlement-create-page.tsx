@@ -117,12 +117,12 @@ function SettlementCreateContent({
         accountHolder: values.accountHolder,
         totalAmount: Number(values.totalAmount),
         perPersonAmount: Number(values.chargeAmount),
-        recipientIds: values.recipientIds,
+        recipientUserIds: values.recipientUserIds,
       },
       values.proofs,
     );
     if (saved) {
-      onCreated?.(values.recipientIds.length);
+      onCreated?.(values.recipientUserIds.length);
     }
   });
 
@@ -133,7 +133,7 @@ function SettlementCreateContent({
     ]);
   });
 
-  // 현재는 첫 응답을 전체 후보로 간주합니다. 전체 조회 파라미터가 확정되면 이 요청에서 반영합니다.
+  // cursor 없이 전체 승인 회원 후보를 조회합니다.
   const [candidates, profile] = useSuspenseQueries({
     queries: [
       {
@@ -152,7 +152,7 @@ function SettlementCreateContent({
   return (
     <draft.form.Subscribe
       selector={(state) => ({
-        selectedIds: state.values.recipientIds,
+        selectedIds: state.values.recipientUserIds,
         pending: state.isSubmitting,
         invalid: state.submissionAttempts > 0 && !state.isValid,
       })}
@@ -175,7 +175,7 @@ function SettlementCreateContent({
               memberNames={[
                 '나',
                 ...candidates.data.items
-                  .filter((candidate) => selectedIds.includes(candidate.recipientId))
+                  .filter((candidate) => selectedIds.includes(candidate.userId))
                   .map((candidate) => candidate.name),
               ]}
               onEditRoster={onRosterStep}

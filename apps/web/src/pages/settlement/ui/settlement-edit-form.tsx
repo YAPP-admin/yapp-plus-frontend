@@ -25,14 +25,14 @@ const EDIT_DETAIL = zSettlementDetailResponse
     accountHolder: true,
     totalAmount: true,
     perPersonAmount: true,
-    recipientIds: true,
+    recipientUserIds: true,
     paidCount: true,
   })
   .extend({
     isMe: z.literal(true),
     totalAmount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     perPersonAmount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-    recipientIds: z.array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)).min(1),
+    recipientUserIds: z.array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)).min(1),
     revision: z.number().int().nonnegative(),
     photos: z.array(zSettlementPhotoResponse.extend({ imageId: z.number().int().positive() })),
   });
@@ -71,7 +71,7 @@ export function SettlementEditForm({
       accountHolder: original.accountHolder,
       totalAmount: original.totalAmount,
       perPersonAmount: original.perPersonAmount,
-      recipientIds: original.recipientIds,
+      recipientUserIds: original.recipientUserIds,
       imageIds: original.photos.map((photo) => photo.imageId),
     },
   });
@@ -85,7 +85,7 @@ export function SettlementEditForm({
             accountHolder: original.accountHolder,
             totalAmount: original.totalAmount,
             perPersonAmount: original.perPersonAmount,
-            recipientIds: original.recipientIds,
+            recipientUserIds: original.recipientUserIds,
           }
         : {
             bank: values.bank,
@@ -93,7 +93,7 @@ export function SettlementEditForm({
             accountHolder: values.accountHolder,
             totalAmount: Number(values.totalAmount),
             perPersonAmount: Number(values.chargeAmount),
-            recipientIds: values.recipientIds,
+            recipientUserIds: values.recipientUserIds,
           };
       if (
         await submission.submit(
@@ -111,7 +111,7 @@ export function SettlementEditForm({
       accountHolder: original.accountHolder,
       totalAmount: String(original.totalAmount),
       chargeAmount: String(original.perPersonAmount),
-      recipientIds: [...original.recipientIds],
+      recipientUserIds: [...original.recipientUserIds],
       proofs: [],
       savedProofs: [...original.photos],
     },
@@ -125,7 +125,7 @@ export function SettlementEditForm({
   return (
     <draft.form.Subscribe
       selector={(state) => ({
-        ids: state.values.recipientIds,
+        ids: state.values.recipientUserIds,
         pending: state.isSubmitting,
         invalid: state.submissionAttempts > 0 && !state.isValid,
       })}

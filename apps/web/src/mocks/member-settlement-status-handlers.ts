@@ -75,7 +75,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
       accountNumber: '001-234-5678',
       accountHolder: '김야뿌',
       totalAmount: (summary.debtorCount + 1) * summary.perPersonAmount,
-      recipientIds: Array.from({ length: summary.debtorCount }, (_, index) => index + 2),
+      recipientUserIds: Array.from({ length: summary.debtorCount }, (_, index) => index + 2),
       photos: [{ imageId: 101, readUrl: null, expiresAt: null, retentionExpiresAt: null }],
       revision: 1,
     });
@@ -85,7 +85,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
     if (!detail) {
       return undefined;
     }
-    const debtorCount = detail.recipientIds?.length ?? 0;
+    const debtorCount = detail.recipientUserIds?.length ?? 0;
     const perPersonAmount = detail.perPersonAmount ?? 0;
     return {
       settlementId: detail.settlementId,
@@ -113,7 +113,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
       if (Number(input.expectedRevision) !== detail.revision) {
         return HttpResponse.json({ code: 'SETTLEMENT_REVISION_CONFLICT' }, { status: 409 });
       }
-      if (!input.recipientIds) {
+      if (!input.recipientUserIds) {
         return new HttpResponse(null, { status: 400 });
       }
       const financial = {
@@ -122,7 +122,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
         accountHolder: input.accountHolder,
         totalAmount: Number(input.totalAmount),
         perPersonAmount: Number(input.perPersonAmount),
-        recipientIds: input.recipientIds.map(Number),
+        recipientUserIds: input.recipientUserIds.map(Number),
       };
       if (
         (detail.paidCount ?? 0) > 0 &&
@@ -165,7 +165,11 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
         settlementId: summary.settlementId,
         items: Array.from({ length: Math.min(20, count - offset) }, (_, index) => ({
           ...fakeSettlementPersonResponse({ includeOptional: false }),
-          recipientId: details.get(key(params.afterpartyId, params.settlementId))?.recipientIds?.[
+          recipientId: details.get(key(params.afterpartyId, params.settlementId))
+            ?.recipientUserIds?.[
+            (paymentStatus === 'PAID' ? 0 : summary.paidCount) + offset + index
+          ],
+          userId: details.get(key(params.afterpartyId, params.settlementId))?.recipientUserIds?.[
             (paymentStatus === 'PAID' ? 0 : summary.paidCount) + offset + index
           ],
           name: `회원 ${offset + index + 1}`,
