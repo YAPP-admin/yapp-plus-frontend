@@ -3,13 +3,12 @@ import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
-import type { AttendanceHistoryItemResponse } from '@yapp-plus/api/generated';
 import { Box, Grid, HStack, ProgressCircle, Skeleton, VStack } from '@seed-design/react';
 import { ActionButton } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
 import { memberScoreQueryOptions } from '@/features/member-attendance';
 import { historyQueryOptions } from '../model/history-query';
-import { attendanceLabel } from '../model/attendance-status';
+import { attendanceLabels } from '../model/attendance-status';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 
 import { AttendanceQueryBoundary } from './attendance-query-boundary';
@@ -46,11 +45,11 @@ import {
   warningText,
 } from './attendance-page.css';
 
-function attendanceBadgeClass(record: AttendanceHistoryItemResponse) {
-  if (record.attendanceDetails.some((detail) => detail.includes('ABSENT'))) {
+function attendanceBadgeClass(detail: string) {
+  if (detail.includes('ABSENT')) {
     return absentChip;
   }
-  if (record.attendanceDetails.some((detail) => detail.includes('LATE'))) {
+  if (detail.includes('LATE') || detail.includes('EARLY_LEAVE')) {
     return lateChip;
   }
   return attendedChip;
@@ -160,7 +159,13 @@ function AttendanceContent() {
             {currentRecords.map((record) => (
               <div key={record.sessionId} className={sessionItem}>
                 <span className={sessionName}>{record.sessionName}</span>
-                <span className={attendanceBadgeClass(record)}>{attendanceLabel(record)}</span>
+                <HStack gap="x1" flexWrap="wrap" justify="flex-end">
+                  {attendanceLabels(record).map(({ detail, label }) => (
+                    <span className={attendanceBadgeClass(detail)} key={detail}>
+                      {label}
+                    </span>
+                  ))}
+                </HStack>
               </div>
             ))}
           </div>

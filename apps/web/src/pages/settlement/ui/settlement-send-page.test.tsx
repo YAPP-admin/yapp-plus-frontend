@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { http, HttpResponse } from 'msw';
+import { fakeSettlementDetailResponse } from '@yapp-plus/api/generated/faker';
 import { afterEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { SettlementSendPage } from './settlement-send-page';
@@ -42,6 +43,32 @@ function mount(diningId = '1') {
   );
   return userEvent.setup();
 }
+
+it('완료 시각을 한국 날짜로 표시하고 시각이 없으면 날짜를 생략한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/1/settlements/:settlementId`, ({ params }) => {
+      const first = params.settlementId === '1';
+      return HttpResponse.json({
+        ...fakeSettlementDetailResponse({ includeOptional: false }),
+        settlementId: Number(params.settlementId),
+        creatorName: first ? '이야뿌' : '최야뿌',
+        myAmount: 10000,
+        bank: 'TOSS',
+        accountNumber: '123',
+        accountHolder: '이야뿌',
+        photos: [],
+        isMe: false,
+        paymentStatus: 'PAID',
+        statusChangedAt: first ? '2026-03-20T15:30:00Z' : null,
+      });
+    }),
+  );
+  mount();
+  expect(await screen.findByText('03.21에 송금했어요')).toBeVisible();
+  expect(
+    within(screen.getByRole('region', { name: '최야뿌님 정산' })).getByText('송금했어요'),
+  ).toBeVisible();
+});
 
 it('최초 조회 동안 로딩을 안내하고 헤더를 유지한 뒤 정산 본문으로 전환한다', async () => {
   let finishLoading: () => void = vi.fn<() => void>();

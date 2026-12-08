@@ -208,8 +208,8 @@ export const chipBase = style({
   justifyContent: 'center',
   padding: '2px 6px',
   borderRadius: '4px',
-  fontSize: vars.$fontSize.t2,
-  lineHeight: vars.$lineHeight.t2,
+  fontSize: vars.$fontSize.t1,
+  lineHeight: vars.$lineHeight.t1,
   fontWeight: vars.$fontWeight.bold,
   flexShrink: 0,
 });

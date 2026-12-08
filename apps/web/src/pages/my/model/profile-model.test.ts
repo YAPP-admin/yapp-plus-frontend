@@ -48,6 +48,7 @@ describe('toProfileDisplay', () => {
       name: '테스트 회원',
       membershipStatus: '—',
       generation: '—',
+      teamName: null,
       position: '—',
       profileImageSrc: '/images/my/user-profile.svg',
     });

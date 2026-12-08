@@ -26,6 +26,7 @@ export function createMemberSettlementSendHandlers(baseUrl: string) {
     accountHolder: index === 0 ? '이야뿌' : '최야뿌',
     isMe: false,
     paymentStatus: 'UNPAID' as 'UNPAID' | 'PAID',
+    statusChangedAt: null as string | null,
     photos:
       index === 0 ? [{ imageId: 1, readUrl: null, expiresAt: null, retentionExpiresAt: null }] : [],
   }));
@@ -52,11 +53,12 @@ export function createMemberSettlementSendHandlers(baseUrl: string) {
         return new HttpResponse(null, { status: 404 });
       }
       entry.paymentStatus = zSettlementPaymentRequest.parse(await request.json()).paymentStatus;
+      entry.statusChangedAt = new Date().toISOString();
       return HttpResponse.json({
         settlementId: entry.settlementId,
         recipientId: 1,
         paymentStatus: entry.paymentStatus,
-        statusChangedAt: new Date().toISOString(),
+        statusChangedAt: entry.statusChangedAt,
       });
     }),
   ];
