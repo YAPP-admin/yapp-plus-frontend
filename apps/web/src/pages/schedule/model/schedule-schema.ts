@@ -15,10 +15,6 @@ const sessionSchema = z.preprocess(
     return { ...value, date: startDate ?? date };
   },
   zCurrentGenerationSessionItemResponse.extend({
-    sessionId: zCurrentGenerationSessionItemResponse.shape.sessionId.refine(
-      (id) => Number.isSafeInteger(id),
-      '정밀도를 보장할 수 없는 세션 ID입니다.',
-    ),
     startTime: zCurrentGenerationSessionItemResponse.shape.startTime.regex(
       /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/,
     ),
@@ -30,9 +26,5 @@ const sessionSchema = z.preprocess(
 
 /** startDate ?? date를 date로 반환하며, 종료 날짜가 없는 응답의 시간 역전은 허용합니다. */
 export const scheduleSchema = zCurrentGenerationSessionsResponse.extend({
-  generationId: zCurrentGenerationSessionsResponse.shape.generationId.refine(
-    (id) => Number.isSafeInteger(id),
-    '정밀도를 보장할 수 없는 기수 ID입니다.',
-  ),
   sessions: sessionSchema.array(),
 });

@@ -2,7 +2,7 @@ import type { AuthResult } from '@yapp-plus/app-bridge';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createAppQueryClient } from '@/app/providers';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
-import { mineQueryKey, type UserProfileResponse } from '@yapp-plus/api/generated';
+import { find3Options, mineQueryKey, type UserProfileResponse } from '@yapp-plus/api/generated';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { apiBaseUrl, server } from '../../../mocks/server';
@@ -14,7 +14,6 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MyPage } from './my-page';
 import { name as profileName } from './my-page.css';
-import { profileQueryOptions } from '../model/profile-query';
 import { profileFixture } from '@/mocks/member-profile-handlers';
 
 vi.mock('@/app/navigation/activity-link', () => ({
@@ -297,7 +296,7 @@ describe('MyPage', () => {
     expect(await screen.findByText('테스트 회원')).toBeVisible();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     server.use(http.get(profileUrl, () => HttpResponse.json({}, { status: 500 })));
-    await act(() => client.invalidateQueries({ queryKey: profileQueryOptions().queryKey }));
+    await act(() => client.invalidateQueries({ queryKey: find3Options().queryKey }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('프로필을 불러오지 못했어요');
     expect(screen.queryByText('테스트 회원')).not.toBeInTheDocument();
@@ -381,7 +380,7 @@ it.each([
       server.use(http.get(url, () => HttpResponse.json({}, { status: 500 })));
       await act(() =>
         client.invalidateQueries({
-          queryKey: profile ? profileQueryOptions().queryKey : mineQueryKey(),
+          queryKey: profile ? find3Options().queryKey : mineQueryKey(),
         }),
       );
     }
@@ -413,7 +412,7 @@ it.each([
       await pending;
     });
     await waitFor(() => {
-      const state = client.getQueryState(profile ? profileQueryOptions().queryKey : mineQueryKey());
+      const state = client.getQueryState(profile ? find3Options().queryKey : mineQueryKey());
       expect(state?.status).toBe('success');
       expect(state?.fetchStatus).toBe('idle');
     });
