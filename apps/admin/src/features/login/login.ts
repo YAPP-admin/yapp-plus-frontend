@@ -1,4 +1,4 @@
-import { login as requestStaffLogin, zStaffLoginResponse } from '@yapp-plus/api/generated';
+import { login as requestStaffLogin } from '@yapp-plus/api/generated';
 import { saveAdminAccessToken } from './admin-session';
 
 export type LoginInput = { username: string; password: string };
@@ -22,8 +22,7 @@ export const login: Login = async (input) => {
       return { status: 'unavailable' };
     }
 
-    const parsed = zStaffLoginResponse.safeParse(result.data);
-    if (!parsed.success || !saveAdminAccessToken(parsed.data.accessToken)) {
+    if (!saveAdminAccessToken(result.data.accessToken)) {
       return { status: 'unavailable' };
     }
 
