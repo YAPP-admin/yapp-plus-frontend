@@ -86,7 +86,13 @@ function SettlementSendContent({ diningId }: { diningId: number }) {
           </Text>
         </HStack>
         <HStack className={styles.callout}>
-          <img src="/images/settlement/info.svg" width={16} height={16} alt="" />
+          <img
+            src="/images/settlement/payment-info.svg"
+            width={16}
+            height={16}
+            className={styles.calloutIcon}
+            alt=""
+          />
           <Text textStyle="t4Regular">계좌로 직접 보낸 뒤 '송금했어요'를 눌러 주세요.</Text>
         </HStack>
         {(settlementListQuery.isError || hasSettlementDetailError) && (

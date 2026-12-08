@@ -38,10 +38,17 @@ export const callout = style([
   {
     padding: vars.$dimension.x3_5,
     borderRadius: vars.$radius.r2_5,
-    background: vars.$color.bg.neutralWeak,
+    background: vars.$color.bg.informativeWeak,
+    color: vars.$color.fg.informativeContrast,
+    minHeight: '50px',
     justifyContent: 'flex-start',
   },
 ]);
+export const calloutIcon = style({
+  width: '16px',
+  height: '16px',
+  flexShrink: 0,
+});
 export const thumbnail = style({
   position: 'relative',
   width: 48,
