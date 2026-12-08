@@ -110,7 +110,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
         return new HttpResponse(null, { status: 400 });
       }
       const input = parsed.data;
-      if (Number(input.expectedRevision) !== detail.revision) {
+      if (input.expectedRevision !== detail.revision) {
         return HttpResponse.json({ code: 'SETTLEMENT_REVISION_CONFLICT' }, { status: 409 });
       }
       if (!input.recipientUserIds) {
@@ -120,9 +120,9 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
         bank: input.bank,
         accountNumber: input.accountNumber,
         accountHolder: input.accountHolder,
-        totalAmount: Number(input.totalAmount),
-        perPersonAmount: Number(input.perPersonAmount),
-        recipientUserIds: input.recipientUserIds.map(Number),
+        totalAmount: input.totalAmount,
+        perPersonAmount: input.perPersonAmount,
+        recipientUserIds: input.recipientUserIds,
       };
       if (
         (detail.paidCount ?? 0) > 0 &&
@@ -136,8 +136,8 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
         revision: (detail.revision ?? 0) + 1,
         photos: input.imageIds.map(
           (imageId) =>
-            detail.photos?.find((photo) => photo.imageId === Number(imageId)) ?? {
-              imageId: Number(imageId),
+            detail.photos?.find((photo) => photo.imageId === imageId) ?? {
+              imageId,
               readUrl: null,
               expiresAt: null,
               retentionExpiresAt: null,

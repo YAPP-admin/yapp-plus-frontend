@@ -15,7 +15,7 @@ const sessionSchema = zCurrentWeekSessionDetailResponse.extend({
   ),
 });
 
-/** 생성 int64의 bigint 변환 대신 SDK·Activity가 소비하는 안전한 number ID를 반환한다. */
+/** SDK·Activity가 소비하는 양의 안전한 number ID를 검증한다. */
 export const currentWeekSchema = zCurrentWeekSessionResponse.extend({
   session: sessionSchema.nullable(),
 });

@@ -2,11 +2,10 @@
 import { zSettlementPeopleResponse, zSettlementPersonResponse } from '@yapp-plus/api/generated';
 import type { z } from 'zod';
 
-// 생성 스키마의 optional을 제거하고 int64 파싱 결과를 UI 선택 상태의 number로 변환합니다.
+// 생성 스키마의 optional을 제거하고 양의 안전한 사용자 ID만 허용합니다.
 const USER_ID = zSettlementPersonResponse.shape.userId
   .unwrap()
-  .refine((id) => id > 0 && Number.isSafeInteger(Number(id)), '유효한 사용자 ID가 필요합니다.')
-  .transform(Number);
+  .refine((id) => id > 0 && Number.isSafeInteger(id), '유효한 사용자 ID가 필요합니다.');
 
 // 이름과 사용자 ID가 없는 행은 선택할 수 없으므로 조회 경계에서 실패로 처리합니다.
 const CANDIDATE_SCHEMA = zSettlementPersonResponse

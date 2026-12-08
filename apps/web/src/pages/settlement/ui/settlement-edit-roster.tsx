@@ -39,8 +39,8 @@ export function SettlementEditRoster({
   });
   const recipients = useSettlementRecipients(diningId, settlementId, 'UNPAID');
   const previous: SettlementCandidate[] = (recipients.data ?? []).flatMap((member) => {
-    const userId = Number(member.userId);
-    return Number.isSafeInteger(userId) && userId > 0
+    const userId = member.userId;
+    return userId !== undefined && Number.isSafeInteger(userId) && userId > 0
       ? [
           {
             userId,

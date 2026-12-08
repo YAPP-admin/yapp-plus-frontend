@@ -31,11 +31,11 @@ it.each([
     /./,
   );
 });
-it('생성 key·cursor 생략·안전한 ID 변환을 유지한다', async () => {
+it('생성 key·cursor 생략·안전한 ID 검증을 유지한다', async () => {
   server.use(
     http.get(url, ({ request }) => {
       expect(new URL(request.url).searchParams.has('cursor')).toBe(false);
-      return HttpResponse.json({ ...page(), items: [{ ...page().items[0], sessionId: '42' }] });
+      return HttpResponse.json({ ...page(), items: [{ ...page().items[0], sessionId: 42 }] });
     }),
   );
   expect(historyQueryOptions().queryKey).toEqual(find8InfiniteQueryKey());

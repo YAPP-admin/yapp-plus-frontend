@@ -8,9 +8,10 @@ import {
 } from '@yapp-plus/api/generated';
 
 const scoreSchema = zMyAttendanceScoreResponse.extend({
-  generationId: zMyAttendanceScoreResponse.shape.generationId
-    .refine((id) => Number.isSafeInteger(Number(id)), '정밀도를 보장할 수 없는 기수 ID입니다.')
-    .transform(Number),
+  generationId: zMyAttendanceScoreResponse.shape.generationId.refine(
+    (id) => Number.isSafeInteger(id),
+    '정밀도를 보장할 수 없는 기수 ID입니다.',
+  ),
 });
 
 type MemberScoreResult =

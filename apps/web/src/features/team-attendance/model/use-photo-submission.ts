@@ -119,7 +119,7 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
         body: toSubmitTeamPhotoRequest(imageKey, input.selectedMembershipIds),
       });
       const receipt = zTeamPhotoSubmitted.parse(submitted);
-      const photoId = Number(receipt.photoId);
+      const photoId = receipt.photoId;
       if (!Number.isSafeInteger(photoId) || photoId <= 0 || receipt.status !== 'PENDING') {
         throw createSubmissionUncertainError();
       }

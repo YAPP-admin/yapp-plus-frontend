@@ -39,7 +39,7 @@ function normalizeBaseUrl(value: string): string {
 }
 
 function response(body: JsonBodyType, schema: ZodType, status: number) {
-  // Zod의 int64 파싱 출력은 bigint이므로 검증 후 원래 JSON 값을 사용합니다.
+  // 검증된 모의 응답은 원래 JSON 값을 사용합니다.
   if (!schema.safeParse(body).success) {
     return new HttpResponse('모의 응답이 생성 계약과 일치하지 않습니다.', { status: 501 });
   }

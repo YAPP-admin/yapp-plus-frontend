@@ -16,23 +16,9 @@ export const zSubmitAttendanceReportRequest = z.object({
 });
 
 export const zAttendanceReportResponse = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
   submittedAt: z.iso.datetime(),
-  reportId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  reportId: z.int(),
 });
 
 export const zSettlementUpdateRequest = z.object({
@@ -64,51 +50,12 @@ export const zSettlementUpdateRequest = z.object({
   ]),
   accountNumber: z.string(),
   accountHolder: z.string(),
-  totalAmount: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), {
-    error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-  }),
-  perPersonAmount: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), {
-    error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-  }),
-  recipientIds: z
-    .array(
-      z.coerce
-        .bigint()
-        .min(BigInt('-9223372036854775808'), {
-          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-        })
-        .max(BigInt('9223372036854775807'), {
-          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-        }),
-    )
-    .nullish(),
-  imageIds: z
-    .array(
-      z.coerce
-        .bigint()
-        .min(BigInt('-9223372036854775808'), {
-          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-        })
-        .max(BigInt('9223372036854775807'), {
-          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-        }),
-    )
-    .max(5),
-  recipientUserIds: z
-    .array(
-      z.coerce
-        .bigint()
-        .min(BigInt('-9223372036854775808'), {
-          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-        })
-        .max(BigInt('9223372036854775807'), {
-          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-        }),
-    )
-    .nullish(),
-  expectedRevision: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), {
-    error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-  }),
+  totalAmount: z.int().gte(1),
+  perPersonAmount: z.int().gte(1),
+  recipientIds: z.array(z.int()).nullish(),
+  imageIds: z.array(z.int()).max(5),
+  recipientUserIds: z.array(z.int()).nullish(),
+  expectedRevision: z.int().gte(0),
 });
 
 export const zRegistrationFieldError = z.object({
@@ -231,67 +178,19 @@ export const zErrorResponse = z.object({
 });
 
 export const zSettlementPhotoResponse = z.object({
-  imageId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  imageId: z.int().optional(),
   readUrl: z.string().nullable(),
   expiresAt: z.iso.datetime().nullable(),
   retentionExpiresAt: z.iso.datetime().nullable(),
 });
 
 export const zSettlementDetailResponse = z.object({
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  creatorUserId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  settlementId: z.int().optional(),
+  afterpartyId: z.int().optional(),
+  creatorUserId: z.int().optional(),
   creatorName: z.string().optional(),
-  totalAmount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  perPersonAmount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  totalAmount: z.int().optional(),
+  perPersonAmount: z.int().optional(),
   bank: z
     .enum([
       'HANA',
@@ -337,52 +236,14 @@ export const zSettlementDetailResponse = z.object({
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
-  myAmount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  myAmount: z.int().optional(),
   paymentStatus: z.union([z.literal('PAID'), z.literal('UNPAID')]).nullable(),
-  recipientIds: z
-    .array(
-      z.coerce
-        .bigint()
-        .min(BigInt('-9223372036854775808'), {
-          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-        })
-        .max(BigInt('9223372036854775807'), {
-          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-        }),
-    )
-    .optional(),
+  recipientIds: z.array(z.int()).optional(),
   photos: z.array(zSettlementPhotoResponse).optional(),
-  revision: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  revision: z.int().optional(),
   createdAt: z.iso.datetime().optional(),
   statusChangedAt: z.iso.datetime().nullable(),
-  recipientUserIds: z
-    .array(
-      z.coerce
-        .bigint()
-        .min(BigInt('-9223372036854775808'), {
-          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-        })
-        .max(BigInt('9223372036854775807'), {
-          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-        }),
-    )
-    .optional(),
+  recipientUserIds: z.array(z.int()).optional(),
   isMe: z.boolean(),
 });
 
@@ -391,24 +252,8 @@ export const zSettlementPaymentRequest = z.object({
 });
 
 export const zSettlementPaymentResponse = z.object({
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  recipientId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  settlementId: z.int().optional(),
+  recipientId: z.int().optional(),
   paymentStatus: z.enum(['PAID', 'UNPAID']).optional(),
   statusChangedAt: z.iso.datetime().optional(),
 });
@@ -418,50 +263,20 @@ export const zAfterpartyVoteRequest = z.object({
 });
 
 export const zAfterpartyResponseResult = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  recipientId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  afterpartyId: z.int().optional(),
+  recipientId: z.int().optional(),
   response: z.enum(['UNANSWERED', 'ATTENDING', 'NOT_ATTENDING']).optional(),
   respondedAt: z.iso.datetime().nullable(),
 });
 
 export const zUpdateTeamRequest = z.object({
-  expectedVersion: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  expectedVersion: z.int(),
   name: z.string(),
   serviceName: z.string().nullish(),
 });
 
 export const zTeamMemberResponse = z.object({
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  membershipId: z.int(),
   name: z.string(),
   position: z
     .union([
@@ -478,60 +293,24 @@ export const zTeamMemberResponse = z.object({
 });
 
 export const zTeamResponse = z.object({
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  teamId: z.int(),
   name: z.string(),
   serviceName: z.string().nullable(),
   totalMemberCount: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
-  version: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  version: z.int(),
   members: z.array(zTeamMemberResponse),
 });
 
 export const zTeamMemberRequest = z.object({
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  expectedCurrentTeamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullish(),
+  membershipId: z.int(),
+  expectedCurrentTeamId: z.int().nullish(),
 });
 
 export const zReplaceTeamMembersRequest = z.object({
-  expectedVersion: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  expectedVersion: z.int(),
   members: z.array(zTeamMemberRequest),
 });
 
@@ -564,21 +343,8 @@ export const zAdminMemberUpdateRequest = z.object({
     ])
     .nullable(),
   status: z.enum(['PLAYER', 'OB', 'COMPLETED_MEMBER', 'STAFF', 'DEFERRED']),
-  expectedRevision: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  targetGenerationId: z.coerce
-    .bigint()
-    .gte(BigInt(1))
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullish(),
+  expectedRevision: z.int(),
+  targetGenerationId: z.int().gte(1).nullish(),
   name: z.string().min(1).max(100).optional(),
 });
 
@@ -586,14 +352,7 @@ export const zAdminMemberChangeResponse = z.object({
   field: z.string(),
   before: z.string().nullable(),
   after: z.string().nullable(),
-  changedByStaffId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  changedByStaffId: z.int(),
   changedAt: z.iso.datetime(),
 });
 
@@ -618,22 +377,8 @@ export const zAdminPreviousActivityResponse = z.object({
 });
 
 export const zAdminMemberDetailResponse = z.object({
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  memberId: z.int(),
+  membershipId: z.int(),
   name: z.string(),
   position: z
     .union([
@@ -657,23 +402,9 @@ export const zAdminMemberDetailResponse = z.object({
   signedUpDate: z.string(),
   teamName: z.string().nullable(),
   phoneNumber: z.string().nullable(),
-  revision: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  revision: z.int(),
   changes: z.array(zAdminMemberChangeResponse),
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 export const zAdminAfterpartyResponseRequest = z.object({
@@ -689,25 +420,11 @@ export const zRegisterUserRequest = z.object({
 export const zAuthSessionResponse = z.object({
   accessToken: z.string(),
   refreshToken: z.string().nullable(),
-  expiresIn: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  expiresIn: z.int(),
 });
 
 export const zUserResponse = z.object({
-  id: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  id: z.int(),
   name: z.string(),
   phoneNumber: z.string(),
   reviewStatus: z
@@ -720,40 +437,16 @@ export const zAuthenticationResponse = z.object({
   user: zUserResponse.nullable(),
   session: zAuthSessionResponse.nullable(),
   registrationToken: z.string().nullable(),
-  expiresIn: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  expiresIn: z.int().nullable(),
 });
 
 export const zSubmitTeamPhotoRequest = z.object({
   imageKey: z.string(),
-  selectedMembershipIds: z.array(
-    z.coerce
-      .bigint()
-      .min(BigInt('-9223372036854775808'), {
-        error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-      })
-      .max(BigInt('9223372036854775807'), {
-        error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-      }),
-  ),
+  selectedMembershipIds: z.array(z.int()),
 });
 
 export const zTeamPhotoSubmitted = z.object({
-  photoId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  photoId: z.int(),
   submittedAt: z.iso.datetime(),
   status: z.string(),
 });
@@ -761,14 +454,7 @@ export const zTeamPhotoSubmitted = z.object({
 export const zPresignTeamPhotoRequest = z.object({
   filename: z.string(),
   contentType: z.string(),
-  sizeBytes: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sizeBytes: z.int(),
   checksumSha256: z.string(),
 });
 
@@ -814,14 +500,7 @@ export const zAppleBrowserCallbackRequest = z.object({
 });
 
 export const zVerifyAttendanceCodeRequest = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
   code: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -867,84 +546,23 @@ export const zSettlementWriteRequest = z.object({
   ]),
   accountNumber: z.string(),
   accountHolder: z.string(),
-  totalAmount: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), {
-    error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-  }),
-  perPersonAmount: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), {
-    error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-  }),
-  recipientIds: z
-    .array(
-      z.coerce
-        .bigint()
-        .min(BigInt('-9223372036854775808'), {
-          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-        })
-        .max(BigInt('9223372036854775807'), {
-          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-        }),
-    )
-    .nullish(),
-  imageIds: z
-    .array(
-      z.coerce
-        .bigint()
-        .min(BigInt('-9223372036854775808'), {
-          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-        })
-        .max(BigInt('9223372036854775807'), {
-          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-        }),
-    )
-    .max(5),
-  recipientUserIds: z
-    .array(
-      z.coerce
-        .bigint()
-        .min(BigInt('-9223372036854775808'), {
-          error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-        })
-        .max(BigInt('9223372036854775807'), {
-          error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-        }),
-    )
-    .nullish(),
+  totalAmount: z.int().gte(1),
+  perPersonAmount: z.int().gte(1),
+  recipientIds: z.array(z.int()).nullish(),
+  imageIds: z.array(z.int()).max(5),
+  recipientUserIds: z.array(z.int()).nullish(),
 });
 
 export const zSettlementPresignRequest = z.object({
   filename: z.string().optional(),
   contentType: z.string().optional(),
-  sizeBytes: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  sizeBytes: z.int().optional(),
   checksumSha256: z.string().optional(),
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullish(),
+  settlementId: z.int().nullish(),
 });
 
 export const zSettlementPhotoUploadResponse = z.object({
-  imageId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  imageId: z.int().optional(),
   uploadUrl: z.string().optional(),
   signedHeaders: z.record(z.string(), z.string()).optional(),
   expiresAt: z.iso.datetime().optional(),
@@ -968,14 +586,7 @@ export const zCreateNotificationRequest = z.object({
 });
 
 export const zCreatedNotificationResponse = z.object({
-  id: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  id: z.int(),
   status: z.enum([
     'SCHEDULED',
     'QUEUED',
@@ -996,14 +607,7 @@ export const zRejectMemberRequest = z.object({
 });
 
 export const zMemberMembershipResponse = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
   joinedAs: z.string(),
   status: z.string(),
   position: z
@@ -1021,22 +625,8 @@ export const zMemberMembershipResponse = z.object({
 });
 
 export const zMemberDetailResponse = z.object({
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  userId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  memberId: z.int(),
+  userId: z.int(),
   name: z.string().nullable(),
   phoneNumber: z.string().nullable(),
   accountDeleted: z.boolean(),
@@ -1063,24 +653,8 @@ export const zApproveMemberRequest = z.object({
     ])
     .nullish(),
   phoneNumber: z.string().nullish(),
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullish(),
-  rosterEntryId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullish(),
+  generationId: z.int().nullish(),
+  rosterEntryId: z.int().nullish(),
 });
 
 export const zCreateTeamRequest = z.object({
@@ -1090,14 +664,7 @@ export const zCreateTeamRequest = z.object({
 });
 
 export const zCreateSessionResponse = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
 });
 
 export const zDecideTeamPhotoRequest = z.object({
@@ -1106,14 +673,7 @@ export const zDecideTeamPhotoRequest = z.object({
 });
 
 export const zTeamPhotoDecided = z.object({
-  photoId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  photoId: z.int(),
   status: z.string(),
   decidedAt: z.iso.datetime(),
 });
@@ -1125,37 +685,14 @@ export const zAttendanceCodeResponse = z.object({
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .nullable(),
-  revision: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  revision: z.int().nullable(),
   issuedAt: z.iso.datetime().nullable(),
-  issuedByStaffId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  issuedByStaffId: z.int().nullable(),
 });
 
 export const zGenerationRosterEntryRequest = z.object({
   clientRowId: z.string(),
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
   name: z.string(),
   phoneNumber: z.string(),
   position: z.enum(['PM', 'DESIGN', 'ANDROID', 'IOS', 'WEB', 'MOBILE', 'SERVER', 'AI_NATIVE']),
@@ -1163,14 +700,7 @@ export const zGenerationRosterEntryRequest = z.object({
 });
 
 export const zRegisterGenerationRosterRequest = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
   entries: z.array(zGenerationRosterEntryRequest),
 });
 
@@ -1193,34 +723,13 @@ export const zGenerationRosterRegistrationErrorResponse = z.object({
 
 export const zGenerationRosterRowResult = z.object({
   clientRowId: z.string(),
-  rosterEntryId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  rosterEntryId: z.int(),
   action: z.enum(['CREATED', 'UPDATED', 'UNCHANGED']),
 });
 
 export const zGenerationRosterRegistrationResult = z.object({
-  registrationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  registrationId: z.int(),
+  generationId: z.int(),
   rows: z.array(zGenerationRosterRowResult),
   createdCount: z
     .int()
@@ -1272,27 +781,13 @@ export const zCreateAdminPostRequest = z.object({
 });
 
 export const zCreatedPostResponse = z.object({
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  postId: z.int(),
 });
 
 export const zPresignPostImageRequest = z.object({
   filename: z.string(),
   contentType: z.string(),
-  sizeBytes: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sizeBytes: z.int(),
   checksumSha256: z.string(),
 });
 
@@ -1342,24 +837,8 @@ export const zAfterpartyCountsResponse = z.object({
 });
 
 export const zAdminAfterpartyResponse = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  afterpartyId: z.int().optional(),
+  generationId: z.int().optional(),
   generationNumber: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -1384,14 +863,7 @@ export const zStaffLoginRequest = z.object({
 });
 
 export const zStaffSummaryResponse = z.object({
-  id: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  id: z.int(),
   displayName: z.string(),
 });
 
@@ -1431,14 +903,7 @@ export const zUpdateAdminPostRequest = z.object({
 
 export const zAssignmentPostResponse = z.object({
   deadlineDate: z.iso.date(),
-  daysUntilDeadline: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  daysUntilDeadline: z.int(),
   submissionUrl: z.string(),
   submissionLinkText: z.string(),
 });
@@ -1462,14 +927,7 @@ export const zPostImageResponse = z.object({
   imageKey: z.string(),
   filename: z.string(),
   contentType: z.string(),
-  sizeBytes: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sizeBytes: z.int(),
   displayOrder: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -1478,14 +936,7 @@ export const zPostImageResponse = z.object({
 });
 
 export const zAdminPostDetailResponse = z.object({
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  postId: z.int(),
   title: z.string(),
   contentMarkdown: z.string(),
   type: z.string(),
@@ -1493,47 +944,19 @@ export const zAdminPostDetailResponse = z.object({
   createdAt: z.iso.datetime(),
   publishedAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
-  recipientCount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  readCount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  recipientCount: z.int(),
+  readCount: z.int(),
   assignment: zAssignmentPostResponse.nullable(),
   images: z.array(zPostImageResponse),
 });
 
 export const zUserProfileTeamResponse = z.object({
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  teamId: z.int(),
   teamName: z.string(),
 });
 
 export const zUserProfileResponse = z.object({
-  userId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  userId: z.int(),
   name: z.string(),
   membershipStatus: z
     .union([
@@ -1544,15 +967,7 @@ export const zUserProfileResponse = z.object({
       z.literal('STAFF'),
     ])
     .nullable(),
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  generationId: z.int().nullable(),
   generationNumber: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -1574,35 +989,12 @@ export const zUserProfileResponse = z.object({
 });
 
 export const zUserNotificationListItemResponse = z.object({
-  id: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  id: z.int(),
   content: z.string(),
   sentDate: z.iso.date(),
   type: z.enum(['GENERAL', 'POST', 'SESSION_REMINDER', 'SETTLEMENT']),
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  postId: z.int().nullable(),
+  sessionId: z.int().nullable(),
   reminderKind: z
     .union([
       z.literal('DAY_BEFORE_REGULAR'),
@@ -1620,24 +1012,8 @@ export const zUserNotificationListItemResponse = z.object({
       z.literal('AFTERPARTY_DETAIL'),
     ])
     .nullable(),
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  settlementId: z.int().nullable(),
+  afterpartyId: z.int().nullable(),
   title: z.string().nullable(),
   settlementKind: z.string().nullable(),
 });
@@ -1648,14 +1024,7 @@ export const zUserNotificationListResponse = z.object({
 });
 
 export const zUserTeamMemberResponse = z.object({
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  membershipId: z.int(),
   name: z.string(),
   position: z
     .union([
@@ -1673,47 +1042,19 @@ export const zUserTeamMemberResponse = z.object({
 });
 
 export const zUserTeamMembersResponse = z.object({
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  teamId: z.int(),
   teamName: z.string(),
   members: z.array(zUserTeamMemberResponse),
 });
 
 export const zUserTeamPhotoUploaderResponse = z.object({
-  userId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  userId: z.int(),
   name: z.string().nullable(),
 });
 
 export const zUserTeamPhotoDetailResponse = z.object({
-  photoId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  photoId: z.int(),
+  teamId: z.int(),
   teamName: z.string(),
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED']),
   rejectionReason: z.string().nullable(),
@@ -1735,14 +1076,7 @@ export const zUserTeamPhotoResponse = z.object({
 });
 
 export const zCurrentWeekSessionDetailResponse = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
   type: z.enum(['REGULAR', 'TEAM']),
   name: z.string(),
   date: z.iso.date(),
@@ -1773,37 +1107,15 @@ export const zCurrentWeekSessionResponse = z.object({
 });
 
 export const zUserPostListItemResponse = z.object({
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  postId: z.int(),
   type: z.enum(['SESSION', 'ASSIGNMENT', 'OPERATION']),
   title: z.string(),
   createdDate: z.iso.date(),
-  daysUntilDeadline: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  daysUntilDeadline: z.int().nullable(),
 });
 
 export const zUserPostListResponse = z.object({
-  totalPostCount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  totalPostCount: z.int(),
   items: z.array(zUserPostListItemResponse),
   nextCursor: z.string().nullable(),
 });
@@ -1819,14 +1131,7 @@ export const zUserPostImageResponse = z.object({
   imageKey: z.string(),
   filename: z.string(),
   contentType: z.string(),
-  sizeBytes: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sizeBytes: z.int(),
   displayOrder: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -1836,40 +1141,19 @@ export const zUserPostImageResponse = z.object({
 });
 
 export const zUserPostDetailResponse = z.object({
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  postId: z.int(),
   type: z.enum(['SESSION', 'ASSIGNMENT', 'OPERATION']),
   title: z.string(),
   contentMarkdown: z.string(),
   createdDate: z.iso.date(),
   assignment: zUserPostAssignmentResponse.nullable(),
   images: z.array(zUserPostImageResponse),
-  readCount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  readCount: z.int(),
   read: z.boolean(),
 });
 
 export const zUserGenerationListItemResponse = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
   generationNumber: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -1882,14 +1166,7 @@ export const zUserGenerationListResponse = z.object({
 });
 
 export const zCurrentGenerationSessionItemResponse = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
   name: z.string(),
   date: z.iso.date(),
   endDate: z.iso.date(),
@@ -1905,14 +1182,7 @@ export const zCurrentGenerationSessionItemResponse = z.object({
 });
 
 export const zCurrentGenerationSessionsResponse = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
   generationNumber: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -1921,14 +1191,7 @@ export const zCurrentGenerationSessionsResponse = z.object({
 });
 
 export const zMyAttendanceScoreResponse = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
   totalScore: z
     .int()
     .gte(0)
@@ -1954,28 +1217,13 @@ export const zMyAttendanceScoreResponse = z.object({
 export const zCurrentWeekAttendanceReportResponse = z.object({
   type: z.union([z.literal('LATE'), z.literal('EARLY_LEAVE'), z.literal('ABSENT')]).nullable(),
   reason: z.string().nullable(),
-  reportId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  reportId: z.int().nullable(),
   types: z.array(z.enum(['LATE', 'EARLY_LEAVE', 'ABSENT'])),
   submittedAt: z.iso.datetime().nullable(),
 });
 
 export const zAttendanceHistoryItemResponse = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
   sessionName: z.string(),
   attendanceDetails: z
     .array(
@@ -2026,15 +1274,7 @@ export const zAttendanceHistoryResponse = z.object({
 });
 
 export const zAppAfterpartyListItemResponse = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  afterpartyId: z.int().optional(),
   title: z.string().optional(),
   startsAt: z.iso.datetime().optional(),
   startsAtDisplay: z.string().optional(),
@@ -2054,15 +1294,7 @@ export const zAppAfterpartyPageResponse = z.object({
 });
 
 export const zAppAfterpartyDetailResponse = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  afterpartyId: z.int().optional(),
   title: z.string().optional(),
   content: z.string().optional(),
   startsAt: z.iso.datetime().optional(),
@@ -2079,48 +1311,16 @@ export const zAppAfterpartyDetailResponse = z.object({
 });
 
 export const zSettlementListItemResponse = z.object({
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  creatorUserId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  settlementId: z.int().optional(),
+  afterpartyId: z.int().optional(),
+  creatorUserId: z.int().optional(),
   creatorName: z.string().optional(),
   participantCount: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
-  myAmount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  myAmount: z.int().optional(),
   paymentStatus: z.union([z.literal('PAID'), z.literal('UNPAID')]).nullable(),
   bank: z
     .union([
@@ -2161,33 +1361,9 @@ export const zSettlementListResponse = z.object({
 });
 
 export const zSettlementSummaryResponse = z.object({
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  expectedReceivableAmount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  perPersonAmount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  settlementId: z.int().optional(),
+  expectedReceivableAmount: z.int().optional(),
+  perPersonAmount: z.int().optional(),
   debtorCount: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -2201,43 +1377,11 @@ export const zSettlementSummaryResponse = z.object({
 });
 
 export const zSettlementPersonResponse = z.object({
-  recipientId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
-  userId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  recipientId: z.int().nullable(),
+  userId: z.int().optional(),
+  membershipId: z.int().optional(),
   name: z.string().optional(),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  teamId: z.int().nullable(),
   teamName: z.string().nullable(),
   position: z
     .union([
@@ -2257,66 +1401,18 @@ export const zSettlementPersonResponse = z.object({
 });
 
 export const zSettlementPeopleResponse = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  afterpartyId: z.int().optional(),
+  settlementId: z.int().nullable(),
   items: z.array(zSettlementPersonResponse).optional(),
   nextCursor: z.string().nullable(),
 });
 
 export const zAfterpartyAttendeeResponse = z.object({
-  recipientId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  userId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  recipientId: z.int().optional(),
+  userId: z.int().optional(),
+  membershipId: z.int().optional(),
   name: z.string().optional(),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  teamId: z.int().nullable(),
   teamName: z.string().nullable(),
   position: z
     .union([
@@ -2334,15 +1430,7 @@ export const zAfterpartyAttendeeResponse = z.object({
 });
 
 export const zAfterpartyAttendeesResponse = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  afterpartyId: z.int().optional(),
   attendingCount: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -2354,14 +1442,7 @@ export const zAfterpartyAttendeesResponse = z.object({
 
 export const zRetainedHistoryEntry = z.object({
   sourceType: z.string(),
-  sourceId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sourceId: z.int(),
   occurredAt: z.iso.datetime(),
   reason: z.string(),
 });
@@ -2372,14 +1453,7 @@ export const zRetainedHistoryPage = z.object({
 });
 
 export const zNotificationHistoryItemResponse = z.object({
-  id: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  id: z.int(),
   content: z.string(),
   targetRole: z.enum(['ALL_USERS', 'PLAYER', 'OB_AND_PLAYER', 'COMPLETED_MEMBER']),
   position: z.enum([
@@ -2412,22 +1486,8 @@ export const zNotificationHistoryPageResponse = z.object({
 });
 
 export const zPendingMemberView = z.object({
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  userId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  memberId: z.int(),
+  userId: z.int(),
   name: z.string(),
   phoneNumber: z.string(),
   signedUpAt: z.iso.datetime(),
@@ -2440,24 +1500,10 @@ export const zPendingMemberListResponse = z.object({
 });
 
 export const zRosterCandidateView = z.object({
-  rosterEntryId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  rosterEntryId: z.int(),
   name: z.string(),
   phoneNumber: z.string(),
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
   position: z
     .union([
       z.literal('PM'),
@@ -2482,14 +1528,7 @@ export const zRosterCandidateView = z.object({
 });
 
 export const zAdminGenerationListItemResponse = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
   generationNumber: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -2502,26 +1541,12 @@ export const zAdminGenerationListResponse = z.object({
 });
 
 export const zCurrentTeamResponse = z.object({
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  teamId: z.int(),
   name: z.string(),
 });
 
 export const zTeamMemberCandidateResponse = z.object({
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  membershipId: z.int(),
   name: z.string(),
   position: z
     .union([
@@ -2568,14 +1593,7 @@ export const zAttendanceSummaryResponse = z.object({
 });
 
 export const zAdminSessionResponse = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
   name: z.string(),
   location: z.string().nullable(),
   date: z.iso.date(),
@@ -2621,14 +1639,7 @@ export const zTeamPhotoReportView = z.object({
 });
 
 export const zTeamPhotoMemberView = z.object({
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  membershipId: z.int(),
   userName: z.string().nullable(),
   selected: z.boolean(),
   provisionalStatus: z.string(),
@@ -2636,31 +1647,10 @@ export const zTeamPhotoMemberView = z.object({
 });
 
 export const zTeamPhotoWithUrl = z.object({
-  photoId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  photoId: z.int(),
+  teamId: z.int(),
   teamName: z.string(),
-  uploaderId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  uploaderId: z.int(),
   uploaderName: z.string().nullable(),
   submittedAt: z.iso.datetime(),
   status: z.string(),
@@ -2673,14 +1663,7 @@ export const zTeamPhotoListResponse = z.object({
 });
 
 export const zAdminAttendanceRow = z.object({
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  membershipId: z.int(),
   userName: z.string(),
   position: z.string().nullable(),
   latestReportType: z.string().nullable(),
@@ -2739,26 +1722,11 @@ export const zAdminAttendanceRow = z.object({
 
 export const zAdminAttendanceListResponse = z.object({
   items: z.array(zAdminAttendanceRow),
-  nextCursor: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  nextCursor: z.int().nullable(),
 });
 
 export const zAdminAttendanceDetailEventResponse = z.object({
-  eventId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  eventId: z.int(),
   type: z.enum([
     'REPORT_SUBMITTED',
     'APP_CHECK_IN',
@@ -2803,27 +1771,11 @@ export const zAdminAttendanceDetailEventResponse = z.object({
     ])
     .nullable(),
   badgeDistributed: z.boolean().nullable(),
-  photoId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  photoId: z.int().nullable(),
   photoDecision: z.union([z.literal('APPROVED'), z.literal('REJECTED')]).nullable(),
   photoSelected: z.boolean().nullable(),
   applied: z.boolean().nullable(),
-  actorStaffId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  actorStaffId: z.int().nullable(),
   previousSelectedStatuses: z.array(
     z.enum([
       'PRESENT',
@@ -2865,14 +1817,7 @@ export const zAdminAttendanceDetailLatestReportResponse = z.object({
 });
 
 export const zAdminAttendanceDetailSummaryResponse = z.object({
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  membershipId: z.int(),
   name: z.string(),
   position: z
     .union([
@@ -2938,24 +1883,10 @@ export const zAdminAttendanceDetailResponse = z.object({
 });
 
 export const zGenerationRosterListEntryResponse = z.object({
-  rosterEntryId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  rosterEntryId: z.int(),
   name: z.string(),
   phoneNumber: z.string(),
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
   position: z
     .union([
       z.literal('PM'),
@@ -2986,68 +1917,25 @@ export const zGenerationRosterListResponse = z.object({
 });
 
 export const zAdminPostListItemResponse = z.object({
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  postId: z.int(),
   title: z.string(),
   publishedAt: z.iso.datetime(),
   type: z.string(),
   audience: zPostAudienceResponse,
-  recipientCount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  readCount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  recipientCount: z.int(),
+  readCount: z.int(),
   deadlineDate: z.iso.date().nullable(),
-  daysUntilDeadline: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  daysUntilDeadline: z.int().nullable(),
 });
 
 export const zAdminPostListResponse = z.object({
-  totalPostCount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  totalPostCount: z.int(),
   items: z.array(zAdminPostListItemResponse),
   nextCursor: z.string().nullable(),
 });
 
 export const zAdminPostRecipientResponse = z.object({
-  userId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  userId: z.int(),
   name: z.string(),
   generationNumber: z
     .int()
@@ -3072,35 +1960,14 @@ export const zAdminPostRecipientResponse = z.object({
 
 export const zAdminPostRecipientListResponse = z.object({
   asOf: z.iso.datetime(),
-  recipientCount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  readCount: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  recipientCount: z.int(),
+  readCount: z.int(),
   items: z.array(zAdminPostRecipientResponse),
   nextCursor: z.string().nullable(),
 });
 
 export const zAdminAttendanceDeductionResponse = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
   sessionName: z.string(),
   status: z.enum(['LATE', 'EARLY_LEAVE', 'ABSENT']),
   delta: z
@@ -3112,14 +1979,7 @@ export const zAdminAttendanceDeductionResponse = z.object({
 });
 
 export const zAdminAttendanceStatisticsDetailResponse = z.object({
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  membershipId: z.int(),
   name: z.string(),
   generationNumber: z
     .int()
@@ -3146,22 +2006,8 @@ export const zAdminAttendanceStatisticsDetailResponse = z.object({
 });
 
 export const zAdminMemberItemResponse = z.object({
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  memberId: z.int(),
+  membershipId: z.int(),
   name: z.string(),
   position: z
     .union([
@@ -3192,14 +2038,7 @@ export const zAdminMemberListResponse = z.object({
 });
 
 export const zAdminMemberTeamOptionResponse = z.object({
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  teamId: z.int(),
   name: z.string(),
   playerMemberCount: z
     .int()
@@ -3208,14 +2047,7 @@ export const zAdminMemberTeamOptionResponse = z.object({
 });
 
 export const zAdminAttendanceStatisticsItemResponse = z.object({
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  membershipId: z.int(),
   name: z.string(),
   generationNumber: z
     .int()
@@ -3266,15 +2098,7 @@ export const zAdminAfterpartyPageResponse = z.object({
 });
 
 export const zAfterpartyRecipientCountResponse = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  generationId: z.int().optional(),
   invitationRoles: z
     .array(z.enum(['PLAYER', 'OB', 'COMPLETED_MEMBER', 'DEFERRED', 'STAFF']))
     .optional(),
@@ -3288,70 +2112,22 @@ export const zAfterpartyRecipientCountResponse = z.object({
 export const zAfterpartyGroupResponse = z.object({
   groupId: z.string().optional(),
   kind: z.enum(['TEAM', 'STAFF', 'UNASSIGNED']).optional(),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  teamId: z.int().nullable(),
   name: z.string().optional(),
   counts: zAfterpartyCountsResponse.optional(),
 });
 
 export const zAfterpartyGroupsResponse = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  afterpartyId: z.int().optional(),
   groups: z.array(zAfterpartyGroupResponse).optional(),
 });
 
 export const zAfterpartyRecipientResponse = z.object({
-  recipientId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  userId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  recipientId: z.int().optional(),
+  userId: z.int().optional(),
+  membershipId: z.int().optional(),
   name: z.string().optional(),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .nullable(),
+  teamId: z.int().nullable(),
   teamName: z.string().nullable(),
   position: z
     .union([
@@ -3371,15 +2147,7 @@ export const zAfterpartyRecipientResponse = z.object({
 });
 
 export const zAfterpartyRecipientsResponse = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  afterpartyId: z.int().optional(),
   totalCount: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -3410,14 +2178,7 @@ export const zRegisterPath = z.object({
 export const zRegisterResponse = z.void();
 
 export const zAcknowledgePath = z.object({
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  postId: z.int(),
 });
 
 /**
@@ -3428,14 +2189,7 @@ export const zAcknowledgeResponse = z.void();
 export const zReplaceBody = zSubmitAttendanceReportRequest;
 
 export const zReplacePath = z.object({
-  reportId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  reportId: z.int(),
 });
 
 /**
@@ -3444,22 +2198,8 @@ export const zReplacePath = z.object({
 export const zReplaceResponse = zAttendanceReportResponse;
 
 export const zDetailPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
+  settlementId: z.int(),
 });
 
 /**
@@ -3470,22 +2210,8 @@ export const zDetailResponse = zSettlementDetailResponse;
 export const zUpdateBody = zSettlementUpdateRequest;
 
 export const zUpdatePath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
+  settlementId: z.int(),
 });
 
 /**
@@ -3496,22 +2222,8 @@ export const zUpdateResponse = zSettlementDetailResponse;
 export const zPaymentBody = zSettlementPaymentRequest;
 
 export const zPaymentPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
+  settlementId: z.int(),
 });
 
 /**
@@ -3522,14 +2234,7 @@ export const zPaymentResponse = zSettlementPaymentResponse;
 export const zRespondBody = zAfterpartyVoteRequest;
 
 export const zRespondPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 /**
@@ -3538,22 +2243,8 @@ export const zRespondPath = z.object({
 export const zRespondResponse = zAfterpartyResponseResult;
 
 export const zDeletePath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  teamId: z.int(),
 });
 
 /**
@@ -3562,22 +2253,8 @@ export const zDeletePath = z.object({
 export const zDeleteResponse = z.void();
 
 export const zFindPath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  teamId: z.int(),
 });
 
 /**
@@ -3588,22 +2265,8 @@ export const zFindResponse = zTeamResponse;
 export const zUpdate1Body = zUpdateTeamRequest;
 
 export const zUpdate1Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  teamId: z.int(),
 });
 
 /**
@@ -3614,22 +2277,8 @@ export const zUpdate1Response = zTeamResponse;
 export const zReplaceMembersBody = zReplaceTeamMembersRequest;
 
 export const zReplaceMembersPath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  teamId: z.int(),
 });
 
 /**
@@ -3638,22 +2287,8 @@ export const zReplaceMembersPath = z.object({
 export const zReplaceMembersResponse = zTeamResponse;
 
 export const zDelete1Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
 });
 
 /**
@@ -3664,22 +2299,8 @@ export const zDelete1Response = z.void();
 export const zUpdate2Body = zCreateSessionRequest;
 
 export const zUpdate2Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
 });
 
 /**
@@ -3688,22 +2309,8 @@ export const zUpdate2Path = z.object({
 export const zUpdate2Response = z.void();
 
 export const zDetail1Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  memberId: z.int(),
 });
 
 /**
@@ -3714,22 +2321,8 @@ export const zDetail1Response = zAdminMemberDetailResponse;
 export const zCorrectBody = zAdminMemberUpdateRequest;
 
 export const zCorrectPath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  memberId: z.int(),
 });
 
 /**
@@ -3740,22 +2333,8 @@ export const zCorrectResponse = zAdminMemberDetailResponse;
 export const zRespond1Body = zAdminAfterpartyResponseRequest;
 
 export const zRespond1Path = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  recipientId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
+  recipientId: z.int(),
 });
 
 /**
@@ -3774,14 +2353,7 @@ export const zRegister1Body = zRegisterUserRequest;
 export const zRegister1Response = zAuthenticationResponse;
 
 export const zFind1Path = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
 });
 
 /**
@@ -3792,14 +2364,7 @@ export const zFind1Response = zUserTeamPhotoResponse;
 export const zSubmitBody = zSubmitTeamPhotoRequest;
 
 export const zSubmitPath = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
 });
 
 /**
@@ -3810,14 +2375,7 @@ export const zSubmitResponse = zTeamPhotoSubmitted;
 export const zPresignBody = zPresignTeamPhotoRequest;
 
 export const zPresignPath = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
 });
 
 /**
@@ -3900,14 +2458,7 @@ export const zSubmit1Body = z.union([
 export const zSubmit1Response = zAttendanceReportResponse;
 
 export const zListPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 export const zListQuery = z.object({
@@ -3922,14 +2473,7 @@ export const zListResponse = zSettlementListResponse;
 export const zCreateBody = zSettlementWriteRequest;
 
 export const zCreatePath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 /**
@@ -3940,14 +2484,7 @@ export const zCreateResponse = zSettlementDetailResponse;
 export const zPresign1Body = zSettlementPresignRequest;
 
 export const zPresign1Path = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 /**
@@ -3976,14 +2513,7 @@ export const zCreate1Headers = z.object({
 export const zCreate1Response = zCreatedNotificationResponse;
 
 export const zCancelPath = z.object({
-  notificationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  notificationId: z.int(),
 });
 
 /**
@@ -3994,14 +2524,7 @@ export const zCancelResponse = z.void();
 export const zRejectBody = zRejectMemberRequest;
 
 export const zRejectPath = z.object({
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  memberId: z.int(),
 });
 
 /**
@@ -4012,14 +2535,7 @@ export const zRejectResponse = zMemberDetailResponse;
 export const zApproveBody = zApproveMemberRequest;
 
 export const zApprovePath = z.object({
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  memberId: z.int(),
 });
 
 /**
@@ -4028,14 +2544,7 @@ export const zApprovePath = z.object({
 export const zApproveResponse = zMemberDetailResponse;
 
 export const zFindAllPath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 /**
@@ -4046,14 +2555,7 @@ export const zFindAllResponse = z.array(zTeamResponse);
 export const zCreate2Body = zCreateTeamRequest;
 
 export const zCreate2Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 /**
@@ -4062,14 +2564,7 @@ export const zCreate2Path = z.object({
 export const zCreate2Response = zTeamResponse;
 
 export const zFind2Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 export const zFind2Query = z.object({
@@ -4084,14 +2579,7 @@ export const zFind2Response = zSessionListResponse;
 export const zCreate3Body = zCreateSessionRequest;
 
 export const zCreate3Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 /**
@@ -4102,30 +2590,9 @@ export const zCreate3Response = zCreateSessionResponse;
 export const zDecideBody = zDecideTeamPhotoRequest;
 
 export const zDecidePath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  photoId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
+  photoId: z.int(),
 });
 
 /**
@@ -4134,60 +2601,18 @@ export const zDecidePath = z.object({
 export const zDecideResponse = zTeamPhotoDecided;
 
 export const zClosePath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
 });
 
 export const zCancel1Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
 });
 
 export const zGetPath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
 });
 
 /**
@@ -4196,22 +2621,8 @@ export const zGetPath = z.object({
 export const zGetResponse = zAttendanceCodeResponse;
 
 export const zStartPath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
 });
 
 /**
@@ -4220,22 +2631,8 @@ export const zStartPath = z.object({
 export const zStartResponse = zAttendanceCodeResponse;
 
 export const zReissuePath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
 });
 
 /**
@@ -4246,14 +2643,7 @@ export const zReissueResponse = zAttendanceCodeResponse;
 export const zRegister2Body = zRegisterGenerationRosterRequest;
 
 export const zRegister2Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 /**
@@ -4262,14 +2652,7 @@ export const zRegister2Path = z.object({
 export const zRegister2Response = zGenerationRosterRegistrationResult;
 
 export const zList1Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 export const zList1Query = z.object({
@@ -4289,14 +2672,7 @@ export const zCreate4Headers = z.object({
 });
 
 export const zCreate4Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 /**
@@ -4307,14 +2683,7 @@ export const zCreate4Response = zCreatedPostResponse;
 export const zPresign2Body = zPresignPostImageRequest;
 
 export const zPresign2Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 /**
@@ -4323,14 +2692,7 @@ export const zPresign2Path = z.object({
 export const zPresign2Response = zPresignPostImageResponse;
 
 export const zList2Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 export const zList2Query = z.object({
@@ -4346,14 +2708,7 @@ export const zList2Response = zAdminAfterpartyPageResponse;
 export const zCreate5Body = zAfterpartyCreateRequest;
 
 export const zCreate5Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 /**
@@ -4369,30 +2724,9 @@ export const zLoginBody = zStaffLoginRequest;
 export const zLoginResponse = zStaffLoginResponse;
 
 export const zGet1Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
+  membershipId: z.int(),
 });
 
 export const zGet1Query = z.object({
@@ -4407,78 +2741,22 @@ export const zGet1Response = zAdminAttendanceDetailResponse;
 export const zOverrideBody = zOverrideAttendanceRequest;
 
 export const zOverridePath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
+  membershipId: z.int(),
 });
 
 export const zBadgeBody = zBadgeRequest;
 
 export const zBadgePath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
+  membershipId: z.int(),
 });
 
 export const zDelete2Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  postId: z.int(),
 });
 
 /**
@@ -4487,22 +2765,8 @@ export const zDelete2Path = z.object({
 export const zDelete2Response = z.void();
 
 export const zDetail2Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  postId: z.int(),
 });
 
 /**
@@ -4513,22 +2777,8 @@ export const zDetail2Response = zAdminPostDetailResponse;
 export const zUpdate3Body = zUpdateAdminPostRequest;
 
 export const zUpdate3Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  postId: z.int(),
 });
 
 /**
@@ -4556,14 +2806,7 @@ export const zFind4Query = z.object({
 export const zFind4Response = zUserNotificationListResponse;
 
 export const zFind5Path = z.object({
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  sessionId: z.int(),
 });
 
 /**
@@ -4587,14 +2830,7 @@ export const zList3Query = z.object({
 export const zList3Response = zUserPostListResponse;
 
 export const zDetail3Path = z.object({
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  postId: z.int(),
 });
 
 /**
@@ -4656,14 +2892,7 @@ export const zList5Query = z.object({
 export const zList5Response = zAppAfterpartyPageResponse;
 
 export const zDetail4Path = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 /**
@@ -4672,22 +2901,8 @@ export const zDetail4Path = z.object({
 export const zDetail4Response = zAppAfterpartyDetailResponse;
 
 export const zSummaryPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
+  settlementId: z.int(),
 });
 
 /**
@@ -4696,22 +2911,8 @@ export const zSummaryPath = z.object({
 export const zSummaryResponse = zSettlementSummaryResponse;
 
 export const zRecipientsPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
+  settlementId: z.int(),
 });
 
 export const zRecipientsQuery = z.object({
@@ -4725,22 +2926,8 @@ export const zRecipientsQuery = z.object({
 export const zRecipientsResponse = zSettlementPeopleResponse;
 
 export const zEditPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
+  settlementId: z.int(),
 });
 
 /**
@@ -4749,26 +2936,11 @@ export const zEditPath = z.object({
 export const zEditResponse = zSettlementDetailResponse;
 
 export const zParticipantsPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 export const zParticipantsQuery = z.object({
-  settlementId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  settlementId: z.int().optional(),
   cursor: z.string().optional(),
 });
 
@@ -4778,14 +2950,7 @@ export const zParticipantsQuery = z.object({
 export const zParticipantsResponse = zSettlementPeopleResponse;
 
 export const zAttendeesPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 export const zAttendeesQuery = z.object({
@@ -4798,14 +2963,7 @@ export const zAttendeesQuery = z.object({
 export const zAttendeesResponse = zAfterpartyAttendeesResponse;
 
 export const zFind9Path = z.object({
-  userId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  userId: z.int(),
 });
 
 export const zFind9Query = z.object({
@@ -4840,14 +2998,7 @@ export const zFindPendingQuery = z.object({
 export const zFindPendingResponse = zPendingMemberListResponse;
 
 export const zFindDetailPath = z.object({
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  memberId: z.int(),
 });
 
 /**
@@ -4856,25 +3007,11 @@ export const zFindDetailPath = z.object({
 export const zFindDetailResponse = zMemberDetailResponse;
 
 export const zFindCandidatesPath = z.object({
-  memberId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  memberId: z.int(),
 });
 
 export const zFindCandidatesQuery = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 /**
@@ -4888,14 +3025,7 @@ export const zFindCandidatesResponse = z.array(zRosterCandidateView);
 export const zList6Response = zAdminGenerationListResponse;
 
 export const zCandidatesPath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 export const zCandidatesQuery = z.object({
@@ -4908,22 +3038,8 @@ export const zCandidatesQuery = z.object({
 export const zCandidatesResponse = z.array(zTeamMemberCandidateResponse);
 
 export const zList7Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
 });
 
 /**
@@ -4932,34 +3048,12 @@ export const zList7Path = z.object({
 export const zList7Response = zTeamPhotoListResponse;
 
 export const zList8Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  sessionId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  sessionId: z.int(),
 });
 
 export const zList8Query = z.object({
-  cursor: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  cursor: z.int().optional(),
   size: z.string().optional().default('20'),
 });
 
@@ -4969,14 +3063,7 @@ export const zList8Query = z.object({
 export const zList8Response = zAdminAttendanceListResponse;
 
 export const zList9Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 export const zList9Query = z.object({
@@ -4989,22 +3076,8 @@ export const zList9Query = z.object({
 export const zList9Response = zGenerationRosterListResponse;
 
 export const zRecipients1Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  postId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  postId: z.int(),
 });
 
 export const zRecipients1Query = z.object({
@@ -5017,22 +3090,8 @@ export const zRecipients1Query = z.object({
 export const zRecipients1Response = zAdminPostRecipientListResponse;
 
 export const zDetail5Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
-  membershipId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
+  membershipId: z.int(),
 });
 
 /**
@@ -5041,14 +3100,7 @@ export const zDetail5Path = z.object({
 export const zDetail5Response = zAdminAttendanceStatisticsDetailResponse;
 
 export const zList10Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 export const zList10Query = z.object({
@@ -5056,15 +3108,7 @@ export const zList10Query = z.object({
   position: z
     .enum(['PM', 'DESIGN', 'ANDROID', 'IOS', 'WEB', 'MOBILE', 'SERVER', 'AI_NATIVE'])
     .optional(),
-  teamId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    })
-    .optional(),
+  teamId: z.int().optional(),
   cursor: z.string().optional(),
 });
 
@@ -5074,14 +3118,7 @@ export const zList10Query = z.object({
 export const zList10Response = zAdminMemberListResponse;
 
 export const zTeamOptionsPath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 /**
@@ -5090,14 +3127,7 @@ export const zTeamOptionsPath = z.object({
 export const zTeamOptionsResponse = z.array(zAdminMemberTeamOptionResponse);
 
 export const zList11Path = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 export const zList11Query = z.object({
@@ -5112,14 +3142,7 @@ export const zList11Query = z.object({
 export const zList11Response = zAdminAttendanceStatisticsListResponse;
 
 export const zPreviewPath = z.object({
-  generationId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  generationId: z.int(),
 });
 
 export const zPreviewQuery = z.object({
@@ -5132,14 +3155,7 @@ export const zPreviewQuery = z.object({
 export const zPreviewResponse = zAfterpartyRecipientCountResponse;
 
 export const zDetail6Path = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 /**
@@ -5148,14 +3164,7 @@ export const zDetail6Path = z.object({
 export const zDetail6Response = zAdminAfterpartyResponse;
 
 export const zGroupsPath = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 /**
@@ -5164,14 +3173,7 @@ export const zGroupsPath = z.object({
 export const zGroupsResponse = zAfterpartyGroupsResponse;
 
 export const zRecipients2Path = z.object({
-  afterpartyId: z.coerce
-    .bigint()
-    .min(BigInt('-9223372036854775808'), {
-      error: 'Invalid value: Expected int64 to be >= -9223372036854775808',
-    })
-    .max(BigInt('9223372036854775807'), {
-      error: 'Invalid value: Expected int64 to be <= 9223372036854775807',
-    }),
+  afterpartyId: z.int(),
 });
 
 export const zRecipients2Query = z.object({

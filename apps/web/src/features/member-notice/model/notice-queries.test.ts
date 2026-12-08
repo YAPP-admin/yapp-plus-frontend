@@ -57,10 +57,10 @@ it.each([
   expect(noticeListSchema.safeParse({ ...page(), ...change }).success).toBe(false);
 });
 
-it('마감 일수·총 개수를 안전한 number로 변환하고 null 커서에서 추가 조회를 끝낸다', async () => {
+it('마감 일수·총 개수를 안전한 number로 검증하고 null 커서에서 추가 조회를 끝낸다', async () => {
   const response = await noticeListSchema.parseAsync({
-    totalPostCount: '2',
-    items: [{ ...notice, postId: '2', daysUntilDeadline: '-1' }],
+    totalPostCount: 2,
+    items: [{ ...notice, postId: 2, daysUntilDeadline: -1 }],
     nextCursor: null,
   });
   expect(response).toEqual({

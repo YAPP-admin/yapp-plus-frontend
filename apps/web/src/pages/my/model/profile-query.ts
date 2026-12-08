@@ -3,11 +3,11 @@ import { find3Options, zUserProfileResponse } from '@yapp-plus/api/generated';
 
 const profileSchema = zUserProfileResponse.extend({
   userId: zUserProfileResponse.shape.userId.refine(
-    (id) => Number.isSafeInteger(Number(id)),
+    (id) => Number.isSafeInteger(id),
     '정밀도를 보장할 수 없는 회원 ID입니다.',
   ),
   generationId: zUserProfileResponse.shape.generationId.refine(
-    (id) => id === null || Number.isSafeInteger(Number(id)),
+    (id) => id === null || Number.isSafeInteger(id),
     '정밀도를 보장할 수 없는 기수 ID입니다.',
   ),
 });
