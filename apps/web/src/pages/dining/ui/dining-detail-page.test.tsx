@@ -20,12 +20,16 @@ vi.mock('@/app/navigation/activity-link', () => ({
     children,
     activityParams,
     activityName,
-  }: {
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
     children: React.ReactNode;
     activityName: string;
     activityParams: { diningId: string; settlementId?: string };
   }) => (
-    <a href={`${activityName}/${activityParams.diningId}/${activityParams.settlementId ?? ''}`}>
+    <a
+      {...props}
+      href={`${activityName}/${activityParams.diningId}/${activityParams.settlementId ?? ''}`}
+    >
       {children}
     </a>
   ),
@@ -233,6 +237,7 @@ it('정산자의 myAmount가 0이어도 요약의 인당 금액을 표시한다'
   expect(await screen.findByText('김야뿌님 정산')).toBeVisible();
   expect(screen.getByText('333원')).toBeVisible();
   expect(screen.getByText('총 3명')).toBeVisible();
+  expect(screen.getByText('계산한 사람이 정산을 요청할 수 있어요.')).toBeVisible();
 });
 
 it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
@@ -405,7 +410,12 @@ it('정산자와 납부 대상은 역할별 API와 링크를 사용한다', asyn
     'href',
     'SettlementSend/3/',
   );
-  expect(screen.getByText('500원')).toBeVisible();
+  expect(
+    within(screen.getByRole('link', { name: '본인님 정산' })).getByText('500원'),
+  ).toBeVisible();
+  expect(
+    within(screen.getByRole('link', { name: '본인님 정산' })).getByText('총 3명'),
+  ).toBeVisible();
   expect(screen.getByText('700원')).toBeVisible();
   expect(summaries).toEqual(['10']);
   expect(details).toEqual(['11']);

@@ -1,9 +1,19 @@
 /** 정산 개시 이후 표시하는 읽기 전용 요약입니다. 등록과 역할별 수금 현황·송금 상세로 연결합니다. */
 import { ActivityLink } from '@/app/navigation/activity-link';
-import { List } from '@seed-design/react';
-import { IconChevronRightLine } from '@karrotmarket/react-monochrome-icon';
+import { Box, HStack, List, VStack } from '@seed-design/react';
+import { useId } from 'react';
 import { ActionButton, Badge, Text } from '@yapp-plus/ui';
-import { empty, footer, list, row, section, title } from './dining-settlement-section.css';
+import {
+  empty,
+  emptySection,
+  footer,
+  list,
+  row,
+  rowLink,
+  rowTitle,
+  section,
+  title,
+} from './dining-settlement-section.css';
 
 /** 카드에 필요한 표시값입니다. API의 정산자 myAmount(0)를 청구액으로 해석하지 않습니다. */
 export type DiningSettlementSummary = Readonly<{
@@ -29,68 +39,91 @@ export function DiningSettlementSection({
 }) {
   return (
     <>
-      <section className={section}>
-        <Text as="h2" textStyle="t5Bold">
-          정산
-        </Text>
-        <Text as="p" textStyle="t4Regular" color="fg.neutralMuted">
-          계산한 사람이 직접 정산해요. 운영진이 아니어도 되고, 따로 계산한 사람이 있다면 각자
-          정산하면 돼요.
-        </Text>
+      <Box as="section" className={[section, items.length === 0 ? emptySection : ''].join(' ')}>
+        <VStack gap="x2">
+          <Text as="h2" textStyle="t5Bold">
+            정산
+          </Text>
+          <Text as="p" textStyle="t4Regular" color="fg.neutralMuted">
+            계산한 사람이 정산을 요청할 수 있어요.
+          </Text>
+        </VStack>
         {items.length === 0 ? (
           <Text as="p" textStyle="t4Regular" color="fg.placeholder" className={empty}>
             아직 정산이 없어요
           </Text>
         ) : (
-          <List.Root className={list} aria-label="정산 목록">
-            {items.map((item) => (
-              <List.Item className={row} key={item.id}>
-                <List.Content gap="x0_5">
-                  <div className={title}>
-                    <List.Title asChild>
-                      <Text as="h3" textStyle="t5Bold">
-                        {/^\d+$/.test(item.id) ? (
-                          <ActivityLink
-                            activityName={item.isMine ? 'SettlementStatus' : 'SettlementSend'}
-                            activityParams={
-                              item.isMine ? { diningId, settlementId: item.id } : { diningId }
-                            }
-                          >
-                            {item.payerName}님 정산
-                          </ActivityLink>
-                        ) : (
-                          `${item.payerName}님 정산`
-                        )}
-                      </Text>
-                    </List.Title>
-                    {item.isMine && (
-                      <Badge tone="neutral" variant="weak">
-                        나
-                      </Badge>
-                    )}
-                  </div>
-                  <List.Detail asChild>
-                    <Text as="p" textStyle="t4Regular" color="fg.neutralSubtle">
-                      총 {item.memberCount}명
-                    </Text>
-                  </List.Detail>
-                </List.Content>
-                <List.Suffix gap="x1">
-                  <Text textStyle="t5Bold">{item.chargeAmount.toLocaleString('ko-KR')}원</Text>
-                  <IconChevronRightLine width={18} height={18} aria-hidden="true" />
-                </List.Suffix>
-              </List.Item>
-            ))}
-          </List.Root>
+          <Box asChild m="0" p="0">
+            <ul className={list} aria-label="정산 목록">
+              {items.map((item) => (
+                <List.Item key={item.id} className={row}>
+                  <DiningSettlementRow item={item} diningId={diningId} />
+                </List.Item>
+              ))}
+            </ul>
+          </Box>
         )}
-      </section>
-      <footer className={footer}>
+      </Box>
+      <Box as="footer" className={footer}>
         <ActionButton size="large" variant="brandSolid" asChild>
           <ActivityLink activityName="SettlementCreate" activityParams={{ diningId }}>
             정산 추가하기
           </ActivityLink>
         </ActionButton>
-      </footer>
+      </Box>
     </>
+  );
+}
+
+function DiningSettlementRow({
+  item,
+  diningId,
+}: {
+  item: DiningSettlementSummary;
+  diningId: string;
+}) {
+  const titleId = useId();
+  const content = (
+    <>
+      <VStack gap="x0_5" flexGrow={1} minWidth="0">
+        <HStack gap="x1" className={title}>
+          <Text as="h3" id={titleId} textStyle="t5Bold" className={rowTitle}>
+            {item.payerName}님 정산
+          </Text>
+          {item.isMine && (
+            <Badge tone="neutral" variant="weak">
+              나
+            </Badge>
+          )}
+        </HStack>
+        <Text as="p" textStyle="t4Regular" color="fg.neutralSubtle">
+          총 {item.memberCount}명
+        </Text>
+      </VStack>
+      <HStack gap="x1" flexShrink={0}>
+        <Text textStyle="t5Bold" color="fg.neutral">
+          {item.chargeAmount.toLocaleString('ko-KR')}원
+        </Text>
+        <img src="/images/settlement/chevron-right.svg" width={18} height={18} alt="" />
+      </HStack>
+    </>
+  );
+  if (!/^\d+$/.test(item.id)) {
+    return (
+      <HStack gap="x3" py="x3" width="full">
+        {content}
+      </HStack>
+    );
+  }
+  return (
+    <HStack asChild gap="x3" py="x3" width="full" className={rowLink}>
+      <ActivityLink
+        activityName={item.isMine ? 'SettlementStatus' : 'SettlementSend'}
+        activityParams={item.isMine ? { diningId, settlementId: item.id } : { diningId }}
+        aria-labelledby={titleId}
+      >
+        {content}
+      </ActivityLink>
+    </HStack>
   );
 }
