@@ -3,7 +3,7 @@ import { SnackbarProvider } from '@yapp-plus/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { fakeAppAfterpartyListItemResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
@@ -11,6 +11,7 @@ import { DiningDetailPage } from './dining-detail-page';
 import { DiningListPage } from './dining-list-page';
 
 const goBack = vi.hoisted(() => vi.fn<() => void>());
+vi.mock('@stackflow/react', () => ({ useActivity: () => ({ isActive: true }) }));
 vi.mock('@/app/navigation/back-button', () => ({
   BackButton: () => <button onClick={goBack}>뒤로가기</button>,
 }));
@@ -43,6 +44,13 @@ function mount(page: React.ReactNode) {
     </QueryClientProvider>,
   );
 }
+beforeEach(() => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, () =>
+      HttpResponse.json({ afterpartyId: 42, attendingCount: 7, items: [], nextCursor: null }),
+    ),
+  );
+});
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();

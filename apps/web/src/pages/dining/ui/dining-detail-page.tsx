@@ -12,10 +12,10 @@ import { Box, HStack, VStack } from '@seed-design/react';
 import { useDiningDetail } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningResponseForm } from './dining-response-form';
+import { DiningAttendeeList } from './dining-attendee-list';
 import { DiningHeader, DiningPageFrame } from './dining-page-frame';
 import {
   answerSummaryItem,
-  attendeeSection,
   editButton,
   noticeBox,
   surveySection,
@@ -65,8 +65,8 @@ function DiningDetailContent({
   const open = isSettlementOpen(Date.parse(dining.startsAt), query.dataUpdatedAt);
   const hasProvidedSettlements = settlements !== undefined;
   const showSettlement = open && (hasProvidedSettlements || import.meta.env.DEV);
-  const showResponseForm =
-    !showSettlement && dining.state === 'OPEN' && dining.response === 'UNANSWERED';
+  const canRespond = dining.state === 'OPEN' && Date.parse(dining.deadline) > query.dataUpdatedAt;
+  const showResponseForm = !showSettlement && canRespond && dining.response === 'UNANSWERED';
   return (
     <DiningPageFrame
       dining={dining}
@@ -86,14 +86,24 @@ function DiningDetailContent({
       )}
       {showSettlement && !hasProvidedSettlements && <DiningLiveSettlements diningId={diningId} />}
       {showResponseForm && <DiningResponseForm diningId={diningId} deadline={dining.deadline} />}
-      {!showSettlement && !showResponseForm && (
+      {!showSettlement && !showResponseForm && dining.response === 'UNANSWERED' && (
+        <Box as="section" className={surveySection}>
+          <Text as="h2" textStyle="t5Bold">
+            참석 조사가 마감되었어요.
+          </Text>
+          <Text as="p" textStyle="t4Regular" color="fg.neutralMuted">
+            참석 여부는 운영진에게 문의해 주세요.
+          </Text>
+        </Box>
+      )}
+      {!showSettlement && dining.response !== 'UNANSWERED' && (
         <>
           <Box as="section" className={surveySection} aria-label="참석 응답">
             <HStack align="center" justify="space-between" mb="x4">
               <Text as="h2" textStyle="t5Bold">
                 회식 참여 여부
               </Text>
-              {dining.state === 'OPEN' && (
+              {canRespond && (
                 <ActivityLink
                   className={editButton}
                   activityName="DiningAttendance"
@@ -116,18 +126,12 @@ function DiningDetailContent({
               </Text>
             </HStack>
             <Text as="p" textStyle="t4Regular" className={noticeBox}>
-              {dining.state === 'OPEN'
+              {canRespond
                 ? '참석 여부가 바뀌면 꼭 수정해 주세요. 당일 변동 시 운영진과 식당이 어려움을 겪을 수 있어요.'
                 : '기한이 지났어요. 변경은 운영진에게 문의해 주세요.'}
             </Text>
           </Box>
-          {dining.attendingCount !== null && (
-            <Box as="section" className={attendeeSection} aria-label="참석 인원">
-              <Text as="p" textStyle="t4Medium" color="fg.neutralSubtle">
-                참석 {dining.attendingCount}명
-              </Text>
-            </Box>
-          )}
+          <DiningAttendeeList diningId={diningId} attendingCount={dining.attendingCount} />
         </>
       )}
     </DiningPageFrame>

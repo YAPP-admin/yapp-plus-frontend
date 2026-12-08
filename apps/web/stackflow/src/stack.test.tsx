@@ -1492,6 +1492,9 @@ it('응답 수정 직접 진입은 저장 후 부모 상세와 최신 응답·�
   let response = 'ATTENDING';
   const deadline = new Date(Date.now() + 86_400_000).toISOString();
   server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, () =>
+      HttpResponse.json({ afterpartyId: 42, attendingCount: 7, items: [], nextCursor: null }),
+    ),
     http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
       HttpResponse.json({
         afterpartyId: 42,
@@ -1526,6 +1529,9 @@ it('응답 수정의 뒤로가기·브라우저 뒤로가기는 저장하지 않
   const deadline = new Date(Date.now() + 86_400_000).toISOString();
   const save = vi.fn<() => Response>(() => HttpResponse.json({ respondedAt: null }));
   server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, () =>
+      HttpResponse.json({ afterpartyId: 42, attendingCount: 7, items: [], nextCursor: null }),
+    ),
     http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
       HttpResponse.json({
         afterpartyId: 42,
