@@ -8,7 +8,11 @@ import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningHeader, DiningPageFrame } from './dining-page-frame';
 import { DiningResponseForm } from './dining-response-form';
 import { detailPage, page } from './dining-page.css';
-import { surveySection } from './dining-attendance-section.css';
+import {
+  surveySection,
+  closedSurveySection,
+  closedNoticeBox,
+} from './dining-attendance-section.css';
 
 /** 초안은 화면을 떠날 때 폐기합니다. 저장 성공 문구는 onSubmitted로 전달해 호출자가 알림·복귀를 처리합니다. */
 export function DiningAttendancePage({
@@ -70,12 +74,12 @@ function DiningAttendanceContent({
           onSubmitted={onSubmitted}
         />
       ) : (
-        <Box as="section" className={surveySection}>
+        <Box as="section" className={[surveySection, closedSurveySection].join(' ')}>
           <Text as="h2" textStyle="t5Bold">
-            참석 조사가 마감되었어요.
+            회식 참여 여부
           </Text>
-          <Text as="p" textStyle="t4Regular" color="fg.neutralMuted">
-            참석 여부를 변경할 수 없어요. 변경은 운영진에게 문의해 주세요.
+          <Text as="p" textStyle="t4Regular" className={closedNoticeBox}>
+            {'기한이 지났어요. 변경은 운영진에게 문의해 주세요.\n정산은 다음날부터 가능해요.'}
           </Text>
         </Box>
       )}

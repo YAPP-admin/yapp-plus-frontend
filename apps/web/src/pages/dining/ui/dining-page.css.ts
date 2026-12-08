@@ -153,7 +153,7 @@ export const detailPage = style({
 
 export const detailHeader = style({
   background: vars.$color.bg.layerDefault,
-  minHeight: '51px',
+  minHeight: '54px',
   flexShrink: 0,
   padding: '0 12px',
 });
@@ -182,6 +182,7 @@ export const description = style({
 export const informationRows = style({
   width: '100%',
   columnGap: vars.$dimension.x4,
+  gridAutoRows: 'minmax(20px, auto)',
   margin: `${vars.$dimension.x2} 0 0`,
   paddingTop: vars.$dimension.x4,
   borderTop: `1px solid ${vars.$color.stroke.neutralSubtle}`,

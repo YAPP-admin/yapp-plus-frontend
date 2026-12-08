@@ -54,3 +54,17 @@ export const meBadge = style({
   background: vars.$color.bg.neutralWeak,
   color: vars.$color.fg.neutralMuted,
 });
+
+export const closedSurveySection = style({
+  paddingTop: vars.$dimension.x4_5,
+  paddingBottom: vars.$dimension.x5,
+});
+export const closedNoticeBox = style([
+  noticeBox,
+  {
+    marginTop: vars.$dimension.x4,
+    padding: vars.$dimension.x3_5,
+    borderRadius: vars.$radius.r2_5,
+    whiteSpace: 'pre-line',
+  },
+]);

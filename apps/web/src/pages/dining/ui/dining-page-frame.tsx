@@ -7,6 +7,7 @@ import { getDiningDeadline } from '../model/dining-model';
 import type { useDiningDetail } from '../model/dining-query';
 import {
   deadlineChip,
+  deadlineChipClosed,
   description,
   detailHeader,
   detailInformation,
@@ -35,7 +36,10 @@ export function DiningPageFrame({
   children,
   navigationTitle,
   showDeadlineBadge,
+  settlementOpen = false,
 }: {
+  /** 정산 개시 화면은 본문 바탕을 회색으로 유지합니다. */
+  settlementOpen?: boolean;
   navigationTitle: string;
   showDeadlineBadge: boolean;
   dining: ReturnType<typeof useDiningDetail>['data'];
@@ -45,7 +49,12 @@ export function DiningPageFrame({
 }) {
   const deadline = getDiningDeadline(Date.parse(dining.deadline), now);
   return (
-    <>
+    <VStack
+      flexGrow={1}
+      minHeight="full"
+      width="full"
+      bg={settlementOpen ? 'bg.layerBasement' : 'bg.layerDefault'}
+    >
       <DiningHeader title={navigationTitle} backButton={backButton} />
       <VStack
         as="section"
@@ -55,14 +64,20 @@ export function DiningPageFrame({
         aria-labelledby="dining-title"
       >
         {showDeadlineBadge && (
-          <Badge variant="weak" tone="brand" className={deadlineChip}>
+          <Badge
+            variant="weak"
+            tone="brand"
+            className={[deadlineChip, deadline.status === 'closed' ? deadlineChipClosed : ''].join(
+              ' ',
+            )}
+          >
             {deadline.label}
           </Badge>
         )}
         <Text as="h2" id="dining-title" textStyle="t8Bold">
           {dining.title}
         </Text>
-        <Text as="p" textStyle="t4Regular" className={description}>
+        <Text as="p" textStyle={settlementOpen ? 't4Medium' : 't4Regular'} className={description}>
           {dining.content}
         </Text>
         <Grid as="dl" columns="64px 1fr" gap="x2" className={informationRows}>
@@ -76,21 +91,17 @@ export function DiningPageFrame({
             {showDeadlineBadge ? '마감 기한' : '조사 기한'}
           </Text>
           <Text as="dd" textStyle="t4Medium" className={informationValue}>
-            {formatDeadline(Date.parse(dining.deadline), deadline.status === 'closed')}
+            {formatDiningDate(Date.parse(dining.deadline))}
           </Text>
         </Grid>
       </VStack>
       {children}
-    </>
+    </VStack>
   );
 }
 
 function formatDiningDate(timestamp: number) {
   return `${koreanDateString(timestamp).replaceAll('-', '.')} (${koreanWeekday(timestamp)}) ${koreanTime(timestamp)}`;
-}
-
-function formatDeadline(timestamp: number, isClosed: boolean) {
-  return `${koreanDateString(timestamp).replaceAll('-', '.')} (${koreanWeekday(timestamp)}) ${koreanTime(timestamp)}${isClosed ? ' · 마감' : ''}`;
 }
 
 function koreanWeekday(timestamp: number) {
