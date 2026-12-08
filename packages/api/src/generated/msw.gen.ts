@@ -77,6 +77,7 @@ import type {
   GroupsResponses,
   HistoryResponses,
   List10Responses,
+  List11Responses,
   List1Responses,
   List2Responses,
   List3Responses,
@@ -180,7 +181,7 @@ export function handleRemove(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me/notification-devices/:installationId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me/notification-devices/:installationId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -226,7 +227,7 @@ export function handleRegister(
     },
     RegisterData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me/notification-devices/:installationId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me/notification-devices/:installationId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -272,7 +273,7 @@ export function handleAcknowledge(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/posts/:postId/read`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/posts/:postId/read`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -318,7 +319,7 @@ export function handleReplace(
     },
     ReplaceData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-reports/:reportId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-reports/:reportId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -366,7 +367,7 @@ export function handleDetail(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -414,7 +415,7 @@ export function handleUpdate(
     },
     UpdateData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -462,7 +463,7 @@ export function handlePayment(
     },
     PaymentData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId/payment`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId/payment`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -508,7 +509,7 @@ export function handleRespond(
     },
     RespondData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/response`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/response`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -556,7 +557,7 @@ export function handleDelete(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams/:teamId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams/:teamId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -604,7 +605,7 @@ export function handleFind(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams/:teamId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams/:teamId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -652,7 +653,7 @@ export function handleUpdate1(
     },
     Update1Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams/:teamId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams/:teamId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -700,7 +701,7 @@ export function handleReplaceMembers(
     },
     ReplaceMembersData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams/:teamId/members`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams/:teamId/members`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -748,7 +749,7 @@ export function handleDelete1(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -796,7 +797,7 @@ export function handleUpdate2(
     },
     Update2Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -844,7 +845,7 @@ export function handleDetail1(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/members/:memberId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/members/:memberId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -892,7 +893,7 @@ export function handleCorrect(
     },
     CorrectData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/members/:memberId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/members/:memberId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -940,7 +941,7 @@ export function handleRespond1(
     },
     Respond1Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId/recipients/:recipientId/response`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId/recipients/:recipientId/response`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -974,7 +975,7 @@ export function handleRegister1(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, Register1Data['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/users`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/users`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1020,7 +1021,7 @@ export function handleFind1(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/:sessionId/team-attendance-photos`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/:sessionId/team-attendance-photos`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1066,7 +1067,7 @@ export function handleSubmit(
     },
     SubmitData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/:sessionId/team-attendance-photos`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/:sessionId/team-attendance-photos`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1112,7 +1113,7 @@ export function handlePresign(
     },
     PresignData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/:sessionId/team-attendance-photos/presign`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/:sessionId/team-attendance-photos/presign`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1146,7 +1147,7 @@ export function handleRenew(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, RenewData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/session-renewals`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/session-renewals`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1180,7 +1181,7 @@ export function handleConsumeHandoff(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, ConsumeHandoffData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/mobile-handoffs`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/mobile-handoffs`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1216,7 +1217,7 @@ export function handleAuthenticateKakao(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, AuthenticateKakaoData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/kakao/native-authentications`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/kakao/native-authentications`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1252,7 +1253,7 @@ export function handleAuthenticateGoogle(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, AuthenticateGoogleData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/google/native-authentications`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/google/native-authentications`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1286,7 +1287,7 @@ export function handleReceive(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, ReceiveData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/apple/notifications`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/apple/notifications`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1322,7 +1323,7 @@ export function handleAuthenticateApple(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, AuthenticateAppleData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/apple/native-authentications`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/apple/native-authentications`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1358,7 +1359,7 @@ export function handleCompleteAppleAuthorization(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, CompleteAppleAuthorizationData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/apple/callback`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/apple/callback`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1392,7 +1393,7 @@ export function handleVerify(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, VerifyData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-verifications`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-verifications`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1426,7 +1427,7 @@ export function handleSubmit1(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, Submit1Data['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-reports`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-reports`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1472,7 +1473,7 @@ export function handleList(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1518,7 +1519,7 @@ export function handleCreate(
     },
     CreateData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1564,7 +1565,7 @@ export function handlePresign1(
     },
     Presign1Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlement-images/presign`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlement-images/presign`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1598,7 +1599,7 @@ export function handleHistory(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/notifications`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/notifications`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1632,7 +1633,7 @@ export function handleCreate1(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, Create1Data['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/notifications`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/notifications`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1678,7 +1679,7 @@ export function handleCancel(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/notifications/:notificationId/cancel`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/notifications/:notificationId/cancel`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1724,7 +1725,7 @@ export function handleReject(
     },
     RejectData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals/:memberId/reject`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals/:memberId/reject`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1770,7 +1771,7 @@ export function handleApprove(
     },
     ApproveData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals/:memberId/approve`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals/:memberId/approve`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1816,7 +1817,7 @@ export function handleFindAll(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1862,7 +1863,7 @@ export function handleCreate2(
     },
     Create2Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/teams`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1908,7 +1909,7 @@ export function handleFind2(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -1954,7 +1955,7 @@ export function handleCreate3(
     },
     Create3Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2004,7 +2005,7 @@ export function handleDecide(
     },
     DecideData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/team-attendance-photos/:photoId/decision`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/team-attendance-photos/:photoId/decision`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2052,7 +2053,7 @@ export function handleClose(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/close`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/close`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2100,7 +2101,7 @@ export function handleCancel1(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/close/cancel`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/close/cancel`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2148,7 +2149,7 @@ export function handleGet(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2196,7 +2197,7 @@ export function handleStart(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2244,7 +2245,7 @@ export function handleReissue(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code/reissue`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code/reissue`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2290,7 +2291,7 @@ export function handleRegister2(
     },
     Register2Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/roster-registrations`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/roster-registrations`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2336,7 +2337,7 @@ export function handleList1(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2382,7 +2383,7 @@ export function handleCreate4(
     },
     Create4Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2428,7 +2429,7 @@ export function handlePresign2(
     },
     Presign2Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/post-images/presign`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/post-images/presign`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2474,7 +2475,7 @@ export function handleList2(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/afterparties`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/afterparties`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2520,7 +2521,7 @@ export function handleCreate5(
     },
     Create5Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/afterparties`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/afterparties`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2554,7 +2555,7 @@ export function handleLogin(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.post<never, LoginData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/auth/sessions`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/auth/sessions`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2604,7 +2605,7 @@ export function handleGet1(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2654,7 +2655,7 @@ export function handleOverride(
     },
     OverrideData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2704,7 +2705,7 @@ export function handleBadge(
     },
     BadgeData['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId/badge`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId/badge`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2752,7 +2753,7 @@ export function handleDelete2(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts/:postId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts/:postId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2800,7 +2801,7 @@ export function handleDetail2(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts/:postId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts/:postId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2848,7 +2849,7 @@ export function handleUpdate3(
     },
     Update3Data['body']
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts/:postId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts/:postId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2882,7 +2883,7 @@ export function handleWithdraw(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.delete<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2916,7 +2917,7 @@ export function handleFind3(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2950,7 +2951,7 @@ export function handleFind4(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me/notifications`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/users/me/notifications`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -2996,7 +2997,7 @@ export function handleFind5(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/:sessionId/team-members`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/:sessionId/team-members`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3030,7 +3031,7 @@ export function handleFind6(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/current-week`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/current-week`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3064,7 +3065,7 @@ export function handleList3(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/posts`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/posts`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3110,7 +3111,41 @@ export function handleDetail3(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/posts/:postId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/posts/:postId`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleList4Response = {
+  body: List4Responses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/generations` operation.
+ */
+export function handleList4(
+  response?: HandleList4Response | HttpResponseResolver<never, never>,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<never, never>(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/generations`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3144,7 +3179,7 @@ export function handleFind7(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/generations/current/sessions`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/generations/current/sessions`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3178,7 +3213,7 @@ export function handleCompleteKakaoAuthorization(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/kakao/callback`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/kakao/callback`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3212,7 +3247,7 @@ export function handleStartKakaoAuthorization(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/kakao/authorization-requests`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/kakao/authorization-requests`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3246,7 +3281,7 @@ export function handleCompleteGoogleAuthorization(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/google/callback`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/google/callback`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3280,7 +3315,7 @@ export function handleStartGoogleAuthorization(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/google/authorization-requests`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/google/authorization-requests`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3314,7 +3349,7 @@ export function handleStartAppleAuthorization(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/apple/authorization-requests`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/oidc/apple/authorization-requests`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3348,7 +3383,7 @@ export function handleMine(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-scores/me`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-scores/me`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3382,7 +3417,7 @@ export function handleCurrentWeek(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-reports/current-week`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-reports/current-week`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3416,7 +3451,7 @@ export function handleFind8(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-history`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/attendance-history`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3437,20 +3472,20 @@ export function handleFind8(
   );
 }
 
-export type HandleList4Response = {
-  body: List4Responses[200];
+export type HandleList5Response = {
+  body: List5Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/afterparties` operation.
  */
-export function handleList4(
-  response?: HandleList4Response | HttpResponseResolver<never, never>,
+export function handleList5(
+  response?: HandleList5Response | HttpResponseResolver<never, never>,
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3496,7 +3531,7 @@ export function handleDetail4(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3544,7 +3579,7 @@ export function handleSummary(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId/summary`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId/summary`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3592,7 +3627,7 @@ export function handleRecipients(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId/recipients`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId/recipients`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3640,7 +3675,7 @@ export function handleEdit(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId/edit`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlements/:settlementId/edit`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3686,7 +3721,7 @@ export function handleParticipants(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlement-participants`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/settlement-participants`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3732,7 +3767,7 @@ export function handleAttendees(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/attendees`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/afterparties/:afterpartyId/attendees`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3778,7 +3813,7 @@ export function handleFind9(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/users/:userId/retained-history`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/users/:userId/retained-history`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3812,7 +3847,7 @@ export function handleFindPending(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3858,7 +3893,7 @@ export function handleFindDetail(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals/:memberId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals/:memberId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3904,7 +3939,7 @@ export function handleFindCandidates(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals/:memberId/roster-candidates`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/membership-approvals/:memberId/roster-candidates`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3925,20 +3960,20 @@ export function handleFindCandidates(
   );
 }
 
-export type HandleList5Response = {
-  body: List5Responses[200];
+export type HandleList6Response = {
+  body: List6Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations` operation.
  */
-export function handleList5(
-  response?: HandleList5Response | HttpResponseResolver<never, never>,
+export function handleList6(
+  response?: HandleList6Response | HttpResponseResolver<never, never>,
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -3984,55 +4019,7 @@ export function handleCandidates(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/team-member-candidates`,
-    (info) => {
-      if (typeof response === 'function') {
-        return response(info);
-      }
-      const body = response?.body;
-      if (body !== undefined) {
-        return HttpResponse.json(body, { status: response?.status ?? 200 });
-      }
-      if (options?.responseFallback === 'passthrough') {
-        return;
-      }
-      return new Response('Not Implemented', {
-        status: 501,
-        statusText: 'Not Implemented',
-      });
-    },
-    options,
-  );
-}
-
-export type HandleList6Response = {
-  body: List6Responses[200];
-  status?: 200;
-};
-
-/**
- * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/team-attendance-photos` operation.
- */
-export function handleList6(
-  response?:
-    | HandleList6Response
-    | HttpResponseResolver<
-        {
-          generationId: string;
-          sessionId: string;
-        },
-        never
-      >,
-  options?: RequestHandlerOptions,
-): HttpHandler {
-  return http.get<
-    {
-      generationId: string;
-      sessionId: string;
-    },
-    never
-  >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/team-attendance-photos`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/team-member-candidates`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4059,7 +4046,7 @@ export type HandleList7Response = {
 };
 
 /**
- * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/attendance` operation.
+ * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/team-attendance-photos` operation.
  */
 export function handleList7(
   response?:
@@ -4080,7 +4067,7 @@ export function handleList7(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/team-attendance-photos`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4107,11 +4094,59 @@ export type HandleList8Response = {
 };
 
 /**
- * Handler for the `GET /api/admin/generations/{generationId}/roster-entries` operation.
+ * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/attendance` operation.
  */
 export function handleList8(
   response?:
     | HandleList8Response
+    | HttpResponseResolver<
+        {
+          generationId: string;
+          sessionId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<
+    {
+      generationId: string;
+      sessionId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleList9Response = {
+  body: List9Responses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/admin/generations/{generationId}/roster-entries` operation.
+ */
+export function handleList9(
+  response?:
+    | HandleList9Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -4126,7 +4161,7 @@ export function handleList8(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/roster-entries`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/roster-entries`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4174,7 +4209,7 @@ export function handleRecipients1(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts/:postId/recipients`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts/:postId/recipients`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4222,7 +4257,7 @@ export function handleDetail5(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/memberships/:membershipId/attendance-statistics`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/memberships/:membershipId/attendance-statistics`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4243,17 +4278,17 @@ export function handleDetail5(
   );
 }
 
-export type HandleList9Response = {
-  body: List9Responses[200];
+export type HandleList10Response = {
+  body: List10Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations/{generationId}/members` operation.
  */
-export function handleList9(
+export function handleList10(
   response?:
-    | HandleList9Response
+    | HandleList10Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -4268,7 +4303,7 @@ export function handleList9(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/members`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/members`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4314,7 +4349,7 @@ export function handleTeamOptions(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/member-team-options`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/member-team-options`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4335,17 +4370,17 @@ export function handleTeamOptions(
   );
 }
 
-export type HandleList10Response = {
-  body: List10Responses[200];
+export type HandleList11Response = {
+  body: List11Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations/{generationId}/attendance-statistics` operation.
  */
-export function handleList10(
+export function handleList11(
   response?:
-    | HandleList10Response
+    | HandleList11Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -4360,7 +4395,7 @@ export function handleList10(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/attendance-statistics`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/attendance-statistics`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4406,7 +4441,7 @@ export function handlePreview(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/afterparties/recipient-count`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/afterparties/recipient-count`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4452,7 +4487,7 @@ export function handleDetail6(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4498,7 +4533,7 @@ export function handleGroups(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId/team-responses`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId/team-responses`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4544,7 +4579,7 @@ export function handleRecipients2(
     },
     never
   >(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId/recipients`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId/recipients`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4578,7 +4613,7 @@ export function handleRevoke(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.delete<never, RevokeData['body']>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/sessions/current`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/auth/sessions/current`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4612,7 +4647,7 @@ export function handleLogout(
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.delete<never, never>(
-    `${options?.baseUrl ?? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/auth/sessions/current`,
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/auth/sessions/current`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4907,6 +4942,10 @@ export type MswHandlerFactories = {
    */
   detail3: typeof handleDetail3;
   /**
+   * Handler for the `GET /api/generations` operation.
+   */
+  list4: typeof handleList4;
+  /**
    * Handler for the `GET /api/generations/current/sessions` operation.
    */
   find7: typeof handleFind7;
@@ -4945,7 +4984,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/afterparties` operation.
    */
-  list4: typeof handleList4;
+  list5: typeof handleList5;
   /**
    * Handler for the `GET /api/afterparties/{afterpartyId}` operation.
    */
@@ -4989,7 +5028,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations` operation.
    */
-  list5: typeof handleList5;
+  list6: typeof handleList6;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/team-member-candidates` operation.
    */
@@ -4997,15 +5036,15 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/team-attendance-photos` operation.
    */
-  list6: typeof handleList6;
+  list7: typeof handleList7;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/attendance` operation.
    */
-  list7: typeof handleList7;
+  list8: typeof handleList8;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/roster-entries` operation.
    */
-  list8: typeof handleList8;
+  list9: typeof handleList9;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/posts/{postId}/recipients` operation.
    */
@@ -5017,7 +5056,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/members` operation.
    */
-  list9: typeof handleList9;
+  list10: typeof handleList10;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/member-team-options` operation.
    */
@@ -5025,7 +5064,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/attendance-statistics` operation.
    */
-  list10: typeof handleList10;
+  list11: typeof handleList11;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/afterparties/recipient-count` operation.
    */
@@ -5137,6 +5176,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     find6: wrap(handleFind6),
     list3: wrap(handleList3),
     detail3: wrap(handleDetail3),
+    list4: wrap(handleList4),
     find7: wrap(handleFind7),
     completeKakaoAuthorization: wrap(handleCompleteKakaoAuthorization),
     startKakaoAuthorization: wrap(handleStartKakaoAuthorization),
@@ -5146,7 +5186,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     mine: wrap(handleMine),
     currentWeek: wrap(handleCurrentWeek),
     find8: wrap(handleFind8),
-    list4: wrap(handleList4),
+    list5: wrap(handleList5),
     detail4: wrap(handleDetail4),
     summary: wrap(handleSummary),
     recipients: wrap(handleRecipients),
@@ -5157,16 +5197,16 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     findPending: wrap(handleFindPending),
     findDetail: wrap(handleFindDetail),
     findCandidates: wrap(handleFindCandidates),
-    list5: wrap(handleList5),
-    candidates: wrap(handleCandidates),
     list6: wrap(handleList6),
+    candidates: wrap(handleCandidates),
     list7: wrap(handleList7),
     list8: wrap(handleList8),
+    list9: wrap(handleList9),
     recipients1: wrap(handleRecipients1),
     detail5: wrap(handleDetail5),
-    list9: wrap(handleList9),
-    teamOptions: wrap(handleTeamOptions),
     list10: wrap(handleList10),
+    teamOptions: wrap(handleTeamOptions),
+    list11: wrap(handleList11),
     preview: wrap(handlePreview),
     detail6: wrap(handleDetail6),
     groups: wrap(handleGroups),
@@ -5192,8 +5232,8 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.respond1, overrides.respond1),
       invoke(pick.get, overrides.get),
       invoke(pick.start, overrides.start),
-      invoke(pick.list6, overrides.list6),
       invoke(pick.list7, overrides.list7),
+      invoke(pick.list8, overrides.list8),
       invoke(pick.recipients1, overrides.recipients1),
       invoke(pick.detail5, overrides.detail5),
       invoke(pick.presign2, overrides.presign2),
@@ -5240,10 +5280,10 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.find9, overrides.find9),
       invoke(pick.findCandidates, overrides.findCandidates),
       invoke(pick.candidates, overrides.candidates),
-      invoke(pick.list8, overrides.list8),
       invoke(pick.list9, overrides.list9),
-      invoke(pick.teamOptions, overrides.teamOptions),
       invoke(pick.list10, overrides.list10),
+      invoke(pick.teamOptions, overrides.teamOptions),
+      invoke(pick.list11, overrides.list11),
       invoke(pick.groups, overrides.groups),
       invoke(pick.recipients2, overrides.recipients2),
       invoke(pick.presign, overrides.presign),
@@ -5275,7 +5315,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.mine, overrides.mine),
       invoke(pick.currentWeek, overrides.currentWeek),
       invoke(pick.findPending, overrides.findPending),
-      invoke(pick.list5, overrides.list5),
+      invoke(pick.list6, overrides.list6),
       invoke(pick.replace, overrides.replace),
       invoke(pick.detail3, overrides.detail3),
       invoke(pick.detail4, overrides.detail4),
@@ -5283,8 +5323,9 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.verify, overrides.verify),
       invoke(pick.submit1, overrides.submit1),
       invoke(pick.list3, overrides.list3),
-      invoke(pick.find8, overrides.find8),
       invoke(pick.list4, overrides.list4),
+      invoke(pick.find8, overrides.find8),
+      invoke(pick.list5, overrides.list5),
     ];
   };
   return { all, pick };

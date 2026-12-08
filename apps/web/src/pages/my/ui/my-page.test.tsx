@@ -101,6 +101,7 @@ describe('MyPage', () => {
           generationId: 28,
           generationNumber: 28,
           position: 'WEB',
+          team: null,
         } satisfies UserProfileResponse),
       ),
     );
@@ -129,6 +130,7 @@ describe('MyPage', () => {
           generationId: null,
           generationNumber: null,
           position: null,
+          team: null,
         } satisfies UserProfileResponse),
       ),
     );
@@ -158,6 +160,7 @@ describe('MyPage', () => {
           generationId: 28,
           generationNumber: 28,
           position: 'WEB',
+          team: null,
         } satisfies UserProfileResponse);
       }),
     );
@@ -266,6 +269,7 @@ describe('MyPage', () => {
           generationId: 28,
           generationNumber: 28,
           position: 'IOS',
+          team: null,
         } satisfies UserProfileResponse),
       ),
     );

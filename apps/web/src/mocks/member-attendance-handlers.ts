@@ -84,12 +84,12 @@ export const createMemberAttendanceHandlers = (
   ];
 };
 
-const statuses: AttendanceHistoryItemResponse['attendanceStatus'][] = [
+const statuses: AttendanceHistoryItemResponse['attendanceDetails'][number][] = [
   'PRESENT',
-  'LATE',
+  'LATE_ONE_HOUR',
   'ABSENT',
-  'EARLY_LEAVE',
-  'LATE_AND_EARLY_LEAVE',
+  'EARLY_LEAVE_ONE_HOUR',
+  'LATE_THREE_HOUR',
   'EXCUSED_ABSENCE',
 ];
 const decisions: AttendanceHistoryItemResponse['staffDecisionStatus'][] = [
@@ -104,13 +104,13 @@ const historyItems: AttendanceHistoryItemResponse[] = [
   ...statuses.map((attendanceStatus, index) => ({
     sessionId: index + 1,
     sessionName: `세션 ${index + 1}`,
-    attendanceStatus,
+    attendanceDetails: [attendanceStatus],
     staffDecisionStatus: null,
   })),
   ...decisions.map((staffDecisionStatus, index) => ({
     sessionId: index + 7,
     sessionName: `세션 ${index + 7}`,
-    attendanceStatus: 'UNDECIDED' as const,
+    attendanceDetails: ['UNDECIDED' as const],
     staffDecisionStatus,
   })),
 ];

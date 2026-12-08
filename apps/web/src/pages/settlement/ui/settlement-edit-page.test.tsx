@@ -188,6 +188,7 @@ it('상세 캐시가 있으면 재조회 없이 편집하고 이전 revision의 
   client.setQueryData(detailQueryKey({ path: { afterpartyId: 4, settlementId: 7 } }), {
     isMe: true,
     paymentStatus: null,
+    statusChangedAt: null,
     revision: 0,
     totalAmount: 140000,
     perPersonAmount: 20000,

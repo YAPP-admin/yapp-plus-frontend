@@ -8,7 +8,7 @@ import { HStack } from '@seed-design/react';
 import { useState } from 'react';
 import { getDiningDeadline } from '../model/dining-model';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { list4InfiniteOptions } from '@yapp-plus/api/generated';
+import { list5InfiniteOptions } from '@yapp-plus/api/generated';
 import { diningListSchema, useDiningAccess } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningQueryState } from './dining-query-state';
@@ -56,7 +56,7 @@ export function DiningListPage() {
 function DiningListContent() {
   const [filter, setFilter] = useState<ListFilter>('ALL');
   const { apiOptions } = useDiningAccess();
-  const generated = list4InfiniteOptions({ ...apiOptions, query: { filter } });
+  const generated = list5InfiniteOptions({ ...apiOptions, query: { filter } });
   const query = useSuspenseInfiniteQuery({
     ...generated,
     queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,

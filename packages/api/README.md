@@ -144,3 +144,5 @@ roadAddress·latitude·longitude·detailAddress가 추가되며 모의 legacy �
 setup은 생성 client와 ApiError 정의만 직접 참조하며 SDK barrel을 경유하지 않는다.
 ApiError만 import하면 등록 부수 효과가 없다. 현재 패키지는 sideEffects를 제한하지 않으므로
 setup이 제거되지 않는다. 추후 sideEffects를 제한하면 ./src/setup.ts를 반드시 보존 대상으로 지정한다.
+
+2026-12-08 개발 서버 명세 스냅샷(SHA-256 `0e3f9e39c2779f297a6fdf03fc9557f5e80d87f1d8ab73ce4f372a7ad6d94374`)으로 재생성했다. 개발 명세의 기본 서버 URL은 개발 서버이며 앱은 환경별 API 주소를 별도로 설정한다. 운영 배포 전 서버 계약 호환성을 확인한다.

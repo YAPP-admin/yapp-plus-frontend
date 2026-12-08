@@ -1,12 +1,19 @@
 import type { AttendanceHistoryItemResponse } from '@yapp-plus/api/generated';
 
-const labels = {
+type AttendanceDetail = AttendanceHistoryItemResponse['attendanceDetails'][number];
+const labels: Record<Exclude<AttendanceDetail, 'UNDECIDED'>, string> = {
   PRESENT: '출석',
-  LATE: '지각',
   ABSENT: '결석',
-  EARLY_LEAVE: '조퇴',
-  LATE_AND_EARLY_LEAVE: '지각·조퇴',
+  UNEXCUSED_ABSENT: '무단 결석',
   EXCUSED_ABSENCE: '공결',
+  LATE_ONE_HOUR: '지각 1시간',
+  LATE_THREE_HOUR: '지각 3시간',
+  UNEXCUSED_LATE_ONE_HOUR: '무단 지각 1시간',
+  UNEXCUSED_LATE_THREE_HOUR: '무단 지각 3시간',
+  EARLY_LEAVE_ONE_HOUR: '조퇴 1시간',
+  EARLY_LEAVE_THREE_HOUR: '조퇴 3시간',
+  UNEXCUSED_EARLY_LEAVE_ONE_HOUR: '무단 조퇴 1시간',
+  UNEXCUSED_EARLY_LEAVE_THREE_HOUR: '무단 조퇴 3시간',
 };
 const decisions = {
   PENDING: '검토중',
@@ -16,8 +23,9 @@ const decisions = {
   APPROVED: '미확정',
 };
 export function attendanceLabel(item: AttendanceHistoryItemResponse) {
-  if (item.attendanceStatus !== 'UNDECIDED') {
-    return labels[item.attendanceStatus];
+  const details = item.attendanceDetails.filter((detail) => detail !== 'UNDECIDED');
+  if (details.length) {
+    return details.map((detail) => labels[detail]).join(' · ');
   }
   return item.staffDecisionStatus === null ? '미확정' : decisions[item.staffDecisionStatus];
 }

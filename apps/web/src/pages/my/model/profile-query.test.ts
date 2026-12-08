@@ -15,6 +15,7 @@ it('생성 key와 요청을 유지하면서 int64를 검증하고 원본 number�
     generationId: 28,
     generationNumber: 28,
     position: 'WEB',
+    team: null,
   };
   server.use(http.get(profileUrl, () => HttpResponse.json(body)));
   const options = profileQueryOptions({ baseUrl: apiBaseUrl, retry: 0 });
@@ -34,6 +35,7 @@ it('안전하게 표현할 수 없는 int64는 조회 성공 데이터가 되지
         generationId: null,
         generationNumber: 28,
         position: 'WEB',
+        team: null,
       }),
     ),
   );

@@ -57,12 +57,12 @@ it('잘못된 코드·세션은 기록을 바꾸지 않고 정상 재입력만 �
   const result = await verify({ body: { sessionId: 39902, code: 1234 } });
   expect(result.data).toMatchObject({ verified: true, checkedInAt: expect.any(String) });
   const after = (await find8()).data;
-  expect(before?.items.find(({ sessionId }) => sessionId === 39902)?.attendanceStatus).toBe(
+  expect(before?.items.find(({ sessionId }) => sessionId === 39902)?.attendanceDetails).toEqual([
     'UNDECIDED',
-  );
-  expect(after?.items.find(({ sessionId }) => sessionId === 39902)?.attendanceStatus).toBe(
+  ]);
+  expect(after?.items.find(({ sessionId }) => sessionId === 39902)?.attendanceDetails).toEqual([
     'PRESENT',
-  );
+  ]);
   expect(after?.items).toHaveLength(2);
   expect(after?.summary).toEqual(before?.summary);
   expect((await mine()).data).toEqual(score);
@@ -76,7 +76,7 @@ it('재제출은 동일한 완료 시각을 반환하고 새 시연은 초기 �
   expect((await find8()).data).toEqual(history);
   startDemo();
   expect((await find8()).data?.items.find(({ sessionId }) => sessionId === 39902)).toMatchObject({
-    attendanceStatus: 'UNDECIDED',
+    attendanceDetails: ['UNDECIDED'],
   });
 });
 

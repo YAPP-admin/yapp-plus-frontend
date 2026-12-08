@@ -23,6 +23,7 @@ export function createSessionFixtures(now: number) {
     sessionId: 39902,
     name: '정규 세션 — 개발·디자인 교류',
     date: dateAt(6),
+    endDate: dateAt(6),
     dayOfWeek: 'SATURDAY',
     location: '교육장 A',
     startTime: '13:30:00',
@@ -61,6 +62,7 @@ export function createSessionFixtures(now: number) {
           sessionId: 39901,
           name: '정규 세션 — 오리엔테이션',
           date: dateAt(-1),
+          endDate: dateAt(-1),
         },
         currentSession,
         {
@@ -68,6 +70,7 @@ export function createSessionFixtures(now: number) {
           sessionId: 39903,
           name: '정규 세션 — 프로젝트 공유',
           date: dateAt(13),
+          endDate: dateAt(13),
           location: '교육장 B',
         },
       ],
@@ -86,6 +89,7 @@ export function createUpcomingSessionFixtures(now: number): SessionFixtures {
       sessions: fixtures.scheduleFixture.sessions.map((session, index) => ({
         ...session,
         date: koreanDateString(saturday + (14 + index * 7) * 86_400_000),
+        endDate: koreanDateString(saturday + (14 + index * 7) * 86_400_000),
       })),
     },
   };

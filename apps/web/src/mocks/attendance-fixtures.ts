@@ -27,8 +27,9 @@ export function createAttendanceFixtures(fixtures: SessionFixtures) {
         items: startedSessions.map((session) => ({
           sessionId: session.sessionId,
           sessionName: session.name,
-          attendanceStatus:
+          attendanceDetails: [
             session.sessionId !== sessionId || state.checkedInAt ? 'PRESENT' : 'UNDECIDED',
+          ],
           staffDecisionStatus: null,
         })),
         nextCursor: null,

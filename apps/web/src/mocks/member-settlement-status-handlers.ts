@@ -70,6 +70,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
       creatorName: '김야뿌',
       isMe: true,
       paymentStatus: null,
+      statusChangedAt: null,
       bank: 'TOSS',
       accountNumber: '001-234-5678',
       accountHolder: '김야뿌',
@@ -111,6 +112,9 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
       const input = parsed.data;
       if (Number(input.expectedRevision) !== detail.revision) {
         return HttpResponse.json({ code: 'SETTLEMENT_REVISION_CONFLICT' }, { status: 409 });
+      }
+      if (!input.recipientIds) {
+        return new HttpResponse(null, { status: 400 });
       }
       const financial = {
         bank: input.bank,

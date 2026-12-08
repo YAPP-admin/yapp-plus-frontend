@@ -10,6 +10,7 @@ export const profileFixture = {
   generationId: 28,
   generationNumber: 28,
   position: 'WEB',
+  team: null,
 } satisfies UserProfileResponse;
 
 /** 생성 handler를 이용해 본인 프로필 경로를 명세와 같은 base URL에 연결합니다. */

@@ -169,6 +169,9 @@ import type {
   List10Data,
   List10Errors,
   List10Responses,
+  List11Data,
+  List11Errors,
+  List11Responses,
   List1Data,
   List1Errors,
   List1Responses,
@@ -447,7 +450,7 @@ export const detail = <ThrowOnError extends boolean = false>(
 /**
  * 정산 전체 덮어쓰기
  *
- * creator전용·expectedRevision필수.현재PAID한명있으면금융/대상변경409·사진만허용. 동일PUT는revision/시각불변.전원UNPAID복귀후수정가능.유지대상은후일불참이어도유지,신규추가만ATTENDING.
+ * creator전용·expectedRevision필수.현재PAID한명있으면금융/대상변경409·사진만허용. 동일PUT는revision/시각불변.전원UNPAID복귀후수정가능.유지 대상은 이후 투표 변경과 무관하다. 신규 대상은 승인·미탈퇴 상태여야 한다. recipientUserIds 또는 기존 recipientIds 중 하나 필수.
  */
 export const update = <ThrowOnError extends boolean = false>(
   options: Options<UpdateData, ThrowOnError>,
@@ -998,7 +1001,7 @@ export const list = <ThrowOnError extends boolean = false>(
 /**
  * 정산 생성
  *
- * 시작 전후 제한 없음. 현재 ATTENDING 정산자,현재ATTENDING 대상(본인제외). totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
+ * 시작 전후 제한 없음. 현재 ATTENDING 정산자, 본인 제외 승인 회원 대상. recipientUserIds 또는 기존 recipientIds 중 하나 필수. totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
  */
 export const create = <ThrowOnError extends boolean = false>(
   options: Options<CreateData, ThrowOnError>,
@@ -1242,7 +1245,7 @@ export const create3 = <ThrowOnError extends boolean = false>(
 /**
  * 팀 출석 사진 승인 또는 거절
  *
- * 승인된 사진의 선택 회원은 사진 제출 시각을 유지하며 지각 없이 정상 출석(0점)으로 처리한다. 운영진의 별도 출결 정정은 우선한다.
+ * 승인된 사진의 선택 회원은 사진 제출 시각을 유지하며 지각 없이 정상 출석(0점)으로 처리한다. 운영진의 별도 출결 정정은 우선한다. 사진에 선택되고 최종 출석이 인정된 해당 기수의 승인된 PLAYER에게 앱 알림과 FCM 발송 작업을 생성한다.
  */
 export const decide = <ThrowOnError extends boolean = false>(
   options: Options<DecideData, ThrowOnError>,
@@ -1401,7 +1404,7 @@ export const list1 = <ThrowOnError extends boolean = false>(
 /**
  * 공지 작성
  *
- * Idempotency-Key로 즉시 게시하고 발행 당시 열람자의 공지 앱 푸시 작업을 원자적으로 저장한다. 201은 FCM 수락·단말 표시를 뜻하지 않는다. 푸시 data의 postId로 사용자 상세로 이동하며 일반 알림 목록에는 포함되지 않는다.
+ * Idempotency-Key로 즉시 게시하고 발행 당시 열람자의 공지 앱 푸시 작업을 원자적으로 저장한다. 일반 공지의 PLAYER 대상과 과제 공지에는 같은 기수의 승인된 앱 STAFF도 포함한다. 201은 FCM 수락·단말 표시를 뜻하지 않는다. 푸시 data의 postId로 사용자 상세로 이동하며 일반 알림 목록에는 포함되지 않는다.
  */
 export const create4 = <ThrowOnError extends boolean = false>(
   options: Options<Create4Data, ThrowOnError>,
@@ -1449,7 +1452,7 @@ export const presign2 = <ThrowOnError extends boolean = false>(
 /**
  * Afterparty 목록
  *
- * UPCOMING: startsAt>now, 시각·ID 오름차순. PAST: startsAt<=now, 내림차순. 20건 커서. 페이지 사이 변경에 따른 중복/누락 허용.
+ * UPCOMING: deadline>now, 시작 시각·ID 오름차순. PAST: deadline<=now, 내림차순. 20건 커서. 페이지 사이 변경에 따른 중복/누락 허용.
  */
 export const list2 = <ThrowOnError extends boolean = false>(
   options: Options<List2Data, ThrowOnError>,
@@ -1530,7 +1533,7 @@ export const get1 = <ThrowOnError extends boolean = false>(
 /**
  * 회원 출결 상태 정정
  *
- * 선택 상태를 전체 교체한다. 지각과 조퇴는 각각 한 종류까지 함께 선택할 수 있다. 사전 보고·출석 시각·정정 시각과 무관하게 선택별 지정 점수를 적용한다. 빈 배열은 자동 판정으로 복원한다. 마감 이후에는 모든 상태 정정을 거절한다.
+ * 선택 상태를 전체 교체한다. 지각과 조퇴는 각각 한 종류까지 함께 선택할 수 있다. 사전 보고·출석 시각·정정 시각과 무관하게 선택별 지정 점수를 적용한다. 빈 배열은 자동 판정으로 복원한다. 마감 후에는 확정 출결을 정정하거나 마감 뒤 가입한 현재 PLAYER의 미등록 출결 또는 확정 점수가 없는 미정 출결을 선택 상태로 소급 확정한다. 마감 시각을 유지한 채 해당 회원의 점수를 확정한다.
  */
 export const override = <ThrowOnError extends boolean = false>(
   options: Options<OverrideData, ThrowOnError>,
@@ -1775,6 +1778,26 @@ export const detail3 = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 앱 전체 기수 목록 조회
+ *
+ * 승인된 앱 사용자에게 소속과 활동 기간에 관계없이 과거·현재·미래의 전체 기수를 번호 내림차순으로 반환한다. 페이지네이션 없이 반환하며, 등록된 기수가 없으면 빈 배열이다.
+ */
+export const list4 = <ThrowOnError extends boolean = false>(
+  options?: Options<List4Data, ThrowOnError>,
+): RequestResult<List4Responses, List4Errors, ThrowOnError> =>
+  (options?.client ?? client).get<List4Responses, List4Errors, ThrowOnError>({
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/generations',
+    ...options,
+  });
+
+/**
  * 현재 기수 전체 세션 일정 조회
  *
  * 로그인 사용자의 소속 기수와 무관하게 현재 활동 중인 기수의 세션 일정을 모두 조회한다.
@@ -1900,7 +1923,7 @@ export const currentWeek = <ThrowOnError extends boolean = false>(
 /**
  * 현재 기수 본인 출석 이력과 세션 진행 요약 조회
  *
- * 현재 기수 PLAYER의 시작된 세션만 최신순으로 조회한다. 현재 기수 또는 PLAYER 자격이 없으면 빈 이력과 0/0 요약을 반환한다. 수동 PRESENT 정정이어도 지각·조퇴 시각이 모두 남아 있으면 LATE_AND_EARLY_LEAVE로 표시한다.
+ * 현재 기수 PLAYER의 시작된 세션만 최신순으로 조회한다. 현재 기수 또는 PLAYER 자격이 없으면 빈 이력과 0/0 요약을 반환한다. 운영진 정정 또는 자동 판정에 따른 상세 출결 상태를 반환한다. 지각과 조퇴가 함께 있으면 두 값을 반환한다.
  */
 export const find8 = <ThrowOnError extends boolean = false>(
   options?: Options<Find8Data, ThrowOnError>,
@@ -1922,10 +1945,10 @@ export const find8 = <ThrowOnError extends boolean = false>(
  *
  * ALL/OPEN/CLOSED 필터. CLOSED는 ENDED 포함. 뒤풀이 시각·ID 내림차순 20건 커서. 페이지 사이 상태/응답 변경에 따른 중복·누락 허용.
  */
-export const list4 = <ThrowOnError extends boolean = false>(
-  options?: Options<List4Data, ThrowOnError>,
-): RequestResult<List4Responses, List4Errors, ThrowOnError> =>
-  (options?.client ?? client).get<List4Responses, List4Errors, ThrowOnError>({
+export const list5 = <ThrowOnError extends boolean = false>(
+  options?: Options<List5Data, ThrowOnError>,
+): RequestResult<List5Responses, List5Errors, ThrowOnError> =>
+  (options?.client ?? client).get<List5Responses, List5Errors, ThrowOnError>({
     security: [
       {
         key: 'userBearerAuth',
@@ -2020,7 +2043,7 @@ export const edit = <ThrowOnError extends boolean = false>(
 /**
  * 정산 대상 선택 후보
  *
- * 현재 ATTENDING 참석자 중 본인 제외, ID오름차순20건. 기존creator가후일불참이면settlementId를지정해관리권한사용.
+ * 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. 탈퇴자는 제외한다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
 export const participants = <ThrowOnError extends boolean = false>(
   options: Options<ParticipantsData, ThrowOnError>,
@@ -2140,10 +2163,10 @@ export const findCandidates = <ThrowOnError extends boolean = false>(
  *
  * STAFF는 별도 기수 소속 제한 없이 과거·현재·미래 전체 기수를 조회한다. 기수 번호·ID 내림차순이며 생성일 및 활동 여부로 제한하지 않는다. 페이지네이션 없이 반환하고, 등록된 기수가 없으면 빈 배열을 반환한다. 클라이언트는 첫 항목을 기본 기수로 선택할 수 있다.
  */
-export const list5 = <ThrowOnError extends boolean = false>(
-  options?: Options<List5Data, ThrowOnError>,
-): RequestResult<List5Responses, List5Errors, ThrowOnError> =>
-  (options?.client ?? client).get<List5Responses, List5Errors, ThrowOnError>({
+export const list6 = <ThrowOnError extends boolean = false>(
+  options?: Options<List6Data, ThrowOnError>,
+): RequestResult<List6Responses, List6Errors, ThrowOnError> =>
+  (options?.client ?? client).get<List6Responses, List6Errors, ThrowOnError>({
     security: [
       {
         key: 'staffBearerAuth',
@@ -2180,10 +2203,10 @@ export const candidates = <ThrowOnError extends boolean = false>(
  *
  * 모든 Staff가 기수·세션의 전체 사진과 제출 당시 팀원·최신 종류별 보고를 조회한다. 사진은 제출 시각·ID 내림차순, 팀원은 membershipId 오름차순이다. 사진이 없으면 items는 빈 배열이며 6개월이 지난 사진의 readUrl은 null이다.
  */
-export const list6 = <ThrowOnError extends boolean = false>(
-  options: Options<List6Data, ThrowOnError>,
-): RequestResult<List6Responses, List6Errors, ThrowOnError> =>
-  (options.client ?? client).get<List6Responses, List6Errors, ThrowOnError>({
+export const list7 = <ThrowOnError extends boolean = false>(
+  options: Options<List7Data, ThrowOnError>,
+): RequestResult<List7Responses, List7Errors, ThrowOnError> =>
+  (options.client ?? client).get<List7Responses, List7Errors, ThrowOnError>({
     security: [
       {
         key: 'staffBearerAuth',
@@ -2198,12 +2221,12 @@ export const list6 = <ThrowOnError extends boolean = false>(
 /**
  * 세션 출석 현황 조회
  *
- * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. status는 기존 형식과 호환되며 scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
+ * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. attendanceRegistered는 출결 행 존재 여부이며, status는 기존 형식과 호환된다. scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
  */
-export const list7 = <ThrowOnError extends boolean = false>(
-  options: Options<List7Data, ThrowOnError>,
-): RequestResult<List7Responses, List7Errors, ThrowOnError> =>
-  (options.client ?? client).get<List7Responses, List7Errors, ThrowOnError>({
+export const list8 = <ThrowOnError extends boolean = false>(
+  options: Options<List8Data, ThrowOnError>,
+): RequestResult<List8Responses, List8Errors, ThrowOnError> =>
+  (options.client ?? client).get<List8Responses, List8Errors, ThrowOnError>({
     security: [
       {
         key: 'staffBearerAuth',
@@ -2220,10 +2243,10 @@ export const list7 = <ThrowOnError extends boolean = false>(
  *
  * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
  */
-export const list8 = <ThrowOnError extends boolean = false>(
-  options: Options<List8Data, ThrowOnError>,
-): RequestResult<List8Responses, List8Errors, ThrowOnError> =>
-  (options.client ?? client).get<List8Responses, List8Errors, ThrowOnError>({
+export const list9 = <ThrowOnError extends boolean = false>(
+  options: Options<List9Data, ThrowOnError>,
+): RequestResult<List9Responses, List9Errors, ThrowOnError> =>
+  (options.client ?? client).get<List9Responses, List9Errors, ThrowOnError>({
     security: [
       {
         key: 'staffBearerAuth',
@@ -2280,10 +2303,10 @@ export const detail5 = <ThrowOnError extends boolean = false>(
  *
  * 승인되고 탈퇴하지 않은 회원. 이름은 완전 일치, 필터는 AND. 가입 시각·회원 ID 역순, 20개 커서 페이지. 출석 점수는 해당 기수 PLAYER 이력이 없으면 null.
  */
-export const list9 = <ThrowOnError extends boolean = false>(
-  options: Options<List9Data, ThrowOnError>,
-): RequestResult<List9Responses, List9Errors, ThrowOnError> =>
-  (options.client ?? client).get<List9Responses, List9Errors, ThrowOnError>({
+export const list10 = <ThrowOnError extends boolean = false>(
+  options: Options<List10Data, ThrowOnError>,
+): RequestResult<List10Responses, List10Errors, ThrowOnError> =>
+  (options.client ?? client).get<List10Responses, List10Errors, ThrowOnError>({
     security: [
       {
         key: 'staffBearerAuth',
@@ -2320,10 +2343,10 @@ export const teamOptions = <ThrowOnError extends boolean = false>(
  *
  * 승인된 비탈퇴 회원 전체 또는 일치 Position을 페이지 없이 조회한다. 현재 저장된 마감 감점만 반영한다.
  */
-export const list10 = <ThrowOnError extends boolean = false>(
-  options: Options<List10Data, ThrowOnError>,
-): RequestResult<List10Responses, List10Errors, ThrowOnError> =>
-  (options.client ?? client).get<List10Responses, List10Errors, ThrowOnError>({
+export const list11 = <ThrowOnError extends boolean = false>(
+  options: Options<List11Data, ThrowOnError>,
+): RequestResult<List11Responses, List11Errors, ThrowOnError> =>
+  (options.client ?? client).get<List11Responses, List11Errors, ThrowOnError>({
     security: [
       {
         key: 'staffBearerAuth',
