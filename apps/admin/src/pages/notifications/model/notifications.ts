@@ -66,30 +66,11 @@ export function isVisibleNotificationStatus(_status: NotificationHistoryStatus) 
 }
 
 export function getNotificationRoleLabel(role: string) {
-  return (
-    {
-      ALL_USERS: '전체 회원',
-      PLAYER: '활동회원',
-      OB_AND_PLAYER: '활동회원 + OB',
-      COMPLETED_MEMBER: '수료회원',
-    }[role] ?? role
-  );
+  return notificationRoleOptions.find((option) => option.value === role)?.label ?? role;
 }
 
 export function getNotificationPositionLabel(position: string) {
-  return (
-    {
-      ALL: '전체 직군',
-      PM: 'PM',
-      DESIGN: 'Design',
-      ANDROID: 'Android',
-      IOS: 'iOS',
-      WEB: 'Web',
-      SERVER: 'Server',
-      AI_NATIVE: 'AI Native',
-      MOBILE: 'Mobile',
-    }[position] ?? position
-  );
+  return notificationPositionOptions.find((option) => option.value === position)?.label ?? position;
 }
 
 export function formatNotificationTarget(role: string, position: string) {

@@ -15,7 +15,6 @@ import { FilterSelect } from '~/shared/ui/filter-select';
 import {
   approvalPositionLabels,
   approvalPositionOptions,
-  approvalRoleLabels,
   approvalRoleOptions,
   formatMembershipReviewDate,
   rejectionReasonMaxLength,
@@ -407,8 +406,8 @@ function CandidateOption({
   selected: boolean;
   onSelect: (rosterEntryId: number) => void;
 }) {
-  const role = candidate.role === null ? '-' : approvalRoleLabels[candidate.role];
-  const position = candidate.position === null ? '-' : approvalPositionLabels[candidate.position];
+  const role = candidate.role ?? '-';
+  const position = candidate.position ?? '-';
 
   return (
     <li>
@@ -717,7 +716,7 @@ function getGenerationOptions(
 
 function getInitialPosition(detail: MemberDetailResponse): ApprovalPosition {
   const position = detail.memberships.find((membership) => membership.position !== null)?.position;
-  return position !== null && position !== undefined && position in approvalPositionLabels
+  return position !== null && position !== undefined && approvalPositionOptions.includes(position)
     ? position
     : 'WEB';
 }
