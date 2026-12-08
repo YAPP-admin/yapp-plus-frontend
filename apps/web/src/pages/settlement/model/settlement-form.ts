@@ -44,7 +44,10 @@ export const settlementSubmitSchema = z.object({
   accountHolder: settlementAccountHolderSchema,
   totalAmount: settlementAmountSchema,
   chargeAmount: settlementAmountSchema,
-  recipientIds: z.array(z.number().int().positive()).min(1, '본인 외에 한 명 이상 선택해 주세요.'),
+  recipientUserIds: z
+    .array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER))
+    .min(1, '본인 외에 한 명 이상 선택해 주세요.')
+    .refine((ids) => new Set(ids).size === ids.length, '중복된 대상이 있어요.'),
 });
 /** 검증된 폼 값과 파일을 서버 저장 단계에 넘깁니다. */
 export type SettlementSubmission = z.infer<typeof settlementSubmitSchema> & {
@@ -57,7 +60,7 @@ export function useSettlementForm(
   onSubmit?: (values: SettlementSubmission) => Promise<void>,
   initial?: SettlementSubmission,
 ) {
-  const recipientIds: number[] = [];
+  const recipientUserIds: number[] = [];
   const proofs: SettlementProof[] = [];
   const account: { bank: SettlementBank | ''; accountNumber: string; accountHolder: string } = {
     bank: '',
@@ -76,7 +79,7 @@ export function useSettlementForm(
       await onSubmit?.({ ...values, proofs: value.proofs, savedProofs: value.savedProofs });
     },
     defaultValues: {
-      recipientIds,
+      recipientUserIds,
       proofs,
       totalAmount: '',
       chargeAmount: '0',
@@ -102,17 +105,17 @@ export function useSettlementForm(
     form.setFieldValue('totalAmount', value);
     // 앞자리 0 등 표시만 달라졌다면 직접 수정한 청구액을 보존합니다.
     if (Number(previous.totalAmount) !== Number(value)) {
-      recalculateCharge(value, previous.recipientIds.length);
+      recalculateCharge(value, previous.recipientUserIds.length);
     }
   }
 
   function changeRecipients(ids: number[]) {
     const previous = form.state.values;
-    form.setFieldValue('recipientIds', ids);
+    form.setFieldValue('recipientUserIds', ids);
     // 명단 화면을 왕복하거나 순서만 바뀐 경우에는 수동 금액을 덮어쓰지 않습니다.
     const unchanged =
-      previous.recipientIds.length === ids.length &&
-      ids.every((id) => previous.recipientIds.includes(id));
+      previous.recipientUserIds.length === ids.length &&
+      ids.every((id) => previous.recipientUserIds.includes(id));
     if (!unchanged) {
       recalculateCharge(previous.totalAmount, ids.length);
     }

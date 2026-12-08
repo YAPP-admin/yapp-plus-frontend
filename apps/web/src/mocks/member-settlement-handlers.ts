@@ -11,7 +11,7 @@ const REQUEST = z.object({
   accountHolder: z.string(),
   totalAmount: z.number(),
   perPersonAmount: z.number(),
-  recipientIds: z.array(z.number()),
+  recipientUserIds: z.array(z.number()),
   imageIds: z.array(z.number()),
 });
 /** 핸들러 인스턴스가 목업 저장소를 소유하므로 테스트마다 초기화할 수 있습니다. */
@@ -62,7 +62,7 @@ export function createMemberSettlementHandlers(baseUrl: string) {
             afterpartyId: item.afterpartyId,
             creatorUserId: 1,
             creatorName: '김야뿌',
-            participantCount: item.recipientIds.length + 1,
+            participantCount: item.recipientUserIds.length + 1,
             myAmount: 0,
             isMe: true,
             paymentStatus: null,
@@ -83,21 +83,23 @@ export function createMemberSettlementHandlers(baseUrl: string) {
         return new HttpResponse(null, { status: 404 });
       }
       const query = new URL(request.url).searchParams;
-      const recipientIds = query.get('paymentStatus') === 'UNPAID' ? settlement.recipientIds : [];
+      const recipientUserIds =
+        query.get('paymentStatus') === 'UNPAID' ? settlement.recipientUserIds : [];
       const offset = Number(query.get('cursor') ?? 0);
       return HttpResponse.json({
         afterpartyId: settlement.afterpartyId,
         settlementId: settlement.settlementId,
-        items: recipientIds.slice(offset, offset + 20).map((recipientId) => ({
+        items: recipientUserIds.slice(offset, offset + 20).map((recipientId) => ({
           ...fakeSettlementPersonResponse({ includeOptional: false }),
           recipientId,
+          userId: recipientId,
           name: `회원 ${recipientId}`,
           teamName: null,
           paymentStatus: 'UNPAID',
           statusChangedAt: null,
           isMe: false,
         })),
-        nextCursor: offset + 20 < recipientIds.length ? String(offset + 20) : null,
+        nextCursor: offset + 20 < recipientUserIds.length ? String(offset + 20) : null,
       });
     }),
     factory.pick.summary(({ params }) => {
@@ -110,9 +112,10 @@ export function createMemberSettlementHandlers(baseUrl: string) {
         ? HttpResponse.json({
             settlementId: settlement.settlementId,
             perPersonAmount: settlement.perPersonAmount,
-            debtorCount: settlement.recipientIds.length,
+            debtorCount: settlement.recipientUserIds.length,
             paidCount: 0,
-            expectedReceivableAmount: settlement.perPersonAmount * settlement.recipientIds.length,
+            expectedReceivableAmount:
+              settlement.perPersonAmount * settlement.recipientUserIds.length,
           })
         : new HttpResponse(null, { status: 404 });
     }),

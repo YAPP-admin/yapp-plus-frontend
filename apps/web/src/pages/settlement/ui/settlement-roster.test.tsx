@@ -36,7 +36,8 @@ it('cursor 없이 한 번 받은 후보 안에서 검색·선택·필터를 처�
         nextCursor: 'ignored-cursor',
         items: ['김야뿌', '박야뿌'].map((name, index) => ({
           ...fakeSettlementPersonResponse(),
-          recipientId: index + 2,
+          recipientId: index === 0 ? null : 900,
+          userId: index + 2,
           name,
           isMe: false,
         })),
@@ -49,6 +50,10 @@ it('cursor 없이 한 번 받은 후보 안에서 검색·선택·필터를 처�
   expect(self).toBeDisabled();
   expect(screen.getByRole('button', { name: '선택 1' })).toBeVisible();
   const user = userEvent.setup();
+  await user.click(screen.getByRole('checkbox', { name: '김야뿌' }));
+  expect(screen.getByRole('button', { name: '김야뿌 선택 해제' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '김야뿌 선택 해제' }));
+  expect(screen.getByRole('checkbox', { name: '김야뿌' })).not.toBeChecked();
   await user.click(screen.getByRole('checkbox', { name: '김야뿌' }));
   await user.type(screen.getByRole('searchbox'), '박');
   expect(screen.queryByRole('checkbox', { name: '김야뿌' })).not.toBeInTheDocument();

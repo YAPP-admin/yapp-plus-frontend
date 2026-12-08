@@ -62,7 +62,9 @@ export function useSettlementSubmission(
   const update = useMutation({ ...updateMutation(apiOptions), networkMode: 'always' });
 
   async function submit(
-    body: Omit<SettlementWriteRequest, 'imageIds'>,
+    body: Omit<SettlementWriteRequest, 'imageIds' | 'recipientIds' | 'recipientUserIds'> & {
+      recipientUserIds: number[];
+    },
     proofs: SettlementProof[],
     retainedImageIds: number[] = [],
   ) {

@@ -5,7 +5,10 @@ import { ActionButton, Text } from '@yapp-plus/ui';
 import { find3Options, participantsOptions, zUserProfileResponse } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useSettlementRecipients } from '../model/use-settlement-status';
-import { settlementCandidatesSchema } from '../model/settlement-candidates';
+import {
+  settlementCandidatesSchema,
+  type SettlementCandidate,
+} from '../model/settlement-candidates';
 import { SettlementRoster } from './settlement-roster';
 
 /** 선택 초안은 상위 수정 폼이 소유하고 이 컴포넌트는 명단 조회·선택만 담당합니다. */
@@ -24,21 +27,39 @@ export function SettlementEditRoster({
   const [candidates, profile] = useSuspenseQueries({
     queries: [
       {
-        ...participantsOptions({ ...apiOptions, path: { afterpartyId: diningId } }),
+        ...participantsOptions({
+          ...apiOptions,
+          path: { afterpartyId: diningId },
+          query: { settlementId },
+        }),
         select: (data: unknown) => settlementCandidatesSchema.parse(data),
       },
       { ...find3Options(apiOptions), select: (data: unknown) => zUserProfileResponse.parse(data) },
     ],
   });
   const recipients = useSettlementRecipients(diningId, settlementId, 'UNPAID');
+  const previous: SettlementCandidate[] = (recipients.data ?? []).flatMap((member) => {
+    const userId = Number(member.userId);
+    return Number.isSafeInteger(userId) && userId > 0
+      ? [
+          {
+            userId,
+            name: member.name,
+            teamName: member.teamName,
+            position: member.position,
+            isMe: member.isMe,
+          },
+        ]
+      : [];
+  });
   const combined = [
-    ...new Map([
-      ...(recipients.data ?? []).map((member) => [member.recipientId, member] as const),
-      ...candidates.data.items.map((member) => [member.recipientId, member] as const),
+    ...new Map<number, SettlementCandidate>([
+      ...previous.map((member) => [member.userId, member] as const),
+      ...candidates.data.items.map((member) => [member.userId, member] as const),
     ]).values(),
   ];
   const missing = selectedIds.filter(
-    (id) => !combined.some((member) => member.recipientId === id),
+    (id) => !combined.some((member) => member.userId === id),
   ).length;
   return (
     <>

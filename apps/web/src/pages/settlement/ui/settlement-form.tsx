@@ -150,7 +150,7 @@ export function SettlementFormFields({
               const valid = settlementAmountSchema.safeParse(values.totalAmount);
               const share = calculateSettlementShare(
                 valid.success ? Number(valid.data) : 0,
-                values.recipientIds.length + 1,
+                values.recipientUserIds.length + 1,
               );
               return (
                 <HStack

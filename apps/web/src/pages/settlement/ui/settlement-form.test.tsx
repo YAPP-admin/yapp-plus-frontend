@@ -172,7 +172,7 @@ it('입력을 제출하고 서버 거절 시 초안을 유지한 채 다시 제�
         bank: 'TOSS',
         accountNumber: '001-234',
         accountHolder: '김야뿌',
-        recipientIds: [2],
+        recipientUserIds: [2],
         imageIds: [],
       });
       return HttpResponse.json({ message: '등록 불가' }, { status: 400 });

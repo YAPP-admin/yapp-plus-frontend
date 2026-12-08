@@ -53,3 +53,31 @@ export const footer = style({
   display: 'grid',
   gap: vars.$dimension.x2,
 });
+
+export const selectedMembers = style({
+  gap: vars.$dimension.x3,
+  overflowX: 'auto',
+  padding: `${vars.$dimension.x2} 0`,
+});
+export const selectedMember = style({ flexShrink: 0, minWidth: 52 });
+export const selectedRemove = style({
+  position: 'relative',
+  border: 0,
+  background: 'transparent',
+  padding: 0,
+  minWidth: 44,
+  minHeight: 44,
+  cursor: 'pointer',
+});
+export const removeMark = style({
+  position: 'absolute',
+  right: 0,
+  top: 0,
+  width: 16,
+  height: 16,
+  borderRadius: vars.$radius.full,
+  background: vars.$color.bg.neutralSolid,
+  color: vars.$color.fg.onNeutralSolid,
+  lineHeight: '16px',
+  textAlign: 'center',
+});

@@ -36,8 +36,7 @@ export function SettlementRoster({
 
   // 검색과 무관한 전체 명단 기준으로 집계하고, 고정 포함된 본인을 한 명 더합니다.
   const others = candidates.filter((candidate) => !candidate.isMe);
-  const selectedCount =
-    others.filter((candidate) => selectedIds.includes(candidate.recipientId)).length + 1;
+  const selectedCount = selectedIds.length + 1;
   const counts = {
     전체: others.length + 1,
     선택: selectedCount,
@@ -62,14 +61,14 @@ export function SettlementRoster({
     return true;
   };
   const visibleCandidates = others.filter((candidate) =>
-    matchesFilter(candidate.name, selectedIds.includes(candidate.recipientId)),
+    matchesFilter(candidate.name, selectedIds.includes(candidate.userId)),
   );
   const showSelf = matchesFilter(self.name, true);
 
-  function handleSelectionChange(recipientId: number, checked: boolean) {
+  function handleSelectionChange(userId: number, checked: boolean) {
     const nextIds = checked
-      ? [...new Set([...selectedIds, recipientId])]
-      : selectedIds.filter((id) => id !== recipientId);
+      ? [...new Set([...selectedIds, userId])]
+      : selectedIds.filter((id) => id !== userId);
 
     onSelectionChange(nextIds);
   }
@@ -82,6 +81,48 @@ export function SettlementRoster({
       <Text as="p" textStyle="t4Regular" color="fg.neutralMuted">
         정산을 요청할 야뿌를 검색 후 선택해주세요
       </Text>
+
+      <HStack className={styles.selectedMembers} aria-label="선택한 정산 대상">
+        <VStack align="center" gap="x1" className={styles.selectedMember}>
+          <img
+            src="/images/my/user-profile.svg"
+            alt=""
+            width={42}
+            height={42}
+            className={styles.avatar}
+          />
+          <Text textStyle="t3Regular">나</Text>
+        </VStack>
+        {others
+          .filter((candidate) => selectedIds.includes(candidate.userId))
+          .map((candidate) => (
+            <VStack
+              key={candidate.userId}
+              align="center"
+              gap="x1"
+              className={styles.selectedMember}
+            >
+              <button
+                type="button"
+                className={styles.selectedRemove}
+                aria-label={`${candidate.name} 선택 해제`}
+                onClick={() => handleSelectionChange(candidate.userId, false)}
+              >
+                <img
+                  src="/images/my/user-profile.svg"
+                  alt=""
+                  width={42}
+                  height={42}
+                  className={styles.avatar}
+                />
+                <span className={styles.removeMark} aria-hidden="true">
+                  ×
+                </span>
+              </button>
+              <Text textStyle="t3Regular">{candidate.name}</Text>
+            </VStack>
+          ))}
+      </HStack>
 
       <TextField
         value={search}
@@ -119,12 +160,12 @@ export function SettlementRoster({
 
         {visibleCandidates.map((candidate) => (
           <RosterRow
-            key={candidate.recipientId}
+            key={candidate.userId}
             name={candidate.name}
             position={candidate.position}
             teamName={candidate.teamName}
-            checked={selectedIds.includes(candidate.recipientId)}
-            onCheckedChange={(checked) => handleSelectionChange(candidate.recipientId, checked)}
+            checked={selectedIds.includes(candidate.userId)}
+            onCheckedChange={(checked) => handleSelectionChange(candidate.userId, checked)}
           />
         ))}
 

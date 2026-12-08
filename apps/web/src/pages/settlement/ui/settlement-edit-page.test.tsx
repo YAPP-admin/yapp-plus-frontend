@@ -92,7 +92,7 @@ it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 �
     expectedRevision: 1,
     totalAmount: 84000,
     perPersonAmount: 14000,
-    recipientIds: [3, 4, 5, 6, 7],
+    recipientUserIds: [3, 4, 5, 6, 7],
     imageIds: [101],
   });
 });
@@ -195,7 +195,7 @@ it('상세 캐시가 있으면 재조회 없이 편집하고 이전 revision의 
     bank: 'TOSS',
     accountNumber: '001-234',
     accountHolder: '이전',
-    recipientIds: [2, 3, 4, 5, 6, 7],
+    recipientUserIds: [2, 3, 4, 5, 6, 7],
     paidCount: 0,
     photos: [],
   });

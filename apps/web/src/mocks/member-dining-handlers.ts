@@ -59,7 +59,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
         nextCursor: null,
         items: ['서야뿌', '정야뿌', '김야뿌', '박야뿌', '최야뿌', '강야뿌'].map((name, index) => ({
           ...fakeSettlementPersonResponse(),
-          recipientId: index + 2,
+          recipientId: index === 0 ? null : index + 900,
           userId: index + 2,
           membershipId: index + 2,
           name,
