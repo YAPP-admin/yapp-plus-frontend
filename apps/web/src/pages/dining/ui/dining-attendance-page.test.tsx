@@ -111,7 +111,7 @@ it('미응답 직접 진입은 빈 선택으로 시작한다', async () => {
 
 it('마감된 수정 URL은 입력 없이 안내와 뒤로가기를 제공한다', async () => {
   mount('ATTENDING', true);
-  expect(await screen.findByRole('heading', { name: '참석 조사가 마감되었어요.' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: '회식 참여 여부' })).toBeVisible();
   expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
 });

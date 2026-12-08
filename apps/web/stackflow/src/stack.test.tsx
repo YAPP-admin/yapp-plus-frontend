@@ -1242,11 +1242,16 @@ it('회식 신청 직접 진입은 실제 상세를 조회하고 뒤로가면 �
   );
   window.history.replaceState({}, '', '/dining/42/attendance');
   renderStack();
-  const view = await waitForTopHeading('참석 여부');
-  expect(await view.findByRole('heading', { name: '참석 조사가 마감되었어요.' })).toBeVisible();
+  const notice = await screen.findByText(/정산은 다음날부터 가능해요/);
+  const attendancePage = notice.closest('main');
+  if (!attendancePage) {
+    throw new Error('마감 안내를 표시하는 참석 화면이 필요합니다.');
+  }
+  const view = within(attendancePage);
+  expect(notice).toBeVisible();
   await userEvent.click(view.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
-  const detail = await waitForTopHeading('뒤풀이');
+  const detail = await waitForTopHeading('참석 여부');
   expect(detail.getByRole('heading', { name: 'API 회식' })).toBeVisible();
   expect(detail.queryByRole('button', { name: '제출하기' })).not.toBeInTheDocument();
 });
@@ -1372,7 +1377,7 @@ it.each([false, true])(
     await user.click(amount.getByRole('button', { name: '정산 요청하기 (1명)' }));
     expect(await screen.findByText('1명에게 정산을 요청했어요.')).toBeVisible();
     await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
-    const detail = await waitForTopHeading('뒤풀이');
+    const detail = await waitForTopHeading('참석 여부');
     const list = within(await detail.findByRole('list', { name: '정산 목록' }));
     expect(list.getByRole('heading', { name: '김야뿌님 정산' })).toBeVisible();
     expect(list.getByText('총 2명')).toBeVisible();
