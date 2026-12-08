@@ -1,7 +1,6 @@
 import { defineConfig } from '@hey-api/openapi-ts';
 
 const input = process.env.OPENAPI_INPUT;
-const enableSdkValidation = process.env.HEY_API_SDK_VALIDATION === 'true';
 const mockCount = {
   fakerPath: ['number', 'int'] as const,
   defaultArgs: { min: 0, max: 100 },
@@ -51,7 +50,7 @@ export default defineConfig({
     {
       name: '@hey-api/sdk',
       transformer: false,
-      validator: enableSdkValidation,
+      validator: { request: false, response: 'zod' },
     },
     {
       name: '@tanstack/react-query',

@@ -320,6 +320,102 @@ import type {
   WithdrawErrors,
   WithdrawResponses,
 } from './types.gen';
+import {
+  zAcknowledgeResponse,
+  zApproveResponse,
+  zAttendeesResponse,
+  zAuthenticateAppleResponse,
+  zAuthenticateGoogleResponse,
+  zAuthenticateKakaoResponse,
+  zCancelResponse,
+  zCandidatesResponse,
+  zConsumeHandoffResponse,
+  zCorrectResponse,
+  zCreate1Response,
+  zCreate2Response,
+  zCreate3Response,
+  zCreate4Response,
+  zCreate5Response,
+  zCreateResponse,
+  zCurrentWeekResponse,
+  zDecideResponse,
+  zDelete1Response,
+  zDelete2Response,
+  zDeleteResponse,
+  zDetail1Response,
+  zDetail2Response,
+  zDetail3Response,
+  zDetail4Response,
+  zDetail5Response,
+  zDetail6Response,
+  zDetailResponse,
+  zEditResponse,
+  zFind1Response,
+  zFind2Response,
+  zFind3Response,
+  zFind4Response,
+  zFind5Response,
+  zFind6Response,
+  zFind7Response,
+  zFind8Response,
+  zFind9Response,
+  zFindAllResponse,
+  zFindCandidatesResponse,
+  zFindDetailResponse,
+  zFindPendingResponse,
+  zFindResponse,
+  zGet1Response,
+  zGetResponse,
+  zGroupsResponse,
+  zHistoryResponse,
+  zList10Response,
+  zList11Response,
+  zList1Response,
+  zList2Response,
+  zList3Response,
+  zList4Response,
+  zList5Response,
+  zList6Response,
+  zList7Response,
+  zList8Response,
+  zList9Response,
+  zListResponse,
+  zLoginResponse,
+  zLogoutResponse,
+  zMineResponse,
+  zParticipantsResponse,
+  zPaymentResponse,
+  zPresign1Response,
+  zPresign2Response,
+  zPresignResponse,
+  zPreviewResponse,
+  zRecipients1Response,
+  zRecipients2Response,
+  zRecipientsResponse,
+  zRegister1Response,
+  zRegister2Response,
+  zRegisterResponse,
+  zReissueResponse,
+  zRejectResponse,
+  zRemoveResponse,
+  zRenewResponse,
+  zReplaceMembersResponse,
+  zReplaceResponse,
+  zRespond1Response,
+  zRespondResponse,
+  zRevokeResponse,
+  zStartResponse,
+  zSubmit1Response,
+  zSubmitResponse,
+  zSummaryResponse,
+  zTeamOptionsResponse,
+  zUpdate1Response,
+  zUpdate2Response,
+  zUpdate3Response,
+  zUpdateResponse,
+  zVerifyResponse,
+  zWithdrawResponse,
+} from './zod.gen';
 
 export type Options<
   TData extends TDataShape = TDataShape,
@@ -348,6 +444,7 @@ export const remove = <ThrowOnError extends boolean = false>(
   options: Options<RemoveData, ThrowOnError>,
 ): RequestResult<RemoveResponses, RemoveErrors, ThrowOnError> =>
   (options.client ?? client).delete<RemoveResponses, RemoveErrors, ThrowOnError>({
+    responseValidator: async (data) => await zRemoveResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -368,6 +465,7 @@ export const register = <ThrowOnError extends boolean = false>(
   options: Options<RegisterData, ThrowOnError>,
 ): RequestResult<RegisterResponses, RegisterErrors, ThrowOnError> =>
   (options.client ?? client).put<RegisterResponses, RegisterErrors, ThrowOnError>({
+    responseValidator: async (data) => await zRegisterResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -392,6 +490,7 @@ export const acknowledge = <ThrowOnError extends boolean = false>(
   options: Options<AcknowledgeData, ThrowOnError>,
 ): RequestResult<AcknowledgeResponses, AcknowledgeErrors, ThrowOnError> =>
   (options.client ?? client).put<AcknowledgeResponses, AcknowledgeErrors, ThrowOnError>({
+    responseValidator: async (data) => await zAcknowledgeResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -412,6 +511,7 @@ export const replace = <ThrowOnError extends boolean = false>(
   options: Options<ReplaceData, ThrowOnError>,
 ): RequestResult<ReplaceResponses, ReplaceErrors, ThrowOnError> =>
   (options.client ?? client).put<ReplaceResponses, ReplaceErrors, ThrowOnError>({
+    responseValidator: async (data) => await zReplaceResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -436,6 +536,7 @@ export const detail = <ThrowOnError extends boolean = false>(
   options: Options<DetailData, ThrowOnError>,
 ): RequestResult<DetailResponses, DetailErrors, ThrowOnError> =>
   (options.client ?? client).get<DetailResponses, DetailErrors, ThrowOnError>({
+    responseValidator: async (data) => await zDetailResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -456,6 +557,7 @@ export const update = <ThrowOnError extends boolean = false>(
   options: Options<UpdateData, ThrowOnError>,
 ): RequestResult<UpdateResponses, UpdateErrors, ThrowOnError> =>
   (options.client ?? client).put<UpdateResponses, UpdateErrors, ThrowOnError>({
+    responseValidator: async (data) => await zUpdateResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -480,6 +582,7 @@ export const payment = <ThrowOnError extends boolean = false>(
   options: Options<PaymentData, ThrowOnError>,
 ): RequestResult<PaymentResponses, PaymentErrors, ThrowOnError> =>
   (options.client ?? client).put<PaymentResponses, PaymentErrors, ThrowOnError>({
+    responseValidator: async (data) => await zPaymentResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -504,6 +607,7 @@ export const respond = <ThrowOnError extends boolean = false>(
   options: Options<RespondData, ThrowOnError>,
 ): RequestResult<RespondResponses, RespondErrors, ThrowOnError> =>
   (options.client ?? client).put<RespondResponses, RespondErrors, ThrowOnError>({
+    responseValidator: async (data) => await zRespondResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -528,6 +632,7 @@ export const delete_ = <ThrowOnError extends boolean = false>(
   options: Options<DeleteData, ThrowOnError>,
 ): RequestResult<DeleteResponses, DeleteErrors, ThrowOnError> =>
   (options.client ?? client).delete<DeleteResponses, DeleteErrors, ThrowOnError>({
+    responseValidator: async (data) => await zDeleteResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -546,6 +651,7 @@ export const find = <ThrowOnError extends boolean = false>(
   options: Options<FindData, ThrowOnError>,
 ): RequestResult<FindResponses, FindErrors, ThrowOnError> =>
   (options.client ?? client).get<FindResponses, FindErrors, ThrowOnError>({
+    responseValidator: async (data) => await zFindResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -564,6 +670,7 @@ export const update1 = <ThrowOnError extends boolean = false>(
   options: Options<Update1Data, ThrowOnError>,
 ): RequestResult<Update1Responses, Update1Errors, ThrowOnError> =>
   (options.client ?? client).put<Update1Responses, Update1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zUpdate1Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -588,6 +695,7 @@ export const replaceMembers = <ThrowOnError extends boolean = false>(
   options: Options<ReplaceMembersData, ThrowOnError>,
 ): RequestResult<ReplaceMembersResponses, ReplaceMembersErrors, ThrowOnError> =>
   (options.client ?? client).put<ReplaceMembersResponses, ReplaceMembersErrors, ThrowOnError>({
+    responseValidator: async (data) => await zReplaceMembersResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -612,6 +720,7 @@ export const delete1 = <ThrowOnError extends boolean = false>(
   options: Options<Delete1Data, ThrowOnError>,
 ): RequestResult<Delete1Responses, Delete1Errors, ThrowOnError> =>
   (options.client ?? client).delete<Delete1Responses, Delete1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDelete1Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -632,6 +741,7 @@ export const update2 = <ThrowOnError extends boolean = false>(
   options: Options<Update2Data, ThrowOnError>,
 ): RequestResult<Update2Responses, Update2Errors, ThrowOnError> =>
   (options.client ?? client).put<Update2Responses, Update2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zUpdate2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -656,6 +766,7 @@ export const detail1 = <ThrowOnError extends boolean = false>(
   options: Options<Detail1Data, ThrowOnError>,
 ): RequestResult<Detail1Responses, Detail1Errors, ThrowOnError> =>
   (options.client ?? client).get<Detail1Responses, Detail1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail1Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -676,6 +787,7 @@ export const correct = <ThrowOnError extends boolean = false>(
   options: Options<CorrectData, ThrowOnError>,
 ): RequestResult<CorrectResponses, CorrectErrors, ThrowOnError> =>
   (options.client ?? client).put<CorrectResponses, CorrectErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCorrectResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -700,6 +812,7 @@ export const respond1 = <ThrowOnError extends boolean = false>(
   options: Options<Respond1Data, ThrowOnError>,
 ): RequestResult<Respond1Responses, Respond1Errors, ThrowOnError> =>
   (options.client ?? client).put<Respond1Responses, Respond1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zRespond1Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -724,6 +837,7 @@ export const register1 = <ThrowOnError extends boolean = false>(
   options: Options<Register1Data, ThrowOnError>,
 ): RequestResult<Register1Responses, Register1Errors, ThrowOnError> =>
   (options.client ?? client).post<Register1Responses, Register1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zRegister1Response.parseAsync(data),
     url: '/api/users',
     ...options,
     headers: {
@@ -741,6 +855,7 @@ export const find1 = <ThrowOnError extends boolean = false>(
   options: Options<Find1Data, ThrowOnError>,
 ): RequestResult<Find1Responses, Find1Errors, ThrowOnError> =>
   (options.client ?? client).get<Find1Responses, Find1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind1Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -761,6 +876,7 @@ export const submit = <ThrowOnError extends boolean = false>(
   options: Options<SubmitData, ThrowOnError>,
 ): RequestResult<SubmitResponses, SubmitErrors, ThrowOnError> =>
   (options.client ?? client).post<SubmitResponses, SubmitErrors, ThrowOnError>({
+    responseValidator: async (data) => await zSubmitResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -785,6 +901,7 @@ export const presign = <ThrowOnError extends boolean = false>(
   options: Options<PresignData, ThrowOnError>,
 ): RequestResult<PresignResponses, PresignErrors, ThrowOnError> =>
   (options.client ?? client).post<PresignResponses, PresignErrors, ThrowOnError>({
+    responseValidator: async (data) => await zPresignResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -809,6 +926,7 @@ export const renew = <ThrowOnError extends boolean = false>(
   options?: Options<RenewData, ThrowOnError>,
 ): RequestResult<RenewResponses, RenewErrors, ThrowOnError> =>
   (options?.client ?? client).post<RenewResponses, RenewErrors, ThrowOnError>({
+    responseValidator: async (data) => await zRenewResponse.parseAsync(data),
     url: '/api/auth/session-renewals',
     ...options,
     headers: {
@@ -826,6 +944,7 @@ export const consumeHandoff = <ThrowOnError extends boolean = false>(
   options: Options<ConsumeHandoffData, ThrowOnError>,
 ): RequestResult<ConsumeHandoffResponses, ConsumeHandoffErrors, ThrowOnError> =>
   (options.client ?? client).post<ConsumeHandoffResponses, ConsumeHandoffErrors, ThrowOnError>({
+    responseValidator: async (data) => await zConsumeHandoffResponse.parseAsync(data),
     url: '/api/auth/oidc/mobile-handoffs',
     ...options,
     headers: {
@@ -847,6 +966,7 @@ export const authenticateKakao = <ThrowOnError extends boolean = false>(
     AuthenticateKakaoErrors,
     ThrowOnError
   >({
+    responseValidator: async (data) => await zAuthenticateKakaoResponse.parseAsync(data),
     url: '/api/auth/oidc/kakao/native-authentications',
     ...options,
     headers: {
@@ -868,6 +988,7 @@ export const authenticateGoogle = <ThrowOnError extends boolean = false>(
     AuthenticateGoogleErrors,
     ThrowOnError
   >({
+    responseValidator: async (data) => await zAuthenticateGoogleResponse.parseAsync(data),
     url: '/api/auth/oidc/google/native-authentications',
     ...options,
     headers: {
@@ -906,6 +1027,7 @@ export const authenticateApple = <ThrowOnError extends boolean = false>(
     AuthenticateAppleErrors,
     ThrowOnError
   >({
+    responseValidator: async (data) => await zAuthenticateAppleResponse.parseAsync(data),
     url: '/api/auth/oidc/apple/native-authentications',
     ...options,
     headers: {
@@ -939,6 +1061,7 @@ export const verify = <ThrowOnError extends boolean = false>(
   options: Options<VerifyData, ThrowOnError>,
 ): RequestResult<VerifyResponses, VerifyErrors, ThrowOnError> =>
   (options.client ?? client).post<VerifyResponses, VerifyErrors, ThrowOnError>({
+    responseValidator: async (data) => await zVerifyResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -963,6 +1086,7 @@ export const submit1 = <ThrowOnError extends boolean = false>(
   options: Options<Submit1Data, ThrowOnError>,
 ): RequestResult<Submit1Responses, Submit1Errors, ThrowOnError> =>
   (options.client ?? client).post<Submit1Responses, Submit1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zSubmit1Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -987,6 +1111,7 @@ export const list = <ThrowOnError extends boolean = false>(
   options: Options<ListData, ThrowOnError>,
 ): RequestResult<ListResponses, ListErrors, ThrowOnError> =>
   (options.client ?? client).get<ListResponses, ListErrors, ThrowOnError>({
+    responseValidator: async (data) => await zListResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1007,6 +1132,7 @@ export const create = <ThrowOnError extends boolean = false>(
   options: Options<CreateData, ThrowOnError>,
 ): RequestResult<CreateResponses, CreateErrors, ThrowOnError> =>
   (options.client ?? client).post<CreateResponses, CreateErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCreateResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1031,6 +1157,7 @@ export const presign1 = <ThrowOnError extends boolean = false>(
   options: Options<Presign1Data, ThrowOnError>,
 ): RequestResult<Presign1Responses, Presign1Errors, ThrowOnError> =>
   (options.client ?? client).post<Presign1Responses, Presign1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zPresign1Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1055,6 +1182,7 @@ export const history_ = <ThrowOnError extends boolean = false>(
   options?: Options<HistoryData, ThrowOnError>,
 ): RequestResult<HistoryResponses, HistoryErrors, ThrowOnError> =>
   (options?.client ?? client).get<HistoryResponses, HistoryErrors, ThrowOnError>({
+    responseValidator: async (data) => await zHistoryResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1075,6 +1203,7 @@ export const create1 = <ThrowOnError extends boolean = false>(
   options: Options<Create1Data, ThrowOnError>,
 ): RequestResult<Create1Responses, Create1Errors, ThrowOnError> =>
   (options.client ?? client).post<Create1Responses, Create1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate1Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1097,6 +1226,7 @@ export const cancel = <ThrowOnError extends boolean = false>(
   options: Options<CancelData, ThrowOnError>,
 ): RequestResult<CancelResponses, CancelErrors, ThrowOnError> =>
   (options.client ?? client).post<CancelResponses, CancelErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCancelResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1117,6 +1247,7 @@ export const reject = <ThrowOnError extends boolean = false>(
   options: Options<RejectData, ThrowOnError>,
 ): RequestResult<RejectResponses, RejectErrors, ThrowOnError> =>
   (options.client ?? client).post<RejectResponses, RejectErrors, ThrowOnError>({
+    responseValidator: async (data) => await zRejectResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1139,6 +1270,7 @@ export const approve = <ThrowOnError extends boolean = false>(
   options: Options<ApproveData, ThrowOnError>,
 ): RequestResult<ApproveResponses, ApproveErrors, ThrowOnError> =>
   (options.client ?? client).post<ApproveResponses, ApproveErrors, ThrowOnError>({
+    responseValidator: async (data) => await zApproveResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1163,6 +1295,7 @@ export const findAll = <ThrowOnError extends boolean = false>(
   options: Options<FindAllData, ThrowOnError>,
 ): RequestResult<FindAllResponses, FindAllErrors, ThrowOnError> =>
   (options.client ?? client).get<FindAllResponses, FindAllErrors, ThrowOnError>({
+    responseValidator: async (data) => await zFindAllResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1183,6 +1316,7 @@ export const create2 = <ThrowOnError extends boolean = false>(
   options: Options<Create2Data, ThrowOnError>,
 ): RequestResult<Create2Responses, Create2Errors, ThrowOnError> =>
   (options.client ?? client).post<Create2Responses, Create2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1207,6 +1341,7 @@ export const find2 = <ThrowOnError extends boolean = false>(
   options: Options<Find2Data, ThrowOnError>,
 ): RequestResult<Find2Responses, Find2Errors, ThrowOnError> =>
   (options.client ?? client).get<Find2Responses, Find2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1227,6 +1362,7 @@ export const create3 = <ThrowOnError extends boolean = false>(
   options: Options<Create3Data, ThrowOnError>,
 ): RequestResult<Create3Responses, Create3Errors, ThrowOnError> =>
   (options.client ?? client).post<Create3Responses, Create3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate3Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1251,6 +1387,7 @@ export const decide = <ThrowOnError extends boolean = false>(
   options: Options<DecideData, ThrowOnError>,
 ): RequestResult<DecideResponses, DecideErrors, ThrowOnError> =>
   (options.client ?? client).post<DecideResponses, DecideErrors, ThrowOnError>({
+    responseValidator: async (data) => await zDecideResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1308,6 +1445,7 @@ export const get = <ThrowOnError extends boolean = false>(
   options: Options<GetData, ThrowOnError>,
 ): RequestResult<GetResponses, GetErrors, ThrowOnError> =>
   (options.client ?? client).get<GetResponses, GetErrors, ThrowOnError>({
+    responseValidator: async (data) => await zGetResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1328,6 +1466,7 @@ export const start = <ThrowOnError extends boolean = false>(
   options: Options<StartData, ThrowOnError>,
 ): RequestResult<StartResponses, StartErrors, ThrowOnError> =>
   (options.client ?? client).post<StartResponses, StartErrors, ThrowOnError>({
+    responseValidator: async (data) => await zStartResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1346,6 +1485,7 @@ export const reissue = <ThrowOnError extends boolean = false>(
   options: Options<ReissueData, ThrowOnError>,
 ): RequestResult<ReissueResponses, ReissueErrors, ThrowOnError> =>
   (options.client ?? client).post<ReissueResponses, ReissueErrors, ThrowOnError>({
+    responseValidator: async (data) => await zReissueResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1366,6 +1506,7 @@ export const register2 = <ThrowOnError extends boolean = false>(
   options: Options<Register2Data, ThrowOnError>,
 ): RequestResult<Register2Responses, Register2Errors, ThrowOnError> =>
   (options.client ?? client).post<Register2Responses, Register2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zRegister2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1390,6 +1531,7 @@ export const list1 = <ThrowOnError extends boolean = false>(
   options: Options<List1Data, ThrowOnError>,
 ): RequestResult<List1Responses, List1Errors, ThrowOnError> =>
   (options.client ?? client).get<List1Responses, List1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList1Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1410,6 +1552,7 @@ export const create4 = <ThrowOnError extends boolean = false>(
   options: Options<Create4Data, ThrowOnError>,
 ): RequestResult<Create4Responses, Create4Errors, ThrowOnError> =>
   (options.client ?? client).post<Create4Responses, Create4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate4Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1434,6 +1577,7 @@ export const presign2 = <ThrowOnError extends boolean = false>(
   options: Options<Presign2Data, ThrowOnError>,
 ): RequestResult<Presign2Responses, Presign2Errors, ThrowOnError> =>
   (options.client ?? client).post<Presign2Responses, Presign2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zPresign2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1458,6 +1602,7 @@ export const list2 = <ThrowOnError extends boolean = false>(
   options: Options<List2Data, ThrowOnError>,
 ): RequestResult<List2Responses, List2Errors, ThrowOnError> =>
   (options.client ?? client).get<List2Responses, List2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1478,6 +1623,7 @@ export const create5 = <ThrowOnError extends boolean = false>(
   options: Options<Create5Data, ThrowOnError>,
 ): RequestResult<Create5Responses, Create5Errors, ThrowOnError> =>
   (options.client ?? client).post<Create5Responses, Create5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate5Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1502,6 +1648,7 @@ export const login = <ThrowOnError extends boolean = false>(
   options: Options<LoginData, ThrowOnError>,
 ): RequestResult<LoginResponses, LoginErrors, ThrowOnError> =>
   (options.client ?? client).post<LoginResponses, LoginErrors, ThrowOnError>({
+    responseValidator: async (data) => await zLoginResponse.parseAsync(data),
     url: '/api/admin/auth/sessions',
     ...options,
     headers: {
@@ -1519,6 +1666,7 @@ export const get1 = <ThrowOnError extends boolean = false>(
   options: Options<Get1Data, ThrowOnError>,
 ): RequestResult<Get1Responses, Get1Errors, ThrowOnError> =>
   (options.client ?? client).get<Get1Responses, Get1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zGet1Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1582,6 +1730,7 @@ export const delete2 = <ThrowOnError extends boolean = false>(
   options: Options<Delete2Data, ThrowOnError>,
 ): RequestResult<Delete2Responses, Delete2Errors, ThrowOnError> =>
   (options.client ?? client).delete<Delete2Responses, Delete2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDelete2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1602,6 +1751,7 @@ export const detail2 = <ThrowOnError extends boolean = false>(
   options: Options<Detail2Data, ThrowOnError>,
 ): RequestResult<Detail2Responses, Detail2Errors, ThrowOnError> =>
   (options.client ?? client).get<Detail2Responses, Detail2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1622,6 +1772,7 @@ export const update3 = <ThrowOnError extends boolean = false>(
   options: Options<Update3Data, ThrowOnError>,
 ): RequestResult<Update3Responses, Update3Errors, ThrowOnError> =>
   (options.client ?? client).patch<Update3Responses, Update3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zUpdate3Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1646,6 +1797,7 @@ export const withdraw = <ThrowOnError extends boolean = false>(
   options?: Options<WithdrawData, ThrowOnError>,
 ): RequestResult<WithdrawResponses, WithdrawErrors, ThrowOnError> =>
   (options?.client ?? client).delete<WithdrawResponses, WithdrawErrors, ThrowOnError>({
+    responseValidator: async (data) => await zWithdrawResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1666,6 +1818,7 @@ export const find3 = <ThrowOnError extends boolean = false>(
   options?: Options<Find3Data, ThrowOnError>,
 ): RequestResult<Find3Responses, Find3Errors, ThrowOnError> =>
   (options?.client ?? client).get<Find3Responses, Find3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind3Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1686,6 +1839,7 @@ export const find4 = <ThrowOnError extends boolean = false>(
   options?: Options<Find4Data, ThrowOnError>,
 ): RequestResult<Find4Responses, Find4Errors, ThrowOnError> =>
   (options?.client ?? client).get<Find4Responses, Find4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind4Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1706,6 +1860,7 @@ export const find5 = <ThrowOnError extends boolean = false>(
   options: Options<Find5Data, ThrowOnError>,
 ): RequestResult<Find5Responses, Find5Errors, ThrowOnError> =>
   (options.client ?? client).get<Find5Responses, Find5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind5Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1726,6 +1881,7 @@ export const find6 = <ThrowOnError extends boolean = false>(
   options?: Options<Find6Data, ThrowOnError>,
 ): RequestResult<Find6Responses, Find6Errors, ThrowOnError> =>
   (options?.client ?? client).get<Find6Responses, Find6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind6Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1746,6 +1902,7 @@ export const list3 = <ThrowOnError extends boolean = false>(
   options?: Options<List3Data, ThrowOnError>,
 ): RequestResult<List3Responses, List3Errors, ThrowOnError> =>
   (options?.client ?? client).get<List3Responses, List3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList3Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1766,6 +1923,7 @@ export const detail3 = <ThrowOnError extends boolean = false>(
   options: Options<Detail3Data, ThrowOnError>,
 ): RequestResult<Detail3Responses, Detail3Errors, ThrowOnError> =>
   (options.client ?? client).get<Detail3Responses, Detail3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail3Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1786,6 +1944,7 @@ export const list4 = <ThrowOnError extends boolean = false>(
   options?: Options<List4Data, ThrowOnError>,
 ): RequestResult<List4Responses, List4Errors, ThrowOnError> =>
   (options?.client ?? client).get<List4Responses, List4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList4Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1806,6 +1965,7 @@ export const find7 = <ThrowOnError extends boolean = false>(
   options?: Options<Find7Data, ThrowOnError>,
 ): RequestResult<Find7Responses, Find7Errors, ThrowOnError> =>
   (options?.client ?? client).get<Find7Responses, Find7Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind7Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1889,6 +2049,7 @@ export const mine = <ThrowOnError extends boolean = false>(
   options?: Options<MineData, ThrowOnError>,
 ): RequestResult<MineResponses, MineErrors, ThrowOnError> =>
   (options?.client ?? client).get<MineResponses, MineErrors, ThrowOnError>({
+    responseValidator: async (data) => await zMineResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1909,6 +2070,7 @@ export const currentWeek = <ThrowOnError extends boolean = false>(
   options?: Options<CurrentWeekData, ThrowOnError>,
 ): RequestResult<CurrentWeekResponses, CurrentWeekErrors, ThrowOnError> =>
   (options?.client ?? client).get<CurrentWeekResponses, CurrentWeekErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCurrentWeekResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1929,6 +2091,7 @@ export const find8 = <ThrowOnError extends boolean = false>(
   options?: Options<Find8Data, ThrowOnError>,
 ): RequestResult<Find8Responses, Find8Errors, ThrowOnError> =>
   (options?.client ?? client).get<Find8Responses, Find8Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind8Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1949,6 +2112,7 @@ export const list5 = <ThrowOnError extends boolean = false>(
   options?: Options<List5Data, ThrowOnError>,
 ): RequestResult<List5Responses, List5Errors, ThrowOnError> =>
   (options?.client ?? client).get<List5Responses, List5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList5Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1969,6 +2133,7 @@ export const detail4 = <ThrowOnError extends boolean = false>(
   options: Options<Detail4Data, ThrowOnError>,
 ): RequestResult<Detail4Responses, Detail4Errors, ThrowOnError> =>
   (options.client ?? client).get<Detail4Responses, Detail4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail4Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1989,6 +2154,7 @@ export const summary = <ThrowOnError extends boolean = false>(
   options: Options<SummaryData, ThrowOnError>,
 ): RequestResult<SummaryResponses, SummaryErrors, ThrowOnError> =>
   (options.client ?? client).get<SummaryResponses, SummaryErrors, ThrowOnError>({
+    responseValidator: async (data) => await zSummaryResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2009,6 +2175,7 @@ export const recipients = <ThrowOnError extends boolean = false>(
   options: Options<RecipientsData, ThrowOnError>,
 ): RequestResult<RecipientsResponses, RecipientsErrors, ThrowOnError> =>
   (options.client ?? client).get<RecipientsResponses, RecipientsErrors, ThrowOnError>({
+    responseValidator: async (data) => await zRecipientsResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2029,6 +2196,7 @@ export const edit = <ThrowOnError extends boolean = false>(
   options: Options<EditData, ThrowOnError>,
 ): RequestResult<EditResponses, EditErrors, ThrowOnError> =>
   (options.client ?? client).get<EditResponses, EditErrors, ThrowOnError>({
+    responseValidator: async (data) => await zEditResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2049,6 +2217,7 @@ export const participants = <ThrowOnError extends boolean = false>(
   options: Options<ParticipantsData, ThrowOnError>,
 ): RequestResult<ParticipantsResponses, ParticipantsErrors, ThrowOnError> =>
   (options.client ?? client).get<ParticipantsResponses, ParticipantsErrors, ThrowOnError>({
+    responseValidator: async (data) => await zParticipantsResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2069,6 +2238,7 @@ export const attendees = <ThrowOnError extends boolean = false>(
   options: Options<AttendeesData, ThrowOnError>,
 ): RequestResult<AttendeesResponses, AttendeesErrors, ThrowOnError> =>
   (options.client ?? client).get<AttendeesResponses, AttendeesErrors, ThrowOnError>({
+    responseValidator: async (data) => await zAttendeesResponse.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2089,6 +2259,7 @@ export const find9 = <ThrowOnError extends boolean = false>(
   options: Options<Find9Data, ThrowOnError>,
 ): RequestResult<Find9Responses, Find9Errors, ThrowOnError> =>
   (options.client ?? client).get<Find9Responses, Find9Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind9Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2109,6 +2280,7 @@ export const findPending = <ThrowOnError extends boolean = false>(
   options?: Options<FindPendingData, ThrowOnError>,
 ): RequestResult<FindPendingResponses, FindPendingErrors, ThrowOnError> =>
   (options?.client ?? client).get<FindPendingResponses, FindPendingErrors, ThrowOnError>({
+    responseValidator: async (data) => await zFindPendingResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2127,6 +2299,7 @@ export const findDetail = <ThrowOnError extends boolean = false>(
   options: Options<FindDetailData, ThrowOnError>,
 ): RequestResult<FindDetailResponses, FindDetailErrors, ThrowOnError> =>
   (options.client ?? client).get<FindDetailResponses, FindDetailErrors, ThrowOnError>({
+    responseValidator: async (data) => await zFindDetailResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2147,6 +2320,7 @@ export const findCandidates = <ThrowOnError extends boolean = false>(
   options: Options<FindCandidatesData, ThrowOnError>,
 ): RequestResult<FindCandidatesResponses, FindCandidatesErrors, ThrowOnError> =>
   (options.client ?? client).get<FindCandidatesResponses, FindCandidatesErrors, ThrowOnError>({
+    responseValidator: async (data) => await zFindCandidatesResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2167,6 +2341,7 @@ export const list6 = <ThrowOnError extends boolean = false>(
   options?: Options<List6Data, ThrowOnError>,
 ): RequestResult<List6Responses, List6Errors, ThrowOnError> =>
   (options?.client ?? client).get<List6Responses, List6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList6Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2187,6 +2362,7 @@ export const candidates = <ThrowOnError extends boolean = false>(
   options: Options<CandidatesData, ThrowOnError>,
 ): RequestResult<CandidatesResponses, CandidatesErrors, ThrowOnError> =>
   (options.client ?? client).get<CandidatesResponses, CandidatesErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCandidatesResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2207,6 +2383,7 @@ export const list7 = <ThrowOnError extends boolean = false>(
   options: Options<List7Data, ThrowOnError>,
 ): RequestResult<List7Responses, List7Errors, ThrowOnError> =>
   (options.client ?? client).get<List7Responses, List7Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList7Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2227,6 +2404,7 @@ export const list8 = <ThrowOnError extends boolean = false>(
   options: Options<List8Data, ThrowOnError>,
 ): RequestResult<List8Responses, List8Errors, ThrowOnError> =>
   (options.client ?? client).get<List8Responses, List8Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList8Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2247,6 +2425,7 @@ export const list9 = <ThrowOnError extends boolean = false>(
   options: Options<List9Data, ThrowOnError>,
 ): RequestResult<List9Responses, List9Errors, ThrowOnError> =>
   (options.client ?? client).get<List9Responses, List9Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList9Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2267,6 +2446,7 @@ export const recipients1 = <ThrowOnError extends boolean = false>(
   options: Options<Recipients1Data, ThrowOnError>,
 ): RequestResult<Recipients1Responses, Recipients1Errors, ThrowOnError> =>
   (options.client ?? client).get<Recipients1Responses, Recipients1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zRecipients1Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2287,6 +2467,7 @@ export const detail5 = <ThrowOnError extends boolean = false>(
   options: Options<Detail5Data, ThrowOnError>,
 ): RequestResult<Detail5Responses, Detail5Errors, ThrowOnError> =>
   (options.client ?? client).get<Detail5Responses, Detail5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail5Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2307,6 +2488,7 @@ export const list10 = <ThrowOnError extends boolean = false>(
   options: Options<List10Data, ThrowOnError>,
 ): RequestResult<List10Responses, List10Errors, ThrowOnError> =>
   (options.client ?? client).get<List10Responses, List10Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList10Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2327,6 +2509,7 @@ export const teamOptions = <ThrowOnError extends boolean = false>(
   options: Options<TeamOptionsData, ThrowOnError>,
 ): RequestResult<TeamOptionsResponses, TeamOptionsErrors, ThrowOnError> =>
   (options.client ?? client).get<TeamOptionsResponses, TeamOptionsErrors, ThrowOnError>({
+    responseValidator: async (data) => await zTeamOptionsResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2347,6 +2530,7 @@ export const list11 = <ThrowOnError extends boolean = false>(
   options: Options<List11Data, ThrowOnError>,
 ): RequestResult<List11Responses, List11Errors, ThrowOnError> =>
   (options.client ?? client).get<List11Responses, List11Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList11Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2367,6 +2551,7 @@ export const preview = <ThrowOnError extends boolean = false>(
   options: Options<PreviewData, ThrowOnError>,
 ): RequestResult<PreviewResponses, PreviewErrors, ThrowOnError> =>
   (options.client ?? client).get<PreviewResponses, PreviewErrors, ThrowOnError>({
+    responseValidator: async (data) => await zPreviewResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2387,6 +2572,7 @@ export const detail6 = <ThrowOnError extends boolean = false>(
   options: Options<Detail6Data, ThrowOnError>,
 ): RequestResult<Detail6Responses, Detail6Errors, ThrowOnError> =>
   (options.client ?? client).get<Detail6Responses, Detail6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail6Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2407,6 +2593,7 @@ export const groups = <ThrowOnError extends boolean = false>(
   options: Options<GroupsData, ThrowOnError>,
 ): RequestResult<GroupsResponses, GroupsErrors, ThrowOnError> =>
   (options.client ?? client).get<GroupsResponses, GroupsErrors, ThrowOnError>({
+    responseValidator: async (data) => await zGroupsResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2427,6 +2614,7 @@ export const recipients2 = <ThrowOnError extends boolean = false>(
   options: Options<Recipients2Data, ThrowOnError>,
 ): RequestResult<Recipients2Responses, Recipients2Errors, ThrowOnError> =>
   (options.client ?? client).get<Recipients2Responses, Recipients2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zRecipients2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2447,6 +2635,7 @@ export const revoke = <ThrowOnError extends boolean = false>(
   options?: Options<RevokeData, ThrowOnError>,
 ): RequestResult<RevokeResponses, RevokeErrors, ThrowOnError> =>
   (options?.client ?? client).delete<RevokeResponses, RevokeErrors, ThrowOnError>({
+    responseValidator: async (data) => await zRevokeResponse.parseAsync(data),
     url: '/api/auth/sessions/current',
     ...options,
     headers: {
@@ -2462,6 +2651,7 @@ export const logout = <ThrowOnError extends boolean = false>(
   options?: Options<LogoutData, ThrowOnError>,
 ): RequestResult<LogoutResponses, LogoutErrors, ThrowOnError> =>
   (options?.client ?? client).delete<LogoutResponses, LogoutErrors, ThrowOnError>({
+    responseValidator: async (data) => await zLogoutResponse.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',

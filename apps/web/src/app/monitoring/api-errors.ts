@@ -4,7 +4,7 @@ import { client } from '@yapp-plus/api/generated';
 import { ZodError } from 'zod';
 
 type ApiDiagnostic = {
-  kind: 'http' | 'response_validation' | 'request';
+  kind: 'http' | 'response_validation' | 'request_validation' | 'request';
   method: string;
   endpoint: string;
   status?: number;
@@ -26,7 +26,7 @@ export function installApiDiagnostics() {
     if (response && !response.ok) {
       kind = 'http';
     } else if (validation) {
-      kind = 'response_validation';
+      kind = response ? 'response_validation' : 'request_validation';
     }
     diagnostics.set(error, {
       kind,

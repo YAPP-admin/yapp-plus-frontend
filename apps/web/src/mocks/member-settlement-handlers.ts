@@ -51,7 +51,15 @@ export function createMemberSettlementHandlers(baseUrl: string) {
         afterpartyId: Number(params.afterpartyId),
       };
       settlements.unshift(settlement);
-      return HttpResponse.json({ settlementId: settlement.settlementId }, { status: 201 });
+      return HttpResponse.json(
+        {
+          settlementId: settlement.settlementId,
+          isMe: true,
+          paymentStatus: null,
+          statusChangedAt: null,
+        },
+        { status: 201 },
+      );
     }),
     factory.pick.list(({ params }) =>
       HttpResponse.json({

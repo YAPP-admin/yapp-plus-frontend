@@ -8,7 +8,7 @@ import { scheduleSchema } from './schedule-schema';
 export function scheduleQueryOptions(options?: Parameters<typeof find7Options>[0]) {
   const generated = find7Options({
     ...options,
-    responseValidator: undefined,
+    responseValidator: (value: unknown) => scheduleSchema.parseAsync(value),
     responseTransformer: (value: unknown) => scheduleSchema.parseAsync(value),
   });
   return staticContentEnabled()

@@ -48,7 +48,12 @@ it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송�
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/5`, async ({ request }) => {
       body = await request.json();
-      return HttpResponse.json({ settlementId: 5 });
+      return HttpResponse.json({
+        settlementId: 5,
+        isMe: true,
+        paymentStatus: null,
+        statusChangedAt: null,
+      });
     }),
   );
   const { user, onSaved } = mount('5');
@@ -74,7 +79,12 @@ it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 �
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
       body = await request.json();
-      return HttpResponse.json({ settlementId: 7 });
+      return HttpResponse.json({
+        settlementId: 7,
+        isMe: true,
+        paymentStatus: null,
+        statusChangedAt: null,
+      });
     }),
   );
   const { user, onSaved } = mount();
@@ -146,7 +156,12 @@ it('기존 사진은 재업로드하지 않고 새 사진의 ID만 추가한다'
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
       body = await request.json();
-      return HttpResponse.json({ settlementId: 7 });
+      return HttpResponse.json({
+        settlementId: 7,
+        isMe: true,
+        paymentStatus: null,
+        statusChangedAt: null,
+      });
     }),
   );
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:new-proof');

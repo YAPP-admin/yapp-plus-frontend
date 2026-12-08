@@ -65,6 +65,7 @@ export const createNotificationApi = (runtime: AuthRequestRuntime) => {
           path: { installationId: input.installationId },
           body: { platform: 'IOS', registrationToken },
           headers: { Authorization: `Bearer ${accessToken}` },
+          responseValidator: undefined,
           throwOnError: false,
           responseStyle: 'fields',
           retry: 0,
@@ -82,6 +83,7 @@ export const createNotificationApi = (runtime: AuthRequestRuntime) => {
         remove({
           path: { installationId: input.installationId },
           headers: { Authorization: `Bearer ${accessToken}` },
+          responseValidator: undefined,
           throwOnError: false,
           responseStyle: 'fields',
           retry: 0,

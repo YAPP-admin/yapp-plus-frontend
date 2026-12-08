@@ -76,7 +76,7 @@ it('오류·세션·span·로그의 실제 전송에서 민감값과 중복·예
   reportWebError(repeated);
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () =>
-      HttpResponse.json({ sessions: [null], secret }),
+      HttpResponse.json({ generationId: 1, generationNumber: 1, sessions: [null], secret }),
     ),
   );
   const invalid = await find7({
