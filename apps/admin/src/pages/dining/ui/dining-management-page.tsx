@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ActionButton, Badge } from '@yapp-plus/ui';
+import type { AdminAfterpartyResponse } from '@yapp-plus/api/generated';
 import { useAdminGeneration } from '~/features/admin-generation';
 import {
   afterpartyStatusLabel,
@@ -40,17 +41,6 @@ import {
 } from './dining-management-page.css';
 
 const PERIODS: readonly DiningPeriod[] = ['UPCOMING', 'PAST'];
-
-// 상세 API 연결 PR이 반영되기 전까지 기존 상세 화면이 사용하는 임시 호환 fixture입니다.
-export const DINING_ITEMS = [
-  {
-    id: 'ot-afterparty',
-    title: '33기 OT 뒤풀이',
-    date: '03.21 (토) 18:30',
-    deadline: '03.20 (금) 23:59',
-    status: 'OPEN' as const,
-  },
-] as const;
 
 export function DiningManagementPage({
   period,
@@ -202,26 +192,7 @@ export function DiningManagementPage({
   );
 }
 
-function DiningRow({
-  item,
-}: {
-  item: {
-    afterpartyId?: number;
-    generationNumber?: number;
-    title?: string;
-    startsAt?: string;
-    startsAtDisplay?: string;
-    deadline?: string;
-    deadlineDisplay?: string;
-    invitationRoles?: ('PLAYER' | 'OB' | 'COMPLETED_MEMBER' | 'DEFERRED' | 'STAFF')[];
-    state?: 'OPEN' | 'CLOSED' | 'ENDED';
-    counts?: {
-      totalCount?: number;
-      respondedCount?: number;
-      attendingCount?: number;
-    };
-  };
-}) {
+function DiningRow({ item }: { item: AdminAfterpartyResponse }) {
   const rate = responseRate(item.counts?.respondedCount, item.counts?.totalCount);
   const attendeeCount = asCount(item.counts?.attendingCount);
   const numericRate = rate === '-' ? undefined : Number.parseInt(rate, 10);
@@ -273,7 +244,7 @@ function DiningRow({
 
 function formatInvitationScope(
   generationNumber: number | undefined,
-  roles: readonly ('PLAYER' | 'OB' | 'COMPLETED_MEMBER' | 'DEFERRED' | 'STAFF')[] | undefined,
+  roles: AdminAfterpartyResponse['invitationRoles'],
 ) {
   const generation = generationNumber == null ? '-' : `${generationNumber}기`;
   const labels = roles
