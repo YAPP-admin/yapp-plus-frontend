@@ -30,6 +30,8 @@ const response = {
 it('조회 응답의 초 단위 시간과 출석 상태를 보존한다', () => {
   expect(toSessionViewModel(response)).toMatchObject({
     id: 12,
+    startDate: '2026-11-20',
+    endDate: '2026-11-21',
     startTime: '14:00:10',
     endTime: '14:00:30',
     attendance: {
@@ -44,13 +46,10 @@ it('조회 응답의 초 단위 시간과 출석 상태를 보존한다', () => 
   });
 });
 
-it('legacy 단일 날짜 응답은 동일한 시작일·종료일로 복원한다', () => {
+it('시작일·종료일이 없는 단일 날짜 응답을 거부한다', () => {
   const { startDate: _startDate, endDate: _endDate, ...legacyResponse } = response;
 
-  expect(toSessionViewModel({ ...legacyResponse, date: '2026-11-20' })).toMatchObject({
-    startDate: '2026-11-20',
-    endDate: '2026-11-20',
-  });
+  expect(() => toSessionViewModel({ ...legacyResponse, date: '2026-11-20' })).toThrow(/startDate/);
 });
 
 it('수정 입력은 조회한 정규 장소와 초 단위 시간을 그대로 복원한다', () => {
