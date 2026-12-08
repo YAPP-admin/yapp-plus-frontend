@@ -15,27 +15,8 @@ export const approvalRoleOptions = [
 ] as const satisfies readonly ApproveMemberRequest['role'][];
 export type ApprovalRole = (typeof approvalRoleOptions)[number];
 
-export const approvalPositionOptions = [
-  'PM',
-  'DESIGN',
-  'ANDROID',
-  'IOS',
-  'WEB',
-  'MOBILE',
-  'SERVER',
-  'AI_NATIVE',
-] as const satisfies readonly NonNullable<ApproveMemberRequest['position']>[];
-export type ApprovalPosition = (typeof approvalPositionOptions)[number];
-
-export const approvalRoleLabels: Record<ApprovalRole, string> = {
-  PLAYER: 'PLAYER',
-  OB: 'OB',
-  COMPLETED_MEMBER: 'COMPLETED_MEMBER',
-  DEFERRED: 'DEFERRED',
-  STAFF: 'STAFF',
-};
-
-export const approvalPositionLabels: Record<ApprovalPosition, string> = {
+/** 신규 등록 Select는 API 직군 코드 자체를 표시한다. */
+export const approvalPositionLabels = {
   PM: 'PM',
   DESIGN: 'DESIGN',
   ANDROID: 'ANDROID',
@@ -44,7 +25,9 @@ export const approvalPositionLabels: Record<ApprovalPosition, string> = {
   MOBILE: 'MOBILE',
   SERVER: 'SERVER',
   AI_NATIVE: 'AI_NATIVE',
-};
+} as const satisfies Record<NonNullable<ApproveMemberRequest['position']>, string>;
+export const approvalPositionOptions = Object.values(approvalPositionLabels);
+export type ApprovalPosition = (typeof approvalPositionOptions)[number];
 
 export const rejectionReasonMinLength = 1;
 export const rejectionReasonMaxLength = 2000;
