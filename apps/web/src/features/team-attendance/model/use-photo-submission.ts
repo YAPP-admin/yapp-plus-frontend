@@ -8,7 +8,6 @@ import {
   find8InfiniteQueryKey,
   presignMutation,
   submitMutation,
-  zTeamPhotoSubmitted,
   type CreateClientConfig,
 } from '@yapp-plus/api/generated';
 import {
@@ -113,12 +112,11 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
     }
 
     try {
-      const submitted = await submit.mutateAsync({
+      const receipt = await submit.mutateAsync({
         signal,
         path: { sessionId: input.target.sessionId },
         body: toSubmitTeamPhotoRequest(imageKey, input.selectedMembershipIds),
       });
-      const receipt = zTeamPhotoSubmitted.parse(submitted);
       const photoId = receipt.photoId;
       if (!Number.isSafeInteger(photoId) || photoId <= 0 || receipt.status !== 'PENDING') {
         throw createSubmissionUncertainError();

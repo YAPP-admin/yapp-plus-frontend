@@ -2,7 +2,7 @@
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
-import { find3Options, participantsOptions, zUserProfileResponse } from '@yapp-plus/api/generated';
+import { find3Options, participantsOptions } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useSettlementRecipients } from '../model/use-settlement-status';
 import {
@@ -34,7 +34,7 @@ export function SettlementEditRoster({
         }),
         select: (data: unknown) => settlementCandidatesSchema.parse(data),
       },
-      { ...find3Options(apiOptions), select: (data: unknown) => zUserProfileResponse.parse(data) },
+      find3Options(apiOptions),
     ],
   });
   const recipients = useSettlementRecipients(diningId, settlementId, 'UNPAID');
