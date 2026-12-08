@@ -4,7 +4,7 @@ import type { FallbackProps } from 'react-error-boundary';
 /** 정산 등록의 명단 단계입니다. 조회 실패 복구와 페이지 수명의 선택 초안을 연결합니다. */
 import { Suspense, useId, type ReactNode } from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
-import { find3Options, participantsOptions, zUserProfileResponse } from '@yapp-plus/api/generated';
+import { find3Options, participantsOptions } from '@yapp-plus/api/generated';
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
@@ -140,7 +140,7 @@ function SettlementCreateContent({
         ...participantsOptions({ ...apiOptions, path: { afterpartyId: Number(diningId) } }),
         select: (data: unknown) => settlementCandidatesSchema.parse(data),
       },
-      { ...find3Options(apiOptions), select: (data: unknown) => zUserProfileResponse.parse(data) },
+      find3Options(apiOptions),
     ],
   });
 
