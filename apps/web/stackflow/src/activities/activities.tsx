@@ -17,6 +17,8 @@ import { DevRoutesPage } from '@/pages/dev-routes';
 import {
   SettlementEditPage,
   SettlementCreatePage,
+  SettlementListLivePage,
+  parseSettlementListSelection,
   SettlementSendPage,
   SettlementStatusPage,
 } from '@/pages/settlement';
@@ -499,7 +501,7 @@ export function NotFoundActivity() {
   );
 }
 
-/** 등록 API 연결 전까지 개발 환경에서만 명단 단계를 검수합니다. */
+/** 로그인 회원의 정산 등록 단계와 저장 후 상세 복귀를 연결합니다. */
 export function SettlementCreateActivity() {
   const flow = useFlow();
   const snackbar = useSnackbarAdapter();
@@ -515,30 +517,26 @@ export function SettlementCreateActivity() {
   return (
     <ActivityScreen title={step === 'roster' ? '정산할 사람' : '정산하기'} preventSwipeBack>
       <PageShell header={null} plain>
-        {import.meta.env.DEV ? (
-          <SettlementCreatePage
-            diningId={diningId}
-            onCreated={(count) => {
-              snackbar.create({
-                render: () => <Snackbar message={`${count}명에게 정산을 요청했어요.`} />,
-              });
-              flow.replace('DiningDetail', { diningId });
-            }}
-            step={step}
-            onAmountStep={() =>
-              stepFlow.pushStep({ diningId, step: 'amount' }, { targetActivityId: activity.id })
-            }
-            onRosterStep={() => stepFlow.popStep({ targetActivityId: activity.id })}
-          />
-        ) : (
-          <NotFoundPage />
-        )}
+        <SettlementCreatePage
+          diningId={diningId}
+          onCreated={(count) => {
+            snackbar.create({
+              render: () => <Snackbar message={`${count}명에게 정산을 요청했어요.`} />,
+            });
+            flow.replace('DiningDetail', { diningId });
+          }}
+          step={step}
+          onAmountStep={() =>
+            stepFlow.pushStep({ diningId, step: 'amount' }, { targetActivityId: activity.id })
+          }
+          onRosterStep={() => stepFlow.popStep({ targetActivityId: activity.id })}
+        />
       </PageShell>
     </ActivityScreen>
   );
 }
 
-/** 운영 공개 전 개발 환경에서 회식별 송금 조회·상태 변경을 검수합니다. */
+/** 로그인 회원의 회식별 송금 조회·상태 변경을 연결합니다. */
 export function SettlementSendActivity() {
   const { diningId, imageId } = useActivityParams<'SettlementSend'>();
   return (
@@ -548,23 +546,19 @@ export function SettlementSendActivity() {
       scrollLocked={imageId !== undefined}
     >
       <PageShell header={null} plain>
-        {import.meta.env.DEV ? <SettlementSendPage diningId={diningId} /> : <NotFoundPage />}
+        <SettlementSendPage diningId={diningId} />
       </PageShell>
     </ActivityScreen>
   );
 }
 
-/** 정산자용 현황을 개발 환경에서 검수하며 기존 진입 화면의 탐색 이력을 유지합니다. */
+/** 정산자용 현황을 열고 기존 진입 화면의 탐색 이력을 유지합니다. */
 export function SettlementStatusActivity() {
   const { diningId, settlementId } = useActivityParams<'SettlementStatus'>();
   return (
     <ActivityScreen title="정산 현황">
       <PageShell header={null} plain>
-        {import.meta.env.DEV ? (
-          <SettlementStatusPage diningId={diningId} settlementId={settlementId} />
-        ) : (
-          <NotFoundPage />
-        )}
+        <SettlementStatusPage diningId={diningId} settlementId={settlementId} />
       </PageShell>
     </ActivityScreen>
   );
@@ -585,26 +579,39 @@ export function SettlementEditActivity() {
   return (
     <ActivityScreen title="정산 수정" preventSwipeBack>
       <PageShell header={null} plain>
-        {import.meta.env.DEV ? (
-          <SettlementEditPage
-            diningId={diningId}
-            settlementId={settlementId}
-            step={step}
-            onRosterStep={() =>
-              steps.pushStep(
-                { diningId, settlementId, step: 'roster' },
-                { targetActivityId: activity.id },
-              )
-            }
-            onAmountStep={() => steps.popStep({ targetActivityId: activity.id })}
-            onSaved={() => {
-              snackbar.create({ render: () => <Snackbar message="정산을 수정했어요." /> });
-              flow.pop();
-            }}
-          />
-        ) : (
-          <NotFoundPage />
-        )}
+        <SettlementEditPage
+          diningId={diningId}
+          settlementId={settlementId}
+          step={step}
+          onRosterStep={() =>
+            steps.pushStep(
+              { diningId, settlementId, step: 'roster' },
+              { targetActivityId: activity.id },
+            )
+          }
+          onAmountStep={() => steps.popStep({ targetActivityId: activity.id })}
+          onSaved={() => {
+            snackbar.create({ render: () => <Snackbar message="정산을 수정했어요." /> });
+            flow.pop();
+          }}
+        />
+      </PageShell>
+    </ActivityScreen>
+  );
+}
+
+/** URL의 탭·필터를 보존하며 실제 정산 목록을 연결합니다. */
+export function SettlementListActivity() {
+  const activity = useActivity();
+  const steps = useStepFlow('SettlementList');
+  const selection = parseSettlementListSelection(activity.steps.at(-1)?.params ?? activity.params);
+  return (
+    <ActivityScreen title="뒤풀이 정산">
+      <PageShell header={null} plain>
+        <SettlementListLivePage
+          selection={selection}
+          onSelectionChange={(value) => steps.replaceStep(value, { targetActivityId: activity.id })}
+        />
       </PageShell>
     </ActivityScreen>
   );

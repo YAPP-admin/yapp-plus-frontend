@@ -14,6 +14,7 @@ import {
   recipientsInfiniteQueryKey,
   presign1Mutation,
   listQueryKey,
+  list5InfiniteQueryKey,
   listInfiniteQueryKey,
   zSettlementPhotoUploadResponse,
   zSettlementDetailResponse,
@@ -167,6 +168,7 @@ export function useSettlementSubmission(
       ? { ...apiOptions, path: { afterpartyId, settlementId: editing.settlementId } }
       : null;
     const keys = [
+      list5InfiniteQueryKey(apiOptions),
       listQueryKey(options),
       listInfiniteQueryKey(options),
       ...(detailOptions

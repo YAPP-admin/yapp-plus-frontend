@@ -1,4 +1,4 @@
-/** 정산 개시 이후 표시하는 읽기 전용 요약입니다. 등록은 개발 단계로 연결하고 본인 정산은 수금 현황으로 연결합니다. */
+/** 정산 개시 이후 표시하는 읽기 전용 요약입니다. 등록과 역할별 수금 현황·송금 상세로 연결합니다. */
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { List } from '@seed-design/react';
 import { IconChevronRightLine } from '@karrotmarket/react-monochrome-icon';
@@ -49,10 +49,12 @@ export function DiningSettlementSection({
                   <div className={title}>
                     <List.Title asChild>
                       <Text as="h3" textStyle="t5Bold">
-                        {import.meta.env.DEV && item.isMine && /^\d+$/.test(item.id) ? (
+                        {/^\d+$/.test(item.id) ? (
                           <ActivityLink
-                            activityName="SettlementStatus"
-                            activityParams={{ diningId, settlementId: item.id }}
+                            activityName={item.isMine ? 'SettlementStatus' : 'SettlementSend'}
+                            activityParams={
+                              item.isMine ? { diningId, settlementId: item.id } : { diningId }
+                            }
                           >
                             {item.payerName}님 정산
                           </ActivityLink>
@@ -83,17 +85,11 @@ export function DiningSettlementSection({
         )}
       </section>
       <footer className={footer}>
-        {import.meta.env.DEV ? (
-          <ActionButton size="large" variant="brandSolid" asChild>
-            <ActivityLink activityName="SettlementCreate" activityParams={{ diningId }}>
-              정산 추가하기
-            </ActivityLink>
-          </ActionButton>
-        ) : (
-          <ActionButton size="large" variant="brandSolid" disabled>
+        <ActionButton size="large" variant="brandSolid" asChild>
+          <ActivityLink activityName="SettlementCreate" activityParams={{ diningId }}>
             정산 추가하기
-          </ActionButton>
-        )}
+          </ActivityLink>
+        </ActionButton>
       </footer>
     </>
   );

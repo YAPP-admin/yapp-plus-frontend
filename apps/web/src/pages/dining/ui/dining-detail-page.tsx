@@ -64,7 +64,7 @@ function DiningDetailContent({
   });
   const open = isSettlementOpen(Date.parse(dining.startsAt), query.dataUpdatedAt);
   const hasProvidedSettlements = settlements !== undefined;
-  const showSettlement = open && (hasProvidedSettlements || import.meta.env.DEV);
+  const showSettlement = open;
   const canRespond = dining.state === 'OPEN' && Date.parse(dining.deadline) > query.dataUpdatedAt;
   const showResponseForm = !showSettlement && canRespond && dining.response === 'UNANSWERED';
   return (

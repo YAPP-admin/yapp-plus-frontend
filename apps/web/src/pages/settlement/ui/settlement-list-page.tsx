@@ -1,4 +1,5 @@
 /** 읽기 전용 목록 UI입니다. 데이터·탭·필터 수명은 공급부와 Activity가 소유합니다. */
+import type { ReactNode } from 'react';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { Box, Tabs, Grid } from '@seed-design/react';
 import { ActionButton, Badge, Text } from '@yapp-plus/ui';
@@ -17,7 +18,11 @@ export function SettlementListPage({
   userId,
   selection,
   onSelectionChange,
+  emptyMessage,
+  children,
 }: {
+  emptyMessage?: string;
+  children?: ReactNode;
   entries: readonly SettlementListEntry[];
   userId: number;
   selection: SettlementListSelection;
@@ -96,7 +101,7 @@ export function SettlementListPage({
             </fieldset>
             {filtered.length === 0 ? (
               <Text as="p" className={styles.empty} color="fg.neutralSubtle">
-                해당하는 정산이 없어요.
+                {emptyMessage ?? '해당하는 정산이 없어요.'}
               </Text>
             ) : (
               <ul
@@ -143,6 +148,7 @@ export function SettlementListPage({
                 ))}
               </ul>
             )}
+            {children}
           </Box>
         </Tabs.Content>
       </Tabs.Root>
