@@ -11,7 +11,7 @@ import { ProfileAvatar } from './profile-avatar';
 import { ProfileLoading } from './my-loading';
 import { ErrorState } from '@/shared/ui/error-state';
 import { toProfileDisplay } from '../model/profile-model';
-import { profileQueryOptions } from '../model/profile-query';
+import { find3Options } from '@yapp-plus/api/generated';
 import { activeChip, name, subDivider, subText } from './my-page.css';
 
 /** 인증된 조회와 개발 MSW 조회만 프로필 요청을 허용합니다. */
@@ -29,7 +29,7 @@ export function ProfileSection({ canQuery }: { canQuery: boolean }) {
 
 function ProfileContent() {
   const { apiOptions } = useNativeAuthSession();
-  const query = useSuspenseQuery(profileQueryOptions(apiOptions));
+  const query = useSuspenseQuery(find3Options(apiOptions));
   useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   return <ProfileSummary profile={toProfileDisplay(query.data)} />;
