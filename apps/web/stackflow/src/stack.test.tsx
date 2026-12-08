@@ -1165,14 +1165,14 @@ it('운영 로그인 상태여도 접수 정보 없는 완료 단계는 성공�
   expect(screen.queryByText('인증 사진을 올렸어요!')).not.toBeInTheDocument();
 });
 
-it('프로덕션 회원은 커뮤니티 탭을 숨겨도 기존 주소로 직접 진입한다', async () => {
+it('프로덕션 회원은 커뮤니티 탭과 기존 직접 진입 주소를 사용할 수 있다', async () => {
   vi.stubEnv('DEV', false);
   vi.stubEnv('VITE_API_MOCKING', 'false');
   window.history.replaceState({}, '', '/dining');
   renderStack({ native: true });
   await screen.findByRole('tablist', { name: '주요 메뉴' });
   await waitFor(() => expect(window.location.pathname).toBe('/dining'));
-  expect(screen.queryByRole('tab', { name: '커뮤니티' })).not.toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: '커뮤니티' })).toBeVisible();
   expect(screen.getByRole('tab', { name: '홈' })).toBeVisible();
 });
 
@@ -1183,7 +1183,7 @@ it('프로덕션 뒤풀이 상세 직접 진입도 목록으로 복귀한다', a
   const detail = await waitForTopHeading('뒤풀이');
   await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/dining'));
-  expect(screen.queryByRole('tab', { name: '커뮤니티' })).not.toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: '커뮤니티' })).toBeVisible();
   expect(screen.getByRole('tab', { name: '홈' })).toBeVisible();
 });
 
