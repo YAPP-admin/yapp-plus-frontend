@@ -134,7 +134,7 @@ export function SettlementSendCard({
                   </AlertDialog.Footer>
                   {payment.isError && (
                     <Text as="p" role="alert">
-                      변경 여부를 확인하지 못했어요. 상태를 확인한 후 다시 시도해 주세요.
+                      변경 여부를 확인하지 못했어요. 다시 들어와 상태를 확인해 주세요.
                     </Text>
                   )}
                 </AlertDialog.Content>
@@ -174,7 +174,7 @@ export function SettlementSendCard({
           </ActionButton>
           {payment.isError && (
             <Text as="p" role="alert">
-              변경 여부를 확인하지 못했어요. 상태를 확인한 후 다시 시도해 주세요.
+              변경 여부를 확인하지 못했어요. 다시 들어와 상태를 확인해 주세요.
             </Text>
           )}
         </>
