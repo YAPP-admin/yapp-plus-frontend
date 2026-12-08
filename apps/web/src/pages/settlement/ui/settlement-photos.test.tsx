@@ -34,18 +34,18 @@ it('모션을 생략하지 않고 어느 사진에서 닫아도 카드의 뷰어
         settlementId={1}
         photos={[
           {
-            imageId: 1n,
+            imageId: 1,
             expiresAt: null,
             retentionExpiresAt: null,
             readUrl: 'https://example.com/first.jpg',
           },
           {
-            imageId: 2n,
+            imageId: 2,
             expiresAt: null,
             retentionExpiresAt: null,
             readUrl: 'https://example.com/second.jpg',
           },
-          { imageId: 3n, expiresAt: null, retentionExpiresAt: null, readUrl: null },
+          { imageId: 3, expiresAt: null, retentionExpiresAt: null, readUrl: null },
         ]}
       />,
     );

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { noticeDeadlineLabel, noticeDetailSchema, noticeIdFromParam } from './notice-detail-query';
 
 const response = {
-  postId: '1',
+  postId: 1,
   type: 'ASSIGNMENT',
   title: '과제',
   contentMarkdown: '# 안내',
@@ -15,7 +15,7 @@ const response = {
     submissionLinkText: '제출하기',
   },
   images: [],
-  readCount: '0',
+  readCount: 0,
   read: false,
 };
 
@@ -27,7 +27,7 @@ it('상세 ID는 양의 안전한 정수만 허용한다', () => {
   expect(noticeIdFromParam('9007199254740992')).toBeUndefined();
 });
 
-it('상세 응답의 bigint 값과 과제 본문을 화면 모델로 변환한다', async () => {
+it('상세 응답의 숫자 ID와 과제 본문을 화면 모델로 검증한다', async () => {
   await expect(noticeDetailSchema.parseAsync(response)).resolves.toMatchObject({
     postId: 1,
     readCount: 0,

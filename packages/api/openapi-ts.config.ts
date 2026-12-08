@@ -30,6 +30,23 @@ export default defineConfig({
       name: 'zod',
       includeInEntry: true,
       compatibilityVersion: 4,
+      $resolvers: {
+        number: (context) => {
+          if (context.schema.type !== 'integer' || context.schema.format !== 'int64') {
+            return undefined;
+          }
+          // JSON 숫자는 bigint가 아니므로 안전한 정수로 검사하며 명세의 범위 제약을 유지한다.
+          const numeric = { ...context, schema: { ...context.schema, format: undefined } };
+          const constant = numeric.nodes.const(numeric);
+          if (constant) {
+            return constant;
+          }
+          numeric.chain.current = numeric.nodes.base(numeric);
+          numeric.chain.current = numeric.nodes.min(numeric) ?? numeric.chain.current;
+          numeric.chain.current = numeric.nodes.max(numeric) ?? numeric.chain.current;
+          return numeric.chain.current;
+        },
+      },
     },
     {
       name: '@hey-api/sdk',

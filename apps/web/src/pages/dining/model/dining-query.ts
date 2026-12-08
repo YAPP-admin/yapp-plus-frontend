@@ -11,8 +11,7 @@ import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 
 const DINING_ID = zAppAfterpartyDetailResponse.shape.afterpartyId
   .unwrap()
-  .refine((id) => id > 0 && Number.isSafeInteger(Number(id)), '유효한 회식 ID가 필요합니다.')
-  .transform(Number);
+  .refine((id) => id > 0 && Number.isSafeInteger(id), '유효한 회식 ID가 필요합니다.');
 /** 목록의 필수 표시값만 보강하며 응답 수와 상태는 서버 값을 사용합니다. */
 export const diningListSchema = zAppAfterpartyPageResponse.extend({
   items: zAppAfterpartyListItemResponse

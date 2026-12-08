@@ -9,12 +9,10 @@ const historySchema = zAttendanceHistoryResponse
   .extend({
     items: zAttendanceHistoryItemResponse
       .extend({
-        sessionId: zAttendanceHistoryItemResponse.shape.sessionId
-          .refine(
-            (id) => Number.isSafeInteger(Number(id)),
-            '정밀도를 보장할 수 없는 세션 ID입니다.',
-          )
-          .transform(Number),
+        sessionId: zAttendanceHistoryItemResponse.shape.sessionId.refine(
+          (id) => Number.isSafeInteger(id),
+          '정밀도를 보장할 수 없는 세션 ID입니다.',
+        ),
       })
       .array(),
   })

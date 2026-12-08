@@ -12,25 +12,20 @@ import {
 /** OpenAPI 공지 유형에 전체 목록을 위한 클라이언트 선택값을 더한 필터 계약이다. */
 export type NoticeCategory = 'ALL' | 'SESSION' | 'ASSIGNMENT' | 'OPERATION';
 
-const safeInteger = (value: bigint) => Number.isSafeInteger(Number(value));
-
 const noticeItemSchema = zUserPostListItemResponse.extend({
-  postId: zUserPostListItemResponse.shape.postId
-    .refine(safeInteger, '정밀도를 보장할 수 없는 공지 ID입니다.')
-    .refine((id) => id > 0, '공지 ID는 양수여야 합니다.')
-    .transform(Number),
-  daysUntilDeadline: zUserPostListItemResponse.shape.daysUntilDeadline
-    .nullable()
-    .transform((value) => (value === null ? null : Number(value))),
+  postId: zUserPostListItemResponse.shape.postId.refine(
+    (id) => id > 0,
+    '공지 ID는 양수여야 합니다.',
+  ),
 });
 
-/** API의 bigint ID·집계와 cursor를 UI가 안전하게 소비할 수 있는 값으로 검증·변환한다. */
+/** API의 ID·집계와 cursor에 화면의 추가 조건을 적용한다. */
 export const noticeListSchema = zUserPostListResponse
   .extend({
-    totalPostCount: zUserPostListResponse.shape.totalPostCount
-      .refine(safeInteger, '정밀도를 보장할 수 없는 공지 수입니다.')
-      .refine((count) => count >= 0, '공지 수는 음수가 될 수 없습니다.')
-      .transform(Number),
+    totalPostCount: zUserPostListResponse.shape.totalPostCount.refine(
+      (count) => count >= 0,
+      '공지 수는 음수가 될 수 없습니다.',
+    ),
     items: noticeItemSchema.array(),
   })
   .refine(({ nextCursor }) => nextCursor === null || nextCursor.length > 0, '빈 커서입니다.');

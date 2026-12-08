@@ -14,12 +14,9 @@ it('생성 query key와 안전한 number ID를 반환한다', async () => {
   await expect(query()).resolves.toEqual({ status: 'available', score: scoreFixture });
 });
 
-it('문자열 int64도 안전 범위에서 number로 정규화한다', async () => {
+it('문자열 int64는 숫자 응답이 아니므로 거부한다', async () => {
   server.use(http.get(url, () => HttpResponse.json({ ...scoreFixture, generationId: '28' })));
-  await expect(query()).resolves.toMatchObject({
-    status: 'available',
-    score: { generationId: 28 },
-  });
+  await expect(query()).rejects.toThrow(Error);
 });
 
 it.each([

@@ -66,8 +66,8 @@ const currentReportSchema = zCurrentWeekAttendanceReportResponse.refine(
   (report) =>
     report.reportId === null
       ? report.types.length === 0
-      : Number.isSafeInteger(Number(report.reportId)) &&
-        report.reportId > 0n &&
+      : Number.isSafeInteger(report.reportId) &&
+        report.reportId > 0 &&
         attendanceReportInputSchema.shape.types.safeParse(report.types).success,
   '보고 ID와 유형이 올바르지 않습니다.',
 );
