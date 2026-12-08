@@ -6,17 +6,7 @@ import {
   type AdminMemberListResponse,
 } from '@yapp-plus/api/generated';
 import type { MemberSearch } from './member-search';
-
-const positionByPart = {
-  pm: 'PM',
-  design: 'DESIGN',
-  android: 'ANDROID',
-  ios: 'IOS',
-  web: 'WEB',
-  mobile: 'MOBILE',
-  server: 'SERVER',
-  'ai-native': 'AI_NATIVE',
-} as const;
+import { API_POSITION_BY_MEMBER_PART } from '~/features/member-management';
 
 function parseTeamId(value: string | number | undefined) {
   if (value === undefined) {
@@ -29,7 +19,7 @@ function parseTeamId(value: string | number | undefined) {
 export function memberListQueryOptions(generationId: number, search: MemberSearch) {
   const query = {
     name: search.q.trim() || undefined,
-    position: search.part === 'all' ? undefined : positionByPart[search.part],
+    position: search.part === 'all' ? undefined : API_POSITION_BY_MEMBER_PART[search.part],
     teamId: parseTeamId(search.team),
   };
   const generated = list10InfiniteOptions({ path: { generationId }, query });

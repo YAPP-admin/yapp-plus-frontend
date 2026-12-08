@@ -4,24 +4,12 @@ import type {
 } from '@yapp-plus/api/generated';
 import {
   formatMemberPhoneNumber,
-  type MemberPart,
+  API_POSITION_BY_MEMBER_PART,
   type MemberRole,
 } from '~/features/member-management';
 import type { ClassifiedMemberImportRow, MemberImportDuplicateAction } from './import-rows';
 
-type ApiPosition = GenerationRosterEntryRequest['position'];
 type ApiRole = GenerationRosterEntryRequest['role'];
-
-const positionByMemberPart = {
-  pm: 'PM',
-  design: 'DESIGN',
-  android: 'ANDROID',
-  ios: 'IOS',
-  web: 'WEB',
-  mobile: 'MOBILE',
-  server: 'SERVER',
-  'ai-native': 'AI_NATIVE',
-} satisfies Record<MemberPart, ApiPosition>;
 
 const roleByMemberRole = {
   'active-member': 'PLAYER',
@@ -62,7 +50,7 @@ export function buildMemberImportRegistrationRequest({
         generationId,
         name: row.name,
         phoneNumber: formatMemberPhoneNumber(row.phoneNumber),
-        position: positionByMemberPart[row.part],
+        position: API_POSITION_BY_MEMBER_PART[row.part],
         role: toApiRole(row.role),
       },
     ];

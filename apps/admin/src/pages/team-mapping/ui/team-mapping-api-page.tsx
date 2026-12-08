@@ -18,6 +18,7 @@ import { vars } from '@seed-design/css/vars';
 import { overlay } from 'overlay-kit';
 import { X } from 'lucide-react';
 import { useAdminGeneration } from '~/features/admin-generation';
+import { MEMBER_PART_BY_API_POSITION } from '~/features/member-management';
 import {
   getMemberTeamId,
   teamMappingSnapshotSchema,
@@ -38,25 +39,11 @@ import * as detailStyles from './team-detail-panel.css';
 import { TeamMappingPage } from './team-mapping-page';
 import { TeamMappingDraftContext, useTeamMappingDraft } from './team-mapping-draft-context';
 
-const apiPartToTeamMappingPart: Record<
-  Exclude<TeamMemberCandidateResponse['position'], null>,
-  Exclude<TeamMappingPart, 'unassigned'>
-> = {
-  PM: 'pm',
-  DESIGN: 'design',
-  ANDROID: 'android',
-  IOS: 'ios',
-  WEB: 'web',
-  SERVER: 'server',
-  MOBILE: 'mobile',
-  AI_NATIVE: 'ai-native',
-};
-
 function toTeamMappingPart(position: TeamMemberCandidateResponse['position']): TeamMappingPart {
   if (position === null) {
     return 'unassigned';
   }
-  return apiPartToTeamMappingPart[position];
+  return MEMBER_PART_BY_API_POSITION[position];
 }
 
 function toTeamMappingSnapshot(

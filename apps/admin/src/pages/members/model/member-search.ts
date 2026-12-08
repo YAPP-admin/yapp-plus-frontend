@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { memberPartSchema as memberDomainPartSchema } from '~/features/member-management';
+import {
+  memberPartSchema as memberDomainPartSchema,
+  MEMBER_PART_LABELS,
+} from '~/features/member-management';
 
 export const memberTabSchema = z.enum(['all', 'pending']);
 export const memberPartSchema = z.enum(['all', ...memberDomainPartSchema.options]);
@@ -26,12 +29,5 @@ export const memberSearchDefaults: MemberSearch = {
 
 export const partLabels = {
   all: '모든 직군',
-  pm: 'PM',
-  design: '디자인',
-  android: 'Android',
-  ios: 'iOS',
-  web: 'Web',
-  mobile: 'Mobile',
-  server: 'Server',
-  'ai-native': 'AI Native',
+  ...MEMBER_PART_LABELS,
 };
