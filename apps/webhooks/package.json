@@ -12,7 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "hono": "4.13.24"
+    "hono": "4.13.24",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@yapp-plus/config": "workspace:*",

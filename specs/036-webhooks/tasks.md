@@ -13,11 +13,11 @@
 
 ## 2단계: Sentry 수신과 변환 (US1)
 
-- [ ] T009 [US1] `apps/webhooks/src/sentry.ts`에서 원본 본문 서명과 입력을 검증한다.
-- [ ] T010 [US1] `apps/webhooks/src/message.ts`에 버전 있는 큐 계약과 환경별 변환을 추가한다.
-- [ ] T011 [US1] `apps/webhooks/src/discord.ts`에 안전한 Discord embed 변환을 추가한다.
-- [ ] T012 [US1] `apps/webhooks/src/*.test.ts`에서 서명·입력·환경·변환을 검증한다.
-- [ ] T013 [US1] 결과를 리뷰받고 다음 단계 확인을 받는다.
+- [x] T009 [US1] `apps/webhooks/src/sentry.ts`에서 원본 본문 서명과 입력을 검증한다.
+- [x] T010 [US1] `apps/webhooks/src/message.ts`에 버전 있는 큐 계약과 환경별 변환을 추가한다.
+- [x] T011 [US1] `apps/webhooks/src/discord.ts`에 안전한 Discord embed 변환을 추가한다.
+- [x] T012 [US1] `apps/webhooks/src/*.test.ts`에서 서명·입력·환경·변환을 검증한다.
+- [x] T013 [US1] 결과를 리뷰받고 다음 단계 확인을 받는다.
 
 ## 3단계: 전송과 복구 (US2)
 
