@@ -97,6 +97,22 @@ it('조회 실패 시 재시도로 상세 정보를 복구한다', async () => {
   expect(screen.queryByText(/참석 \d+명/)).not.toBeInTheDocument();
 });
 
+it('목록 조회 실패 중에도 커뮤니티 헤더를 유지하고 재시도로 목록을 복구한다', async () => {
+  const path = `${apiBaseUrl}/api/afterparties`;
+  server.use(http.get(path, () => new HttpResponse(null, { status: 503 })));
+  mount(<DiningListPage />);
+  expect(screen.getAllByRole('heading', { name: '커뮤니티' })).toHaveLength(1);
+  expect(
+    await screen.findByRole('heading', { name: '뒤풀이 정보를 불러오지 못했어요.' }),
+  ).toBeVisible();
+  expect(screen.getByRole('heading', { name: '커뮤니티' })).toBeVisible();
+  expect(screen.getByRole('navigation', { name: '커뮤니티 메뉴' })).toBeVisible();
+  server.use(http.get(path, () => HttpResponse.json({ items: [item], nextCursor: null })));
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('heading', { name: '서버 회식' })).toBeVisible();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
 it('목록 다음 페이지와 상태 필터를 서버에 전달한다', async () => {
   const requests: string[] = [];
   server.use(

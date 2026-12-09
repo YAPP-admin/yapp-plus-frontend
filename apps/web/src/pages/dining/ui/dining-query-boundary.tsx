@@ -2,6 +2,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { type FallbackProps } from 'react-error-boundary';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { ErrorState } from '@/shared/ui/error-state';
 import { useDiningAccess } from '../model/dining-query';
 import { DiningQueryState } from './dining-query-state';
 import { DiningDetailLoading, DiningListLoading } from './dining-loading';
@@ -40,7 +41,11 @@ export function DiningQueryBoundary({
   const renderDiningError = ({ resetErrorBoundary }: FallbackProps) => (
     <>
       {fallbackHeader}
-      <DiningQueryState message="뒤풀이 정보를 불러오지 못했어요." onRetry={resetErrorBoundary} />
+      <ErrorState
+        variant="page"
+        title="뒤풀이 정보를 불러오지 못했어요."
+        onRetry={resetErrorBoundary}
+      />
     </>
   );
   return (

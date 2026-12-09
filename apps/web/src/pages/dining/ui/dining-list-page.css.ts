@@ -9,8 +9,8 @@ export const page = style({
 });
 
 export const listPage = style({
-  display: 'grid',
-  gridTemplateRows: 'auto 1fr auto',
+  display: 'flex',
+  flexDirection: 'column',
   minHeight: '100%',
 });
 
@@ -62,7 +62,7 @@ export const notificationDot = style({
   background: vars.$color.fg.brand,
 });
 
-export const listContent = style({ minHeight: 0, padding: '12px 20px 14px' });
+export const listContent = style({ flexGrow: 1, minHeight: 0, padding: '12px 20px 14px' });
 
 export const filterList = style({
   display: 'flex',
