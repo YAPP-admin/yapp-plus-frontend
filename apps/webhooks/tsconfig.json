@@ -1,0 +1,7 @@
+{
+  "extends": "@yapp-plus/config/typescript/base.json",
+  "compilerOptions": {
+    "types": ["./.wrangler/worker-configuration.d.ts"]
+  },
+  "include": ["src/**/*.ts"]
+}
