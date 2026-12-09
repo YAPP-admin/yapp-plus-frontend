@@ -104,3 +104,17 @@ Discord URL의 HTTPS·호스트·인증 정보 검사를 Zod로 정리하고, Qu
 원문·webhook URL·secret은 기록하지 않는다. 관련 포맷·린트·타입 검사, 테스트 32개와 Wrangler
 dry-run 빌드를 새로 실행해 통과했다. 로컬 Queue에서 설정 누락 시 구조화 로그를 확인했다.
 Cloudflare 운영 환경의 실제 로그 저장·검색·요금 한도는 미검증이다.
+
+## 4단계: 배포 준비
+
+- 검증된 main의 영향받는 변경만 배포하는 독립 CI job을 추가했다. 배포 직전 main SHA 확인,
+  세 Doppler secret 필수 확인, 임시 파일 삭제, Worker 버전·SHA 기록과 health 검증을 포함한다.
+- 실제 Doppler prd의 secret 이름만 읽어 세 `WEBHOOKS_` 키가 아직 없는 것을 확인했다. 값은 읽거나
+  기록하지 않았다. Queue 원격 조회는 현재 Wrangler의 `--json` 미지원으로 확인하지 못했다.
+- 배포 스크립트 모의 검증에서 성공·secret 누락 시 중단·파일 권한 0600·임시 파일 삭제를 확인했다.
+  모의 검증은 실제 Doppler·Cloudflare 권한이나 배포 성공을 보장하지 않는다.
+- 새로 실행: actionlint 1.7.12와 ShellCheck 0.10.0, 웹훅 테스트 32개와 dry-run 빌드 통과.
+  actionlint 최초 실행은 mise 버전 미설정으로, 다음 실행은 ShellCheck 버전 미설정으로 실패했다.
+  명시 버전으로 실행한 검사에서 shellcheck 경고를 수정한 뒤 통과했다.
+- Cloudflare 운영 Queue·Discord 웹훅·Sentry Integration·실제 배포, Workers Logs 보관 확인과
+  1초 응답은 미실행이다. Turbo 작업 결과 캐시 재사용은 없다. 전체 검사·빌드는 실행하지 않았다.
