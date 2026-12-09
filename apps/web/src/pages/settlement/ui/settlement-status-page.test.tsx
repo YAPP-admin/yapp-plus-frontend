@@ -1,5 +1,7 @@
 /** 서버 요약·상태별 커서 명단·오류·직접 진입 입력을 사용자 흐름으로 검증합니다. */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ApiError } from '@yapp-plus/api';
+import { fakeSettlementDetailResponse } from '@yapp-plus/api/generated/faker';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,13 +13,23 @@ import { SettlementStatusPage } from './settlement-status-page';
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({ children }: { children: ReactNode }) => <a href="/edit">{children}</a>,
 }));
+vi.mock('../model/use-settlement-status-photo-viewer', () => ({
+  useSettlementStatusPhotoViewer: () => {
+    const [imageId, setImageId] = useState<string | null>(null);
+    return { imageId, onSelect: setImageId, onClose: () => setImageId(null) };
+  },
+}));
 vi.mock('@/features/auth', () => ({
+  isAuthenticationError: (error: unknown) => error instanceof ApiError && error.status === 401,
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
 vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
 
-function mount(diningId = '4', settlementId = '5') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function mount(
+  diningId = '4',
+  settlementId = '5',
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   render(
     <QueryClientProvider client={client}>
       <SettlementStatusPage diningId={diningId} settlementId={settlementId} />
@@ -38,13 +50,58 @@ it('서버 전체 요약과 미송금·완료 명단을 표시하고 키보드�
   expect(screen.getByText('정산 중')).toBeVisible();
   expect(screen.queryByText('정산 완료')).toBeNull();
   expect(screen.getByText(/송금 요청 알림을 자동으로 보내요/)).toBeVisible();
-  const unpaid = screen.getByRole('radio', { name: '미송금 12' });
+  const unpaid = screen.getByRole('tab', { name: '미송금 12' });
   unpaid.focus();
   await user.keyboard('{ArrowRight}');
-  expect(screen.getByRole('radio', { name: '송금 완료 19' })).toBeChecked();
+  expect(screen.getByRole('tab', { name: '송금 완료 19' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   expect(await screen.findByText('회원 19')).toBeVisible();
   expect(screen.queryByText(/송금 요청 알림을 자동으로 보내요/)).toBeNull();
 });
+
+it.each([
+  '/api/afterparties/4',
+  '/api/afterparties/4/settlements/5',
+  '/api/afterparties/4/settlements/5/summary',
+])('%s 재조회 실패는 숨기고 마지막 성공 현황과 선택 탭을 유지한다', async (path) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const user = mount('4', '5', client);
+  await screen.findByText('120,000원 남았어요');
+  await user.click(screen.getByRole('tab', { name: '송금 완료 19' }));
+  server.use(http.get(`${apiBaseUrl}${path}`, () => new HttpResponse(null, { status: 500 })));
+  await client.invalidateQueries();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByText('120,000원 남았어요')).toBeVisible();
+  expect(screen.getByRole('button', { name: '증빙 사진 1 크게 보기' })).toBeVisible();
+  expect(screen.getByRole('tab', { name: '송금 완료 19' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  server.resetHandlers();
+  await client.invalidateQueries();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByText('120,000원 남았어요')).toBeVisible();
+});
+
+it.each([401, 403])(
+  '재조회에서 인증·권한 오류 %i가 발생하면 기존 현황을 숨긴다',
+  async (status) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mount('4', '5', client);
+    await screen.findByText('120,000원 남았어요');
+    server.use(
+      http.get(
+        `${apiBaseUrl}/api/afterparties/4/settlements/5/summary`,
+        () => new HttpResponse(null, { status }),
+      ),
+    );
+    await client.invalidateQueries();
+    expect(await screen.findByRole('alert')).toHaveTextContent('정산 현황을 불러오지 못했어요.');
+    expect(screen.queryByText('120,000원 남았어요')).toBeNull();
+  },
+);
 
 it('전원 완료 시 잔액 0과 완료 안내를 표시한다', async () => {
   mount('3', '6');
@@ -149,4 +206,37 @@ it('회식 종료 여부와 무관하게 서버 정산 집계로 배지를 표�
   await screen.findByText('모집 중인 회식');
   expect(screen.getByText('정산 중')).toBeVisible();
   expect(screen.queryByText('종료')).toBeNull();
+});
+
+it('사진이 없으면 증빙 행을 숨기고 수정 링크는 헤더에서만 제공한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/4/settlements/5`, () =>
+      HttpResponse.json({
+        ...fakeSettlementDetailResponse({ includeOptional: false }),
+        isMe: true,
+        photos: [],
+      }),
+    ),
+  );
+  mount();
+  await screen.findByRole('link', { name: '수정' });
+  expect(within(screen.getByRole('banner')).getByRole('link', { name: '수정' })).toBeVisible();
+  expect(screen.getByRole('region', { name: '회식 정보' })).not.toHaveTextContent('증빙');
+  expect(screen.queryByText('수정하기')).toBeNull();
+  expect(screen.getByRole('region', { name: '납부 명단' })).toHaveTextContent('미송금 12명');
+});
+
+it('증빙 상세 조회 실패를 빈 사진으로 처리하지 않고 재시도로 복구한다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/afterparties/4/settlements/5`,
+      () => new HttpResponse(null, { status: 500 }),
+    ),
+  );
+  const user = mount();
+  expect(await screen.findByRole('alert')).toHaveTextContent('정산 현황을 불러오지 못했어요.');
+  expect(screen.queryByRole('link', { name: '수정' })).toBeNull();
+  server.resetHandlers();
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('button', { name: '증빙 사진 1 크게 보기' })).toBeVisible();
 });

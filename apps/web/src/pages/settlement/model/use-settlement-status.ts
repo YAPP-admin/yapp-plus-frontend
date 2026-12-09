@@ -1,17 +1,21 @@
 /** 정산자용 수금 요약과 상태별 납부 명단을 생성 API로 조회하고 경계에서 검증합니다. */
 import { useInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { z } from 'zod';
+import { ApiError } from '@yapp-plus/api';
 import {
   summaryOptions,
+  detailOptions,
   detail4Options,
+  zSettlementDetailResponse,
   zAppAfterpartyDetailResponse,
   recipientsInfiniteOptions,
   zSettlementSummaryResponse,
   zSettlementPeopleResponse,
   zSettlementPersonResponse,
 } from '@yapp-plus/api/generated';
-import { useNativeAuthSession } from '@/features/auth';
+import { isAuthenticationError, useNativeAuthSession } from '@/features/auth';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 
 const DINING_SCHEMA = zAppAfterpartyDetailResponse.required({
   title: true,
@@ -19,6 +23,9 @@ const DINING_SCHEMA = zAppAfterpartyDetailResponse.required({
   startsAt: true,
 });
 const AMOUNT_SCHEMA = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+const DETAIL_SCHEMA = zSettlementDetailResponse.required({ photos: true }).extend({
+  isMe: z.literal(true),
+});
 const SUMMARY_SCHEMA = zSettlementSummaryResponse
   .extend({
     expectedReceivableAmount: AMOUNT_SCHEMA,
@@ -40,7 +47,7 @@ const PEOPLE_SCHEMA = zSettlementPeopleResponse.extend({
     .array(),
 });
 
-/** 집계는 서버 요약 기준이며 로드한 명단 페이지 수와 무관합니다. */
+/** 일반 재조회 실패는 마지막 성공 데이터를 유지하고 인증·권한 오류만 경계로 전달합니다. */
 export function useSettlementStatus(afterpartyId: number, settlementId: number) {
   const { apiOptions } = useNativeAuthSession();
   const summaryQuery = useSuspenseQuery({
@@ -51,9 +58,22 @@ export function useSettlementStatus(afterpartyId: number, settlementId: number) 
     ...detail4Options({ ...apiOptions, path: { afterpartyId } }),
     select: (data: unknown) => DINING_SCHEMA.parse(data),
   });
+  const detailQuery = useSuspenseQuery({
+    ...detailOptions({ ...apiOptions, path: { afterpartyId, settlementId } }),
+    select: (data: unknown) => DETAIL_SCHEMA.parse(data),
+  });
   useRefetchOnScreenReturn(summaryQuery);
   useRefetchOnScreenReturn(diningQuery);
-  return { summaryQuery, diningQuery };
+  useRefetchOnScreenReturn(detailQuery);
+  const accessFailure = [summaryQuery, diningQuery, detailQuery].find(
+    ({ error }) =>
+      isAuthenticationError(error) || (error instanceof ApiError && error.status === 403),
+  );
+  useThrowQueryError({
+    error: accessFailure?.error ?? null,
+    isFetching: accessFailure?.isFetching ?? false,
+  });
+  return { summaryQuery, diningQuery, detailQuery };
 }
 
 /** 선택한 상태의 명단만 조회합니다. 더 보기 실패에도 이미 읽은 명단을 유지합니다. */

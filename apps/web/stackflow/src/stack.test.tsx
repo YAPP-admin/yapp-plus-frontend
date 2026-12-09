@@ -132,18 +132,22 @@ it('수정 직접 진입에서 저장 없이 나가면 현황 원본을 유지�
   expect(await status.findByText('60,000원 남았어요')).toBeVisible();
 });
 
-it('현황에서 수정하고 저장하면 같은 현황에 새 집계를 표시한다', async () => {
+it('현황에서 금액과 증빙을 수정하면 같은 현황에 새 집계와 사진을 표시한다', async () => {
   window.history.replaceState({}, '', '/my/settlements/4/7');
   renderStack();
   const status = await waitForTopHeading('정산 현황');
-  await userEvent.click(await status.findByRole('link', { name: '수정하기' }));
+  await userEvent.click(await status.findByRole('link', { name: '수정' }));
   const edit = await waitForTopHeading('정산 수정');
   const total = await edit.findByLabelText('총 금액');
   await userEvent.clear(total);
   await userEvent.type(total, '84000');
+  await userEvent.click(edit.getByRole('button', { name: '기존 증빙 사진 1 삭제' }));
   await userEvent.click(edit.getByRole('button', { name: '수정하기' }));
   await waitForTopHeading('정산 현황');
   expect(await status.findByText('72,000원 남았어요')).toBeVisible();
+  await waitFor(() =>
+    expect(status.queryByRole('button', { name: '증빙 사진 1 크게 보기' })).toBeNull(),
+  );
   await waitFor(() => expect(window.location.pathname).toBe('/my/settlements/4/7'));
 });
 
@@ -1624,4 +1628,50 @@ it('응답 수정의 뒤로가기·브라우저 뒤로가기는 저장하지 않
   await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
   await waitForTopHeading('참석 여부');
   expect(save).not.toHaveBeenCalled();
+});
+
+it('받을 돈 증빙은 선택한 사진부터 열고 전환·뒤로가기 후 명단 탭을 유지한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/4/settlements/5`, () =>
+      HttpResponse.json({
+        ...fakeSettlementDetailResponse({ includeOptional: false }),
+        isMe: true,
+        photos: [1, 2, 3, 4, 5].map((imageId) => ({
+          imageId,
+          readUrl: imageId === 5 ? null : `https://image.yapp.test/${imageId}.jpg`,
+          expiresAt: null,
+          retentionExpiresAt: null,
+        })),
+      }),
+    ),
+  );
+  window.history.replaceState({}, '', '/my/settlements/4/5');
+  renderStack({ reducedMotion: true, staleTime: Infinity });
+  const page = await waitForTopHeading('정산 현황');
+  await userEvent.click(await page.findByRole('tab', { name: '송금 완료 19' }));
+  const before = window.history.length;
+  await userEvent.click(page.getByRole('button', { name: '증빙 사진 2 크게 보기' }));
+  const viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
+  expect(viewer.getByText('2 / 5')).toBeVisible();
+  expect(viewer.getByAltText('증빙 사진 2')).toHaveAttribute(
+    'src',
+    'https://image.yapp.test/2.jpg',
+  );
+  await waitFor(() => expect(window.history.length).toBe(before + 1));
+  await userEvent.click(viewer.getByRole('button', { name: '다음 사진' }));
+  expect(viewer.getByText('3 / 5')).toBeVisible();
+  expect(window.history.length).toBe(before + 1);
+  expect(window.location.href).not.toContain('image.yapp.test');
+  window.history.back();
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(window.location.pathname).toBe('/my/settlements/4/5');
+  expect(page.getByRole('tab', { name: '송금 완료 19' })).toHaveAttribute('aria-selected', 'true');
+  await userEvent.click(page.getByRole('button', { name: '증빙 사진 5 크게 보기' }));
+  expect(await screen.findByText('이미지를 표시하지 못했어요.')).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await userEvent.click(page.getByRole('button', { name: '증빙 사진 1 크게 보기' }));
+  await userEvent.click(await screen.findByRole('button', { name: '전체보기 뒤로가기' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(page.getByRole('tab', { name: '송금 완료 19' })).toHaveAttribute('aria-selected', 'true');
 });

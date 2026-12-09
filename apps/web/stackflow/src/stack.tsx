@@ -68,7 +68,7 @@ export const activityComponents = {
       default: SettlementEditActivity,
     })),
   ),
-  SettlementStatus: lazy<{ diningId: string; settlementId: string }>(() =>
+  SettlementStatus: lazy<{ diningId: string; settlementId: string; imageId?: string }>(() =>
     import('./activities/activities').then(({ SettlementStatusActivity }) => ({
       default: SettlementStatusActivity,
     })),
