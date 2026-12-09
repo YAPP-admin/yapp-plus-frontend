@@ -12,11 +12,17 @@ import { nativeSession } from '../src/auth/native-auth-runtime';
 import { startNativeNotificationRuntime } from '../src/notifications/native-notification-runtime';
 import { startNativeNotificationRegistrationSync } from '../src/notifications/native-registration-sync';
 
-// 이전 운영 바이너리의 OTA에는 extra가 없으므로 기존 API 기본값을 유지합니다.
-const apiBaseUrl: unknown = Constants.expoConfig?.extra?.apiBaseUrl;
-if (typeof apiBaseUrl === 'string' && new URL(apiBaseUrl).protocol === 'https:') {
-  configureApiBaseUrl(apiBaseUrl);
+// 운영 앱은 생성 SDK의 기본 주소와 관계없이 운영 API를 사용합니다.
+const extra = Constants.expoConfig?.extra;
+const apiBaseUrl: unknown =
+  extra?.appVariant === 'dev'
+    ? extra.apiBaseUrl
+    : 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com';
+
+if (typeof apiBaseUrl !== 'string' || new URL(apiBaseUrl).protocol !== 'https:') {
+  throw new Error('앱의 API 서버 설정을 확인해 주세요.');
 }
+configureApiBaseUrl(apiBaseUrl);
 
 function RootLayout() {
   const [loaded, error] = useFonts({ 'Pretendard Variable': pretendardVariable });
