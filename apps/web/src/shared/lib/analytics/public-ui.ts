@@ -162,6 +162,10 @@ function isPublicImage(value: string): boolean {
 /** 개인정보가 들어갈 수 있는 속성을 제거하고 화면 표현·상태 값만 보존합니다. */
 export function maskReplayAttribute(name: string, value: string): string {
   const key = name.toLowerCase();
+  // 녹화기가 스타일시트 본문을 담는 속성은 화면 재현을 위해 보존합니다.
+  if (key === '_csstext') {
+    return value;
+  }
   if (key === 'class') {
     return value
       .split(/\s+/)
