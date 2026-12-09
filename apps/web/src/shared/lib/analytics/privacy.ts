@@ -82,7 +82,6 @@ export function createPrivacyOptions() {
     disable_surveys: true,
     disable_product_tours: true,
     disable_web_experiments: true,
-    advanced_disable_feature_flags: true,
     before_send: redactAnalyticsEvent,
     session_recording: {
       blockSelector: blockedElements,
