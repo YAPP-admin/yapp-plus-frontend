@@ -3,6 +3,8 @@ import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
 
 export const page = style({
+  // 선택 목록의 가로 스크롤이 상위 Grid의 페이지 폭을 늘리지 않게 합니다.
+  minWidth: 0,
   minHeight: '100%',
   display: 'flex',
   flexDirection: 'column',
@@ -16,6 +18,8 @@ export const header = style({
   padding: `0 ${vars.$dimension.x4}`,
   textAlign: 'center',
 });
+/** 헤더 칸 안에서 터치 영역을 44px로 확보합니다. */
+export const stepBackButton = style({ minWidth: 44, minHeight: 44 });
 export const body = style({
   display: 'flex',
   flexDirection: 'column',

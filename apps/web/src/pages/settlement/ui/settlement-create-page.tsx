@@ -43,6 +43,7 @@ export function SettlementCreatePage({
         {navigation.step === 'amount' ? (
           <ActionButton
             type="button"
+            className={styles.stepBackButton}
             variant="ghost"
             layout="iconOnly"
             aria-label="뒤로가기"
