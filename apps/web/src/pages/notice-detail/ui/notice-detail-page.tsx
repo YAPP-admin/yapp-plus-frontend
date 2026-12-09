@@ -1,6 +1,7 @@
 /** 회원 공지 상세를 조회해 읽기 전용 제출·첨부 정보와 Markdown 본문을 보여준다. */
 'use client';
 
+import { useNoticeImageViewer } from '../model/use-notice-image-viewer';
 import { useNoticeAnalytics } from '../model/use-notice-analytics';
 import { staticContentEnabled } from '@/features/static-content';
 
@@ -22,7 +23,6 @@ import {
   confirmSection,
   confirmTextGroup,
   container,
-  contentSection,
   dateText,
   dDayChip,
   etcChip,
@@ -37,8 +37,7 @@ import {
   titleText,
 } from './notice-detail-page.css';
 import { NoticeDetailHeader } from './notice-detail-header';
-import { NoticeMarkdown } from './notice-markdown';
-import { NoticeAttachments } from './notice-attachments';
+import { NoticeGallery } from './notice-gallery';
 
 /** Stackflow에서 문자열로 전달한 공지 ID를 상세 query 경계에 연결한다. */
 export function NoticeDetailPage({ noticeId }: { noticeId: string }) {
@@ -81,6 +80,7 @@ function NoticeDetailContent({ postId }: { postId: number }) {
   const { data } = query;
   const detail = noticeDetailData(data);
   const { endRef, contentRef, confirmRead, clickLink } = useNoticeAnalytics(postId, detail.type);
+  const viewer = useNoticeImageViewer();
   const categoryChipClass = getCategoryChipClass(detail.type);
   const isAcknowledgeDisabled = readMutation.isPending || !navigator.onLine;
   const acknowledgeLabel = readMutation.isPending ? '확인 중' : '확인했어요';
@@ -113,11 +113,12 @@ function NoticeDetailContent({ postId }: { postId: number }) {
           <NoticeAssignment detail={detail.deadline} onLinkClick={() => clickLink('submission')} />
         ) : null}
 
-        <article ref={contentRef} className={contentSection}>
-          <NoticeMarkdown content={detail.contentMarkdown} />
-        </article>
-
-        <NoticeAttachments images={detail.images} />
+        <NoticeGallery
+          markdown={detail.contentMarkdown}
+          images={detail.images}
+          viewer={viewer}
+          contentRef={contentRef}
+        />
 
         <section ref={endRef} className={confirmSection} aria-label="공지 확인">
           <div className={confirmTextGroup}>

@@ -526,6 +526,34 @@ describe('Stackflow FSD 화면 연결', () => {
     expect(await waitForTopHeading('게시판')).toBeTruthy();
   }, 15000);
 
+  it('공지 본문 사진은 browser forward와 화면 재생성 뒤에도 복원된다', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/posts/2`, () =>
+        HttpResponse.json({
+          ...memberNoticeDetailFixture,
+          contentMarkdown: '![본문 사진](https://images.example.com/body.png)',
+        }),
+      ),
+    );
+    window.history.replaceState({}, '', '/notices/2');
+    const rendered = renderStack({ reducedMotion: true });
+    const detail = await waitForTopHeading('사용자 테스트 결과 제출');
+    await userEvent.click(detail.getByRole('button', { name: '본문 사진 전체보기' }));
+    const viewer = await screen.findByRole('dialog', { name: '이미지 전체보기' });
+    expect(within(viewer).getByText('1 / 2')).toBeVisible();
+
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    window.history.forward();
+    const restored = await screen.findByRole('dialog', { name: '이미지 전체보기' });
+    expect(within(restored).getByText('1 / 2')).toBeVisible();
+
+    rendered.unmount();
+    renderStack({ reducedMotion: true });
+    const remounted = await screen.findByRole('dialog', { name: '이미지 전체보기' });
+    expect(within(remounted).getByText('1 / 2')).toBeVisible();
+  }, 15000);
+
   it('Home 위에 Alerts를 push하고 뒤로가면 Home을 복원한다', async () => {
     const user = userEvent.setup();
     renderStack();
