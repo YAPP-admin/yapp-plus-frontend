@@ -1,4 +1,4 @@
-/** 상세·수정 화면의 서버 정보를 공통 표시하며 입력과 탐색은 호출자가 소유합니다. */
+/** 뒤풀이 상세의 서버 정보를 표시하며 입력과 탐색은 호출자가 소유합니다. */
 import { Grid, VStack } from '@seed-design/react';
 import { Badge, Text } from '@yapp-plus/ui';
 import type { ReactNode } from 'react';
@@ -17,18 +17,28 @@ import {
 } from './dining-page.css';
 
 /** 좌우 같은 너비의 열을 확보하고 제목을 일반 배치 흐름에서 가운데 표시합니다. */
-export function DiningHeader({ title, backButton }: { title: string; backButton: ReactNode }) {
+export function DiningHeader({
+  title,
+  backButton,
+  action,
+}: {
+  title: string;
+  backButton: ReactNode;
+  /** 제목 가운데 정렬을 유지하는 우측 탐색 액션입니다. */
+  action?: ReactNode;
+}) {
   return (
     <Grid as="header" columns="40px 1fr 40px" alignItems="center" className={detailHeader}>
       {backButton}
       <Text as="h1" textStyle="t6Bold" className={detailTitle}>
         {title}
       </Text>
+      {action}
     </Grid>
   );
 }
 
-/** 상세·수정이 같은 서버 원본과 조회 완료 시각으로 뒤풀이 정보·마감 기한을 표시합니다. */
+/** 서버 원본과 조회 완료 시각으로 뒤풀이 정보·마감 기한을 표시합니다. */
 export function DiningPageFrame({
   dining,
   backButton,
@@ -37,6 +47,8 @@ export function DiningPageFrame({
   navigationTitle,
   showDeadlineBadge,
   settlementOpen = false,
+  action,
+  deadlineLabel = '조사 기한',
 }: {
   /** 정산 개시 화면은 본문 바탕을 회색으로 유지합니다. */
   settlementOpen?: boolean;
@@ -46,6 +58,10 @@ export function DiningPageFrame({
   backButton: ReactNode;
   now: number;
   children: ReactNode;
+  /** 상세 화면 우측의 수정 진입점을 표시합니다. */
+  action?: ReactNode;
+  /** 배지 노출 여부와 독립적인 날짜 항목 이름입니다. */
+  deadlineLabel?: string;
 }) {
   const deadline = getDiningDeadline(Date.parse(dining.deadline), now);
   return (
@@ -55,7 +71,7 @@ export function DiningPageFrame({
       width="full"
       bg={settlementOpen ? 'bg.layerBasement' : 'bg.layerDefault'}
     >
-      <DiningHeader title={navigationTitle} backButton={backButton} />
+      <DiningHeader title={navigationTitle} backButton={backButton} action={action} />
       <VStack
         as="section"
         align="flex-start"
@@ -80,15 +96,15 @@ export function DiningPageFrame({
         <Text as="p" textStyle={settlementOpen ? 't4Medium' : 't4Regular'} className={description}>
           {dining.content}
         </Text>
-        <Grid as="dl" columns="64px 1fr" gap="x2" className={informationRows}>
+        <Grid as="dl" columns="80px 1fr" gap="x2" className={informationRows}>
           <Text as="dt" textStyle="t4Medium" color="fg.neutralSubtle">
-            회식 날짜
+            뒤풀이 날짜
           </Text>
           <Text as="dd" textStyle="t4Medium" className={informationValue}>
             {formatDiningDate(Date.parse(dining.startsAt))}
           </Text>
           <Text as="dt" textStyle="t4Medium" color="fg.neutralSubtle">
-            {showDeadlineBadge ? '마감 기한' : '조사 기한'}
+            {deadlineLabel}
           </Text>
           <Text as="dd" textStyle="t4Medium" className={informationValue}>
             {formatDiningDate(Date.parse(dining.deadline))}

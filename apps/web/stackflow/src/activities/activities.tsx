@@ -1,5 +1,6 @@
 /** URL·step params를 화면 슬라이스와 연결하며 탭의 선택과 패널 수명을 소유합니다. */
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { useActivityZIndexBase } from '@seed-design/stackflow';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { find5Options } from '@yapp-plus/api/generated';
 import { teamAttendanceTargetSchema, type TeamAttendanceReceipt } from '@/features/team-attendance';
@@ -474,29 +475,36 @@ export function DiningDetailActivity() {
 export function DiningAttendanceActivity() {
   const { diningId } = useActivityParams<'DiningAttendance'>();
   const flow = useFlow();
-  const { isRoot } = useActivity();
+  const { isRoot, isActive } = useActivity();
+  const layerIndex = useActivityZIndexBase();
   const snackbar = useSnackbarAdapter();
+  const close = () => {
+    if (isRoot) {
+      flow.replace('DiningDetail', { diningId });
+    } else {
+      flow.pop();
+    }
+  };
   return (
-    <ActivityScreen title="참석 여부" snackbarPosition="safeArea" preventSwipeBack>
-      <PageShell header={null} plain>
-        <DiningAttendancePage
-          diningId={diningId}
-          onSubmitted={(message) => {
-            // 화면을 닫아도 유지되는 상위 스낵바 영역에 저장 결과를 표시합니다.
-            snackbar.create({
-              render: () => (
-                <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />
-              ),
-            });
-            if (isRoot) {
-              flow.replace('DiningDetail', { diningId });
-            } else {
-              flow.pop();
-            }
-          }}
-        />
-      </PageShell>
-    </ActivityScreen>
+    <DiningAttendancePage
+      diningId={diningId}
+      open={isActive}
+      layerIndex={layerIndex}
+      onOpenChange={(open) => {
+        if (!open && isActive) {
+          close();
+        }
+      }}
+      onSubmitted={(message) => {
+        // 화면을 닫아도 유지되는 상위 스낵바 영역에 저장 결과를 표시합니다.
+        snackbar.create({
+          render: () => (
+            <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />
+          ),
+        });
+        close();
+      }}
+    />
   );
 }
 

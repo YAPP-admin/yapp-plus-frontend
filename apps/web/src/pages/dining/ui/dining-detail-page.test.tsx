@@ -469,3 +469,21 @@ it('뒤풀이 조회 오류가 있어도 모임 안내로 전환한다', async (
   await userEvent.click(screen.getByRole('tab', { name: '모임' }));
   expect(screen.getByText('아직 준비 중이에요')).toBeVisible();
 });
+
+it('응답한 뒤풀이도 조사 중에는 상단 수정 링크와 D-day·뒤풀이 표기를 표시한다', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-25T12:00:00Z'));
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+      HttpResponse.json({ ...item, content: '안내', response: 'ATTENDING', attendingCount: 7 }),
+    ),
+  );
+  mount(<DiningDetailPage diningId="42" />);
+  expect(await screen.findByText('D-5')).toBeVisible();
+  expect(screen.getByRole('banner')).toContainElement(screen.getByRole('link', { name: '수정' }));
+  expect(screen.getByText('뒤풀이 날짜')).toBeVisible();
+  expect(screen.getByText('조사 기한')).toBeVisible();
+  expect(screen.getByRole('heading', { name: '뒤풀이 참여 여부' })).toBeVisible();
+  expect(
+    within(screen.getByRole('region', { name: '참석 응답' })).getByText('뒤풀이'),
+  ).toBeVisible();
+});
