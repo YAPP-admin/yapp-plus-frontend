@@ -245,7 +245,13 @@ const tabRoutes = [
     }),
   },
   { path: '/my', decode: () => ({ initialTab: 'my' as const }) },
-  { path: '/dining', decode: () => ({ initialTab: 'community' as const }) },
+  {
+    path: '/dining',
+    decode: ({ tab }: Record<string, string | undefined>) => ({
+      initialTab: 'community' as const,
+      communityTab: tab === 'moim' ? ('moim' as const) : ('dining' as const),
+    }),
+  },
 ];
 
 /** 초기 부모 화면을 한 번에 구성해 가드가 차단한 뒤 추가 진입이 예약되지 않게 합니다. */

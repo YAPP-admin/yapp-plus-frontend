@@ -7,7 +7,7 @@ import { useHistoryTick } from '@stackflow/plugin-history-sync';
 type TabLinkProps = Omit<ComponentProps<'a'>, 'href' | 'onClick'> & {
   children: ReactNode;
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
-  params?: Pick<TabsState, 'session' | 'attendance' | 'noticeCategory'>;
+  params?: Pick<TabsState, 'session' | 'attendance' | 'noticeCategory' | 'communityTab'>;
   tab: TabName;
 };
 
@@ -82,11 +82,13 @@ function readTabsState(params: unknown): TabsState {
   const session = 'session' in params ? params.session : undefined;
   const attendance = 'attendance' in params ? params.attendance : undefined;
   const noticeCategory = 'noticeCategory' in params ? params.noticeCategory : undefined;
+  const communityTab = 'communityTab' in params ? params.communityTab : undefined;
 
   return {
     ...(isTabName(initialTab) ? { initialTab } : {}),
     ...(session === 'team' ? { session } : {}),
     ...(attendance === 'attended' ? { attendance } : {}),
+    ...(communityTab === 'dining' || communityTab === 'moim' ? { communityTab } : {}),
     ...(noticeCategory === 'ALL' ||
     noticeCategory === 'SESSION' ||
     noticeCategory === 'ASSIGNMENT' ||

@@ -1261,6 +1261,29 @@ it('프로덕션 회원은 커뮤니티 탭과 기존 직접 진입 주소를 �
   expect(screen.getByRole('tab', { name: '홈' })).toBeVisible();
 });
 
+it('모임 URL을 복원하고 하단 메뉴를 오가며 선택을 유지한다', async () => {
+  window.history.replaceState({}, '', '/dining?tab=moim');
+  renderStack({ reducedMotion: true });
+  expect(await screen.findByText('아직 준비 중이에요')).toBeVisible();
+  expect(screen.getByRole('tab', { name: '모임' })).toHaveAttribute('aria-selected', 'true');
+  await userEvent.click(screen.getByRole('tab', { name: '홈' }));
+  await userEvent.click(screen.getByRole('tab', { name: '커뮤니티' }));
+  await waitFor(() => expect(window.location.search).toBe('?tab=moim'));
+  expect(screen.getByText('아직 준비 중이에요')).toBeVisible();
+  await userEvent.click(screen.getByRole('tab', { name: '뒤풀이' }));
+  await waitFor(() => expect(window.location.search).toBe(''));
+});
+
+it('알 수 없는 커뮤니티 탭은 뒤풀이를 기본으로 사용한다', async () => {
+  window.history.replaceState({}, '', '/dining?tab=unknown');
+  renderStack({ reducedMotion: true });
+  expect(await screen.findByRole('tab', { name: '뒤풀이' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await waitFor(() => expect(window.location.search).toBe(''));
+});
+
 it('프로덕션 뒤풀이 상세 직접 진입도 목록으로 복귀한다', async () => {
   vi.stubEnv('DEV', false);
   window.history.replaceState({}, '', '/dining/1');

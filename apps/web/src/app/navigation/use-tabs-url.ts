@@ -7,7 +7,7 @@ import { tabNames, tabPath, tabUrl, type TabsState } from './tab';
 export function useTabsUrl(params: TabsState) {
   const { isTop, transitionState } = useActivity();
   const { requestHistoryTick } = useHistoryTick();
-  const { initialTab, session, attendance, noticeCategory } = params;
+  const { initialTab, session, attendance, noticeCategory, communityTab } = params;
 
   useEffect(() => {
     if (!isTop || transitionState !== 'enter-done') {
@@ -21,7 +21,7 @@ export function useTabsUrl(params: TabsState) {
         resolve();
         return;
       }
-      const nextUrl = tabUrl({ initialTab, session, attendance, noticeCategory });
+      const nextUrl = tabUrl({ initialTab, session, attendance, noticeCategory, communityTab });
       const currentUrl = `${window.location.pathname}${window.location.search}`;
       if (currentUrl !== nextUrl) {
         window.history.replaceState(window.history.state, '', nextUrl);
@@ -31,5 +31,14 @@ export function useTabsUrl(params: TabsState) {
     return () => {
       active = false;
     };
-  }, [attendance, initialTab, noticeCategory, requestHistoryTick, session, isTop, transitionState]);
+  }, [
+    attendance,
+    communityTab,
+    initialTab,
+    noticeCategory,
+    requestHistoryTick,
+    session,
+    isTop,
+    transitionState,
+  ]);
 }

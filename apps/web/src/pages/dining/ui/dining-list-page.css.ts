@@ -11,6 +11,7 @@ export const page = style({
 export const listPage = style({
   display: 'flex',
   flexDirection: 'column',
+  flexGrow: 1,
   minHeight: '100%',
 });
 
@@ -18,7 +19,7 @@ export const communityHeader = style({ padding: '20px 20px 0' });
 
 export const communityTabs = style({
   display: 'grid',
-  gridTemplateColumns: '1fr',
+  gridTemplateColumns: '1fr 1fr',
   marginTop: '22px',
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
 });
@@ -35,12 +36,9 @@ export const communityTab = style({
   fontSize: vars.$fontSize.t5,
   fontWeight: vars.$fontWeight.bold,
   lineHeight: vars.$lineHeight.t5,
-});
-
-export const communityTabSelected = style({
-  color: vars.$color.fg.neutral,
   selectors: {
-    '&::after': {
+    '&[data-selected]': { color: vars.$color.fg.neutral },
+    '&[data-selected]::after': {
       position: 'absolute',
       right: 0,
       bottom: '-1px',
@@ -50,6 +48,23 @@ export const communityTabSelected = style({
       content: '',
     },
   },
+});
+
+export const communityPanel = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flexGrow: 1,
+  selectors: { '&[hidden]': { display: 'none' } },
+});
+
+export const preparation = style({
+  flexGrow: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: vars.$dimension.x5,
+  padding: `0 ${vars.$dimension.x5} ${vars.$dimension.x3_5}`,
 });
 
 export const notificationDot = style({

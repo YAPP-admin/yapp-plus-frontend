@@ -2,12 +2,14 @@ export const tabNames = ['home', 'schedule', 'notices', 'community', 'my'] as co
 
 export type TabName = (typeof tabNames)[number];
 export type NoticeCategory = 'ALL' | 'SESSION' | 'ASSIGNMENT' | 'OPERATION';
+export type CommunityTab = 'dining' | 'moim';
 
 export type TabsState = {
   initialTab?: TabName;
   session?: 'team';
   attendance?: 'attended';
   noticeCategory?: NoticeCategory;
+  communityTab?: CommunityTab;
 };
 
 export function isTabName(value: unknown): value is TabName {
@@ -30,8 +32,12 @@ export function tabUrl({
   session,
   attendance,
   noticeCategory,
+  communityTab,
 }: TabsState): string {
   const pathname = tabPath(initialTab);
+  if (initialTab === 'community') {
+    return communityTab === 'moim' ? `${pathname}?tab=moim` : pathname;
+  }
   if (initialTab === 'notices') {
     return noticeCategory && noticeCategory !== 'ALL'
       ? `${pathname}?category=${noticeCategory}`

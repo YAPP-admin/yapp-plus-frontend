@@ -4,15 +4,16 @@
 import { IconCalendarFill } from '@karrotmarket/react-monochrome-icon';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { ActionButton, Badge, Text } from '@yapp-plus/ui';
-import { HStack } from '@seed-design/react';
-import { useState } from 'react';
+import { HStack, Tabs } from '@seed-design/react';
+import { useContext, useState } from 'react';
+import type { CommunityTab } from '@/app/navigation/tab';
 import { getDiningDeadline } from '../model/dining-model';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { list5InfiniteOptions } from '@yapp-plus/api/generated';
 import { diningListSchema, useDiningAccess } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningQueryState } from './dining-query-state';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ScreenActiveContext, useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import {
   calendarIcon,
@@ -21,7 +22,6 @@ import {
   communityHeader,
   communityTab,
   communityTabs,
-  communityTabSelected,
   deadlineChip,
   deadlineChipClosed,
   diningCard,
@@ -35,6 +35,8 @@ import {
   listPage,
   notificationDot,
   page,
+  communityPanel,
+  preparation,
 } from './dining-list-page.css';
 
 type ListFilter = 'ALL' | 'OPEN' | 'CLOSED';
@@ -45,26 +47,59 @@ const LIST_FILTERS: readonly { value: ListFilter; label: string }[] = [
   { value: 'CLOSED', label: '투표 마감' },
 ];
 
-/** 서버 상태 필터와 cursor를 사용해 초대된 회식을 조회합니다. */
-export function DiningListPage() {
+/** 선택은 호출자가 소유하며 뒤풀이 패널은 첫 방문 이후 유지합니다. */
+export function DiningListPage({
+  selectedTab,
+  onTabChange,
+}: {
+  selectedTab: CommunityTab;
+  onTabChange: (tab: CommunityTab) => void;
+}) {
+  const screenActive = useContext(ScreenActiveContext);
   return (
-    <main className={[page, listPage].join(' ')}>
-      <header className={communityHeader}>
-        <Text as="h1" textStyle="t8Bold">
-          커뮤니티
-        </Text>
-        <nav className={communityTabs} aria-label="커뮤니티 메뉴">
-          <span className={[communityTab, communityTabSelected].join(' ')}>
-            뒤풀이
-            <span className={notificationDot} aria-hidden="true" />
-          </span>
-        </nav>
-      </header>
-
-      <DiningQueryBoundary>
-        <DiningListContent />
-      </DiningQueryBoundary>
-    </main>
+    <Tabs.Root
+      className={[page, listPage].join(' ')}
+      lazyMount
+      unmountOnExit={false}
+      value={selectedTab}
+      onValueChange={(value) => {
+        if (value === 'dining' || value === 'moim') {
+          onTabChange(value);
+        }
+      }}
+    >
+      <main className={listPage}>
+        <header className={communityHeader}>
+          <Text as="h1" textStyle="t8Bold">
+            커뮤니티
+          </Text>
+          <Tabs.List className={communityTabs} aria-label="커뮤니티 메뉴">
+            <Tabs.Trigger className={communityTab} value="dining">
+              뒤풀이
+              <span className={notificationDot} aria-hidden="true" />
+            </Tabs.Trigger>
+            <Tabs.Trigger className={communityTab} value="moim">
+              모임
+            </Tabs.Trigger>
+          </Tabs.List>
+        </header>
+        <Tabs.Content value="dining" className={communityPanel} inert={selectedTab !== 'dining'}>
+          <ScreenActiveContext value={screenActive && selectedTab === 'dining'}>
+            <DiningQueryBoundary>
+              <DiningListContent />
+            </DiningQueryBoundary>
+          </ScreenActiveContext>
+        </Tabs.Content>
+        <Tabs.Content value="moim" className={communityPanel} inert={selectedTab !== 'moim'}>
+          <div className={preparation}>
+            <img src="/images/community/graphic-construction.png" width="148" height="104" alt="" />
+            <Text textStyle="t5Regular" color="fg.neutralSubtle">
+              아직 준비 중이에요
+            </Text>
+          </div>
+        </Tabs.Content>
+      </main>
+    </Tabs.Root>
   );
 }
 
