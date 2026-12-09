@@ -831,6 +831,47 @@ it('출석 시트를 뒤로가기로 닫고 다시 열면 입력을 초기화한
   expect(window.location.pathname).toBe('/');
 }, 15000);
 
+it('기존 보고의 단계별 뒤로가기는 초안을 보존하고 조회 원본으로 돌아간다', async () => {
+  window.history.replaceState({}, '', '/attendance/report');
+  server.use(
+    http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
+      HttpResponse.json({
+        ...currentWeekFixture,
+        session: { ...currentWeekFixture.session, date: '2099-11-07', startTime: '13:30:00' },
+      }),
+    ),
+    http.get(`${apiBaseUrl}/api/attendance-reports/current-week`, () =>
+      HttpResponse.json({
+        reportId: 42,
+        types: ['LATE'],
+        type: 'LATE',
+        reason: '기존 사유',
+        submittedAt: null,
+      }),
+    ),
+  );
+  const user = userEvent.setup();
+  renderStack({ native: true, reducedMotion: true });
+  const dialog = await screen.findByRole(
+    'dialog',
+    { name: '보고한 출결 사유예요' },
+    { timeout: 5000 },
+  );
+  dialog.style.transform = 'none';
+  await user.click(screen.getByRole('button', { name: '다시 보고하기' }));
+  await user.click(await screen.findByRole('button', { name: '다음' }));
+  const reason = await screen.findByRole('textbox', { name: '사유' });
+  await user.clear(reason);
+  await user.type(reason, '새 사유');
+  await user.click(screen.getByRole('button', { name: '이전' }));
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: '지각' })).toBeChecked());
+  window.history.back();
+  expect(await screen.findByText('기존 사유')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '다시 보고하기' }));
+  await user.click(await screen.findByRole('button', { name: '다음' }));
+  expect(screen.getByRole('textbox', { name: '사유' })).toHaveValue('새 사유');
+}, 15000);
+
 it.each([
   ['앨범에서 선택하기', 'library'],
   ['직접 사진 찍기', 'camera'],

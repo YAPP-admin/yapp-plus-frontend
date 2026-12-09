@@ -1,7 +1,7 @@
 /** 사전 출결 보고의 유형 선택·사유 입력·서버 제출을 바텀시트로 연결합니다. */
 import { AttendanceReportLoading } from './attendance-sheet-loading';
 import { useActivityZIndexBase } from '@seed-design/stackflow';
-import { VStack } from '@seed-design/react';
+import { HStack, VStack } from '@seed-design/react';
 import { CheckSelectBox, CheckSelectBoxCheckmark } from '../../../../seed-design/ui/select-box';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
 import {
@@ -40,6 +40,11 @@ import {
   reportReasonTextarea,
   reportCount,
   reportCountValue,
+  reportSummary,
+  reportSummaryMeta,
+  reportSummaryTag,
+  reportSummaryAbsent,
+  reportSummaryReason,
   srOnly,
 } from './home-page.css';
 
@@ -53,10 +58,11 @@ const REPORT_TYPES = [
   { value: 'ABSENT', label: '결석', example: '건강상의 이유로 결석합니다.' },
 ] as const;
 
-export type AttendanceReportStep = 'type' | 'reason';
+export type AttendanceReportStep = 'entry' | 'type' | 'reason';
 
 type AttendanceReportSheetProps = BottomSheetRootProps & {
   step: AttendanceReportStep;
+  onEditStep?: () => void;
   onReasonStep: () => void;
   onTypeStep: () => void;
   onComplete: () => void;
@@ -75,6 +81,7 @@ function validateReportReason(value: string) {
 /** 인증·정적 콘텐츠 제한과 현재 주간 조회 상태를 보고 시트 안에서 표시합니다. */
 export function AttendanceReportSheet({
   step,
+  onEditStep,
   onReasonStep,
   onTypeStep,
   onComplete,
@@ -109,6 +116,7 @@ export function AttendanceReportSheet({
         <AttendanceReportContent
           {...props}
           step={step}
+          onEditStep={onEditStep}
           onReasonStep={onReasonStep}
           onTypeStep={onTypeStep}
           onComplete={onComplete}
@@ -125,7 +133,7 @@ function ReportSheetShell({
   ...props
 }: BottomSheetRootProps & { children: ReactNode; step: AttendanceReportStep; titleId?: string }) {
   const layerIndex = useActivityZIndexBase();
-  const title = step === 'type' ? '출결을 보고해 주세요' : '사유를 입력해 주세요';
+  const title = step === 'reason' ? '사유를 입력해 주세요' : '출결을 보고해 주세요';
 
   return (
     <BottomSheetRoot {...props}>
@@ -177,6 +185,7 @@ function renderReportError(
 /** 입력 폼과 시트 닫기 처리를 함께 소유하여 handler 등록 단계를 없앱니다. */
 function AttendanceReportContent({
   step,
+  onEditStep,
   onReasonStep,
   onTypeStep,
   onComplete,
@@ -245,14 +254,22 @@ function AttendanceReportContent({
     }
   }
 
-  const content = (
+  const reviewing = report.editing && step === 'entry';
+  const content = reviewing ? (
+    <AttendanceReportSummary
+      values={report.initialValues}
+      submittedAt={report.submittedAt}
+      titleId={titleId}
+      onEdit={onEditStep}
+    />
+  ) : (
     <form
       className={`${sheetContainer} ${reportForm}`}
       ref={formRef}
       noValidate
       onSubmit={handleSubmit}
     >
-      {step === 'type' ? (
+      {step === 'entry' || step === 'type' ? (
         <VStack gap="x5" width="full">
           <VStack gap="x1_5" width="full">
             <h2 id={titleId} className={sheetTitle}>
@@ -430,7 +447,9 @@ function AttendanceReportContent({
           if (report.pending) {
             return;
           }
-          report.recordAbandon(form.state.values.types, step);
+          if (!reviewing) {
+            report.recordAbandon(form.state.values.types, step === 'reason' ? 'reason' : 'type');
+          }
         }
         props.onOpenChange?.(open);
       }}
@@ -438,4 +457,79 @@ function AttendanceReportContent({
       {content}
     </ReportSheetShell>
   );
+}
+
+/** 제출한 보고 내용을 읽고 수정으로 이동하는 시트 본문입니다. */
+export function AttendanceReportSummary({
+  values,
+  submittedAt,
+  titleId,
+  onEdit,
+}: {
+  values: AttendanceReportInput;
+  submittedAt: string | null;
+  titleId?: string;
+  onEdit?: () => void;
+}) {
+  return (
+    <VStack gap="x5" className={sheetContainer}>
+      <VStack gap="x1_5" width="full">
+        <h2 id={titleId} className={sheetTitle}>
+          보고한 출결 사유예요
+        </h2>
+        <p className={sheetDescription}>세션 시작 전까지 다시 보고할 수 있어요.</p>
+      </VStack>
+      <VStack gap="x1_5" align="flex-start" className={reportSummary} data-analytics-private>
+        <HStack gap="x1" align="center" flexWrap="wrap" className={reportSummaryMeta}>
+          {REPORT_TYPES.filter(({ value }) => values.types.includes(value)).map(
+            ({ value, label }) => (
+              <span
+                key={value}
+                className={value === 'ABSENT' ? reportSummaryAbsent : reportSummaryTag}
+              >
+                {label}
+              </span>
+            ),
+          )}
+          {submittedAt && !Number.isNaN(Date.parse(submittedAt)) ? (
+            <time dateTime={submittedAt} aria-label={formatExactTime(submittedAt)}>
+              {formatRelativeTime(submittedAt)}
+            </time>
+          ) : null}
+        </HStack>
+        <p className={reportSummaryReason}>{values.reason || '등록된 사유가 없어요.'}</p>
+      </VStack>
+      <ActionButton
+        type="button"
+        variant="brandSolid"
+        size="large"
+        className={sheetPrimaryButton}
+        onClick={onEdit}
+      >
+        다시 보고하기
+      </ActionButton>
+    </VStack>
+  );
+}
+
+function formatRelativeTime(value: string): string {
+  const elapsed = Math.max(0, Date.now() - Date.parse(value));
+  if (elapsed < 60_000) {
+    return '방금';
+  }
+  if (elapsed < 3_600_000) {
+    return `${Math.floor(elapsed / 60_000)}분 전`;
+  }
+  if (elapsed < 86_400_000) {
+    return `${Math.floor(elapsed / 3_600_000)}시간 전`;
+  }
+  return `${Math.floor(elapsed / 86_400_000)}일 전`;
+}
+
+function formatExactTime(value: string): string {
+  return new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(new Date(value));
 }

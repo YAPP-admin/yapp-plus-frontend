@@ -686,6 +686,39 @@ export const reportForm = style({
   gap: vars.$dimension.x5,
 });
 
+/** 제출한 보고의 유형·시각과 원문 사유를 표시합니다. */
+export const reportSummary = style({
+  width: '100%',
+  boxSizing: 'border-box',
+  border: `1px solid ${vars.$color.stroke.neutralWeak}`,
+  borderRadius: vars.$radius.r3,
+  padding: `${vars.$dimension.x3} ${vars.$dimension.x4}`,
+});
+export const reportSummaryMeta = style({
+  color: vars.$color.fg.neutralSubtle,
+  fontSize: vars.$fontSize.t3,
+});
+export const reportSummaryTag = style({
+  background: vars.$color.bg.warningWeak,
+  color: vars.$color.fg.warning,
+  padding: '2px 6px',
+  borderRadius: 4,
+  fontSize: vars.$fontSize.t1,
+  fontWeight: vars.$fontWeight.bold,
+});
+export const reportSummaryAbsent = style([
+  reportSummaryTag,
+  { background: vars.$color.bg.criticalWeak, color: vars.$color.fg.critical },
+]);
+export const reportSummaryReason = style({
+  margin: 0,
+  whiteSpace: 'pre-wrap',
+  overflowWrap: 'anywhere',
+  color: vars.$color.fg.neutral,
+  fontSize: vars.$fontSize.t4,
+  lineHeight: vars.$lineHeight.t4,
+});
+
 export const codeInput = style({
   width: '54px',
   height: '54px',

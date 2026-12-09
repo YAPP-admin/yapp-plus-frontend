@@ -171,6 +171,7 @@ export function useAttendanceReport(onComplete: () => void) {
 
   return {
     initialValues,
+    submittedAt: initialReport.submittedAt,
     recordAbandon,
     editing: initialReport.reportId !== null,
     target: session,

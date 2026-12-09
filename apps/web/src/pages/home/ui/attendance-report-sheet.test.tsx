@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { createAppQueryClient } from '@/app/providers';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { currentWeekFixture } from '@/mocks/session-handlers';
 import { delay, http, HttpResponse } from 'msw';
@@ -48,6 +49,7 @@ function SheetFlow({
     <AttendanceReportSheet
       open
       step={step}
+      onEditStep={() => setStep('type')}
       onReasonStep={() => setStep('reason')}
       onTypeStep={() => setStep('type')}
       onComplete={onComplete}
@@ -207,6 +209,75 @@ it('저장한 복수 유형과 사유로 다시 열고 수정한 결과도 재�
   screen.getByRole('dialog').style.transform = 'none';
   await user.click(screen.getByRole('button', { name: '다음' }));
   expect(screen.getByRole('textbox', { name: '사유' })).toHaveValue('병원 방문');
+});
+
+it('제출한 보고를 먼저 확인하고 다시 보고하기에서 저장된 값을 수정한다', async () => {
+  server.use(
+    http.get(`${reportUrl}/current-week`, () =>
+      HttpResponse.json({
+        reportId: 42,
+        types: ['LATE', 'EARLY_LEAVE'],
+        type: 'LATE',
+        reason: '병원 방문\n교통 지연',
+        submittedAt: '2026-11-06T04:29:59.999Z',
+      }),
+    ),
+  );
+  setup({ initialStep: 'entry' });
+  const dialog = await screen.findByRole('dialog', { name: '보고한 출결 사유예요' });
+  dialog.style.transform = 'none';
+  expect(screen.getByText('지각')).toBeVisible();
+  expect(screen.getByText('조퇴')).toBeVisible();
+  expect(screen.getByText('병원 방문 교통 지연')).toHaveTextContent('병원 방문 교통 지연');
+  expect(
+    screen.getByText('병원 방문 교통 지연').closest('[data-analytics-private]'),
+  ).not.toBeNull();
+  expect(screen.getByText('1일 전')).toHaveAttribute('datetime', '2026-11-06T04:29:59.999Z');
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: '다시 보고하기' }));
+  expect(screen.getByRole('checkbox', { name: '지각' })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: '조퇴' })).toBeChecked();
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  expect(screen.getByRole('textbox', { name: '사유' })).toHaveValue('병원 방문\n교통 지연');
+});
+
+it('보고 내용을 확인하고 닫으면 폼 이탈로 기록하지 않는다', async () => {
+  server.use(
+    http.get(`${reportUrl}/current-week`, () =>
+      HttpResponse.json({
+        reportId: 42,
+        types: ['ABSENT'],
+        type: 'ABSENT',
+        reason: '개인 일정',
+        submittedAt: null,
+      }),
+    ),
+  );
+  const { client } = setup({ initialStep: 'entry' });
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(client, capture);
+  const dialog = await screen.findByRole('dialog', { name: '보고한 출결 사유예요' });
+  dialog.style.transform = 'none';
+  await userEvent.keyboard('{Escape}');
+  expect(capture).not.toHaveBeenCalled();
+});
+
+it('과거 보고에 사유나 시각이 없으면 안내만 표시한다', async () => {
+  server.use(
+    http.get(`${reportUrl}/current-week`, () =>
+      HttpResponse.json({
+        reportId: 42,
+        types: ['ABSENT'],
+        type: 'ABSENT',
+        reason: null,
+        submittedAt: null,
+      }),
+    ),
+  );
+  setup({ initialStep: 'entry' });
+  expect(await screen.findByText('등록된 사유가 없어요.')).toBeVisible();
+  expect(screen.getByText('결석')).toBeVisible();
+  expect(screen.queryByText(/일 전/)).not.toBeInTheDocument();
 });
 
 it('보고 조회 실패를 빈 폼으로 처리하지 않고 재시도로 복구한다', async () => {
