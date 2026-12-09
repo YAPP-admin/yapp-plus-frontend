@@ -30,16 +30,16 @@ export function AttendanceReportLoading({ step }: { step: AttendanceReportStep }
     <VStack className={sheetContainer} gap="x5">
       <VStack gap="x1_5">
         <h2 className={sheetTitle}>
-          {step === 'type' ? '출결을 보고해 주세요' : '사유를 입력해 주세요'}
+          {step === 'reason' ? '사유를 입력해 주세요' : '출결을 보고해 주세요'}
         </h2>
         <p className={sheetDescription}>
-          {step === 'type'
-            ? '미리 알려주시면 점수 차감이 줄어들어요.'
-            : '사유는 30자 이내로 입력해 주세요.'}
+          {step === 'reason'
+            ? '사유는 30자 이내로 입력해 주세요.'
+            : '미리 알려주시면 점수 차감이 줄어들어요.'}
         </p>
       </VStack>
       <VStack as="section" gap="x3" aria-label="출결 보고를 준비하고 있어요" aria-busy="true">
-        {Array.from({ length: step === 'type' ? 3 : 1 }, (_, index) => (
+        {Array.from({ length: step === 'reason' ? 1 : 3 }, (_, index) => (
           <Skeleton
             key={index}
             className={skeletonPlaceholder}

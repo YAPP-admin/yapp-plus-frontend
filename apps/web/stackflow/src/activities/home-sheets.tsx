@@ -41,6 +41,7 @@ export function AttendanceReportActivity() {
     <AttendanceReportSheet
       open={isActive}
       step={funnel.step}
+      onEditStep={funnel.edit}
       onReasonStep={funnel.next}
       onTypeStep={funnel.back}
       onOpenChange={(open) => {
@@ -73,9 +74,10 @@ function useAttendanceReportFunnel() {
 
   return {
     step,
+    edit: () => stepFlow.pushStep({ step: 'type' }, { targetActivityId: activity.id }),
     next: () => stepFlow.pushStep({ step: 'reason' }, { targetActivityId: activity.id }),
     back: () => {
-      if (step === 'reason') {
+      if (step === 'reason' || step === 'type') {
         stepFlow.popStep({ targetActivityId: activity.id });
       }
     },
@@ -83,9 +85,12 @@ function useAttendanceReportFunnel() {
 }
 
 function readAttendanceReportStep(params: unknown): AttendanceReportStep {
-  return params && typeof params === 'object' && 'step' in params && params.step === 'reason'
-    ? 'reason'
-    : 'type';
+  if (params && typeof params === 'object' && 'step' in params) {
+    if (params.step === 'reason' || params.step === 'type') {
+      return params.step;
+    }
+  }
+  return 'entry';
 }
 
 export function TeamAttendanceGuideActivity() {

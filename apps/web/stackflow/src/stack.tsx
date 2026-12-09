@@ -25,7 +25,7 @@ type TeamGuideParams = ActivityBaseParams & { sessionId?: string };
 type BooleanQueryParams = ActivityBaseParams & { error?: 'true' };
 type AlertsParams = ActivityBaseParams;
 type SignupParams = ActivityBaseParams & { step?: 'phone' };
-type AttendanceReportParams = ActivityBaseParams & { step?: 'reason' };
+type AttendanceReportParams = ActivityBaseParams & { step?: 'type' | 'reason' };
 
 declare module '@stackflow/config' {
   // Stackflow의 module augmentation은 interface 병합이 필요합니다.
