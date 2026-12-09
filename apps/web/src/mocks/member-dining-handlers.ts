@@ -1,15 +1,15 @@
-/** 개발 브라우저에서 회식 목록·상세 탐색을 확인하는 읽기 전용 API 응답입니다. */
+/** 개발 브라우저에서 회식 조회·응답 저장을 검수합니다. 실제 서버 데이터는 변경하지 않습니다. */
 import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
-import type { AppAfterpartyDetailResponse } from '@yapp-plus/api/generated';
+import { zAfterpartyVoteRequest, type AppAfterpartyDetailResponse } from '@yapp-plus/api/generated';
 import { createMswHandlers } from '@yapp-plus/api/generated/msw';
 import { HttpResponse } from 'msw';
 
-/** 생성 시각을 기준으로 모집 중·마감·종료 상태를 제공하며 신청 저장은 모킹하지 않습니다. */
+/** 생성 시각을 기준으로 상태를 제공하고 응답은 핸들러 인스턴스가 유지되는 동안만 보존합니다. */
 export function createMemberDiningHandlers(baseUrl: string) {
   const now = Date.now();
   const day = 86_400_000;
   const date = (days: number) => new Date(now + days * day).toISOString();
-  const dinings = (
+  const dinings: AppAfterpartyDetailResponse[] = (
     [
       {
         afterpartyId: 1,
@@ -115,6 +115,29 @@ export function createMemberDiningHandlers(baseUrl: string) {
     factory.pick.detail4(({ params }) => {
       const dining = dinings.find((item) => String(item.afterpartyId) === params.afterpartyId);
       return dining ? HttpResponse.json(dining) : new HttpResponse(null, { status: 404 });
+    }),
+    factory.pick.respond(async ({ params, request }) => {
+      const dining = dinings.find((item) => String(item.afterpartyId) === params.afterpartyId);
+      if (!dining) {
+        return new HttpResponse(null, { status: 404 });
+      }
+      if (
+        dining.state !== 'OPEN' ||
+        !dining.deadline ||
+        Date.now() >= Date.parse(dining.deadline)
+      ) {
+        return HttpResponse.json({ code: 'AFTERPARTY_RESPONSE_CLOSED' }, { status: 409 });
+      }
+      const parsed = zAfterpartyVoteRequest.safeParse(await request.json());
+      if (!parsed.success) {
+        return new HttpResponse(null, { status: 400 });
+      }
+      dining.response = parsed.data.response;
+      return HttpResponse.json({
+        afterpartyId: dining.afterpartyId,
+        response: dining.response,
+        respondedAt: new Date().toISOString(),
+      });
     }),
   ];
 }

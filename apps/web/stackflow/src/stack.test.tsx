@@ -1353,7 +1353,7 @@ it('변경한 정산 명단에서도 browser back으로 확인 없이 상세로 
 });
 
 it.each([false, true])(
-  '증빙 첨부 %s인 정산을 등록하면 상세 카드와 완료 안내를 표시한다',
+  '증빙 첨부 %s인 정산을 등록하면 완료 안내와 현황을 표시하고 수정 후에도 사진을 유지한다',
   async (withProof) => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:settlement-proof');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
@@ -1386,6 +1386,24 @@ it.each([false, true])(
     expect(list.getByRole('heading', { name: '김야뿌님 정산' })).toBeVisible();
     expect(list.getByText('총 2명')).toBeVisible();
     expect(list.getByText('1,200원')).toBeVisible();
+    await user.click(list.getByRole('link', { name: '김야뿌님 정산' }));
+    const status = await waitForTopHeading('정산 현황');
+    expect(await status.findByText('1,200원 남았어요')).toBeVisible();
+    expect(status.queryByRole('button', { name: '증빙 사진 1 크게 보기' }) !== null).toBe(
+      withProof,
+    );
+    await user.click(status.getByRole('link', { name: '수정' }));
+    const edit = await waitForTopHeading('정산 수정');
+    const total = await edit.findByRole('textbox', { name: '총 금액' });
+    expect(total).toHaveValue('2400');
+    await user.clear(total);
+    await user.type(total, '3600');
+    await user.click(edit.getByRole('button', { name: '수정하기' }));
+    const updated = await waitForTopHeading('정산 현황');
+    expect(await updated.findByText('1,800원 남았어요')).toBeVisible();
+    expect(updated.queryByRole('button', { name: '증빙 사진 1 크게 보기' }) !== null).toBe(
+      withProof,
+    );
   },
 );
 
@@ -1551,6 +1569,30 @@ it('정산 증빙은 카드별 사진을 구분하고 이동·만료·뒤로가�
   await userEvent.click(first.getByRole('button', { name: '증빙 사진 3장 보기' }));
   viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
   expect(viewer.getByText('1 / 3')).toBeVisible();
+});
+
+it('기본 개발 응답으로 첫 투표·수정 취소·응답 수정을 이어서 검수한다', async () => {
+  window.history.replaceState({}, '', '/dining/1');
+  renderStack();
+  const user = userEvent.setup();
+  let detail = await waitForTopHeading('참석 여부');
+  await user.click(await detail.findByRole('radio', { name: '참석' }));
+  await user.click(detail.getByRole('button', { name: '제출하기' }));
+  expect(await detail.findByText('내 응답')).toBeVisible();
+  expect(detail.getByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
+  await user.click(detail.getByRole('link', { name: '수정' }));
+  let edit = await waitForTopHeading('참석 여부 수정');
+  await user.click(edit.getByRole('radio', { name: '불참' }));
+  await user.click(edit.getByRole('button', { name: '뒤로가기' }));
+  detail = await waitForTopHeading('참석 여부');
+  expect(detail.getByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
+  await user.click(detail.getByRole('link', { name: '수정' }));
+  edit = await waitForTopHeading('참석 여부 수정');
+  expect(edit.getByRole('radio', { name: '참석' })).toBeChecked();
+  await user.click(edit.getByRole('radio', { name: '불참' }));
+  await user.click(edit.getByRole('button', { name: '수정' }));
+  detail = await waitForTopHeading('참석 여부');
+  expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('불참');
 });
 
 it('응답 수정 직접 진입은 저장 후 부모 상세와 최신 응답·완료 안내로 복귀한다', async () => {
