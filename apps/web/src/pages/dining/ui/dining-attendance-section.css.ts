@@ -8,15 +8,19 @@ export const surveySection = style({
 });
 
 export const editButton = style({
-  minHeight: '36px',
-  margin: '-8px 0 -8px auto',
-  padding: '8px 0 8px 12px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minHeight: '44px',
+  minWidth: '44px',
+  justifySelf: 'end',
+  textDecoration: 'none',
   border: 0,
   background: 'transparent',
-  color: vars.$color.fg.neutralSubtle,
-  fontSize: vars.$fontSize.t4,
+  color: vars.$color.fg.neutral,
+  fontSize: vars.$fontSize.t5,
   fontWeight: vars.$fontWeight.medium,
-  lineHeight: vars.$lineHeight.t4,
+  lineHeight: vars.$lineHeight.t5,
   selectors: {
     '&:focus-visible': {
       outline: `2px solid ${vars.$color.stroke.focusRing}`,
@@ -39,7 +43,7 @@ export const answerSummaryItem = style({
   alignItems: 'center',
   justifyContent: 'space-between',
   padding: `0 ${vars.$dimension.x4}`,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralWeak}`,
   borderRadius: vars.$radius.r3,
 });
 

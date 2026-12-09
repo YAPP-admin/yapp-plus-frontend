@@ -9,6 +9,7 @@ import { apiBaseUrl, server } from '@/mocks/server';
 import { DiningAttendancePage } from './dining-attendance-page';
 
 vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+const onOpenChange = vi.fn<(open: boolean) => void>();
 const submitted = vi.fn<(message: string) => void>();
 function mount(
   response: 'ATTENDING' | 'NOT_ATTENDING' | 'UNANSWERED' = 'ATTENDING',
@@ -31,7 +32,12 @@ function mount(
   render(
     <QueryClientProvider client={client}>
       <SnackbarProvider>
-        <DiningAttendancePage diningId="42" onSubmitted={submitted} />
+        <DiningAttendancePage
+          open
+          onOpenChange={onOpenChange}
+          diningId="42"
+          onSubmitted={submitted}
+        />
       </SnackbarProvider>
     </QueryClientProvider>,
   );
@@ -41,6 +47,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   submitted.mockClear();
+  onOpenChange.mockClear();
 });
 
 it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
@@ -109,11 +116,12 @@ it('미응답 직접 진입은 빈 선택으로 시작한다', async () => {
   expect(screen.getByRole('radio', { name: '불참' })).not.toBeChecked();
 });
 
-it('마감된 수정 URL은 입력 없이 안내와 뒤로가기를 제공한다', async () => {
+it('마감된 수정 URL은 입력 없이 안내를 표시하고 Esc로 닫는다', async () => {
   mount('ATTENDING', true);
-  expect(await screen.findByRole('heading', { name: '회식 참여 여부' })).toBeVisible();
+  expect(await screen.findByText(/기한이 지났어요/)).toBeVisible();
   expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
+  await userEvent.keyboard('{Escape}');
+  expect(onOpenChange.mock.calls[0]?.[0]).toBe(false);
 });
 
 it('선택 후 마감 시각이 지나면 서버 요청 전에 입력을 잠근다', async () => {
@@ -126,4 +134,36 @@ it('선택 후 마감 시각이 지나면 서버 요청 전에 입력을 잠근�
   expect(await screen.findByText('참석 조사가 마감되었어요.')).toBeVisible();
   expect(screen.getByRole('button', { name: '수정' })).toBeDisabled();
   expect(save).not.toHaveBeenCalled();
+});
+
+it('수정 시트는 예약 안내와 뒤풀이 용어, 실제 한국 시작 시간을 표시한다', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-10T09:30:00Z'));
+  mount();
+  expect(await screen.findByRole('dialog', { name: '참석 여부 수정' })).toBeInTheDocument();
+  expect(await screen.findByRole('form', { name: '뒤풀이 참여 여부' })).toBeInTheDocument();
+  expect(screen.getByText('사전 조사 인원을 기준으로 식당을 예약해요')).toBeVisible();
+  expect(screen.getByRole('radiogroup', { name: '뒤풀이 18:30' })).toBeInTheDocument();
+  expect(screen.queryByText(/회식/)).not.toBeInTheDocument();
+});
+
+it('저장 중에는 선택과 중복 제출을 막고 성공은 한 번만 알린다', async () => {
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const save = vi.fn<() => Promise<Response>>(async () => {
+    await gate;
+    return HttpResponse.json({ response: 'NOT_ATTENDING', respondedAt: new Date().toISOString() });
+  });
+  server.use(http.put(`${apiBaseUrl}/api/afterparties/42/response`, save));
+  mount();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole('radio', { name: '불참' }));
+  const button = screen.getByRole('button', { name: '수정' });
+  await user.dblClick(button);
+  expect(button).toBeDisabled();
+  expect(screen.getByRole('radio', { name: '참석' })).toBeDisabled();
+  expect(save).toHaveBeenCalledTimes(1);
+  release?.();
+  await vi.waitFor(() => expect(submitted).toHaveBeenCalledTimes(1));
 });

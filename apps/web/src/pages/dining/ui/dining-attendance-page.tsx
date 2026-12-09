@@ -1,88 +1,107 @@
-/** 기존 응답을 수정 초안으로 제공하고 저장·취소 뒤에는 해당 뒤풀이 상세로 복귀합니다. */
-import { Box, VStack } from '@seed-design/react';
-import { Text } from '@yapp-plus/ui';
-import type { ReactNode } from 'react';
-import { BackButton } from '@/app/navigation/back-button';
+/** 상세 위에서 기존 참석 응답을 편집하며 닫기·저장 후 탐색은 Activity가 소유합니다. */
+import { VStack } from '@seed-design/react';
+import {
+  BottomSheetContent,
+  BottomSheetRoot,
+  Text,
+  type BottomSheetRootProps,
+} from '@yapp-plus/ui';
+import { useId, type ReactNode } from 'react';
 import { useDiningDetail } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
-import { DiningHeader, DiningPageFrame } from './dining-page-frame';
 import { DiningResponseForm } from './dining-response-form';
-import { detailPage, page } from './dining-page.css';
+import { closedNoticeBox } from './dining-attendance-section.css';
 import {
-  surveySection,
-  closedSurveySection,
-  closedNoticeBox,
-} from './dining-attendance-section.css';
+  sheetContent,
+  sheetHandle,
+  sheetHandleArea,
+  sheetContainer,
+} from './dining-attendance-sheet.css';
 
-/** 초안은 화면을 떠날 때 폐기합니다. 저장 성공 문구는 onSubmitted로 전달해 호출자가 알림·복귀를 처리합니다. */
+type DiningAttendanceSheetProps = {
+  open: boolean;
+  onOpenChange: NonNullable<BottomSheetRootProps['onOpenChange']>;
+  layerIndex?: number;
+  children: ReactNode;
+};
+
+/** 시트 수명·접근성 제목과 스크롤 영역을 공유하며 내용은 호출자가 제공합니다. */
+export function DiningAttendanceSheet({
+  children,
+  layerIndex,
+  ...props
+}: DiningAttendanceSheetProps) {
+  const titleId = useId();
+  const descriptionId = useId();
+  return (
+    <BottomSheetRoot {...props}>
+      <BottomSheetContent
+        layerIndex={layerIndex}
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
+        showHandle={false}
+        showCloseButton={false}
+        className={sheetContent}
+      >
+        <div className={sheetHandleArea} aria-hidden="true">
+          <div className={sheetHandle} />
+        </div>
+        <VStack gap="x5" className={sheetContainer}>
+          <VStack gap="x1_5" align="flex-start" width="full">
+            <Text as="h2" id={titleId} textStyle="t7Bold">
+              참석 여부 수정
+            </Text>
+            <Text as="p" id={descriptionId} textStyle="t4Medium" color="fg.neutralMuted">
+              사전 조사 인원을 기준으로 식당을 예약해요
+            </Text>
+          </VStack>
+          {children}
+        </VStack>
+      </BottomSheetContent>
+    </BottomSheetRoot>
+  );
+}
+
+/** 초안은 시트를 떠날 때 폐기하며 저장 성공 문구를 상위 알림·탐색으로 전달합니다. */
 export function DiningAttendancePage({
   diningId,
   onSubmitted,
-}: {
+  ...props
+}: Omit<DiningAttendanceSheetProps, 'children'> & {
   diningId: string;
   onSubmitted: (message: string) => void;
 }) {
-  const backButton = (
-    <BackButton
-      fallbackActivityName="DiningDetail"
-      fallbackActivityParams={{ diningId }}
-      iconOnly
-    />
-  );
   return (
-    <VStack as="main" className={[page, detailPage].join(' ')}>
-      <DiningQueryBoundary
-        diningId={diningId}
-        fallbackHeader={<DiningHeader title="참석 여부" backButton={backButton} />}
-      >
-        <DiningAttendanceContent
-          diningId={diningId}
-          backButton={backButton}
-          onSubmitted={onSubmitted}
-        />
+    <DiningAttendanceSheet {...props}>
+      <DiningQueryBoundary diningId={diningId}>
+        <DiningAttendanceContent diningId={diningId} onSubmitted={onSubmitted} />
       </DiningQueryBoundary>
-    </VStack>
+    </DiningAttendanceSheet>
   );
 }
 
 function DiningAttendanceContent({
   diningId,
-  backButton,
   onSubmitted,
 }: {
   diningId: string;
-  backButton: ReactNode;
   onSubmitted: (message: string) => void;
 }) {
   const query = useDiningDetail(diningId);
   const dining = query.data;
   const canRespond = dining.state === 'OPEN' && Date.parse(dining.deadline) > query.dataUpdatedAt;
-  return (
-    <DiningPageFrame
-      dining={dining}
-      now={query.dataUpdatedAt}
-      backButton={backButton}
-      navigationTitle={dining.response === 'UNANSWERED' ? '참석 여부' : '참석 여부 수정'}
-      showDeadlineBadge={canRespond && dining.response === 'UNANSWERED'}
-    >
-      {canRespond ? (
-        <DiningResponseForm
-          key={diningId}
-          diningId={diningId}
-          deadline={dining.deadline}
-          initialResponse={dining.response === 'UNANSWERED' ? undefined : dining.response}
-          onSubmitted={onSubmitted}
-        />
-      ) : (
-        <Box as="section" className={[surveySection, closedSurveySection].join(' ')}>
-          <Text as="h2" textStyle="t5Bold">
-            회식 참여 여부
-          </Text>
-          <Text as="p" textStyle="t4Regular" className={closedNoticeBox}>
-            {'기한이 지났어요. 변경은 운영진에게 문의해 주세요.\n정산은 다음날부터 가능해요.'}
-          </Text>
-        </Box>
-      )}
-    </DiningPageFrame>
+  return canRespond ? (
+    <DiningResponseForm
+      key={diningId}
+      diningId={diningId}
+      deadline={dining.deadline}
+      initialResponse={dining.response === 'UNANSWERED' ? undefined : dining.response}
+      onSubmitted={onSubmitted}
+      sheet={{ startsAt: dining.startsAt }}
+    />
+  ) : (
+    <Text as="p" textStyle="t4Regular" className={closedNoticeBox}>
+      {'기한이 지났어요. 변경은 운영진에게 문의해 주세요.\n정산은 다음날부터 가능해요.'}
+    </Text>
   );
 }

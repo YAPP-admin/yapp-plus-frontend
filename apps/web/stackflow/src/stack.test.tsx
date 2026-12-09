@@ -1312,14 +1312,9 @@ it('회식 신청 직접 진입은 실제 상세를 조회하고 뒤로가면 �
   );
   window.history.replaceState({}, '', '/dining/42/attendance');
   renderStack();
-  const notice = await screen.findByText(/정산은 다음날부터 가능해요/);
-  const attendancePage = notice.closest('main');
-  if (!attendancePage) {
-    throw new Error('마감 안내를 표시하는 참석 화면이 필요합니다.');
-  }
-  const view = within(attendancePage);
-  expect(notice).toBeVisible();
-  await userEvent.click(view.getByRole('button', { name: '뒤로가기' }));
+  const view = await waitForDiningSheet();
+  expect(await view.findByText(/정산은 다음날부터 가능해요/)).toBeVisible();
+  await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
   const detail = await waitForTopHeading('참석 여부');
   expect(detail.getByRole('heading', { name: 'API 회식' })).toBeVisible();
@@ -1644,17 +1639,17 @@ it('기본 개발 응답으로 첫 투표·수정 취소·응답 수정을 이�
   let detail = await waitForTopHeading('참석 여부');
   await user.click(await detail.findByRole('radio', { name: '참석' }));
   await user.click(detail.getByRole('button', { name: '제출하기' }));
-  expect(await detail.findByText('내 응답')).toBeVisible();
+  expect(await detail.findByText('뒤풀이')).toBeVisible();
   expect(detail.getByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
   await user.click(detail.getByRole('link', { name: '수정' }));
-  let edit = await waitForTopHeading('참석 여부 수정');
+  let edit = await waitForDiningSheet();
   await user.click(edit.getByRole('radio', { name: '불참' }));
-  await user.click(edit.getByRole('button', { name: '뒤로가기' }));
+  await user.keyboard('{Escape}');
   detail = await waitForTopHeading('참석 여부');
   expect(detail.getByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
   await user.click(detail.getByRole('link', { name: '수정' }));
-  edit = await waitForTopHeading('참석 여부 수정');
-  expect(edit.getByRole('radio', { name: '참석' })).toBeChecked();
+  edit = await waitForDiningSheet();
+  expect(await edit.findByRole('radio', { name: '참석' })).toBeChecked();
   await user.click(edit.getByRole('radio', { name: '불참' }));
   await user.click(edit.getByRole('button', { name: '수정' }));
   detail = await waitForTopHeading('참석 여부');
@@ -1688,8 +1683,8 @@ it('응답 수정 직접 진입은 저장 후 부모 상세와 최신 응답·�
   );
   window.history.replaceState({}, '', '/dining/42/attendance');
   renderStack();
-  const edit = await waitForTopHeading('참석 여부 수정');
-  expect(edit.getByRole('radio', { name: '참석' })).toBeChecked();
+  const edit = await waitForDiningSheet();
+  expect(await edit.findByRole('radio', { name: '참석' })).toBeChecked();
   await userEvent.click(edit.getByRole('radio', { name: '불참' }));
   await userEvent.click(edit.getByRole('button', { name: '수정' }));
   await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
@@ -1723,14 +1718,14 @@ it('응답 수정의 뒤로가기·브라우저 뒤로가기는 저장하지 않
   renderStack();
   let detail = await waitForTopHeading('참석 여부');
   await userEvent.click(detail.getByRole('link', { name: '수정' }));
-  let edit = await waitForTopHeading('참석 여부 수정');
+  let edit = await waitForDiningSheet();
   await userEvent.click(edit.getByRole('radio', { name: '불참' }));
-  await userEvent.click(edit.getByRole('button', { name: '뒤로가기' }));
+  await userEvent.keyboard('{Escape}');
   detail = await waitForTopHeading('참석 여부');
   expect(within(detail.getByRole('region', { name: '참석 응답' })).getByText('참석')).toBeVisible();
   await userEvent.click(detail.getByRole('link', { name: '수정' }));
-  edit = await waitForTopHeading('참석 여부 수정');
-  expect(edit.getByRole('radio', { name: '참석' })).toBeChecked();
+  edit = await waitForDiningSheet();
+  expect(await edit.findByRole('radio', { name: '참석' })).toBeChecked();
   await userEvent.click(edit.getByRole('radio', { name: '불참' }));
   act(() => window.history.back());
   await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
@@ -1782,4 +1777,38 @@ it('받을 돈 증빙은 선택한 사진부터 열고 전환·뒤로가기 후 
   await userEvent.click(await screen.findByRole('button', { name: '전체보기 뒤로가기' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(page.getByRole('tab', { name: '송금 완료 19' })).toHaveAttribute('aria-selected', 'true');
+});
+
+/** 화면 이동 대신 열린 수정 모달 안에서 입력과 닫기 동작을 검증합니다. */
+async function waitForDiningSheet() {
+  const dialog = await screen.findByRole('dialog', { name: '참석 여부 수정' }, { timeout: 5000 });
+  // happy-dom에는 실제 레이아웃·전환이 없어 SEED의 초기 이동을 해제합니다.
+  dialog.style.transform = 'none';
+  return within(dialog);
+}
+
+it('저장 중 시트를 닫아도 늦은 응답이 뒤풀이 상세를 추가로 닫지 않는다', async () => {
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const save = vi.fn<() => Promise<Response>>(async () => {
+    await gate;
+    return HttpResponse.json({ response: 'ATTENDING', respondedAt: new Date().toISOString() });
+  });
+  server.use(http.put(`${apiBaseUrl}/api/afterparties/1/response`, save));
+  window.history.replaceState({}, '', '/dining/1/attendance');
+  renderStack();
+  const view = await waitForDiningSheet();
+  await userEvent.click(await view.findByRole('radio', { name: '참석' }));
+  await userEvent.click(view.getByRole('button', { name: '제출하기' }));
+  await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/1'));
+  await act(async () => {
+    release?.();
+    await gate;
+  });
+  await waitForTopHeading('참석 여부');
+  expect(window.location.pathname).toBe('/dining/1');
 });

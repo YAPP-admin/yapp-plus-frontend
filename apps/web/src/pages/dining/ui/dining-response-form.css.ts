@@ -34,9 +34,10 @@ export const responseChoice = style({
   minHeight: '48px',
   justifyContent: 'center',
   color: vars.$color.fg.neutralMuted,
-  fontSize: vars.$fontSize.t4,
+  fontSize: vars.$fontSize.t5,
+  lineHeight: vars.$lineHeight.t5,
   fontWeight: vars.$fontWeight.medium,
-  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  border: `1px solid ${vars.$color.stroke.neutralWeak}`,
   borderRadius: vars.$radius.r3,
   selectors: {
     '&[data-checked]': {
@@ -52,9 +53,25 @@ export const responseChoice = style({
   },
 });
 
-export const responseChoiceLabel = style({ color: 'inherit', font: 'inherit' });
+export const responseChoiceLabel = style({
+  color: 'inherit',
+  font: 'inherit',
+  // SEED 기본 라디오의 표시점 정렬 여백은 가운데 정렬한 선택 버튼에서 제외합니다.
+  marginTop: 0,
+});
 
 export const responseNoticeIcon = style({
   flexShrink: 0,
   '@media': { '(prefers-color-scheme: dark)': { filter: 'invert(1)' } },
 });
+
+export const sheetForm = style({ gap: vars.$dimension.x5, width: '100%' });
+export const sheetBody = style({ width: '100%' });
+export const sheetFooter = style({ width: '100%' });
+export const sheetNotice = style([
+  responseNotice,
+  {
+    marginTop: vars.$dimension.x3_5,
+    padding: vars.$dimension.x3_5,
+  },
+]);

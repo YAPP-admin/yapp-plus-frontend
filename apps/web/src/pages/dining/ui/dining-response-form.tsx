@@ -23,6 +23,10 @@ import {
   responseNotice,
   responseNoticeIcon,
   responseSubmit,
+  sheetForm,
+  sheetBody,
+  sheetFooter,
+  sheetNotice,
 } from './dining-response-form.css';
 
 /** 초기 응답은 마운트할 때만 복사하며 재조회로 초안을 덮어쓰지 않습니다. 저장 후 화면 복귀는 호출자가 결정합니다. */
@@ -31,11 +35,14 @@ export function DiningResponseForm({
   deadline,
   initialResponse,
   onSubmitted,
+  sheet,
 }: {
   diningId: string;
   deadline: string;
   initialResponse?: AfterpartyVoteRequest['response'];
   onSubmitted?: (message: string) => void;
+  /** 수정 시트에서는 상세 정보 대신 선택 그룹에 실제 뒤풀이 시작 시각을 표시합니다. */
+  sheet?: { startsAt: string };
 }) {
   const [response, setResponse] = useState<AfterpartyVoteRequest['response'] | undefined>(
     initialResponse,
@@ -65,8 +72,8 @@ export function DiningResponseForm({
   return (
     <VStack
       as="form"
-      className={responseForm}
-      aria-label="회식 참여 여부"
+      className={sheet ? sheetForm : responseForm}
+      aria-label="뒤풀이 참여 여부"
       onSubmit={(event) => {
         event.preventDefault();
         if (!response || blocked) {
@@ -101,15 +108,61 @@ export function DiningResponseForm({
         );
       }}
     >
-      <Box as="section" className={responseBody}>
+      <DiningResponseFields
+        response={response}
+        onResponseChange={setResponse}
+        initialResponse={initialResponse}
+        sheet={sheet}
+        blocked={blocked}
+        pending={mutation.isPending}
+      />
+    </VStack>
+  );
+}
+
+/** 실제 폼과 Storybook에서 동일한 단일 선택·안내·제출 UI를 사용합니다. */
+export function DiningResponseFields({
+  response,
+  onResponseChange,
+  initialResponse,
+  sheet,
+  blocked,
+  pending,
+}: {
+  response?: AfterpartyVoteRequest['response'];
+  onResponseChange: (response: AfterpartyVoteRequest['response']) => void;
+  initialResponse?: AfterpartyVoteRequest['response'];
+  sheet?: { startsAt: string };
+  blocked: boolean;
+  pending: boolean;
+}) {
+  return (
+    <>
+      <Box as="section" className={sheet ? sheetBody : responseBody}>
         <RadioGroup
-          label={<Text textStyle="t5Bold">회식 참여 여부</Text>}
+          label={
+            sheet ? (
+              <HStack gap="x1_5" align="center">
+                <Text textStyle="t4Bold">뒤풀이</Text>
+                <Text textStyle="t3Medium" color="fg.neutralSubtle">
+                  {new Intl.DateTimeFormat('ko-KR', {
+                    timeZone: 'Asia/Seoul',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hourCycle: 'h23',
+                  }).format(new Date(sheet.startsAt))}
+                </Text>
+              </HStack>
+            ) : (
+              <Text textStyle="t5Bold">뒤풀이 참여 여부</Text>
+            )
+          }
           name="response"
           value={response ?? ''}
           disabled={blocked}
           onValueChange={(value) => {
             if (value === 'ATTENDING' || value === 'NOT_ATTENDING') {
-              setResponse(value);
+              onResponseChange(value);
             }
           }}
         >
@@ -129,7 +182,7 @@ export function DiningResponseForm({
           </Grid>
         </RadioGroup>
         {initialResponse ? (
-          <HStack align="center" gap="x3" className={responseNotice}>
+          <HStack align="center" gap="x3" className={sheet ? sheetNotice : responseNotice}>
             <img
               src="/images/settlement/info.svg"
               width={16}
@@ -150,18 +203,18 @@ export function DiningResponseForm({
           </Text>
         )}
       </Box>
-      <Box as="footer" className={responseFooter}>
+      <Box as="footer" className={sheet ? sheetFooter : responseFooter}>
         <ActionButton
           className={responseSubmit}
           size="large"
           type="submit"
           variant="brandSolid"
-          loading={mutation.isPending}
+          loading={pending}
           disabled={!response || blocked}
         >
           {initialResponse ? '수정' : '제출하기'}
         </ActionButton>
       </Box>
-    </VStack>
+    </>
   );
 }

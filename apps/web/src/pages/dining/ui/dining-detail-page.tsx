@@ -1,4 +1,4 @@
-/** 서버에서 조회한 회식 정보와 본인 응답을 표시합니다. */
+/** 서버에서 조회한 뒤풀이 정보와 본인 응답을 표시합니다. */
 'use client';
 
 import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
@@ -81,8 +81,20 @@ function DiningDetailContent({
       }
       now={query.dataUpdatedAt}
       navigationTitle="참석 여부"
-      showDeadlineBadge={showResponseForm || showSettlement}
+      showDeadlineBadge={canRespond || showSettlement}
+      deadlineLabel={showResponseForm || showSettlement ? '마감 기한' : '조사 기한'}
       settlementOpen={showSettlement}
+      action={
+        !showSettlement && canRespond && dining.response !== 'UNANSWERED' ? (
+          <ActivityLink
+            className={editButton}
+            activityName="DiningAttendance"
+            activityParams={{ diningId }}
+          >
+            수정
+          </ActivityLink>
+        ) : undefined
+      }
     >
       {showSettlement && hasProvidedSettlements && (
         <DiningSettlementSection items={settlements} diningId={diningId} />
@@ -96,7 +108,7 @@ function DiningDetailContent({
           aria-label="마감 안내"
         >
           <Text as="h2" textStyle="t5Bold">
-            회식 참여 여부
+            뒤풀이 참여 여부
           </Text>
           <Text as="p" textStyle="t4Regular" className={closedNoticeBox}>
             {'기한이 지났어요. 변경은 운영진에게 문의해 주세요.\n정산은 다음날부터 가능해요.'}
@@ -112,23 +124,17 @@ function DiningDetailContent({
           >
             <HStack align="center" justify="space-between" mb="x4">
               <Text as="h2" textStyle="t5Bold">
-                회식 참여 여부
+                뒤풀이 참여 여부
               </Text>
-              {canRespond && (
-                <ActivityLink
-                  className={editButton}
-                  activityName="DiningAttendance"
-                  activityParams={{ diningId }}
-                >
-                  수정
-                </ActivityLink>
-              )}
             </HStack>
             <HStack className={answerSummaryItem}>
               <Text textStyle="t4Medium" color="fg.neutralSubtle">
-                내 응답
+                뒤풀이
               </Text>
-              <Text textStyle="t5Bold">
+              <Text
+                textStyle="t5Bold"
+                color={dining.response === 'ATTENDING' ? 'fg.brand' : 'fg.neutralMuted'}
+              >
                 {
                   { UNANSWERED: '미응답', ATTENDING: '참석', NOT_ATTENDING: '불참' }[
                     dining.response
