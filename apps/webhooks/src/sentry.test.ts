@@ -71,6 +71,100 @@ describe('Sentry 웹훅', () => {
     expect(toDiscordMessage(message).allowed_mentions.parse).toEqual([]);
   });
 
+  it('허용한 진단 정보만 정제해 Discord에 표시한다', async () => {
+    const send = vi
+      .fn<(message: SentryAlertMessageV1) => Promise<void>>()
+      .mockResolvedValue(undefined);
+    const body = {
+      ...payload,
+      data: {
+        ...payload.data,
+        event: {
+          ...event,
+          tags: [
+            ['environment', 'production'],
+            ['screen', '/attendance/:detail'],
+            ['api_method', 'GET'],
+            ['api_endpoint', '/api/generations/123/sessions?token=secret'],
+            ['http_status', '503'],
+            ['user', 'private-user'],
+          ],
+          exception: {
+            values: [
+              {
+                type: 'TypeError',
+                value: 'private value',
+                stacktrace: {
+                  frames: [
+                    { in_app: false, filename: '/private/vendor.js', lineno: 1 },
+                    {
+                      in_app: true,
+                      filename: 'https://app.example/src/attendance.tsx?token=secret',
+                      lineno: 42,
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+    expect((await post(await signedRequest(JSON.stringify(body)), send)).status).toBe(202);
+    const message = send.mock.calls[0]?.[0];
+    expect(message).toMatchObject({
+      screen: '/attendance/:detail',
+      method: 'GET',
+      endpoint: '/api/generations/123/sessions',
+      status: '503',
+      errorType: 'TypeError',
+      location: 'attendance.tsx:42',
+    });
+    expect(JSON.stringify(message)).not.toMatch(/secret|private-user|private value|vendor/);
+    if (!message) {
+      throw new Error('큐 메시지가 없습니다');
+    }
+    const embed = toDiscordMessage(message).embeds[0];
+    expect(embed?.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'API', value: 'GET /api/generations/123/sessions 503' }),
+        expect.objectContaining({ name: '화면', value: '/attendance/:detail' }),
+        expect.objectContaining({ name: '코드 위치', value: 'attendance.tsx:42' }),
+      ]),
+    );
+    expect(embed?.timestamp).toBe('2026-12-09T00:00:00.000Z');
+  });
+
+  it('잘못된 선택 정보는 생략하고 알림을 보낸다', async () => {
+    const send = vi
+      .fn<(message: SentryAlertMessageV1) => Promise<void>>()
+      .mockResolvedValue(undefined);
+    const body = {
+      ...payload,
+      data: {
+        ...payload.data,
+        event: {
+          ...event,
+          tags: [
+            ['environment', 'production'],
+            ['screen', 'https://example.com/private'],
+            ['api_endpoint', 'https://example.com/private'],
+            ['api_method', 'TRACE'],
+            ['http_status', 'secret'],
+          ],
+          exception: { values: 'invalid' },
+        },
+      },
+    };
+    expect((await post(await signedRequest(JSON.stringify(body)), send)).status).toBe(202);
+    const message = send.mock.calls[0]?.[0];
+    expect(message).not.toHaveProperty('screen');
+    expect(message).not.toHaveProperty('endpoint');
+    expect(message).not.toHaveProperty('method');
+    expect(message).not.toHaveProperty('status');
+    expect(message).not.toHaveProperty('errorType');
+  });
+
   it('변조된 본문과 누락된 서명을 거부한다', async () => {
     const send = vi
       .fn<(message: SentryAlertMessageV1) => Promise<void>>()

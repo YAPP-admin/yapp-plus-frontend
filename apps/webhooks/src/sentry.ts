@@ -1,6 +1,7 @@
 // Sentry가 서명한 원본 요청을 검증하고 큐에 저장할 알림으로 변환합니다.
 import { z } from 'zod';
 
+import { extractDiagnostics } from './diagnostics';
 import type { SentryAlertMessageV1 } from './message';
 
 const PROJECTS = new Map<number, SentryAlertMessageV1['project']>([
@@ -37,6 +38,7 @@ const eventSchema = z.object({
   tags: z.array(z.tuple([z.string(), z.string()])).optional(),
   release: z.string().nullish(),
   datetime: z.string().nullish(),
+  exception: z.unknown().optional(),
 });
 
 const actionSchema = z.object({ action: z.string() });
@@ -119,6 +121,7 @@ function parseSentryAlert(body: ArrayBuffer, resource: string | null): AlertResu
       title: event.title,
       rule,
       url: url.data,
+      ...extractDiagnostics(event.tags, event.exception),
       ...(event.release ? { release: event.release } : {}),
       ...(event.datetime ? { occurredAt: event.datetime } : {}),
     },
