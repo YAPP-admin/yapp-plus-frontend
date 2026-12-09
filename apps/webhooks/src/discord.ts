@@ -1,4 +1,6 @@
 // 정규화한 Sentry 알림을 Discord webhook 메시지로 변환합니다.
+import type { RESTPostAPIWebhookWithTokenJSONBody } from 'discord-api-types/v10';
+
 import type { SentryAlertMessageV1 } from './message';
 
 const truncate = (value: string, maximum: number) =>
@@ -20,5 +22,5 @@ export function toDiscordMessage(message: SentryAlertMessageV1) {
   return {
     allowed_mentions: { parse: [] },
     embeds: [{ title: truncate(message.title, 256), url: message.url, fields }],
-  };
+  } satisfies RESTPostAPIWebhookWithTokenJSONBody;
 }

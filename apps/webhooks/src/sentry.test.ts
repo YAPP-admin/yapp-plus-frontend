@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { toDiscordMessage } from './discord';
-import worker from './index';
+import { app as worker } from './index';
 import type { SentryAlertMessageV1 } from './message';
 
 const SECRET = 'test-secret';

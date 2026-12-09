@@ -12,5 +12,7 @@
 
 Sentry의 숫자 프로젝트 ID를 현재 조직의 웹·관리자·모바일 slug에 대응하고 환경은 event tags에서 읽는다. 실제 Sentry payload는 아직 검증하지 않았다. `SentryAlertMessageV1`만 큐에 저장한다. development는 `sentry-frontend-dev`, production은
 `sentry-frontend-prod`로 전송한다. 환경을 추정하거나 다른 환경으로 대체하지 않는다.
-Discord `429`는 지정 대기 시간, timeout·네트워크·5xx는 최대 5회 지연 재시도한다. 다른 4xx는
-실패 큐로 보낸다. 실패 보관 성공 전 원본을 확인 처리하지 않는다.
+Discord 전송의 `429`, timeout·네트워크 오류와 5xx는 최초 시도 후 최대 3회 재시도한다.
+`429`는 Discord 대기 시간을 따르고 나머지는 30·60·120초 간격으로 재시도한다. 24시간을 넘는
+대기 시간은 실패로 기록한다. 일반 4xx·잘못된 설정과 최종 실패는 민감값 없이 기록하고 확인
+처리한다. 실패 큐는 없으며 Queue 중복 전달과 최종 실패의 유실 가능성을 허용한다.

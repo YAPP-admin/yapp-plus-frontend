@@ -60,3 +60,47 @@ Sentry 서명 계약과 Hono 경로·Zod 검증은 공식 문서를 기준으로
 
 관련 포맷·린트·타입 검사, Vitest 14개, Wrangler dry-run을 새로 실행해 통과했다. Turbo 작업
 결과 캐시 재사용은 없다. 실제 Sentry 전달·Queue 연결·Discord 전송·전체 검사는 실행하지 않았다.
+
+## 3단계: Discord 단일 전송과 실패 기록
+
+사용자 선택에 따라 재시도·실패 보관 큐·재전송을 제외했다. Worker에 Queue producer·consumer를
+연결하고 Discord webhook에 `wait=true`로 한 번 전송한다. 전송 실패는 원문·URL·secret 없이
+사유를 로그에 남기고 완료 처리한다. Queue `max_retries`는 0이며 실패한 알림은 유실될 수 있다.
+Queue 자체의 중복 전달 가능성은 남는다.
+
+- 새로 실행: 관련 포맷·린트·타입 검사, Vitest 20개, Wrangler dry-run 빌드 통과.
+- 새로 실행: 429·404·500·네트워크 오류·설정 누락·잘못된 메시지에서 단일 시도·실패 기록·확인 처리 검증.
+- 새로 실행: 로컬 Wrangler에서 서명된 요청 202, 로컬 Queue 소비, Discord 설정 누락 기록을 확인했다.
+- 최초 린트·타입 검사에서 테스트 타입과 미들웨어 경고가 발생했고 수정 후 통과했다.
+- Turbo 작업 결과 캐시 재사용은 없다. 실제 Queue 생성·secret 등록·Discord 전송·배포는 미실행이다.
+- 실패 기록 확인은 Cloudflare 로그 접근에 의존하며 알림 유실 시 자동 복구가 없다.
+
+### Discord API 타입 적용
+
+사용자 요청으로 `discord-api-types` 0.38.62를 타입 전용 개발 의존성으로 추가하고 Discord
+웹훅 본문을 `RESTPostAPIWebhookWithTokenJSONBody`로 검사한다. 기존 단일 `fetch`와 길이·멘션
+처리는 유지한다. 포맷·린트·타입 검사, 테스트 20개, Wrangler dry-run 빌드를 새로 실행해
+통과했다. Turbo 결과 캐시 재사용과 실제 Discord 전송은 없다.
+
+### 전송 로직 리뷰 반영
+
+Discord URL의 HTTPS·호스트·인증 정보 검사를 Zod로 정리하고, Queue consumer의 검증·전송·실패
+기록을 하나의 try/catch/finally로 단순화했다. 임의의 webhook 경로 형식 검사는 제거했다.
+오류 원문은 secret을 포함할 수 있어 기록하지 않고 고정 사유와 HTTP 상태만 남긴다.
+관련 린트·타입 검사, 테스트 23개와 Wrangler dry-run을 새로 실행해 통과했다. Turbo 결과 캐시
+재사용과 실제 Discord 전송은 없다.
+
+### 재시도 정책 변경
+
+사용자가 기본 재시도 3회를 선택했다. Queue 기본값을 사용하고, 일시 오류만 `retry()`하며 성공과
+영구 오류는 `ack()`한다. `429`는 Discord의 대기 시간을 따르고 다른 일시 오류는 30·60·120초
+간격이다. 실패 큐가 없어 재시도 소진 시 유실된다. 관련 테스트 32개·린트·타입 검사·Wrangler
+배포 없는 빌드를 새로 실행해 통과했다. Turbo 작업 결과 캐시와 실제 Discord 전송은 없다.
+
+### Workers Logs 설정
+
+사용자 요청으로 Workers Logs를 100% 수집하고 요청 URL·헤더가 들어갈 수 있는 invocation log는
+비활성화했다. 실패 로그는 구조화 객체로 기록하며 확인된 프로젝트·환경과 UUID 추적 ID만 포함한다.
+원문·webhook URL·secret은 기록하지 않는다. 관련 포맷·린트·타입 검사, 테스트 32개와 Wrangler
+dry-run 빌드를 새로 실행해 통과했다. 로컬 Queue에서 설정 누락 시 구조화 로그를 확인했다.
+Cloudflare 운영 환경의 실제 로그 저장·검색·요금 한도는 미검증이다.

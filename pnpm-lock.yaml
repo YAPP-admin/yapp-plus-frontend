@@ -742,6 +742,9 @@ importers:
       '@yapp-plus/config':
         specifier: workspace:*
         version: link:../../packages/config
+      discord-api-types:
+        specifier: 0.38.62
+        version: 0.38.62
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -6172,6 +6175,9 @@ packages:
   diff@8.0.4:
     resolution: {integrity: sha512-DPi0FmjiSU5EvQV0++GFDOJ9ASQUVFh5kD+OzOnYdi7n3Wpm9hWWGfB/O2blfHcMVTL5WkQXSnRiK9makhrcnw==}
     engines: {node: '>=0.3.1'}
+
+  discord-api-types@0.38.62:
+    resolution: {integrity: sha512-HaBNBR5/IexJZg4Cvehcvf4jJ1d/0eXkPz0B+qeDTDcgG8t3UAqzRq2Ve9FaJbSbGPHliAAYMEwakSOB0fM79Q==}
 
   dnssd-advertise@1.1.6:
     resolution: {integrity: sha512-Ndrrf6BMPalkQPd/zubL+4YghH2J9NspapQ09uDXwYbvOPkP0oaqf5CkcwJ0b50kS2O3ul6yVu+jz+RY62Cejg==}
@@ -14915,6 +14921,8 @@ snapshots:
   devtools-protocol@0.0.1182435: {}
 
   diff@8.0.4: {}
+
+  discord-api-types@0.38.62: {}
 
   dnssd-advertise@1.1.6: {}
 

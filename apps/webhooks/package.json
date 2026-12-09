@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@yapp-plus/config": "workspace:*",
+    "discord-api-types": "0.38.62",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"

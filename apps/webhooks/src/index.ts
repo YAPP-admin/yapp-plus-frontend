@@ -1,18 +1,22 @@
 // 외부 요청의 경로를 분기하고 Worker의 실행 버전을 노출합니다.
 import { Hono } from 'hono';
 
+import { consumeAlerts } from './consumer';
 import type { SentryAlertMessageV1 } from './message';
 import { receiveSentryAlert } from './sentry';
 
 type WebhooksEnv = {
   Bindings: {
     DEPLOY_COMMIT?: string;
+    WEBHOOKS_DISCORD_DEV_WEBHOOK_URL?: string;
+    WEBHOOKS_DISCORD_PRD_WEBHOOK_URL?: string;
     WEBHOOKS_SENTRY_CLIENT_SECRET?: string;
     ALERT_QUEUE?: { send(message: SentryAlertMessageV1): Promise<void> };
   };
 };
 
-const app = new Hono<WebhooksEnv>();
+// 테스트에서는 HTTP 경계를 직접 호출하고 런타임에서는 fetch와 queue를 함께 노출합니다.
+export const app = new Hono<WebhooksEnv>();
 
 app.use('/health', async (context, next) => {
   if (context.req.method !== 'GET') {
@@ -46,4 +50,7 @@ app.post('/webhooks/sentry', (context) =>
 
 app.notFound(() => new Response(null, { status: 404 }));
 
-export default app;
+export default {
+  fetch: app.fetch,
+  queue: consumeAlerts,
+};
