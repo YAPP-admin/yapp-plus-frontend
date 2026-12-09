@@ -1,0 +1,8 @@
+{
+  // 외부 웹훅 중계 Worker의 독립 실행 설정입니다.
+  "name": "yapp-plus-webhooks",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": true,
+  "preview_urls": false,
+}

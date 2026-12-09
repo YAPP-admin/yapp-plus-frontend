@@ -9,6 +9,7 @@ pmOnFail: ignore
 # pnpm은 공개된 지 24시간이 지나지 않은 패키지 설치를 기본적으로 지연합니다.
 # 장기간 유지할 minimumReleaseAgeExclude를 추가하지 말고 충분히 검증된 버전을 사용합니다.
 catalog:
+  wrangler: 4.169.1
   '@sentry/react': 11.23.0
   '@sentry/react-native': 8.28.1
   '@sentry/tanstackstart-react': 11.23.0
@@ -93,6 +94,8 @@ allowBuilds:
   # EAS CLI의 선택적 관측 모듈입니다. iOS 빌드·제출에는 필요하지 않아 네이티브 설치 스크립트를 허용하지 않습니다.
   dtrace-provider: false
   esbuild: true
+  # Wrangler 로컬 실행과 타입 생성에 필요한 workerd 설치 스크립트입니다. Wrangler 갱신 시 함께 검토합니다.
+  workerd@1.20261127.1: true
   lefthook: true
   # worker는 msw init으로 명시적으로 생성합니다. MSW 업그레이드 시 자동 복사 정책을 재검토합니다.
   msw@2.15.0: false

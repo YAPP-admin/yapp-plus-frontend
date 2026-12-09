@@ -1,0 +1,15 @@
+# 웹훅 계약
+
+## HTTP
+
+- `GET /health`: `200` JSON `{ "status": "ok", "commit": "..." }`. 환경 변수 `DEPLOY_COMMIT`이 없는 로컬 실행은 `commit: null`이다. 의존 서비스 정상 여부는 확인하지 않는다.
+- `/health`의 다른 메서드: `405`, `Allow: GET`.
+- 1단계의 다른 경로: `404`. 이후 `POST /webhooks/sentry`를 추가한다.
+- Sentry 수신: 원본 바이트 서명 확인 후 JSON·대상 검증; 성공 저장은 `202`, 무관한 유효 요청은 `204`, 잘못된 서명은 `401`, 잘못된 본문은 `400`, Content-Type은 `415`, 저장·설정 실패는 `500`.
+
+## 큐·전송
+
+`SentryAlertMessageV1`만 큐에 저장한다. development는 `sentry-frontend-dev`, production은
+`sentry-frontend-prod`로 전송한다. 환경을 추정하거나 다른 환경으로 대체하지 않는다.
+Discord `429`는 지정 대기 시간, timeout·네트워크·5xx는 최대 5회 지연 재시도한다. 다른 4xx는
+실패 큐로 보낸다. 실패 보관 성공 전 원본을 확인 처리하지 않는다.

@@ -51,7 +51,8 @@
         "apps/web/.storybook/**/*.{ts,tsx}",
         "apps/web/src/**/*.stories.{ts,tsx}",
         "**/*.config.{js,ts,mjs,cjs}",
-        "apps/admin/src/server.ts"
+        "apps/admin/src/server.ts",
+        "apps/webhooks/src/index.ts"
       ],
       "rules": {
         "import/no-default-export": "off"
