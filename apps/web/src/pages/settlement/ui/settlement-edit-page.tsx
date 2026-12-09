@@ -2,11 +2,13 @@ import type { FallbackProps } from 'react-error-boundary';
 /** URL·인증·조회 경계를 구성하고 수정 폼의 수명은 하위 컴포넌트에 맡깁니다. */
 import { Suspense } from 'react';
 import { Grid, VStack, Skeleton, VisuallyHidden } from '@seed-design/react';
-import { ActionButton, Text } from '@yapp-plus/ui';
+import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
+import { ActionButton, Icon, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
 import { useNativeAuthSession } from '@/features/auth';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { SettlementEditForm } from './settlement-edit-form';
+import { stepBackButton } from './settlement-roster.css';
 
 /** URL과 인증을 검증하고 최초 상세 응답을 수정 폼에 전달합니다. 재조회로 입력을 덮어쓰지 않습니다. */
 export function SettlementEditPage({
@@ -32,7 +34,7 @@ export function SettlementEditPage({
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
   return (
-    <VStack as="main" minHeight="100%" bg="bg.layerDefault">
+    <VStack as="main" minWidth="0" minHeight="100%" bg="bg.layerDefault">
       <Grid
         as="header"
         columns="44px 1fr 44px"
@@ -42,8 +44,15 @@ export function SettlementEditPage({
         style={{ textAlign: 'center' }}
       >
         {step === 'roster' ? (
-          <ActionButton variant="ghost" onClick={onAmountStep}>
-            뒤로가기
+          <ActionButton
+            type="button"
+            className={stepBackButton}
+            variant="ghost"
+            layout="iconOnly"
+            aria-label="뒤로가기"
+            onClick={onAmountStep}
+          >
+            <Icon svg={<IconChevronLeftLine />} />
           </ActionButton>
         ) : (
           <BackButton
