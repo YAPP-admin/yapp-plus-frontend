@@ -53,6 +53,7 @@ import {
   isNoticeCategory,
   isTabName,
   type NoticeCategory,
+  type CommunityTab,
   type TabName,
   type TabsState,
 } from '@/app/navigation/tab';
@@ -85,6 +86,7 @@ export function TabsActivity() {
     session: stepParams.session ?? initialParams.session,
     attendance: stepParams.attendance ?? initialParams.attendance,
     noticeCategory: stepParams.noticeCategory ?? initialParams.noticeCategory,
+    communityTab: stepParams.communityTab ?? initialParams.communityTab ?? 'dining',
   } satisfies TabsState;
   useTabsUrl(tabsState);
 
@@ -130,7 +132,15 @@ export function TabsActivity() {
           />
         </TabPanel>
         <TabPanel tab="community" active={activeTab === 'community'}>
-          <DiningListPage />
+          <DiningListPage
+            selectedTab={tabsState.communityTab}
+            onTabChange={(communityTab: CommunityTab) => {
+              tabsStep.replaceStep(
+                { ...tabsState, initialTab: 'community', communityTab },
+                { targetActivityId: activity.id },
+              );
+            }}
+          />
         </TabPanel>
         <TabPanel tab="my" active={activeTab === 'my'}>
           <MyPage />
@@ -151,12 +161,14 @@ function readTabsParams(params: unknown): TabsState {
 
   const initialTab = 'initialTab' in params ? params.initialTab : undefined;
   const noticeCategory = 'noticeCategory' in params ? params.noticeCategory : undefined;
+  const communityTab = 'communityTab' in params ? params.communityTab : undefined;
   return {
     ...(isTabName(initialTab) ? { initialTab } : {}),
     session: 'session' in params && params.session === 'team' ? params.session : undefined,
     attendance:
       'attendance' in params && params.attendance === 'attended' ? params.attendance : undefined,
     ...(isNoticeCategory(noticeCategory) ? { noticeCategory } : {}),
+    ...(communityTab === 'dining' || communityTab === 'moim' ? { communityTab } : {}),
   };
 }
 
@@ -439,10 +451,11 @@ export function DevRoutesActivity() {
 }
 
 export function DiningListActivity() {
+  const [communityTab, setCommunityTab] = useState<CommunityTab>('dining');
   return (
     <ActivityScreen title="뒤풀이">
       <PageShell header={null}>
-        <DiningListPage />
+        <DiningListPage selectedTab={communityTab} onTabChange={setCommunityTab} />
       </PageShell>
     </ActivityScreen>
   );

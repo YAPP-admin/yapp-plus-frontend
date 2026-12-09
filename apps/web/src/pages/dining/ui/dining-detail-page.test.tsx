@@ -4,11 +4,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import type { CommunityTab } from '@/app/navigation/tab';
 import { http, HttpResponse } from 'msw';
 import { fakeAppAfterpartyListItemResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { DiningDetailPage } from './dining-detail-page';
 import { DiningListPage } from './dining-list-page';
+
+function CommunityPage({ initialTab = 'dining' }: { initialTab?: CommunityTab }) {
+  const [selectedTab, setSelectedTab] = useState<CommunityTab>(initialTab);
+  return <DiningListPage selectedTab={selectedTab} onTabChange={setSelectedTab} />;
+}
 
 const goBack = vi.hoisted(() => vi.fn<() => void>());
 vi.mock('@stackflow/react', () => ({ useActivity: () => ({ isActive: true }) }));
@@ -100,13 +107,13 @@ it('조회 실패 시 재시도로 상세 정보를 복구한다', async () => {
 it('목록 조회 실패 중에도 커뮤니티 헤더를 유지하고 재시도로 목록을 복구한다', async () => {
   const path = `${apiBaseUrl}/api/afterparties`;
   server.use(http.get(path, () => new HttpResponse(null, { status: 503 })));
-  mount(<DiningListPage />);
+  mount(<CommunityPage />);
   expect(screen.getAllByRole('heading', { name: '커뮤니티' })).toHaveLength(1);
   expect(
     await screen.findByRole('heading', { name: '뒤풀이 정보를 불러오지 못했어요.' }),
   ).toBeVisible();
   expect(screen.getByRole('heading', { name: '커뮤니티' })).toBeVisible();
-  expect(screen.getByRole('navigation', { name: '커뮤니티 메뉴' })).toBeVisible();
+  expect(screen.getByRole('tablist', { name: '커뮤니티 메뉴' })).toBeVisible();
   server.use(http.get(path, () => HttpResponse.json({ items: [item], nextCursor: null })));
   await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('heading', { name: '서버 회식' })).toBeVisible();
@@ -129,7 +136,7 @@ it('목록 다음 페이지와 상태 필터를 서버에 전달한다', async (
       );
     }),
   );
-  mount(<DiningListPage />);
+  mount(<CommunityPage />);
   expect(await screen.findByText('7명 참여')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: '더 보기' }));
   expect(await screen.findByText('다음 회식')).toBeVisible();
@@ -140,7 +147,7 @@ it('목록 다음 페이지와 상태 필터를 서버에 전달한다', async (
 });
 
 it('개발 기본 모킹으로 목록과 상세를 조회한다', async () => {
-  const list = mount(<DiningListPage />);
+  const list = mount(<CommunityPage />);
   expect(await screen.findByText('세션 뒤풀이')).toBeVisible();
   list.unmount();
   mount(<DiningDetailPage diningId="1" />);
@@ -166,7 +173,7 @@ it.each(['목록', '상세'] as const)(
         );
       }),
     );
-    mount(detail ? <DiningDetailPage diningId="42" /> : <DiningListPage />);
+    mount(detail ? <DiningDetailPage diningId="42" /> : <CommunityPage />);
     const loading = await screen.findByRole('region', {
       name: `뒤풀이 ${detail ? '상세를' : '목록을'} 불러오고 있어요`,
     });
@@ -437,4 +444,28 @@ it('정산자와 납부 대상은 역할별 API와 링크를 사용한다', asyn
   expect(screen.getByText('700원')).toBeVisible();
   expect(summaries).toEqual(['10']);
   expect(details).toEqual(['11']);
+});
+
+it('모임 직접 진입은 목록을 조회하지 않고 탭 전환 후 필터를 보존한다', async () => {
+  const requests = vi.fn<() => Response>(() => HttpResponse.json({ items: [], nextCursor: null }));
+  server.use(http.get(`${apiBaseUrl}/api/afterparties`, requests));
+  mount(<CommunityPage initialTab="moim" />);
+  expect(screen.getByText('아직 준비 중이에요')).toBeVisible();
+  expect(requests).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('tab', { name: '뒤풀이' }));
+  await screen.findByRole('button', { name: '투표 마감' });
+  await userEvent.click(screen.getByRole('button', { name: '투표 마감' }));
+  await userEvent.click(screen.getByRole('tab', { name: '모임' }));
+  await userEvent.click(screen.getByRole('tab', { name: '뒤풀이' }));
+  expect(screen.getByRole('button', { name: '투표 마감' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('뒤풀이 조회 오류가 있어도 모임 안내로 전환한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties`, () => new HttpResponse(null, { status: 503 })),
+  );
+  mount(<CommunityPage />);
+  await screen.findByRole('heading', { name: '뒤풀이 정보를 불러오지 못했어요.' });
+  await userEvent.click(screen.getByRole('tab', { name: '모임' }));
+  expect(screen.getByText('아직 준비 중이에요')).toBeVisible();
 });
