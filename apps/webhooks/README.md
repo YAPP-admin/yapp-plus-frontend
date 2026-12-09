@@ -36,3 +36,41 @@ invocation log는 비활성화하고 애플리케이션 로그만 보관한다. 
 Observability에서 `discord_alert_failed`를 검색한다. 실패 사유·HTTP 상태·시도 횟수와 검증된
 프로젝트·환경·추적 ID만 남기며 제목, webhook URL과 오류 원문은 기록하지 않는다.
 실제 저장·검색과 계정의 무료 사용량은 배포 후 확인해야 한다.
+
+## 운영 준비와 배포
+
+운영 Worker는 `yapp-plus-webhooks`, Queue는 `yapp-plus-webhooks-alerts`다. 최초 배포 전에
+Cloudflare 계정에 해당 Queue를 만들고 배포 토큰에 Worker·Queue 설정 권한이 있는지 확인한다.
+Doppler `yapp-plus/prd`에는 다음 세 secret을 등록한다. 값은 터미널 출력·저장소·Actions 로그에
+남기지 않는다.
+
+- `WEBHOOKS_SENTRY_CLIENT_SECRET`: Sentry Internal Integration의 Client Secret
+- `WEBHOOKS_DISCORD_DEV_WEBHOOK_URL`: `sentry-frontend-dev`의 웹훅 URL
+- `WEBHOOKS_DISCORD_PRD_WEBHOOK_URL`: `sentry-frontend-prod`의 웹훅 URL
+
+검증된 `main` push의 영향받는 변경만 CI가 배포한다. 배포 job은 Doppler에서 세 값만 읽어
+권한 0600의 임시 JSON으로 전달하고 종료 시 삭제한다. `--secrets-file`과 `DEPLOY_COMMIT`을
+같은 배포에 전달하며, Actions 요약에 commit·Worker version·주소를 기록하고 `/health`의
+commit을 확인한다. secret 누락 시 배포를 실행하지 않는다. `main` 변경이 없는 secret 교체는
+자동 배포를 트리거하지 않으므로 안전한 재배포 절차를 별도로 마련해야 한다.
+
+최초 연결 시 Sentry의 Webhook URL을 Worker의 `/webhooks/sentry`로 설정하고, 테스트 알림을
+개발·운영 채널 각각에서 검증한다. 신규·재발 및 빈도 규칙, 실제 payload, 1초 응답과 Workers
+Logs 저장을 확인하기 전에는 운영 알림이 동작한다고 간주하지 않는다.
+
+## 중지와 롤백
+
+알림 폭주 시 Sentry 알림 규칙을 비활성화한다. Queue 처리를 일시 중지해야 하면 Cloudflare
+대시보드에서 처리를 일시 중지하거나 다음 명령을 실행한다. 원인 해결 후 `resume-delivery`로 재개한다.
+
+```sh
+pnpm --filter @yapp-plus/webhooks exec wrangler queues pause-delivery yapp-plus-webhooks-alerts
+```
+
+무료 Queue는
+24시간 후 메시지를 삭제할 수 있으므로 중지 시간을 확인한다. `purge`는 메시지를 삭제하므로
+복구 절차로 사용하지 않는다.
+
+배포 장애는 Actions 요약의 Worker version과 commit을 확인한 뒤 `wrangler rollback <version-id>`로
+이전 검증 버전에 복구하고 `/health`의 commit을 재확인한다. 로그나 health 검증만 실패한 경우
+먼저 Cloudflare 배포 상태를 확인하고 중복 배포하지 않는다. secret 교체는 코드 롤백과 별개다.

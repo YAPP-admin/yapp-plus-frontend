@@ -28,7 +28,7 @@
 
 ## 4단계: 배포와 연동 (US3)
 
-- [ ] T018 [US3] `.github/workflows/ci.yml`에 검증된 main의 독립 배포를 연결한다.
+- [x] T018 [US3] `.github/workflows/ci.yml`에 검증된 main의 독립 배포를 연결한다.
 - [ ] T019 [US3] `apps/webhooks/README.md`에 비밀값·연동·관측·롤백을 기록한다.
 - [ ] T020 [US3] `specs/036-webhooks/validation.md`에 실제 채널·알림·배포·복구 결과를 기록한다.
 - [ ] T021 [US3] 전체 결과와 미검증 위험을 제출한다.

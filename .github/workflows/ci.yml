@@ -222,6 +222,115 @@ jobs:
       DOPPLER_TOKEN_PRD: ${{ secrets.DOPPLER_TOKEN_PRD }}
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
 
+  deploy-webhooks:
+    name: Deploy Webhooks Production
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: cloudflare-webhooks-production
+      cancel-in-progress: false
+    env:
+      SOURCE_SHA: ${{ github.sha }}
+      DEPLOYMENT_URL: https://yapp-plus-webhooks.yappplus-official.workers.dev
+    steps:
+      - name: Checkout verified source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up toolchain
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          version: 2026.8.16
+          install_args: --locked
+
+      - name: Detect affected application
+        id: affected
+        uses: ./.github/actions/turbo-affected
+        with:
+          workspace: '@yapp-plus/webhooks'
+          base: ${{ github.event.before }}
+          head: ${{ env.SOURCE_SHA }}
+          force-all: ${{ github.event.before == '0000000000000000000000000000000000000000' }}
+
+      - name: Install dependencies
+        if: steps.affected.outputs.affected == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Doppler CLI
+        if: steps.affected.outputs.affected == 'true'
+        uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4
+
+      - name: Check latest main before deployment
+        id: latest
+        if: steps.affected.outputs.affected == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$latest" = "$SOURCE_SHA" ]; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '이전 실행은 생략하고 최신 main CI 성공을 기다립니다.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Deploy verified Worker
+        id: deploy
+        if: steps.latest.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          secret_file="$RUNNER_TEMP/webhooks-secrets.json"
+          trap 'rm -f "$secret_file"' EXIT
+          export WEBHOOKS_SECRET_FILE="$secret_file"
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/webhooks-deploy.ndjson"
+          rm -f "$WRANGLER_OUTPUT_FILE_PATH"
+          doppler run --no-fallback --only-secrets WEBHOOKS_SENTRY_CLIENT_SECRET,WEBHOOKS_DISCORD_DEV_WEBHOOK_URL,WEBHOOKS_DISCORD_PRD_WEBHOOK_URL -- node -e '
+            const fs = require("node:fs");
+            const keys = ["WEBHOOKS_SENTRY_CLIENT_SECRET", "WEBHOOKS_DISCORD_DEV_WEBHOOK_URL", "WEBHOOKS_DISCORD_PRD_WEBHOOK_URL"];
+            const entries = keys.map((key) => {
+              const value = process.env[key];
+              if (!value) throw new Error("필수 secret 누락: " + key);
+              return [key, value];
+            });
+            fs.writeFileSync(process.env.WEBHOOKS_SECRET_FILE, JSON.stringify(Object.fromEntries(entries)), { mode: 0o600 });
+          '
+          pnpm --filter @yapp-plus/webhooks exec wrangler deploy \
+            --secrets-file "$secret_file" --var "DEPLOY_COMMIT:$SOURCE_SHA" \
+            --message "main:$SOURCE_SHA run:$GITHUB_RUN_ID"
+          version_id=$(jq -er 'select(.type == "deploy") | .version_id | select(type == "string" and length > 0)' "$WRANGLER_OUTPUT_FILE_PATH")
+          {
+            echo "Commit: \`$SOURCE_SHA\`"
+            echo "Worker version: \`$version_id\`"
+            echo "$DEPLOYMENT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify deployment commit
+        if: steps.deploy.outcome == 'success'
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent --show-error "$DEPLOYMENT_URL/health" | \
+              node -e 'let body=""; process.stdin.on("data", chunk => body += chunk); process.stdin.on("end", () => { try { const data = JSON.parse(body); if (data.status !== "ok" || data.commit !== process.env.SOURCE_SHA) process.exitCode = 1; } catch { process.exitCode = 1; } });'; then
+              echo "배포된 Worker의 health SHA를 확인했습니다." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then sleep 3; fi
+          done
+          echo '배포된 Worker의 health SHA를 확인하지 못했습니다. 배포 재실행 전 Cloudflare 버전을 확인하세요.' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Summarize unchanged application
+        if: steps.affected.outputs.affected == 'false'
+        run: echo '웹훅 Worker의 빌드 입력 변경이 없어 배포를 생략했습니다.' >> "$GITHUB_STEP_SUMMARY"
+
   deploy-development:
     name: Deploy ${{ matrix.app }} Development
     needs: verify
