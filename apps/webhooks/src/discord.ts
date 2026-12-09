@@ -12,15 +12,42 @@ export function toDiscordMessage(message: SentryAlertMessageV1) {
     { name: '프로젝트', value: truncate(message.project, 1024), inline: true },
     { name: '환경', value: truncate(message.environment, 1024), inline: true },
     { name: '알림 규칙', value: truncate(message.rule, 1024), inline: false },
+    ...(message.screen
+      ? [{ name: '화면', value: truncate(message.screen, 80), inline: true }]
+      : []),
+    ...(message.endpoint || message.method || message.status
+      ? [
+          {
+            name: 'API',
+            value: truncate(
+              [message.method, message.endpoint, message.status].filter(Boolean).join(' '),
+              320,
+            ),
+            inline: false,
+          },
+        ]
+      : []),
+    ...(message.errorType
+      ? [{ name: '오류 종류', value: truncate(message.errorType, 80), inline: true }]
+      : []),
+    ...(message.location
+      ? [{ name: '코드 위치', value: truncate(message.location, 140), inline: true }]
+      : []),
     ...(message.release
       ? [{ name: 'Release', value: truncate(message.release, 1024), inline: false }]
-      : []),
-    ...(message.occurredAt
-      ? [{ name: '발생 시각', value: truncate(message.occurredAt, 1024), inline: false }]
       : []),
   ];
   return {
     allowed_mentions: { parse: [] },
-    embeds: [{ title: truncate(message.title, 256), url: message.url, fields }],
+    embeds: [
+      {
+        title: truncate(message.title, 256),
+        url: message.url,
+        fields,
+        ...(message.occurredAt && Number.isFinite(Date.parse(message.occurredAt))
+          ? { timestamp: new Date(message.occurredAt).toISOString() }
+          : {}),
+      },
+    ],
   } satisfies RESTPostAPIWebhookWithTokenJSONBody;
 }

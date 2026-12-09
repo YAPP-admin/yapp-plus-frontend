@@ -13,6 +13,12 @@ export const sentryAlertMessageSchema = z.object({
   url: z.url(),
   release: z.string().optional(),
   occurredAt: z.string().optional(),
+  screen: z.string().optional(),
+  endpoint: z.string().optional(),
+  method: z.string().optional(),
+  status: z.string().optional(),
+  errorType: z.string().optional(),
+  location: z.string().optional(),
 });
 
 // 큐의 버전 1 메시지는 사용자 정보나 원본 이벤트를 포함하지 않습니다.
