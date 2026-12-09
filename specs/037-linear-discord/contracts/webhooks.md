@@ -8,3 +8,4 @@
 WEBHOOKS_LINEAR_SIGNING_SECRET과 WEBHOOKS_DISCORD_LINEAR_WEBHOOK_URL을 사용한다.
 SDK 검증 오류 원문과 payload는 로그에 남기지 않는다. URL은 HTTPS linear.app 원문 링크만 허용한다.
 기존 Sentry HTTP 응답·큐 형식과 재시도 정책은 유지한다.
+배포 변수가 WEBHOOKS_LINEAR_ENABLED=false면 기존 secret 존재 여부와 무관하게 503을 반환한다.

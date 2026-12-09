@@ -13,6 +13,7 @@ type WebhooksEnv = {
     WEBHOOKS_DISCORD_PRD_WEBHOOK_URL?: string;
     WEBHOOKS_SENTRY_CLIENT_SECRET?: string;
     WEBHOOKS_LINEAR_SIGNING_SECRET?: string;
+    WEBHOOKS_LINEAR_ENABLED?: string;
     WEBHOOKS_DISCORD_LINEAR_WEBHOOK_URL?: string;
     ALERT_QUEUE?: { send(message: AlertMessageV1): Promise<void> };
   };
@@ -53,15 +54,19 @@ app.post('/webhooks/sentry', (context) =>
 
 app.notFound(() => new Response(null, { status: 404 }));
 
-app.all('/webhooks/linear', (context) =>
-  context.req.method === 'POST'
-    ? receiveLinear(
-        context.req.raw,
-        context.env.WEBHOOKS_LINEAR_SIGNING_SECRET,
-        context.env.ALERT_QUEUE,
-      )
-    : new Response(null, { status: 405, headers: { Allow: 'POST' } }),
-);
+app.all('/webhooks/linear', (context) => {
+  if (context.req.method !== 'POST') {
+    return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+  }
+  if (context.env.WEBHOOKS_LINEAR_ENABLED === 'false') {
+    return new Response(null, { status: 503 });
+  }
+  return receiveLinear(
+    context.req.raw,
+    context.env.WEBHOOKS_LINEAR_SIGNING_SECRET,
+    context.env.ALERT_QUEUE,
+  );
+});
 
 export default {
   fetch: app.fetch,
