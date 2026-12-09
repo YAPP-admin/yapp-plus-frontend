@@ -52,11 +52,26 @@ Doppler `yapp-plus/prd`에는 다음 세 secret을 등록한다. 값은 터미�
 권한 0600의 임시 JSON으로 전달하고 종료 시 삭제한다. `--secrets-file`과 `DEPLOY_COMMIT`을
 같은 배포에 전달하며, Actions 요약에 commit·Worker version·주소를 기록하고 `/health`의
 commit을 확인한다. secret 누락 시 배포를 실행하지 않는다. `main` 변경이 없는 secret 교체는
-자동 배포를 트리거하지 않으므로 안전한 재배포 절차를 별도로 마련해야 한다.
+자동 배포를 트리거하지 않으므로 아래 절차로 동기화한다.
 
 최초 연결 시 Sentry의 Webhook URL을 Worker의 `/webhooks/sentry`로 설정하고, 테스트 알림을
 개발·운영 채널 각각에서 검증한다. 신규·재발 및 빈도 규칙, 실제 payload, 1초 응답과 Workers
 Logs 저장을 확인하기 전에는 운영 알림이 동작한다고 간주하지 않는다.
+
+## Secret 교체
+
+1. 배포가 진행 중이지 않은지 확인하고, Actions 요약과 `/health`에서 현재 Worker가 검증된
+   `main` commit인지 확인한다. 기존 Worker version과 복구할 secret을 안전한 보관소에서 확인한다.
+2. Doppler `yapp-plus/prd`에서 교체할 값을 변경한다. Cloudflare 대시보드의 해당 Worker
+   **Settings → Variables and Secrets**에서 같은 키를 Secret으로 변경하고 Deploy한다. 필요한
+   세 키만 동기화하며 값은 로그나 저장소에 남기지 않는다.
+3. Cloudflare 배포 이력에 새 version이 생성되었는지 확인하고 `/health`의 commit이 그대로인지
+   확인한다. 개발·운영 채널에 각각 테스트 알림을 보내고 전송 결과와 Workers Logs를 확인한다.
+4. 실패하면 Doppler와 Cloudflare의 값을 이전 값으로 각각 복구하고 다시 검증한다. 코드 버전
+   롤백만으로 secret 복구가 완료되었다고 판단하지 않는다.
+
+이 절차는 Worker 설정을 실제 배포한다. 비밀값 교체와 CI 배포가 동시에 실행되지 않도록
+조율하고, 교체 후에는 Doppler를 원본으로 유지한다.
 
 ## 중지와 롤백
 
