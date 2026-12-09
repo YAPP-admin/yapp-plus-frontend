@@ -2,6 +2,8 @@
 
 **브랜치**: `DongjaJ/sgbp0` | **작성일**: 2026-11-25 | **명세**: [spec.md](spec.md)
 
+2026-12-09 후속 갱신 정책은 [화면 복귀 계획](screen-return-policy.md)을 따른다. 아래 최초 구현 기록보다 후속 정책이 우선한다.
+
 ## 요약
 
 별도 ApiErrorBoundary 없이 LocalErrorBoundary·AuthErrorBoundary·AppErrorBoundary로 책임을 나눈다.
@@ -46,8 +48,8 @@ cache·작업 세대를 사용한다. 이슈 #581과 공식 명세를 기준으�
 1. Local은 일반 오류를 ErrorState로 바꾸고 인증 오류는 fallback에서 다시 throw한다.
 2. Auth는 인증 오류만 처리하고 다른 오류는 최종 App 경계로 전파한다. 모든 보호 Activity에 같은 정책을 적용한다.
 3. App은 Provider 바깥 최종 경계이며 Query·라우터 없이 새로고침과 `/` 링크를 제공한다.
-4. 캐시가 있는 Suspense Query의 완료된 오류를 명시적으로 전달한다. 생성 옵션·query key를 다시 만들지 않는다.
-5. 로딩 fallback과 reset을 결합해 캐시가 있는 실패의 reset 직후 재throw·기존 콘텐츠 반짝임을 방지한다.
+4. 성공 데이터가 있으면 일반 재조회 오류는 숨긴다. 초기 실패와 인증·권한 오류만 명시적으로 전달한다. 생성 옵션·query key를 다시 만들지 않는다.
+5. 초기 실패의 수동 재시도는 기존 QueryErrorResetBoundary를 유지한다. 화면 복귀에는 resetQueries를 사용하지 않는다.
 6. GET은 기존 갱신·한 번의 재전송을 유지하고, Mutation은 인증 오류만 throw한다. 입력 검증·일반 제출 오류는 로컬 처리한다.
 7. 재인증 필요는 기존 인증 cache의 `ERROR / AUTH_REQUIRED`로 표현한다. 네이티브 로그아웃·토큰 삭제를 호출하지 않는다.
 8. 갱신 뒤에도 남은 최종 인증 오류만 재인증으로 반영한다. 기존 인증 작업 세대 정책은 유지한다.

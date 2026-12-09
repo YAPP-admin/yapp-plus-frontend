@@ -10,6 +10,7 @@ import { apiBaseUrl, server } from '@/mocks/server';
 import { SettlementEditPage } from './settlement-edit-page';
 
 vi.mock('@/features/auth', () => ({
+  isAuthenticationError: () => false,
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
 vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));

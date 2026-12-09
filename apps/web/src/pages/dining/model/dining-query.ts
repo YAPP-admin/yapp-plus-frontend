@@ -8,6 +8,7 @@ import {
 } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 
 const DINING_ID = zAppAfterpartyDetailResponse.shape.afterpartyId
   .unwrap()
@@ -49,10 +50,6 @@ export function useDiningDetail(diningId: string) {
     select: (data) => DINING_DETAIL_SCHEMA.parse(data),
   });
   useRefetchOnScreenReturn(query);
-  if (query.error && !query.isFetching) {
-    throw query.error instanceof Error
-      ? query.error
-      : new Error('뒤풀이 정보를 불러오지 못했어요.', { cause: query.error });
-  }
+  useThrowQueryError(query);
   return query;
 }

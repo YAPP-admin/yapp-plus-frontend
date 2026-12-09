@@ -336,7 +336,7 @@ it.each([503, 409])(
   },
 );
 
-it('저장 후 재조회 실패는 조회 재시도를 제공하고 저장 오류로 바꾸지 않는다', async () => {
+it('저장 후 일반 재조회 실패는 기존 화면과 제출 성공을 유지한다', async () => {
   let saved = false;
   const deadline = new Date(Date.now() + 60_000).toISOString();
   const save = vi.fn<() => Response>(() => {
@@ -361,7 +361,9 @@ it('저장 후 재조회 실패는 조회 재시도를 제공하고 저장 오�
   mount(<DiningDetailPage diningId="42" />);
   await userEvent.click(await screen.findByRole('radio', { name: '참석' }));
   await userEvent.click(screen.getByRole('button', { name: '제출하기' }));
-  expect(await screen.findByRole('button', { name: '다시 시도' })).toBeVisible();
+  expect(await screen.findByText('참석으로 제출했어요')).toBeVisible();
+  expect(screen.getByRole('heading', { name: '서버 회식' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
   expect(screen.queryByText(/저장하지 못했어요/)).not.toBeInTheDocument();
   expect(save).toHaveBeenCalledTimes(1);
 });

@@ -118,14 +118,14 @@ it.each([9, 10])('결석 %i회의 경고 경계를 적용한다', async (absentC
   );
 });
 
-it('결석 경고 재조회 실패는 내역을 유지한 오류 영역으로 교체한다', async () => {
+it('결석 경고 재조회 실패는 기존 경고와 내역을 유지한다', async () => {
   const { client } = renderPage();
   expect(await screen.findByText('세션 1')).toBeVisible();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(http.get(`${apiBaseUrl}/api/attendance-scores/me`, () => HttpResponse.error()));
   await act(() => client.invalidateQueries({ queryKey: memberScoreQueryOptions().queryKey }));
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('결석 경고 정보를 불러오지 못했어요');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getByText('세션 1')).toBeVisible();
 });
 it('점수 실패가 목록을 막지 않고 최초 내역 오류는 재시도로 복구한다', async () => {
@@ -180,18 +180,16 @@ it('빈 중간 페이지 추가 요청은 중복을 막고 실패 시 자동 중
   expect(await screen.findByText('세션 1')).toBeVisible();
   expect(calls).toBe(3);
 });
-it('재조회 실패는 목록·요약을 공통 오류 UI로 교체한다', async () => {
+it('재조회 실패는 기존 목록과 요약을 유지한다', async () => {
   const { client } = renderPage();
   await screen.findByText('세션 1');
   server.use(http.get(`${apiBaseUrl}/api/attendance-history`, () => HttpResponse.error()));
   await act(async () => {
     await client.invalidateQueries({ queryKey: historyQueryOptions().queryKey });
   });
-  expect(
-    await screen.findByRole('heading', { name: '출석 내역을 불러오지 못했어요.' }),
-  ).toBeVisible();
-  expect(screen.queryByText('세션 1')).not.toBeInTheDocument();
-  expect(screen.queryByText('12회')).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText('세션 1')).toBeVisible();
+  expect(screen.getByText('12회')).toBeVisible();
 });
 
 it('비활성 화면에서는 다음 페이지를 관찰하지 않는다', async () => {

@@ -193,7 +193,7 @@ it('MY 오류는 상세 화면에서 돌아와도 수동 재시도 전까지 유
   expect(calls).toBe(2);
 });
 
-it('성공 cache의 MY 재조회 실패도 복귀 중 재요청 없이 수동 재시도로 복구한다', async () => {
+it('성공 cache의 MY 재조회 실패는 기존 점수를 유지하고 화면 복귀로 복구한다', async () => {
   let calls = 0;
   server.use(
     http.get(scoreUrl, () => {
@@ -207,7 +207,8 @@ it('성공 cache의 MY 재조회 실패도 복귀 중 재요청 없이 수동 �
   await act(() =>
     client.invalidateQueries({ queryKey: memberScoreQueryOptions().queryKey, exact: true }),
   );
-  expect(await screen.findByRole('alert')).toHaveTextContent('출석 현황을 불러오지 못했어요');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText('92점')).toBeVisible();
   expect(calls).toBe(2);
 
   await user.click(screen.getByRole('link', { name: '설정' }));
@@ -215,12 +216,9 @@ it('성공 cache의 MY 재조회 실패도 복귀 중 재요청 없이 수동 �
   act(() => {
     actions.pop();
   });
-  expect(await screen.findByRole('alert')).toHaveTextContent('출석 현황을 불러오지 못했어요');
-  expect(calls).toBe(2);
-
-  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  await waitFor(() => expect(calls).toBe(3));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(await screen.findByText('92점')).toBeVisible();
-  expect(calls).toBe(3);
 });
 
 it.each([false, true])(

@@ -473,7 +473,7 @@ it('공지 조회 오류가 세션 카드를 막지 않고 재시도로 복구�
   expect(screen.getByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
 });
 
-it('주간 공지 재조회 실패는 공지 영역만 오류 안내로 교체한다', async () => {
+it('주간 공지 재조회 실패는 기존 공지와 세션을 유지한다', async () => {
   const { client } = renderHome();
   expect(await screen.findByText('6주차 세션 안내')).toBeVisible();
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -486,23 +486,23 @@ it('주간 공지 재조회 실패는 공지 영역만 오류 안내로 교체�
     client.invalidateQueries({ queryKey: memberNoticeListQueryOptions('ALL').queryKey }),
   );
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 공지를 불러오지 못했어요');
-  expect(screen.queryByText('6주차 세션 안내')).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText('6주차 세션 안내')).toBeVisible();
   expect(screen.getByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
 });
 
-it('주간 세션 재조회 실패는 카드만 오류 안내로 교체한다', async () => {
+it('주간 세션 재조회 실패는 기존 카드와 액션을 유지한다', async () => {
   const { client } = renderHome();
   await screen.findByRole('heading', { name: /설계 리뷰/ });
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(http.get(url, () => HttpResponse.json({}, { status: 500 })));
   await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
-  expect(screen.queryByRole('button', { name: '출석하기' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: /설계 리뷰/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '출석하기' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
   expect(screen.getByRole('link', { name: '전체 세션 확인하기' })).toBeVisible();
   server.use(http.get(url, () => HttpResponse.json(response)));
-  await userEvent.setup().click(screen.getByRole('button', { name: '다시 시도' }));
+  await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
   expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
 });
 
@@ -744,14 +744,14 @@ it('주 경계를 지난 캐시로 복귀하면 staleTime과 무관하게 새 �
   expect(screen.getByLabelText('2026-11-08')).toHaveAttribute('aria-current', 'date');
 });
 
-it('주간 재조회 실패 뒤 수동 재시도로 카드를 복구한다', async () => {
-  const user = userEvent.setup();
+it('주간 재조회 실패 뒤 다음 갱신으로 카드를 복구한다', async () => {
   const { client } = renderHome();
   await screen.findByText(/설계 리뷰/);
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(http.get(url, () => HttpResponse.error()));
   await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText(/설계 리뷰/)).toBeVisible();
   server.use(
     http.get(url, () =>
       HttpResponse.json({
@@ -760,7 +760,7 @@ it('주간 재조회 실패 뒤 수동 재시도로 카드를 복구한다', asy
       }),
     ),
   );
-  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
   expect(await screen.findByText(/복구된 주간 세션/)).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
@@ -933,7 +933,7 @@ it.each([
   expect(mockPush).not.toHaveBeenCalled();
 });
 
-it('TEAM 사진 재조회 실패는 사진 상태 오류 안내로 교체한다', async () => {
+it('TEAM 사진 재조회 실패는 기존 검토 상태를 유지한다', async () => {
   server.use(
     http.get(url, () => HttpResponse.json(pendingTeamResponse)),
     http.get(teamPhotoUrl, () => HttpResponse.json(submittedPhoto('PENDING'))),
@@ -947,14 +947,14 @@ it('TEAM 사진 재조회 실패는 사진 상태 오류 안내로 교체한다'
     await client.invalidateQueries({ queryKey: find1QueryKey({ path: { sessionId: 42 } }) });
   });
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('인증 사진 상태를 불러오지 못했어요');
-  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('운영진이 확인하고 있어요');
   expect(screen.queryByRole('button', { name: '인증 사진 업로드하기' })).not.toBeInTheDocument();
 });
 
 // 공지의 첫 대기·캐시 재시도 모두 세션과 탐색 영역을 유지해야 합니다.
 it.each([false, true])(
-  '공지 재시도는 캐시 유무에 따른 기본 표시를 유지한다 (cache=%s)',
+  '공지 갱신과 초기 오류 재시도는 캐시 유무에 따른 기본 표시를 유지한다 (cache=%s)',
   async (cached) => {
     const user = userEvent.setup();
     const postsUrl = `${apiBaseUrl}/api/posts`;
@@ -970,7 +970,10 @@ it.each([false, true])(
         client.invalidateQueries({ queryKey: memberNoticeListQueryOptions('ALL').queryKey }),
       );
     }
-    await screen.findByRole('alert');
+    if (!cached) {
+      await screen.findByRole('alert');
+    }
+    expect(screen.queryByRole('alert') !== null).toBe(!cached);
     let finish: (() => void) | undefined;
     const pending = new Promise<void>((resolve) => {
       finish = resolve;
@@ -985,7 +988,11 @@ it.each([false, true])(
         });
       }),
     );
-    await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    if (cached) {
+      void client.invalidateQueries({ queryKey: memberNoticeListQueryOptions('ALL').queryKey });
+    } else {
+      await user.click(screen.getByRole('button', { name: '다시 시도' }));
+    }
     const content = cached
       ? await screen.findByText('6주차 세션 안내')
       : await screen.findByRole('region', { name: '이번 주 공지를 불러오고 있어요' });

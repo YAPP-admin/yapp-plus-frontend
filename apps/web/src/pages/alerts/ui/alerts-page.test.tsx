@@ -112,7 +112,7 @@ it('초기 조회 오류를 재시도로 복구한다', async () => {
   expect(await screen.findByText('아직 알림이 없어요')).toBeVisible();
 });
 
-it('재조회 실패는 기존 알림을 공통 오류 UI로 교체한다', async () => {
+it('재조회 실패는 기존 알림을 유지한다', async () => {
   const { client } = renderPage();
   await screen.findByText('내일 오후 2시, 정기 세션이 열려요.');
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -126,8 +126,8 @@ it('재조회 실패는 기존 알림을 공통 오류 UI로 교체한다', asyn
     await client.invalidateQueries({ queryKey: alertsInfiniteQueryOptions().queryKey });
   });
 
-  expect(await screen.findByRole('heading', { name: '앗, 오류가 발생했어요!' })).toBeVisible();
-  expect(screen.queryByText('내일 오후 2시, 정기 세션이 열려요.')).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText('내일 오후 2시, 정기 세션이 열려요.')).toBeVisible();
 });
 
 it('다음 페이지 일반 오류는 기존 알림을 유지하고 수동 재시도로만 복구한다', async () => {

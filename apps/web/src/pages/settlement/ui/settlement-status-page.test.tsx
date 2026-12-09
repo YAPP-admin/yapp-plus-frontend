@@ -65,6 +65,7 @@ it.each([
   '/api/afterparties/4',
   '/api/afterparties/4/settlements/5',
   '/api/afterparties/4/settlements/5/summary',
+  '/api/afterparties/4/settlements/5/recipients',
 ])('%s 재조회 실패는 숨기고 마지막 성공 현황과 선택 탭을 유지한다', async (path) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const user = mount('4', '5', client);

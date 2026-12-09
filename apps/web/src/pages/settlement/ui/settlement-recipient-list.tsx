@@ -29,23 +29,24 @@ export function SettlementRecipientList({
   }
   return (
     <>
-      {recipientsQuery.isError && (
-        <Box role="alert">
-          <Text as="p">명단을 불러오지 못했어요.</Text>
-          <ActionButton
-            onClick={() =>
-              void (recipientsQuery.isFetchNextPageError
-                ? recipientsQuery.fetchNextPage()
-                : recipientsQuery.refetch())
-            }
-          >
-            명단 다시 시도
-          </ActionButton>
-        </Box>
-      )}
+      {recipientsQuery.isError &&
+        (recipientsQuery.data === undefined || recipientsQuery.isFetchNextPageError) && (
+          <Box role="alert">
+            <Text as="p">명단을 불러오지 못했어요.</Text>
+            <ActionButton
+              onClick={() =>
+                void (recipientsQuery.isFetchNextPageError
+                  ? recipientsQuery.fetchNextPage()
+                  : recipientsQuery.refetch())
+              }
+            >
+              명단 다시 시도
+            </ActionButton>
+          </Box>
+        )}
       {recipientsQuery.data?.length === 0 &&
         !recipientsQuery.hasNextPage &&
-        !recipientsQuery.isError && (
+        !recipientsQuery.isFetchNextPageError && (
           <Text as="p" className={statusStyles.empty}>
             {completed && paymentStatus === 'UNPAID' ? '정산을 모두 받았어요' : emptyMessage}
           </Text>

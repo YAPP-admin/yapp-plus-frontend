@@ -77,11 +77,7 @@ function NoticeDetailContent({ postId }: { postId: number }) {
   const queryOptions = memberNoticeDetailQueryOptions(postId, apiOptions);
   const query = useSuspenseQuery(queryOptions);
   useRefetchOnScreenReturn(query);
-  useThrowQueryError({
-    ...query,
-    // 읽음 저장 성공은 후속 재조회 실패와 별개로 완료됐으므로 기존 상세를 유지한다.
-    error: readMutation.isSuccess ? null : query.error,
-  });
+  useThrowQueryError(query);
   const { data } = query;
   const detail = noticeDetailData(data);
   const { endRef, contentRef, confirmRead, clickLink } = useNoticeAnalytics(postId, detail.type);

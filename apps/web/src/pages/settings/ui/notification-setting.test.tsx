@@ -97,8 +97,8 @@ describe('알림 설정', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: '알림' })).toBeChecked());
   });
 
-  it('성공한 선택의 재조회 실패도 이전 선택과 공존하지 않는다', async () => {
-    const { user } = setup();
+  it('성공한 선택은 재조회 실패에도 유지하고 다음 갱신으로 복구한다', async () => {
+    setup();
     await waitFor(() => expect(screen.getByRole('switch', { name: '알림' })).toBeChecked());
     vi.mocked(getNotificationSettings).mockResolvedValue({
       status: 'ERROR',
@@ -111,12 +111,14 @@ describe('알림 설정', () => {
       focusManager.setFocused(true);
     });
 
-    expect(
-      await screen.findByRole('heading', { name: '알림 설정을 불러오지 못했어요' }),
-    ).toBeVisible();
-    expect(screen.queryByRole('switch', { name: '알림' })).not.toBeInTheDocument();
+    await waitFor(() => expect(getNotificationSettings).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: '알림' })).toBeChecked();
     vi.mocked(getNotificationSettings).mockResolvedValue(allowed(false));
-    await user.click(screen.getByRole('button', { name: '알림 설정 다시 불러오기' }));
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
     await waitFor(() => expect(screen.getByRole('switch', { name: '알림' })).not.toBeChecked());
   });
 
