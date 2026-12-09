@@ -1,13 +1,14 @@
-// 큐의 Sentry 알림을 Discord에 전송하고 일시적 실패를 재시도합니다.
+// 큐의 Sentry·Linear 알림을 Discord에 전송하고 일시적 실패를 재시도합니다.
 import { z } from 'zod';
 
-import { toDiscordMessage } from './discord';
-import { sentryAlertMessageSchema } from './message';
+import { toDiscordMessage, toLinearDiscordMessage } from './discord';
+import { alertMessageSchema } from './message';
 
-// Discord URL은 환경별 Worker secret에서만 읽습니다.
+// Discord URL은 출처·환경별 Worker secret에서만 읽습니다.
 type DiscordSecrets = {
   WEBHOOKS_DISCORD_DEV_WEBHOOK_URL?: string;
   WEBHOOKS_DISCORD_PRD_WEBHOOK_URL?: string;
+  WEBHOOKS_DISCORD_LINEAR_WEBHOOK_URL?: string;
 };
 
 type AlertMessage = {
@@ -29,14 +30,15 @@ const rateLimitSchema = z.object({ retry_after: z.number().positive().finite() }
 
 // 실패 원문에는 webhook secret이 있을 수 있어 사유와 상태만 기록합니다.
 function failMessage(item: AlertMessage, reason: string, status?: number): void {
-  const message = sentryAlertMessageSchema.safeParse(item.body);
+  const message = alertMessageSchema.safeParse(item.body);
   const traceId = message.success ? z.uuid().safeParse(message.data.traceId) : undefined;
   console.error({
     event: 'discord_alert_failed',
     reason,
     status,
     attempts: item.attempts,
-    ...(message.success
+    ...(message.success ? { source: message.data.source ?? 'sentry' } : {}),
+    ...(message.success && message.data.source !== 'linear'
       ? { project: message.data.project, environment: message.data.environment }
       : {}),
     ...(traceId?.success ? { traceId: traceId.data } : {}),
@@ -73,16 +75,19 @@ export async function consumeAlerts(
   env: DiscordSecrets,
 ): Promise<void> {
   for (const item of batch.messages) {
-    const message = sentryAlertMessageSchema.safeParse(item.body);
+    const message = alertMessageSchema.safeParse(item.body);
     if (!message.success) {
       failMessage(item, 'invalid_message');
       continue;
     }
-    const webhook = discordWebhookSchema.safeParse(
-      message.data.environment === 'production'
-        ? env.WEBHOOKS_DISCORD_PRD_WEBHOOK_URL
-        : env.WEBHOOKS_DISCORD_DEV_WEBHOOK_URL,
-    );
+    const destinations = {
+      linear: env.WEBHOOKS_DISCORD_LINEAR_WEBHOOK_URL,
+      production: env.WEBHOOKS_DISCORD_PRD_WEBHOOK_URL,
+      development: env.WEBHOOKS_DISCORD_DEV_WEBHOOK_URL,
+    };
+    const destination =
+      destinations[message.data.source === 'linear' ? 'linear' : message.data.environment];
+    const webhook = discordWebhookSchema.safeParse(destination);
     if (!webhook.success) {
       failMessage(item, 'invalid_webhook_config');
       continue;
@@ -97,7 +102,11 @@ export async function consumeAlerts(
       response = await fetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(toDiscordMessage(message.data)),
+        body: JSON.stringify(
+          message.data.source === 'linear'
+            ? toLinearDiscordMessage(message.data)
+            : toDiscordMessage(message.data),
+        ),
         signal: AbortSignal.timeout(10_000),
       });
     } catch {
