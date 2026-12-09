@@ -14,10 +14,13 @@ import { toProfileDisplay } from '../model/profile-model';
 import { find3Options } from '@yapp-plus/api/generated';
 import { activeChip, name, subDivider, subText } from './my-page.css';
 
+// Compiler가 추가한 Hook은 React가 컴포넌트를 렌더링할 때만 실행합니다.
+const renderProfileError = (props: FallbackProps) => <ProfileError {...props} />;
+
 /** 인증된 조회와 개발 MSW 조회만 프로필 요청을 허용합니다. */
 export function ProfileSection({ canQuery }: { canQuery: boolean }) {
   return canQuery ? (
-    <LocalErrorBoundary fallbackRender={ProfileError}>
+    <LocalErrorBoundary fallbackRender={renderProfileError}>
       <Suspense fallback={<ProfileLoading />}>
         <ProfileContent />
       </Suspense>

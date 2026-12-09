@@ -5,9 +5,12 @@ import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import type { ReactNode } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 
+// 오류 컴포넌트를 직접 호출하지 않고 React의 렌더링 경계 안에 둡니다.
+const renderScoreError = (props: FallbackProps) => <ScoreError {...props} />;
+
 /** 출석 카드의 오류·재시도가 다른 마이페이지 영역을 교체하지 않게 합니다. */
 export function ScoreErrorBoundary({ children }: { children: ReactNode }) {
-  return <LocalErrorBoundary fallbackRender={ScoreError}>{children}</LocalErrorBoundary>;
+  return <LocalErrorBoundary fallbackRender={renderScoreError}>{children}</LocalErrorBoundary>;
 }
 
 function ScoreError({ resetErrorBoundary }: FallbackProps) {
