@@ -30,13 +30,18 @@ export function SettlementListLivePage(props: {
     );
   }
   const renderError = ({ resetErrorBoundary }: FallbackProps) => (
-    <SettlementListPage {...props} entries={[]} userId={0} emptyMessage="">
-      <ErrorState
-        variant="section"
-        title="정산 목록을 불러오지 못했어요."
-        onRetry={resetErrorBoundary}
-      />
-    </SettlementListPage>
+    <SettlementListPage
+      {...props}
+      entries={[]}
+      userId={0}
+      errorFallback={
+        <ErrorState
+          variant="page"
+          title="정산 목록을 불러오지 못했어요."
+          onRetry={resetErrorBoundary}
+        />
+      }
+    />
   );
   return (
     <LocalErrorBoundary fallbackRender={renderError}>

@@ -74,12 +74,19 @@ it('후보 조회 실패는 오류 경계의 재시도로 복구한다', async (
   server.use(http.get(path, () => new HttpResponse(null, { status: 503 })));
   mount();
   const retry = await screen.findByRole('button', { name: '다시 시도' });
+  expect(screen.getByRole('heading', { name: '정산 후보를 불러오지 못했어요.' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: '정산할 사람' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
+  // 반복 실패 후에도 같은 화면에서 키보드로 다시 복구할 수 있습니다.
+  retry.focus();
+  await userEvent.keyboard('{Enter}');
+  await screen.findByRole('heading', { name: '정산 후보를 불러오지 못했어요.' });
   server.use(
     http.get(path, () =>
       HttpResponse.json({ afterpartyId: 3, settlementId: null, items: [], nextCursor: null }),
     ),
   );
-  await userEvent.click(retry);
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(
     await screen.findByRole('checkbox', { name: '테스트 회원 (나, 필수 포함)' }),
   ).toBeChecked();

@@ -8,6 +8,7 @@ import {
   parseSettlementListSelection,
   type SettlementListEntry,
 } from '../model/settlement-list';
+import { ErrorState } from '@/shared/ui/error-state';
 import { SettlementListPage } from './settlement-list-page';
 
 vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
@@ -150,4 +151,28 @@ it('빈 입력은 가짜 금액이나 카드를 만들지 않는다', () => {
   );
   expect(screen.getByText('해당하는 정산이 없어요.')).toBeVisible();
   expect(screen.queryByRole('list')).toBeNull();
+});
+
+it('조회 오류는 빈 결과와 추가 목록 대신 표시하고 탭·필터와 재시도는 유지한다', async () => {
+  const retry = vi.fn<() => void>();
+  render(
+    <SettlementListPage
+      entries={[]}
+      userId={1}
+      selection={parseSettlementListSelection({})}
+      onSelectionChange={vi.fn<(value: unknown) => void>()}
+      emptyMessage="빈 결과 안내"
+      errorFallback={<ErrorState variant="page" title="정산 목록 조회 실패" onRetry={retry} />}
+    >
+      <button>더 보기</button>
+    </SettlementListPage>,
+  );
+  expect(screen.getByRole('heading', { name: '뒤풀이 정산' })).toBeVisible();
+  expect(screen.getByRole('tab', { name: '보낼 돈' })).toBeVisible();
+  expect(screen.getByRole('group', { name: '정산 상태' })).toBeVisible();
+  expect(screen.queryByText('빈 결과 안내')).toBeNull();
+  expect(screen.queryByRole('list')).toBeNull();
+  expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(retry).toHaveBeenCalledOnce();
 });

@@ -7,6 +7,7 @@ import { ActionButton, Icon, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
 import { useNativeAuthSession } from '@/features/auth';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { ErrorState } from '@/shared/ui/error-state';
 import { SettlementEditForm } from './settlement-edit-form';
 import { stepBackButton } from './settlement-roster.css';
 
@@ -99,9 +100,11 @@ export function SettlementEditPage({
 
 function renderSettlementEditError({ resetErrorBoundary }: FallbackProps) {
   return (
-    <VStack role="alert" gap="x3" pt="x3_5" px="x4" pb="x6">
-      <Text as="p">수정할 정산을 불러오지 못했어요. 정산자만 수정할 수 있어요.</Text>
-      <ActionButton onClick={resetErrorBoundary}>다시 시도</ActionButton>
-    </VStack>
+    <ErrorState
+      variant="page"
+      title="수정할 정산을 불러오지 못했어요."
+      description="정산자만 수정할 수 있어요."
+      onRetry={resetErrorBoundary}
+    />
   );
 }

@@ -2,6 +2,7 @@
 import { POSITION_LABELS } from '@/shared/lib/position-label';
 import { Avatar, Box, HStack, Skeleton, VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
+import { ErrorState } from '@/shared/ui/error-state';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import { useSettlementRecipients } from '../model/use-settlement-status';
 import { SettlementStatusSkeleton } from './settlement-status-skeleton';
@@ -27,23 +28,26 @@ export function SettlementRecipientList({
   if (recipientsQuery.isPending) {
     return <SettlementStatusSkeleton />;
   }
+  if (recipientsQuery.isError && recipientsQuery.data === undefined) {
+    return (
+      <ErrorState
+        variant="section"
+        title="명단을 불러오지 못했어요."
+        retryLabel="명단 다시 시도"
+        onRetry={() => void recipientsQuery.refetch()}
+      />
+    );
+  }
   return (
     <>
-      {recipientsQuery.isError &&
-        (recipientsQuery.data === undefined || recipientsQuery.isFetchNextPageError) && (
-          <Box role="alert">
-            <Text as="p">명단을 불러오지 못했어요.</Text>
-            <ActionButton
-              onClick={() =>
-                void (recipientsQuery.isFetchNextPageError
-                  ? recipientsQuery.fetchNextPage()
-                  : recipientsQuery.refetch())
-              }
-            >
-              명단 다시 시도
-            </ActionButton>
-          </Box>
-        )}
+      {recipientsQuery.isFetchNextPageError && (
+        <Box role="alert">
+          <Text as="p">명단을 불러오지 못했어요.</Text>
+          <ActionButton onClick={() => void recipientsQuery.fetchNextPage()}>
+            명단 다시 시도
+          </ActionButton>
+        </Box>
+      )}
       {recipientsQuery.data?.length === 0 &&
         !recipientsQuery.hasNextPage &&
         !recipientsQuery.isFetchNextPageError && (

@@ -3,6 +3,10 @@ import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
 
 export const page = style({ maxWidth: 480, marginInline: 'auto', width: '100%' });
+// 탭·필터 아래의 가용 높이를 페이지형 오류까지 전달합니다.
+export const tabsRoot = style({ display: 'flex', flexDirection: 'column', flexGrow: 1 });
+// SEED의 가로 캐러셀용 flex-basis: 100% 대신 세로 본문의 남은 공간을 사용합니다.
+export const tabsContent = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
 export const tabLabel = style({ position: 'relative' });
 export const dot = style({ position: 'absolute', top: 0, right: -8 });
 
@@ -28,6 +32,12 @@ export const tab = style({
   },
 });
 export const content = style({ padding: `${vars.$dimension.x6} ${vars.$dimension.x5}` });
+export const errorContent = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flexGrow: 1,
+  paddingBlockStart: vars.$dimension.x6,
+});
 export const filters = style({
   display: 'flex',
   gap: vars.$dimension.x2,
@@ -35,6 +45,7 @@ export const filters = style({
   margin: 0,
   border: 0,
 });
+export const errorFilters = style([filters, { marginInline: vars.$dimension.x5 }]);
 export const filter = style({
   borderRadius: vars.$radius.full,
   minWidth: vars.$dimension.x12,

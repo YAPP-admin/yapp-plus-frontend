@@ -7,6 +7,7 @@ import { ActionButton, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
 import { useNativeAuthSession } from '@/features/auth';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { ErrorState } from '@/shared/ui/error-state';
 import { useSettlementSend } from '../model/use-settlement-send';
 import { SettlementSendSkeleton } from './settlement-send-skeleton';
 import { SettlementSendCard } from './settlement-send-card';
@@ -124,9 +125,11 @@ function SettlementSendContent({ diningId }: { diningId: number }) {
 
 function renderSettlementSendError({ resetErrorBoundary }: FallbackProps) {
   return (
-    <VStack className={styles.section} role="alert">
-      <Text as="p">정산을 불러오지 못했어요. 삭제되었거나 접근할 수 없는 정산일 수 있어요.</Text>
-      <ActionButton onClick={resetErrorBoundary}>다시 시도</ActionButton>
-    </VStack>
+    <ErrorState
+      variant="page"
+      title="정산을 불러오지 못했어요."
+      description="삭제되었거나 접근할 수 없는 정산일 수 있어요."
+      onRetry={resetErrorBoundary}
+    />
   );
 }

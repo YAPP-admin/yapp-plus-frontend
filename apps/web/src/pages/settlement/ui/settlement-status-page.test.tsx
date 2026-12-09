@@ -141,7 +141,7 @@ it('명단 오류는 요약을 유지하고 다시 시도할 수 있다', async 
     ),
   );
   const user = mount();
-  expect(await screen.findByText('명단을 불러오지 못했어요.')).toBeVisible();
+  expect(await screen.findByRole('heading', { name: '명단을 불러오지 못했어요.' })).toBeVisible();
   expect(screen.getByText('120,000원 남았어요')).toBeVisible();
   server.resetHandlers();
   await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
