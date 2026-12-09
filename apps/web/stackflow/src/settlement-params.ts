@@ -15,6 +15,6 @@ declare module '@stackflow/config' {
     SettlementList: Partial<SettlementListSelection>;
     SettlementSend: { diningId: string; imageId?: string };
     SettlementEdit: { diningId: string; settlementId: string; step?: 'roster' };
-    SettlementStatus: { diningId: string; settlementId: string };
+    SettlementStatus: { diningId: string; settlementId: string; imageId?: string };
   }
 }

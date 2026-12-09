@@ -554,9 +554,13 @@ export function SettlementSendActivity() {
 
 /** 정산자용 현황을 열고 기존 진입 화면의 탐색 이력을 유지합니다. */
 export function SettlementStatusActivity() {
-  const { diningId, settlementId } = useActivityParams<'SettlementStatus'>();
+  const { diningId, settlementId, imageId } = useActivityParams<'SettlementStatus'>();
   return (
-    <ActivityScreen title="정산 현황">
+    <ActivityScreen
+      title="정산 현황"
+      preventSwipeBack={imageId !== undefined}
+      scrollLocked={imageId !== undefined}
+    >
       <PageShell header={null} plain>
         <SettlementStatusPage diningId={diningId} settlementId={settlementId} />
       </PageShell>

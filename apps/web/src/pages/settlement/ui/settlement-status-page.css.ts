@@ -2,6 +2,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { vars } from '@seed-design/css/vars';
 
+export const info = style({ columnGap: vars.$dimension.x4, rowGap: vars.$dimension.x2 });
 export const header = style({ textAlign: 'center' });
 export const wrap = style({ overflowWrap: 'anywhere' });
 export const list = style({ listStyle: 'none' });
@@ -16,14 +17,42 @@ globalStyle(`${meta} > span + span::before`, {
 });
 export const edit = style({
   textDecoration: 'none',
+  display: 'grid',
+  placeItems: 'center',
+  minHeight: 44,
   padding: 0,
   border: 0,
   background: 'transparent',
-  color: vars.$color.fg.neutralSubtle,
-  fontSize: vars.$fontSize.t4,
-  lineHeight: vars.$lineHeight.t4,
+  color: vars.$color.fg.neutral,
+  fontSize: vars.$fontSize.t5,
+  lineHeight: vars.$lineHeight.t5,
   fontWeight: vars.$fontWeight.medium,
 });
+export const tabs = style({
+  paddingInline: vars.$dimension.x4,
+  borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
+});
+export const tab = style({
+  position: 'relative',
+  minHeight: 44,
+  padding: vars.$dimension.x2_5,
+  fontSize: vars.$fontSize.t5,
+  lineHeight: vars.$lineHeight.t5,
+  fontWeight: vars.$fontWeight.bold,
+  color: vars.$color.fg.neutralSubtle,
+  selectors: {
+    '&[data-selected]': { color: vars.$color.fg.neutral },
+    '&[data-selected]::after': {
+      content: '',
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      borderBottom: `2px solid ${vars.$color.fg.neutral}`,
+    },
+  },
+});
+export const calloutIcon = style({ flexShrink: 0 });
 export const progress = style({
   appearance: 'none',
   border: 0,
