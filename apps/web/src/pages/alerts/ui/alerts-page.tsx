@@ -73,7 +73,7 @@ function AlertsList() {
   useThrowQueryError(alerts);
   const items = alerts.data.pages.flatMap((page) => page.items);
   const loadMoreRef = useLoadMoreObserver(
-    alerts.hasNextPage && !alerts.isFetching && !alerts.isError,
+    alerts.hasNextPage && !alerts.isFetching && !alerts.isFetchNextPageError,
     () => {
       void alerts.fetchNextPage({ cancelRefetch: false });
     },

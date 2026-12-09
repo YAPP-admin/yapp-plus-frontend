@@ -65,14 +65,9 @@ export function useSettlementStatus(afterpartyId: number, settlementId: number) 
   useRefetchOnScreenReturn(summaryQuery);
   useRefetchOnScreenReturn(diningQuery);
   useRefetchOnScreenReturn(detailQuery);
-  const accessFailure = [summaryQuery, diningQuery, detailQuery].find(
-    ({ error }) =>
-      isAuthenticationError(error) || (error instanceof ApiError && error.status === 403),
-  );
-  useThrowQueryError({
-    error: accessFailure?.error ?? null,
-    isFetching: accessFailure?.isFetching ?? false,
-  });
+  useThrowQueryError(summaryQuery);
+  useThrowQueryError(diningQuery);
+  useThrowQueryError(detailQuery);
   return { summaryQuery, diningQuery, detailQuery };
 }
 
@@ -92,5 +87,13 @@ export function useSettlementRecipients(
     select: (data) => data.pages.flatMap((page) => PEOPLE_SCHEMA.parse(page).items),
   });
   useRefetchOnScreenReturn(recipientsQuery);
+  const error = recipientsQuery.error;
+  useThrowQueryError({
+    error:
+      isAuthenticationError(error) || (error instanceof ApiError && error.status === 403)
+        ? error
+        : null,
+    isFetching: recipientsQuery.isFetching,
+  });
   return recipientsQuery;
 }

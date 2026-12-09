@@ -108,7 +108,7 @@ function AttendanceContent() {
   const sessionSummary = history.data.pages.at(-1)?.summary;
   const isNone = currentRecords.length === 0 && !history.hasNextPage;
   const loadMoreRef = useLoadMoreObserver(
-    history.hasNextPage && !history.isFetching && !history.isError,
+    history.hasNextPage && !history.isFetching && !history.isFetchNextPageError,
     () => {
       void history.fetchNextPage({ cancelRefetch: false });
     },

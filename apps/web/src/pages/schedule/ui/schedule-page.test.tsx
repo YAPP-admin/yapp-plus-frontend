@@ -133,17 +133,16 @@ it('최초 실패 후 키보드로 재시도할 수 있다', async () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-it('재조회 실패 시 목록을 오류 화면으로 교체하고 재시도한다', async () => {
-  const user = userEvent.setup();
+it('재조회 실패는 기존 목록을 유지하고 다음 갱신으로 복구한다', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const { client } = renderPage();
   await screen.findByText('기획 세션');
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
   await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
-  expect(screen.queryByText('기획 세션')).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText('기획 세션')).toBeVisible();
   server.use(http.get(url, () => HttpResponse.json(response)));
-  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
   expect(await screen.findByText('기획 세션')).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
@@ -237,15 +236,14 @@ it('개발용 빈 시나리오에서 빈 화면을 표시한다', async () => {
   expect(await screen.findByText('등록된 세션 일정이 없어요')).toBeVisible();
 });
 
-it('네트워크 오류 뒤 재시도로 오류 화면에서 목록을 복구한다', async () => {
-  const user = userEvent.setup();
+it('네트워크 재조회 실패는 기존 목록을 유지하고 다음 갱신으로 복구한다', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const { client } = renderPage();
   await screen.findByText('기획 세션');
   server.use(http.get(url, () => HttpResponse.error()));
   await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
-  expect(screen.queryByText('기획 세션')).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText('기획 세션')).toBeVisible();
   server.use(
     http.get(url, () =>
       HttpResponse.json({
@@ -254,7 +252,7 @@ it('네트워크 오류 뒤 재시도로 오류 화면에서 목록을 복구한
       }),
     ),
   );
-  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
   expect(await screen.findByText('복구된 일정')).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

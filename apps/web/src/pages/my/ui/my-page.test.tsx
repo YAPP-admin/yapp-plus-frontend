@@ -231,17 +231,17 @@ describe('MyPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('출석 현황 재조회 실패는 카드 본문을 오류 안내로 교체하고 재시도한다', async () => {
+  it('출석 현황 재조회 실패는 기존 점수를 유지하고 다음 갱신으로 복구한다', async () => {
     const { client } = renderPage();
     expect(await screen.findByText('92점')).toBeVisible();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     server.use(http.get(scoreUrl, () => HttpResponse.json({}, { status: 500 })));
     await act(() => client.invalidateQueries({ queryKey: mineQueryKey() }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('출석 현황을 불러오지 못했어요');
-    expect(screen.queryByText('92점')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('92점')).toBeVisible();
     expect(screen.getByRole('button', { name: '출석 규칙 안내' })).toBeVisible();
     server.use(...createMemberAttendanceHandlers(apiBaseUrl));
-    await userEvent.setup().click(screen.getByRole('button', { name: '다시 시도' }));
+    await act(() => client.invalidateQueries({ queryKey: mineQueryKey() }));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(screen.getByText('92점')).toBeVisible();
   });
@@ -291,15 +291,15 @@ describe('MyPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('프로필 재조회 실패는 출석 현황과 메뉴를 유지한 오류 영역으로 교체한다', async () => {
+  it('프로필 재조회 실패는 기존 프로필과 출석 현황·메뉴를 유지한다', async () => {
     const { client } = renderPage(true);
     expect(await screen.findByText('테스트 회원')).toBeVisible();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     server.use(http.get(profileUrl, () => HttpResponse.json({}, { status: 500 })));
     await act(() => client.invalidateQueries({ queryKey: find3Options().queryKey }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('프로필을 불러오지 못했어요');
-    expect(screen.queryByText('테스트 회원')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('테스트 회원')).toBeVisible();
     expect(screen.getByText('92점')).toBeVisible();
     expect(screen.getByRole('link', { name: '출석 내역' })).toBeVisible();
   });
@@ -366,7 +366,7 @@ it.each([
   ['출석 현황', false],
   ['출석 현황', true],
 ] as const)(
-  '%s 오류 재시도는 캐시가 있으면 기존 값을, 없으면 스켈레톤을 표시한다 (cache=%s)',
+  '%s 재조회와 초기 오류 재시도는 캐시 유무에 맞는 대기를 표시한다 (cache=%s)',
   async (area, cached) => {
     const profile = area === '프로필';
     const url = profile ? profileUrl : scoreUrl;
@@ -384,7 +384,10 @@ it.each([
         }),
       );
     }
-    await screen.findByRole('alert');
+    if (!cached) {
+      await screen.findByRole('alert');
+    }
+    expect(screen.queryByRole('alert') !== null).toBe(!cached);
     let resolveRequest: (() => void) | undefined;
     const pending = new Promise<void>((resolve) => {
       resolveRequest = resolve;
@@ -395,9 +398,15 @@ it.each([
         return HttpResponse.json(profile ? profileFixture : scoreFixture);
       }),
     );
-    await userEvent
-      .setup()
-      .click(screen.getByRole('button', { name: profile ? '프로필 다시 시도' : '다시 시도' }));
+    if (cached) {
+      void client.invalidateQueries({
+        queryKey: profile ? find3Options().queryKey : mineQueryKey(),
+      });
+    } else {
+      await userEvent
+        .setup()
+        .click(screen.getByRole('button', { name: profile ? '프로필 다시 시도' : '다시 시도' }));
+    }
     const content = cached
       ? await screen.findByText(oldText)
       : await screen.findByRole('region', { name: `${area} 불러오는 중` });

@@ -141,3 +141,20 @@ it('바깥 목록의 다음 페이지를 불러오기 전에는 그 뒤풀이 �
   await waitFor(() => expect(result.current.groups[1]?.isSuccess).toBe(true));
   expect(read.mock.calls).toEqual([['42'], ['43']]);
 });
+
+it('회식별 정산 갱신 실패는 마지막에 완전히 조회한 목록을 유지한다', async () => {
+  const url = `${apiBaseUrl}/api/afterparties/42/settlements`;
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties`, () =>
+      HttpResponse.json({ items: [party(42)], nextCursor: null }),
+    ),
+    http.get(url, () => HttpResponse.json({ items: [item(1, 100)], nextCursor: null })),
+  );
+  const { result } = mount();
+  await waitFor(() => expect(result.current?.entries).toHaveLength(1));
+  const entries = result.current.entries;
+  server.use(http.get(url, () => new HttpResponse(null, { status: 500 })));
+  await act(() => result.current.groups[0]?.refetch());
+  await waitFor(() => expect(result.current.groups[0]?.isError).toBe(true));
+  expect(result.current.entries).toEqual(entries);
+});

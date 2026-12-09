@@ -1,12 +1,41 @@
 /** 완료된 조회 오류의 경계 전파 예외를 작은 정책 단위로 검증한다. */
 import { describe, expect, it } from 'vitest';
+import { ApiError } from '@yapp-plus/api';
 import { shouldThrowQueryError } from './query-error-policy';
 
 describe('shouldThrowQueryError', () => {
-  it('cache가 있는 조회라도 완료된 일반 오류는 경계로 전달한다', () => {
+  it('최초 조회의 완료된 일반 오류는 경계로 전달한다', () => {
     expect(shouldThrowQueryError({ error: new Error('재조회 실패'), isFetching: false })).toBe(
       true,
     );
+  });
+
+  it.each([null, 0, [], { title: '이전 정보' }])(
+    '성공 데이터가 있으면 일반 재조회 실패를 숨긴다 (%j)',
+    (data) => {
+      expect(
+        shouldThrowQueryError({ error: new Error('갱신 실패'), isFetching: false, data }),
+      ).toBe(false);
+    },
+  );
+
+  it.each([401, 403])('성공 데이터가 있어도 인증·권한 오류 %i는 경계로 전달한다', (status) => {
+    expect(
+      shouldThrowQueryError({
+        error: new ApiError(status, undefined),
+        isFetching: false,
+        data: '이전 값',
+      }),
+    ).toBe(true);
+  });
+
+  it('성공 데이터가 있어도 앱이 위임한 인증 오류는 전달한다', () => {
+    expect(
+      shouldThrowQueryError(
+        { error: new Error('인증 필요'), isFetching: false, data: [] },
+        () => true,
+      ),
+    ).toBe(true);
   });
 
   it('재시도 요청이 진행 중이면 기존 콘텐츠를 유지한다', () => {

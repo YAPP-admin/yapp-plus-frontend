@@ -72,7 +72,7 @@ export function SettlementEditRoster({
         selectedIds={selectedIds}
         onSelectionChange={onChange}
       />
-      {recipients.isError && (
+      {recipients.isError && (recipients.data === undefined || recipients.isFetchNextPageError) && (
         <VStack role="alert">
           기존 명단을 불러오지 못했어요.
           <ActionButton

@@ -13,6 +13,7 @@ import { diningListSchema, useDiningAccess } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningQueryState } from './dining-query-state';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import {
   calendarIcon,
   calendarMeta,
@@ -65,11 +66,7 @@ function DiningListContent() {
     select: (data) => data.pages.flatMap((response) => diningListSchema.parse(response).items),
   });
   useRefetchOnScreenReturn(query);
-  if (query.error && !query.isFetching) {
-    throw query.error instanceof Error
-      ? query.error
-      : new Error('뒤풀이 정보를 불러오지 못했어요.', { cause: query.error });
-  }
+  useThrowQueryError(query);
   const items = query.data;
   return (
     <main className={[page, listPage].join(' ')}>

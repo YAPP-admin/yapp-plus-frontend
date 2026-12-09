@@ -72,7 +72,7 @@ function NoticeList({ category, onCategoryChange }: Required<NoticesPageProps>) 
   const items = notices.data.pages.flatMap((page) => page.items);
   const isEmpty = items.length === 0 && !notices.hasNextPage;
   const loadMoreRef = useLoadMoreObserver(
-    notices.hasNextPage && !notices.isFetching && !notices.isError,
+    notices.hasNextPage && !notices.isFetching && !notices.isFetchNextPageError,
     () => {
       void notices.fetchNextPage({ cancelRefetch: false });
     },

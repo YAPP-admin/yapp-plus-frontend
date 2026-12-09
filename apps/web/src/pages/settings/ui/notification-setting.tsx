@@ -58,6 +58,7 @@ function NotificationSettingContent() {
   useThrowQueryError({
     error: hasSpecialQueryFailure ? undefined : query.error,
     isFetching: query.isFetching,
+    data: query.data,
   });
 
   // 권한 안내는 복귀 후 조회한 현재 OS 상태를 기준으로 합니다.

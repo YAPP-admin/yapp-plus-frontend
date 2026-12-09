@@ -1,4 +1,5 @@
-/** 완료된 일반 조회 오류만 가까운 ErrorBoundary에 전달한다. */
+/** 최초 조회 실패와 인증·권한 오류만 가까운 ErrorBoundary에 전달한다. */
+import { ApiError } from '@yapp-plus/api';
 import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { useErrorBoundaryPolicy } from '@/shared/ui/error-boundary-policy';
 
@@ -6,17 +7,22 @@ export type QueryErrorPolicyState = {
   error: unknown;
   isFetching: boolean;
   isFetchNextPageError?: boolean;
+  data?: unknown;
 };
 
 /**
- * 기존 데이터를 둔 재조회라도 완료 후 실패하면 화면 영역을 오류 상태로 교체한다.
- * 다음 페이지 실패는 목록이 소유하므로 이후 목록 단계에서 직접 안내한다.
+ * 마지막 성공 데이터가 있으면 일반 재조회 실패를 숨긴다.
+ * 인증·권한 오류는 데이터 유무와 관계없이 전달하고 추가 페이지의 일반 실패는 목록이 처리한다.
  */
 export function shouldThrowQueryError(
-  { error, isFetching, isFetchNextPageError = false }: QueryErrorPolicyState,
+  { error, isFetching, data, isFetchNextPageError = false }: QueryErrorPolicyState,
   shouldRethrow: (error: unknown) => boolean = () => false,
 ) {
-  return error != null && !isFetching && (!isFetchNextPageError || shouldRethrow(error));
+  const accessError =
+    shouldRethrow(error) || (error instanceof ApiError && [401, 403].includes(error.status));
+  return (
+    error != null && !isFetching && (accessError || (data === undefined && !isFetchNextPageError))
+  );
 }
 
 /**

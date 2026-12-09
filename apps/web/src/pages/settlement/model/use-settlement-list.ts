@@ -22,7 +22,8 @@ import {
 } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
-import { useThrowQueryError } from '@/shared/lib/query-error-policy';
+import { shouldThrowQueryError, useThrowQueryError } from '@/shared/lib/query-error-policy';
+import { useErrorBoundaryPolicy } from '@/shared/ui/error-boundary-policy';
 import type { SettlementListEntry } from './settlement-list';
 
 const WEEKDAY = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'short' });
@@ -54,6 +55,7 @@ const SUMMARY = zSettlementSummaryResponse.extend({
 /** 다음 커서가 있을 때만 추가 조회하며 중간 결과를 합계로 반환하지 않습니다. */
 export function useSettlementList() {
   const { apiOptions } = useNativeAuthSession();
+  const { shouldRethrow } = useErrorBoundaryPolicy();
   const client = useQueryClient();
   const profile = useSuspenseQuery({
     ...find3Options(apiOptions),
@@ -71,7 +73,7 @@ export function useSettlementList() {
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     select: ({ pages }) => pages.flatMap((page) => PARTIES.parse(page).items),
   });
-  useThrowQueryError({ error: parties.error, isFetching: parties.isFetching });
+  useThrowQueryError({ error: parties.error, isFetching: parties.isFetching, data: parties.data });
   const groups = useSuspenseQueries({
     queries: parties.data.map((party) => ({
       queryKey: [
@@ -134,8 +136,8 @@ export function useSettlementList() {
       return parties.refetch(options);
     },
   });
-  const failed = groups.find((query) => query.error && !query.isFetching);
-  useThrowQueryError({ error: failed?.error, isFetching: false });
+  const failed = groups.find((query) => shouldThrowQueryError(query, shouldRethrow));
+  useThrowQueryError({ error: failed?.error, isFetching: false, data: failed?.data });
   return {
     parties,
     groups,

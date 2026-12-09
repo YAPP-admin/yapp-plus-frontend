@@ -124,7 +124,7 @@ it('초기 조회 오류를 ResultSection의 재시도로 복구한다', async (
   expect(await screen.findByText('아직 작성된 공지사항이 없어요')).toBeVisible();
 });
 
-it('재조회 실패는 기존 공지와 탭을 공통 오류 UI로 교체한다', async () => {
+it('재조회 실패는 기존 공지와 탭을 유지한다', async () => {
   const { client } = renderPage();
   await screen.findByText('6주차 세션 안내');
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -138,9 +138,13 @@ it('재조회 실패는 기존 공지와 탭을 공통 오류 UI로 교체한다
     await client.invalidateQueries({ queryKey: memberNoticeListInfiniteQueryOptions().queryKey });
   });
 
-  expect(await screen.findByRole('heading', { name: '앗, 오류가 발생했어요!' })).toBeVisible();
-  expect(screen.queryByText('6주차 세션 안내')).not.toBeInTheDocument();
-  expect(screen.queryByRole('tab', { name: '세션' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByText('6주차 세션 안내')).toBeVisible();
+  expect(screen.getByRole('tab', { name: '세션' })).toBeVisible();
+  await waitFor(() => expect(observer.trigger).toBeDefined());
+  server.resetHandlers();
+  act(() => observer.trigger?.());
+  expect(await screen.findByText('5주차 세션 안내')).toBeVisible();
 });
 
 it('다음 페이지 일반 오류는 기존 공지를 유지하고 수동 재시도로만 복구한다', async () => {

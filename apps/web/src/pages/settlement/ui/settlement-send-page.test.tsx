@@ -1,7 +1,7 @@
 /** 생성 API를 통한 완료·취소·되돌리기와 계좌 복사 결과를 사용자 흐름으로 검증합니다. */
 import { useState } from 'react';
 import type * as AppBridge from '@yapp-plus/app-bridge/web';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { act, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from '@yapp-plus/ui';
@@ -32,8 +32,10 @@ vi.mock('@/features/auth', () => ({
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
 vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
-function mount(diningId = '1') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function mount(
+  diningId = '1',
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   render(
     <QueryClientProvider client={client}>
       <SnackbarProvider>
@@ -251,3 +253,23 @@ it('미지원 앱에서는 업데이트 안내를 표시하고 복사에 성공�
   expect(screen.queryByText('계좌번호를 복사했어요')).toBeNull();
   expect(browserCopy).not.toHaveBeenCalled();
 });
+
+it.each(['', '/1'])(
+  '보낼 돈 %s 갱신 실패는 기존 요약·카드를 유지하고 안내를 추가하지 않는다',
+  async (suffix) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mount('1', client);
+    await screen.findByRole('region', { name: '이야뿌님 정산' });
+    server.use(
+      http.get(
+        `${apiBaseUrl}/api/afterparties/1/settlements${suffix}`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    await act(() => client.invalidateQueries());
+    expect(screen.getByRole('region', { name: '이야뿌님 정산' })).toBeVisible();
+    expect(screen.getByText('50,000원')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/최신 상태를 불러오지 못했어요/)).not.toBeInTheDocument();
+  },
+);

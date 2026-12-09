@@ -95,11 +95,6 @@ function SettlementSendContent({ diningId }: { diningId: number }) {
           />
           <Text textStyle="t4Regular">계좌로 직접 보낸 뒤 '송금했어요'를 눌러 주세요.</Text>
         </HStack>
-        {(settlementListQuery.isError || hasSettlementDetailError) && (
-          <Text as="p" role="alert">
-            최신 상태를 불러오지 못했어요. 화면을 다시 열어 확인해 주세요.
-          </Text>
-        )}
         {payableSettlements.length === 0 && (
           <Text as="p">
             {settlementListQuery.hasNextPage

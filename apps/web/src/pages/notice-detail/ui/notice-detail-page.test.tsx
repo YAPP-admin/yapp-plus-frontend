@@ -279,8 +279,7 @@ it('읽음 저장 뒤 상세 재조회가 실패해도 확인 상태와 본문�
   expect(screen.getByText('기한 안에 과제를 제출해 주세요.')).toBeVisible();
 });
 
-it('일반 재조회 실패는 헤더를 유지한 오류 화면으로 교체하고 재시도한다', async () => {
-  const user = userEvent.setup();
+it('일반 재조회 실패는 기존 상세를 유지하고 다음 갱신으로 복구한다', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const { client } = renderPage();
   const url = `${apiBaseUrl}/api/posts/2`;
@@ -291,14 +290,14 @@ it('일반 재조회 실패는 헤더를 유지한 오류 화면으로 교체하
     client.invalidateQueries({ queryKey: memberNoticeDetailQueryOptions(2).queryKey }),
   );
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
-  expect(screen.getByText('공지사항')).toBeVisible();
-  expect(
-    screen.queryByRole('heading', { level: 1, name: '사용자 테스트 결과 제출' }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '뒤로가기' })).toBeVisible();
+  expect(screen.getByRole('heading', { level: 1, name: '사용자 테스트 결과 제출' })).toBeVisible();
 
   server.use(http.get(url, () => HttpResponse.json(memberNoticeDetailFixture)));
-  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  await act(() =>
+    client.invalidateQueries({ queryKey: memberNoticeDetailQueryOptions(2).queryKey }),
+  );
   expect(
     await screen.findByRole('heading', { level: 1, name: '사용자 테스트 결과 제출' }),
   ).toBeVisible();
