@@ -40,6 +40,7 @@ import { TeamAttendanceErrorPage } from '@/pages/team-attendance-error';
 import {
   TeamAttendanceUploadPage,
   TeamMembersLoading,
+  TeamMembersError,
   useTeamAttendancePhotoDraft,
 } from '@/pages/team-attendance-upload';
 import { AuthLayout } from '@/app/layouts/auth-layout';
@@ -60,7 +61,6 @@ import { NativeAuthRedirect } from './native-auth-redirect';
 import { useNativeAuthSession } from '@/features/auth';
 import { staticContentEnabled } from '@/features/static-content';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import type { FallbackProps } from 'react-error-boundary';
 
@@ -271,13 +271,9 @@ export function TeamAttendanceUploadActivity() {
 
 function renderTeamMembersError({ resetErrorBoundary }: FallbackProps) {
   return (
-    <ErrorState
-      variant="page"
-      title="팀원을 불러오지 못했어요"
-      titleAs="h2"
-      retryLabel="팀원 다시 확인"
-      onRetry={resetErrorBoundary}
-    />
+    <PageShell header={null} plain>
+      <TeamMembersError onRetry={resetErrorBoundary} />
+    </PageShell>
   );
 }
 
