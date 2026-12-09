@@ -20,7 +20,7 @@ it('원래 순서의 썸네일에서 해당 사진을 선택하고 전체보기 
     image,
     { ...image, imageKey: 'second-image', filename: '두 번째 안내.png' },
   ]);
-  render(<NoticeAttachments images={images} />);
+  render(<NoticeAttachments images={images} viewer={VIEWER} />);
 
   await userEvent.click(screen.getByRole('button', { name: '두 번째 안내.png 전체보기' }));
   expect(VIEWER.onSelect).toHaveBeenCalledWith('second-image');
@@ -36,7 +36,7 @@ it('완료된 첨부의 URL이 바뀌면 다시 대기하고 오류 시 이미�
   if (!image) {
     throw new Error('첨부 이미지 fixture가 필요합니다.');
   }
-  const { container, rerender } = render(<NoticeAttachments images={images} />);
+  const { container, rerender } = render(<NoticeAttachments images={images} viewer={VIEWER} />);
   const placeholder = () => container.querySelector(`.${attachmentLoading}`);
   expect(placeholder()).toBeVisible();
 
@@ -46,6 +46,7 @@ it('완료된 첨부의 URL이 바뀌면 다시 대기하고 오류 시 이미�
 
   rerender(
     <NoticeAttachments
+      viewer={VIEWER}
       images={[{ ...image, readUrl: 'https://images.example.com/renewed.png' }]}
     />,
   );

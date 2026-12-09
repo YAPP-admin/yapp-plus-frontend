@@ -75,3 +75,24 @@ export const imageFallback = style({
   display: 'block',
   marginBottom: '20px',
 });
+
+export const imageTrigger = style({
+  selectors: {
+    '&&': {
+      display: 'block',
+      width: 'auto',
+      height: 'auto',
+      maxWidth: '100%',
+      padding: 0,
+      border: 0,
+      background: 'transparent',
+      cursor: 'zoom-in',
+    },
+  },
+  ':focus-visible': { outline: `2px solid ${vars.$color.fg.brand}`, outlineOffset: '2px' },
+});
+
+export const imageSurface = style({
+  display: 'block',
+  selectors: { '&[data-viewer-selected]': { visibility: 'hidden' } },
+});

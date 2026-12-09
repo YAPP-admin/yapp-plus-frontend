@@ -1,5 +1,5 @@
 /** 공지 상세의 실제 조회·오류 복구·읽기 전용 동작을 검증한다. */
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { NoticeDetailLoading } from './notice-detail-loading';
 import { NoticeDetailError } from './notice-detail-error';
@@ -17,11 +17,10 @@ import { NoticeDetailPage } from './notice-detail-page';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 
 vi.mock('../model/use-notice-image-viewer', () => ({
-  useNoticeImageViewer: () => ({
-    imageId: null,
-    onSelect: vi.fn<(id: string) => void>(),
-    onClose: vi.fn<() => void>(),
-  }),
+  useNoticeImageViewer: () => {
+    const [imageId, setImageId] = useState<string | null>(null);
+    return { imageId, onSelect: setImageId, onClose: () => setImageId(null) };
+  },
 }));
 
 const navigation = vi.hoisted(() => ({ isRoot: true, pop: vi.fn<() => void>() }));
@@ -344,4 +343,54 @@ it('잘못된 ID는 네트워크 요청 없이 오류 콘텐츠를 표시한다'
     await screen.findByRole('heading', { level: 1, name: '앗, 오류가 발생했어요!' }),
   ).toBeVisible();
   expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+it('본문과 첨부 이미지를 순서대로 하나의 전체보기에서 탐색한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/posts/2`, () =>
+      HttpResponse.json({
+        ...memberNoticeDetailFixture,
+        contentMarkdown: '![본문 사진](https://example.com/body.png)',
+      }),
+    ),
+  );
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
+  const dialog = await screen.findByRole('dialog', { name: '이미지 전체보기' });
+  expect(within(dialog).getByText('1 / 2')).toBeVisible();
+  expect(within(dialog).getByRole('img', { name: '본문 사진', hidden: true })).toHaveAttribute(
+    'src',
+    'https://example.com/body.png',
+  );
+  await userEvent.click(within(dialog).getByRole('button', { name: '다음 사진' }));
+  expect(within(dialog).getByText('2 / 2')).toBeVisible();
+  expect(
+    within(dialog).getByRole('img', { name: 'assignment-guide.png', hidden: true }),
+  ).toHaveAttribute('src', 'https://images.example.com/notice-1.png');
+  await userEvent.click(within(dialog).getByRole('button', { name: '전체보기 뒤로가기' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: '이미지 전체보기' })).not.toBeInTheDocument(),
+  );
+});
+
+it('첨부 키가 본문 접두사와 같아도 본문과 첨부를 구분한다', async () => {
+  const image = memberNoticeDetailFixture.images[0];
+  if (!image) {
+    throw new Error('첨부 이미지 fixture가 필요합니다.');
+  }
+  server.use(
+    http.get(`${apiBaseUrl}/api/posts/2`, () =>
+      HttpResponse.json({
+        ...memberNoticeDetailFixture,
+        contentMarkdown: '![본문 사진](https://example.com/body.png)',
+        images: [{ ...image, imageKey: 'notice-body:0' }],
+      }),
+    ),
+  );
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
+  const dialog = await screen.findByRole('dialog', { name: '이미지 전체보기' });
+  expect(within(dialog).getByText('1 / 2')).toBeVisible();
+  await userEvent.click(within(dialog).getByRole('button', { name: '다음 사진' }));
+  expect(within(dialog).getByText('2 / 2')).toBeVisible();
 });
