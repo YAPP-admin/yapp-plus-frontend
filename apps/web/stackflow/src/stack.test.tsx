@@ -1094,6 +1094,8 @@ it('팀원 조회 실패는 사진 선택을 유지한 채 화면 안 오류 UI�
   await user.click(await screen.findByRole('button', { name: '앨범에서 선택하기' }));
 
   expect(await screen.findByRole('heading', { name: '팀원을 불러오지 못했어요' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: '팀 세션 인증' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
   expect(screen.queryByRole('form', { name: '팀 인증 사진 제출' })).not.toBeInTheDocument();
   let release: (() => void) | undefined;
   const pending = new Promise<void>((resolve) => {

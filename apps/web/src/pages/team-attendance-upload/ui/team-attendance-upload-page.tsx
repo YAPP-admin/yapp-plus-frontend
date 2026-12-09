@@ -3,6 +3,7 @@
 
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import { BackButton } from '@/app/navigation/back-button';
+import { ErrorState } from '@/shared/ui/error-state';
 import { Checkbox, HStack, ImageFrame, Skeleton, VStack } from '@seed-design/react';
 import { IconCheckmarkLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Text } from '@yapp-plus/ui';
@@ -175,6 +176,21 @@ function TeamPhotoHeader() {
       <h1 className={headerTitle}>팀 세션 인증</h1>
       <div className={headerSpacer} aria-hidden="true" />
     </HStack>
+  );
+}
+
+/** PageShell 본문을 채우며 조회 실패 중에도 제목과 뒤로가기를 유지합니다. 재시도는 호출자가 소유합니다. */
+export function TeamMembersError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <VStack as="main" minHeight="100%">
+      <TeamPhotoHeader />
+      <ErrorState
+        variant="page"
+        title="팀원을 불러오지 못했어요"
+        retryLabel="팀원 다시 확인"
+        onRetry={onRetry}
+      />
+    </VStack>
   );
 }
 
