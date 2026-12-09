@@ -1,8 +1,13 @@
 import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin';
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [vanillaExtractPlugin()],
+  plugins: [
+    vanillaExtractPlugin(),
+    // 마이페이지 오류 화면은 운영과 같은 Compiler 변환으로 Hook 회귀를 검증합니다.
+    react({ include: /\/src\/pages\/my\/.*\.tsx$/, compiler: true }),
+  ],
   // tsconfig의 `@/*` 경로 별칭을 테스트에서도 사용합니다.
   resolve: {
     tsconfigPaths: true,
