@@ -19,9 +19,12 @@ export function SettlementListPage({
   selection,
   onSelectionChange,
   emptyMessage,
+  errorFallback,
   children,
 }: {
   emptyMessage?: string;
+  /** 초기 조회 실패 시 목록·빈 결과 대신 표시하며 헤더·탭·필터는 유지합니다. */
+  errorFallback?: ReactNode;
   children?: ReactNode;
   entries: readonly SettlementListEntry[];
   userId: number;
@@ -51,6 +54,7 @@ export function SettlementListPage({
         </Text>
       </Grid>
       <Tabs.Root
+        className={styles.tabsRoot}
         value={selection.tab}
         onValueChange={(tab) => {
           if (tab === 'send' || tab === 'receive') {
@@ -77,9 +81,12 @@ export function SettlementListPage({
             받을 돈
           </Tabs.Trigger>
         </Tabs.List>
-        <Tabs.Content value={selection.tab}>
-          <Box className={styles.content}>
-            <fieldset className={styles.filters} aria-label="정산 상태">
+        <Tabs.Content value={selection.tab} className={styles.tabsContent}>
+          <Box className={errorFallback ? styles.errorContent : styles.content}>
+            <fieldset
+              className={errorFallback ? styles.errorFilters : styles.filters}
+              aria-label="정산 상태"
+            >
               {(['all', 'pending', 'completed'] as const).map((value, index) => (
                 <ActionButton
                   variant={filter === value ? 'neutralSolid' : 'neutralWeak'}
@@ -99,56 +106,62 @@ export function SettlementListPage({
                 </ActionButton>
               ))}
             </fieldset>
-            {filtered.length === 0 ? (
-              <Text as="p" className={styles.empty} color="fg.neutralSubtle">
-                {emptyMessage ?? '해당하는 정산이 없어요.'}
-              </Text>
-            ) : (
-              <ul
-                className={styles.list}
-                aria-label={selection.tab === 'send' ? '보낼 돈 목록' : '받을 돈 목록'}
-              >
-                {filtered.map((row) => (
-                  <li key={row.key} className={styles.row}>
-                    <Badge tone={row.completed ? completedTone : pendingTone} variant="weak">
-                      {labels[row.completed ? 2 : 1]}
-                    </Badge>
-                    <Text as="h2" textStyle="t5Bold">
-                      {selection.tab === 'send' ? (
-                        <ActivityLink
-                          className={styles.titleLink}
-                          activityName="SettlementSend"
-                          activityParams={{ diningId: String(row.diningId) }}
-                        >
-                          {row.title}
-                        </ActivityLink>
-                      ) : (
-                        <ActivityLink
-                          className={styles.titleLink}
-                          activityName="SettlementStatus"
-                          activityParams={{
-                            diningId: String(row.diningId),
-                            settlementId: String(row.settlementId),
-                          }}
-                        >
-                          {row.title}
-                        </ActivityLink>
-                      )}
-                    </Text>
-                    <Box className={styles.meta}>
-                      <Text as="span" textStyle="t2Regular" className={styles.date}>
-                        <img src="/images/settlement/calendar.svg" width={14} height={14} alt="" />
-                        {row.dateLabel}
+            {errorFallback ??
+              (filtered.length === 0 ? (
+                <Text as="p" className={styles.empty} color="fg.neutralSubtle">
+                  {emptyMessage ?? '해당하는 정산이 없어요.'}
+                </Text>
+              ) : (
+                <ul
+                  className={styles.list}
+                  aria-label={selection.tab === 'send' ? '보낼 돈 목록' : '받을 돈 목록'}
+                >
+                  {filtered.map((row) => (
+                    <li key={row.key} className={styles.row}>
+                      <Badge tone={row.completed ? completedTone : pendingTone} variant="weak">
+                        {labels[row.completed ? 2 : 1]}
+                      </Badge>
+                      <Text as="h2" textStyle="t5Bold">
+                        {selection.tab === 'send' ? (
+                          <ActivityLink
+                            className={styles.titleLink}
+                            activityName="SettlementSend"
+                            activityParams={{ diningId: String(row.diningId) }}
+                          >
+                            {row.title}
+                          </ActivityLink>
+                        ) : (
+                          <ActivityLink
+                            className={styles.titleLink}
+                            activityName="SettlementStatus"
+                            activityParams={{
+                              diningId: String(row.diningId),
+                              settlementId: String(row.settlementId),
+                            }}
+                          >
+                            {row.title}
+                          </ActivityLink>
+                        )}
                       </Text>
-                      <Text as="span" textStyle="t2Regular">
-                        {row.detail}
-                      </Text>
-                    </Box>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {children}
+                      <Box className={styles.meta}>
+                        <Text as="span" textStyle="t2Regular" className={styles.date}>
+                          <img
+                            src="/images/settlement/calendar.svg"
+                            width={14}
+                            height={14}
+                            alt=""
+                          />
+                          {row.dateLabel}
+                        </Text>
+                        <Text as="span" textStyle="t2Regular">
+                          {row.detail}
+                        </Text>
+                      </Box>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            {!errorFallback && children}
           </Box>
         </Tabs.Content>
       </Tabs.Root>

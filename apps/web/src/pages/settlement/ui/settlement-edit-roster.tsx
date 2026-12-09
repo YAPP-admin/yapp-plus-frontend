@@ -2,6 +2,7 @@
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
+import { ErrorState } from '@/shared/ui/error-state';
 import { find3Options, participantsOptions } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useSettlementRecipients } from '../model/use-settlement-status';
@@ -72,16 +73,18 @@ export function SettlementEditRoster({
         selectedIds={selectedIds}
         onSelectionChange={onChange}
       />
-      {recipients.isError && (recipients.data === undefined || recipients.isFetchNextPageError) && (
+      {recipients.isError && recipients.data === undefined && (
+        <ErrorState
+          variant="section"
+          title="기존 명단을 불러오지 못했어요."
+          retryLabel="명단 다시 시도"
+          onRetry={() => void recipients.refetch()}
+        />
+      )}
+      {recipients.isFetchNextPageError && recipients.data !== undefined && (
         <VStack role="alert">
           기존 명단을 불러오지 못했어요.
-          <ActionButton
-            onClick={() =>
-              void (recipients.isFetchNextPageError
-                ? recipients.fetchNextPage()
-                : recipients.refetch())
-            }
-          >
+          <ActionButton onClick={() => void recipients.fetchNextPage()}>
             명단 다시 시도
           </ActionButton>
         </VStack>

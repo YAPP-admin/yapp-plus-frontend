@@ -10,6 +10,7 @@ import { ActionButton, Icon, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
 import { useNativeAuthSession } from '@/features/auth';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { ErrorState } from '@/shared/ui/error-state';
 import { usePhotoPicker } from '@/shared/lib/use-photo-picker';
 import { settlementCandidatesSchema } from '../model/settlement-candidates';
 import { SettlementRoster } from './settlement-roster';
@@ -227,9 +228,10 @@ function SettlementCreateContent({
 
 function renderSettlementCreateError({ resetErrorBoundary }: FallbackProps) {
   return (
-    <Box className={styles.body} role="alert">
-      <Text as="p">정산 후보를 불러오지 못했어요.</Text>
-      <ActionButton onClick={resetErrorBoundary}>다시 시도</ActionButton>
-    </Box>
+    <ErrorState
+      variant="page"
+      title="정산 후보를 불러오지 못했어요."
+      onRetry={resetErrorBoundary}
+    />
   );
 }

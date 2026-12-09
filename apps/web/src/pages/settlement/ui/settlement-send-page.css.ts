@@ -3,6 +3,8 @@ import { vars } from '@seed-design/css/vars';
 import { style, styleVariants } from '@vanilla-extract/css';
 
 export const page = style({
+  display: 'flex',
+  flexDirection: 'column',
   maxWidth: 480,
   width: '100%',
   marginInline: 'auto',

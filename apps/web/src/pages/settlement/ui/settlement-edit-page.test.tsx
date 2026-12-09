@@ -222,3 +222,24 @@ it('상세 캐시가 있으면 재조회 없이 편집하고 이전 revision의 
   expect(await screen.findByRole('alert')).toHaveTextContent('현황으로 돌아가 다시 수정');
   expect(onSaved).not.toHaveBeenCalled();
 });
+
+it('기존 명단 조회 실패를 영역 안에 표시하고 재시도해도 선택을 보존한다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/afterparties/4/settlements/7/recipients`,
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  );
+  const { user } = mount();
+  await user.click(await screen.findByRole('button', { name: /정산할 사람/ }));
+  expect(
+    await screen.findByRole('heading', { name: '기존 명단을 불러오지 못했어요.' }),
+  ).toBeVisible();
+  const member = screen.getByRole('checkbox', { name: '서야뿌' });
+  expect(member).toBeChecked();
+  await user.click(member);
+  server.resetHandlers();
+  await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  expect(screen.getByRole('checkbox', { name: '서야뿌' })).not.toBeChecked();
+});
