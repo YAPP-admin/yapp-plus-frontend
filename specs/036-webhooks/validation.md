@@ -118,3 +118,10 @@ Cloudflare 운영 환경의 실제 로그 저장·검색·요금 한도는 미�
   명시 버전으로 실행한 검사에서 shellcheck 경고를 수정한 뒤 통과했다.
 - Cloudflare 운영 Queue·Discord 웹훅·Sentry Integration·실제 배포, Workers Logs 보관 확인과
   1초 응답은 미실행이다. Turbo 작업 결과 캐시 재사용은 없다. 전체 검사·빌드는 실행하지 않았다.
+
+## Secret 교체 절차 보완
+
+- Cloudflare 공식 문서에서 secret 변경이 새 Worker 버전을 배포하는 동작임을 확인하고,
+  Doppler와 Cloudflare 동기화·버전 확인·실패 시 복구 절차를 운영 문서에 추가했다.
+- `wrangler queues list`는 현재 실행 환경에 `CLOUDFLARE_API_TOKEN`이 없어 실패했다.
+  원격 Queue와 실제 secret 교체는 검증하지 못했다.
