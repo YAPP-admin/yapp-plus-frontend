@@ -869,7 +869,7 @@ it('기존 보고의 단계별 뒤로가기는 초안을 보존하고 조회 원
   expect(await screen.findByText('기존 사유')).toBeVisible();
   await user.click(screen.getByRole('button', { name: '다시 보고하기' }));
   await user.click(await screen.findByRole('button', { name: '다음' }));
-  expect(screen.getByRole('textbox', { name: '사유' })).toHaveValue('새 사유');
+  expect(await screen.findByRole('textbox', { name: '사유' })).toHaveValue('새 사유');
 }, 15000);
 
 it.each([
