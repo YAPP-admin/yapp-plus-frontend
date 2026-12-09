@@ -350,6 +350,11 @@ Firebase 푸시 SDK·설정이 추가된 앱 runtime은 1.0.6이다. 1.0.5 기�
 
 ## Expo 버전 검사 임시 예외
 
+운영 API 주소 긴급 복구에서는 설치된 React Native `0.88.1`을 유지한다. CI의 Expo 권장 버전이
+`0.88.2`로 바뀌어 발생한 버전 경고만 `expo.install.exclude`의 `react-native@0.88.2`로
+임시 제외한다. 새 네이티브 빌드에서 React Native 업데이트를 검증할 때 이 예외를 제거한다.
+이 설정은 기존 기기의 OTA runtime 호환성을 보장하지 않으므로 배포 시 별도로 확인한다.
+
 기존 1.0.8 설치본의 네이티브 의존성을 유지하기 위해 Expo Doctor가 권장한 업데이트를
 이번에는 적용하지 않는다. package.json의 `expo.install.exclude`는 아래 권장 범위의
 버전 경고만 임시 제외한다. 나머지 Doctor 검사와 pnpm 공급망 정책은 유지한다.
