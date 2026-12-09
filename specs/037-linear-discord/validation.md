@@ -13,3 +13,13 @@ main `0c3f5683` 반영 후 이슈 없이 구현했다. 수신·표시·전송까
 - 추가 리뷰 반영: 변환 함수 이름과 상수 사용을 정리하고 테스트 54개·타입 검사·린트를 새로 통과했다.
 - CI·secret 전달·Discord 채널·YAPP+ webhook 설정·운영 배포·실제 수신·복구는 미실행이다.
   전체 check·build는 실행하지 않았으며 CI가 담당한다. 중복 전달·최종 실패 유실 가능성은 남는다.
+
+## 2단계: 배포 준비
+
+- CI secret 분기와 Cloudflare에 이전 secret이 남아 있는 경우의 수신 차단을 추가했다.
+- 새 실행: Vitest 55개, 타입 검사·린트, actionlint 1.7.12·ShellCheck 0.10.0 통과.
+- CI의 실제 Node 코드에 가짜 값을 넣어 Linear 두 값 없음·각각 하나만 있음·둘 다 있음,
+  Sentry 필수 값 누락, 임시 파일 권한 0600과 활성화 변수 계산을 검증했다.
+- Turbo 결과 캐시 재사용은 없다. pnpm 설치는 저장소 캐시를 재사용했다.
+- 실제 Doppler·Cloudflare 권한, 기존 원격 secret, 배포 및 Discord 수신은 미검증이다.
+  이 테스트는 원격 환경의 secret 동기화나 webhook 설정 성공을 보장하지 않는다.

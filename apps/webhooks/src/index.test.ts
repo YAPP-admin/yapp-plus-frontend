@@ -22,4 +22,16 @@ describe('Worker HTTP 경계', () => {
     const response = await worker.request('/unknown', undefined, {});
     expect(response.status).toBe(404);
   });
+
+  it('Linear 수신이 비활성화되면 이전 secret이 남아 있어도 요청을 거부한다', async () => {
+    const response = await worker.request(
+      '/webhooks/linear',
+      { method: 'POST' },
+      {
+        WEBHOOKS_LINEAR_ENABLED: 'false',
+        WEBHOOKS_LINEAR_SIGNING_SECRET: 'old-secret',
+      },
+    );
+    expect(response.status).toBe(503);
+  });
 });

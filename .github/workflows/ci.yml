@@ -293,7 +293,8 @@ jobs:
           export WEBHOOKS_SECRET_FILE="$secret_file"
           export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/webhooks-deploy.ndjson"
           rm -f "$WRANGLER_OUTPUT_FILE_PATH"
-          doppler run --no-fallback --only-secrets WEBHOOKS_SENTRY_CLIENT_SECRET,WEBHOOKS_DISCORD_DEV_WEBHOOK_URL,WEBHOOKS_DISCORD_PRD_WEBHOOK_URL -- node -e '
+          unset WEBHOOKS_LINEAR_SIGNING_SECRET WEBHOOKS_DISCORD_LINEAR_WEBHOOK_URL
+          doppler run --no-fallback --no-exit-on-missing-only-secrets --only-secrets WEBHOOKS_SENTRY_CLIENT_SECRET,WEBHOOKS_DISCORD_DEV_WEBHOOK_URL,WEBHOOKS_DISCORD_PRD_WEBHOOK_URL,WEBHOOKS_LINEAR_SIGNING_SECRET,WEBHOOKS_DISCORD_LINEAR_WEBHOOK_URL -- node -e '
             const fs = require("node:fs");
             const keys = ["WEBHOOKS_SENTRY_CLIENT_SECRET", "WEBHOOKS_DISCORD_DEV_WEBHOOK_URL", "WEBHOOKS_DISCORD_PRD_WEBHOOK_URL"];
             const entries = keys.map((key) => {
@@ -301,10 +302,15 @@ jobs:
               if (!value) throw new Error("필수 secret 누락: " + key);
               return [key, value];
             });
+            const linear = ["WEBHOOKS_LINEAR_SIGNING_SECRET", "WEBHOOKS_DISCORD_LINEAR_WEBHOOK_URL"];
+            const values = linear.map((key) => process.env[key]);
+            if (values.some(Boolean) && !values.every(Boolean)) throw new Error("Linear secret 두 값을 모두 설정해야 합니다.");
+            if (values.every(Boolean)) entries.push(...linear.map((key, index) => [key, values[index]]));
             fs.writeFileSync(process.env.WEBHOOKS_SECRET_FILE, JSON.stringify(Object.fromEntries(entries)), { mode: 0o600 });
           '
+          linear_enabled="$(jq -r 'has("WEBHOOKS_LINEAR_SIGNING_SECRET") and has("WEBHOOKS_DISCORD_LINEAR_WEBHOOK_URL")' "$secret_file")"
           pnpm --filter @yapp-plus/webhooks exec wrangler deploy \
-            --secrets-file "$secret_file" --var "DEPLOY_COMMIT:$SOURCE_SHA" \
+            --secrets-file "$secret_file" --var "DEPLOY_COMMIT:$SOURCE_SHA" --var "WEBHOOKS_LINEAR_ENABLED:$linear_enabled" \
             --message "main:$SOURCE_SHA run:$GITHUB_RUN_ID"
           version_id=$(jq -er 'select(.type == "deploy") | .version_id | select(type == "string" and length > 0)' "$WRANGLER_OUTPUT_FILE_PATH")
           {
