@@ -8,3 +8,5 @@
 - 재시도 횟수와 간격은 사용자 승인 계획의 초기 운영 정책이며 외부 플랫폼 제한이 아니다.
 
 - 사용자 리뷰에 따라 HTTP 경로와 미들웨어에 Hono 4.13.24를 사용한다. Worker 런타임을 유지하며 별도 서버 프로세스는 추가하지 않는다. [공식 안내](https://hono.dev/docs/getting-started/cloudflare-workers)
+
+- Sentry의 원본 본문 서명은 [공식 웹훅 계약](https://docs.sentry.io/integrations/integration-platform/webhooks/), 요청 경로는 [Hono 안내](https://hono.dev/docs/guides/middleware), 외부 입력은 [Zod 검증](https://zod.dev/basics)을 따른다.

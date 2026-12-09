@@ -735,6 +735,9 @@ importers:
       hono:
         specifier: 4.13.24
         version: 4.13.24
+      zod:
+        specifier: 'catalog:'
+        version: 4.5.4
     devDependencies:
       '@yapp-plus/config':
         specifier: workspace:*

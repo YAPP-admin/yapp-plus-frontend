@@ -19,7 +19,7 @@ describe('Worker HTTP 경계', () => {
   });
 
   it('알 수 없는 경로를 찾을 수 없음으로 응답한다', async () => {
-    const response = await worker.request('/webhooks/sentry', undefined, {});
+    const response = await worker.request('/unknown', undefined, {});
     expect(response.status).toBe(404);
   });
 });
