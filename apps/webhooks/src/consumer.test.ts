@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { consumeAlerts } from './consumer';
+import { linearMessageSchema } from './linear-message';
 
 const message = {
   version: 1,
@@ -34,6 +35,58 @@ afterEach(() => {
 });
 
 describe('Discord 알림 전송', () => {
+  const linear = linearMessageSchema.parse({
+    source: 'linear',
+    version: 1,
+    traceId: message.traceId,
+    kind: 'comment',
+    title: 'YAPP-1 · 시험',
+    url: 'https://linear.app/example/issue/YAPP-1',
+    fields: [],
+    preview: '시험 댓글 @everyone',
+    extraChanges: 0,
+  });
+
+  it('혼합 큐에서 Linear 전용 채널과 기존 Sentry 진단 정보를 유지한다', async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(new Response('{}'));
+    vi.stubGlobal('fetch', send);
+    const items = [
+      queueMessage(linear),
+      queueMessage({ ...message, screen: 'Home', status: '500' }),
+    ];
+    await consumeAlerts(
+      { messages: items },
+      {
+        ...env,
+        WEBHOOKS_DISCORD_LINEAR_WEBHOOK_URL: 'https://discord.com/api/webhooks/789/linear-token',
+      },
+    );
+    expect(send.mock.calls[0]?.[0]).toEqual(
+      new URL('https://discord.com/api/webhooks/789/linear-token?wait=true'),
+    );
+    expect(send.mock.calls[0]?.[1]?.body).toContain('"parse":[]');
+    expect(send.mock.calls[1]?.[0]).toEqual(
+      new URL('https://discord.com/api/webhooks/456/prod-token?wait=true'),
+    );
+    expect(send.mock.calls[1]?.[1]?.body).toContain('Home');
+    expect(send.mock.calls[1]?.[1]?.body).toContain('500');
+    expect(items.every((item) => item.ack.mock.calls.length === 1)).toBe(true);
+  });
+
+  it('Linear 채널 미설정 시 Sentry로 대체하지 않고 내용 없이 실패를 기록한다', async () => {
+    const send = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', send);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const item = queueMessage(linear);
+    await consumeAlerts({ messages: [item] }, env);
+    expect(send).not.toHaveBeenCalled();
+    expect(item.ack).toHaveBeenCalledOnce();
+    expect(log).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'linear', reason: 'invalid_webhook_config' }),
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toContain(linear.preview);
+  });
+
   it.each([
     ['production', '/456/prod-token'],
     ['development', '/123/dev-token'],

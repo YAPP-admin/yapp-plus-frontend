@@ -1,6 +1,7 @@
-// 정규화한 Sentry 알림을 Discord webhook 메시지로 변환합니다.
+// 정규화한 알림을 출처별 Discord webhook 메시지로 변환합니다.
 import type { RESTPostAPIWebhookWithTokenJSONBody } from 'discord-api-types/v10';
 
+import { linearText, type LinearMessageV1 } from './linear-message';
 import type { SentryAlertMessageV1 } from './message';
 
 const truncate = (value: string, maximum: number) =>
@@ -47,6 +48,30 @@ export function toDiscordMessage(message: SentryAlertMessageV1) {
         ...(message.occurredAt && Number.isFinite(Date.parse(message.occurredAt))
           ? { timestamp: new Date(message.occurredAt).toISOString() }
           : {}),
+      },
+    ],
+  } satisfies RESTPostAPIWebhookWithTokenJSONBody;
+}
+
+// 큐 필드의 상한 합계는 embed 6,000자보다 작으며 기존 Sentry 표시와 분리합니다.
+export function toLinearDiscordMessage(message: LinearMessageV1) {
+  const kinds = { create: '생성', update: '수정', remove: '삭제', comment: '새 댓글' };
+  const description = [
+    message.preview,
+    message.extraChanges ? `외 ${message.extraChanges}개 변경` : undefined,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [
+      {
+        title: linearText(`[${kinds[message.kind]}] ${message.title}`, 256),
+        url: message.url,
+        description: description || undefined,
+        fields: message.fields,
+        ...(message.author ? { author: { name: message.author } } : {}),
+        ...(message.occurredAt ? { timestamp: message.occurredAt } : {}),
       },
     ],
   } satisfies RESTPostAPIWebhookWithTokenJSONBody;

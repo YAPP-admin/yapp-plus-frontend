@@ -1,7 +1,8 @@
 {
   "extends": "@yapp-plus/config/typescript/base.json",
   "compilerOptions": {
-    "types": ["./.wrangler/worker-configuration.d.ts"]
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["./.wrangler/worker-configuration.d.ts", "node"]
   },
   "include": ["src/**/*.ts"]
 }
