@@ -48,9 +48,23 @@ const LIST_FILTERS: readonly { value: ListFilter; label: string }[] = [
 /** 서버 상태 필터와 cursor를 사용해 초대된 회식을 조회합니다. */
 export function DiningListPage() {
   return (
-    <DiningQueryBoundary>
-      <DiningListContent />
-    </DiningQueryBoundary>
+    <main className={[page, listPage].join(' ')}>
+      <header className={communityHeader}>
+        <Text as="h1" textStyle="t8Bold">
+          커뮤니티
+        </Text>
+        <nav className={communityTabs} aria-label="커뮤니티 메뉴">
+          <span className={[communityTab, communityTabSelected].join(' ')}>
+            뒤풀이
+            <span className={notificationDot} aria-hidden="true" />
+          </span>
+        </nav>
+      </header>
+
+      <DiningQueryBoundary>
+        <DiningListContent />
+      </DiningQueryBoundary>
+    </main>
   );
 }
 
@@ -69,59 +83,45 @@ function DiningListContent() {
   useThrowQueryError(query);
   const items = query.data;
   return (
-    <main className={[page, listPage].join(' ')}>
-      <header className={communityHeader}>
-        <Text as="h1" textStyle="t8Bold">
-          커뮤니티
-        </Text>
-        <nav className={communityTabs} aria-label="커뮤니티 메뉴">
-          <span className={[communityTab, communityTabSelected].join(' ')}>
-            뒤풀이
-            <span className={notificationDot} aria-hidden="true" />
-          </span>
-        </nav>
-      </header>
-
-      <section className={listContent} aria-label="뒤풀이 목록">
-        <fieldset className={filterGroup}>
-          <legend className={filterLegend}>뒤풀이 상태 필터</legend>
-          <ul className={filterList}>
-            {LIST_FILTERS.map(({ value, label }) => (
-              <li key={value}>
-                <button
-                  type="button"
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
-                  className={[filterButton, filter === value ? filterButtonSelected : ''].join(' ')}
-                >
-                  {label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </fieldset>
-        {items.length === 0 && <DiningQueryState message="초대된 뒤풀이가 없어요." />}
-        <ul className={diningList} aria-label="뒤풀이 목록">
-          {items.map((dining) => (
-            <li key={dining.afterpartyId}>
-              <DiningCard dining={dining} now={query.dataUpdatedAt} />
+    <section className={listContent} aria-label="뒤풀이 목록">
+      <fieldset className={filterGroup}>
+        <legend className={filterLegend}>뒤풀이 상태 필터</legend>
+        <ul className={filterList}>
+          {LIST_FILTERS.map(({ value, label }) => (
+            <li key={value}>
+              <button
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+                className={[filterButton, filter === value ? filterButtonSelected : ''].join(' ')}
+              >
+                {label}
+              </button>
             </li>
           ))}
         </ul>
-        {query.hasNextPage && (
-          <ActionButton
-            type="button"
-            variant="neutralWeak"
-            disabled={query.isFetchingNextPage}
-            onClick={() => {
-              void query.fetchNextPage();
-            }}
-          >
-            더 보기
-          </ActionButton>
-        )}
-      </section>
-    </main>
+      </fieldset>
+      {items.length === 0 && <DiningQueryState message="초대된 뒤풀이가 없어요." />}
+      <ul className={diningList} aria-label="뒤풀이 목록">
+        {items.map((dining) => (
+          <li key={dining.afterpartyId}>
+            <DiningCard dining={dining} now={query.dataUpdatedAt} />
+          </li>
+        ))}
+      </ul>
+      {query.hasNextPage && (
+        <ActionButton
+          type="button"
+          variant="neutralWeak"
+          disabled={query.isFetchingNextPage}
+          onClick={() => {
+            void query.fetchNextPage();
+          }}
+        >
+          더 보기
+        </ActionButton>
+      )}
+    </section>
   );
 }
 
