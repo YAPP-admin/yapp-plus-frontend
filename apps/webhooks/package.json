@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist",
-    "lint": "oxlint --deny-warnings .",
+    "lint": "pnpm run types && oxlint --deny-warnings .",
     "types": "wrangler types .wrangler/worker-configuration.d.ts",
     "typecheck": "pnpm run types && tsc --noEmit",
     "test": "vitest run"
