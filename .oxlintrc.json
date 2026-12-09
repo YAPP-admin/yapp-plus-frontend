@@ -59,6 +59,12 @@
       }
     },
     {
+      "files": ["apps/webhooks/src/consumer.ts"],
+      "rules": {
+        "eslint/no-console": ["warn", { "allow": ["error"] }]
+      }
+    },
+    {
       "files": ["apps/mobile/app/_layout.tsx"],
       "rules": {
         "eslint/no-console": [

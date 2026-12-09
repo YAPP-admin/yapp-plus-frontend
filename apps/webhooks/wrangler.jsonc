@@ -5,4 +5,20 @@
   "compatibility_date": "2026-11-29",
   "workers_dev": true,
   "preview_urls": false,
+  // 호출 메타데이터의 URL·헤더는 저장하지 않고 명시적 애플리케이션 로그만 보관합니다.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "invocation_logs": false },
+  },
+  "queues": {
+    "producers": [{ "binding": "ALERT_QUEUE", "queue": "yapp-plus-webhooks-alerts" }],
+    "consumers": [
+      {
+        "queue": "yapp-plus-webhooks-alerts",
+        "max_batch_size": 1,
+        "max_concurrency": 1,
+      },
+    ],
+  },
 }

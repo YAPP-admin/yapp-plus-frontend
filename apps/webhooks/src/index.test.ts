@@ -1,7 +1,7 @@
 // Worker 상태 확인 경로와 미지원 요청의 응답을 검증합니다.
 import { describe, expect, it } from 'vitest';
 
-import worker from './index';
+import { app as worker } from './index';
 
 describe('Worker HTTP 경계', () => {
   it('상태와 배포 commit을 반환하고 로컬에서는 null을 반환한다', async () => {

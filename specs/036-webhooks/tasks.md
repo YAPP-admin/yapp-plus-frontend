@@ -19,12 +19,12 @@
 - [x] T012 [US1] `apps/webhooks/src/*.test.ts`에서 서명·입력·환경·변환을 검증한다.
 - [x] T013 [US1] 결과를 리뷰받고 다음 단계 확인을 받는다.
 
-## 3단계: 전송과 복구 (US2)
+## 3단계: 전송과 재시도 (US2)
 
-- [ ] T014 [US2] `apps/webhooks/src/consumer.ts`에 전송·재시도·실패 보관을 추가한다.
-- [ ] T015 [US2] `apps/webhooks/scripts/`에 실패 큐의 안전한 재전송을 추가한다.
-- [ ] T016 [US2] `apps/webhooks/src/*.test.ts`에서 실패 분류와 복구를 검증한다.
-- [ ] T017 [US2] 결과를 리뷰받고 다음 단계 확인을 받는다.
+- [x] T014 [US2] `apps/webhooks/src/consumer.ts`에 전송·일시 오류 재시도와 실패 기록을 추가한다.
+- [x] T015 [US2] 사용자 선택에 따라 `apps/webhooks/wrangler.jsonc`에서 기본 3회 재시도를 사용하고 실패 큐·재전송은 제외한다.
+- [x] T016 [US2] `apps/webhooks/src/*.test.ts`에서 전송·일시 오류 재시도와 실패 기록을 검증한다.
+- [x] T017 [US2] 결과를 리뷰받고 다음 단계 확인을 받는다.
 
 ## 4단계: 배포와 연동 (US3)
 
