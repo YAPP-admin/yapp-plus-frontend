@@ -1,7 +1,7 @@
 'use client';
 
-import { ActivityLink } from '@/app/navigation/activity-link';
 import { CurrentWeekCard } from './current-week-card';
+import { HomeDiningBanner } from './home-dining-banner';
 
 import { IconLocationpinFill } from '@karrotmarket/react-monochrome-icon';
 import {
@@ -17,7 +17,7 @@ import {
   HelpBubbleRoot,
   HelpBubbleTitle,
 } from '@seed-design/react';
-import { ActionButton, Badge, Text } from '@yapp-plus/ui';
+import { ActionButton, Badge } from '@yapp-plus/ui';
 import { useFlow } from '@stackflow/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from '@/app/navigation/image';
@@ -31,9 +31,6 @@ import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { getReportStartProperties } from '../model/attendance-report-analytics';
 import { currentWeekQueryOptions } from '../model/current-week-query';
 import {
-  diningBanner,
-  diningBannerTitle,
-  diningBannerAction,
   diningSessionGroup,
   attendanceButton,
   attendedBadge,
@@ -173,6 +170,7 @@ function AttendanceReportQuickCard({
   );
 }
 
+/** 홈의 세션·바로가기·공지를 표시하며 명시적인 뒤풀이 입력은 개발 미리보기에 사용합니다. */
 export function HomePage({
   initialSession,
   initialAttendance,
@@ -180,7 +178,7 @@ export function HomePage({
 }: {
   initialSession?: 'team';
   initialAttendance?: 'attended';
-  /** 홈 노출 대상으로 선택된 회식입니다. 없으면 배너를 표시하지 않습니다. */
+  /** 개발 미리보기용 뒤풀이입니다. 생략하면 운영 목록에서 배너를 선택합니다. */
   dining?: { id: string; title: string };
 } = {}) {
   const flow = useFlow();
@@ -283,20 +281,7 @@ export function HomePage({
       <VStack gap="x10" className={content}>
         <VStack as="section" gap="x2_5" aria-label="세션 및 바로가기">
           <div className={diningSessionGroup}>
-            {dining && (
-              <ActivityLink
-                activityName="DiningDetail"
-                activityParams={{ diningId: dining.id }}
-                className={diningBanner}
-              >
-                <Text textStyle="t3Bold" className={diningBannerTitle}>
-                  {dining.title}
-                </Text>
-                <Text textStyle="t2Regular" className={diningBannerAction}>
-                  투표하기
-                </Text>
-              </ActivityLink>
-            )}
+            <HomeDiningBanner preview={dining} />
             {showDemo ? (
               <div className={sessionCard}>
                 <div className={sessionHeader}>

@@ -27,6 +27,7 @@ vi.mock('@/features/auth', () => ({
 }));
 vi.mock('./current-week-card', () => ({ CurrentWeekCard: () => <p>이번 주 세션</p> }));
 vi.mock('./weekly-notices', () => ({ WeeklyNotices: () => <p>이번 주 공지</p> }));
+vi.mock('./home-dining-banner', () => ({ HomeDiningBanner: () => null }));
 vi.mock('@/app/navigation/tab-link', () => ({
   TabLink: ({ children }: { children: React.ReactNode }) => <a href="/schedule">{children}</a>,
 }));
