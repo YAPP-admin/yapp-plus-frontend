@@ -7,9 +7,21 @@ import {
   onlineManager,
 } from '@tanstack/react-query';
 import { createAppQueryClient } from '@/app/providers';
-import { find1QueryKey, find6Options } from '@yapp-plus/api/generated';
+import {
+  find1QueryKey,
+  find6Options,
+  list5QueryKey,
+  type AppAfterpartyListItemResponse,
+} from '@yapp-plus/api/generated';
+import { fakeAppAfterpartyListItemResponse } from '@yapp-plus/api/generated/faker';
 import { http, HttpResponse, delay } from 'msw';
-import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
+import {
+  NativeAuthSessionProvider,
+  nativeSessionQueryOptions,
+  isAuthenticationError,
+} from '@/features/auth';
+import { ErrorBoundary } from 'react-error-boundary';
+import { ErrorBoundaryPolicyProvider } from '@/shared/ui/error-boundary-policy';
 import { memberNoticeListQueryOptions } from '@/features/member-notice';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { memberNoticeFixture } from '../../../mocks/member-notice-handlers';
@@ -18,6 +30,7 @@ import { act, fireEvent, render, screen, within, waitFor } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HomePage } from './home-page';
+import { HomeDiningBanner } from './home-dining-banner';
 import { calendarDateBadgeActive } from './home-page.css';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 
@@ -41,15 +54,22 @@ vi.mock('@/app/navigation/tab-link', () => ({
 }));
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({
-    activityName: _activityName,
+    activityName,
     activityParams,
     children,
     ...props
   }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
     activityName?: string;
-    activityParams: { noticeId: string };
+    activityParams: { noticeId?: string; diningId?: string };
   }) => (
-    <a {...props} href={`/notices/${activityParams.noticeId}`}>
+    <a
+      {...props}
+      href={
+        activityName === 'DiningDetail'
+          ? `/dining/${activityParams.diningId}`
+          : `/notices/${activityParams.noticeId}`
+      }
+    >
       {children}
     </a>
   ),
@@ -109,7 +129,12 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-06T15:00:00Z'));
   vi.stubEnv('VITE_API_MOCKING', 'true');
-  server.use(http.get(url, () => HttpResponse.json(response)));
+  server.use(
+    http.get(url, () => HttpResponse.json(response)),
+    http.get(`${apiBaseUrl}/api/afterparties`, () =>
+      HttpResponse.json({ items: [], nextCursor: null }),
+    ),
+  );
 });
 function renderHome(props: React.ComponentProps<typeof HomePage> = {}, native = false) {
   const client = createAppQueryClient();
@@ -151,6 +176,19 @@ function renderDemo() {
   fireEvent.click(screen.getByRole('button', { name: '정기 세션 화면으로 전환' }));
 }
 
+function homeDining(overrides: Partial<AppAfterpartyListItemResponse> = {}) {
+  return {
+    ...fakeAppAfterpartyListItemResponse(),
+    afterpartyId: 42,
+    title: '홈 뒤풀이',
+    state: 'OPEN',
+    startsAt: '2026-11-10T10:00:00Z',
+    deadline: '2026-11-09T15:00:00Z',
+    respondedCount: 0,
+    ...overrides,
+  } satisfies AppAfterpartyListItemResponse;
+}
+
 afterEach(() => {
   onlineManager.setOnline(true);
   focusManager.setFocused(undefined);
@@ -161,6 +199,208 @@ afterEach(() => {
 });
 
 describe('HomePage', () => {
+  it('운영 홈에서 진행 중 첫 페이지의 마감 전 첫 뒤풀이를 상세 링크로 표시한다', async () => {
+    vi.stubEnv('DEV', false);
+    vi.stubEnv('VITE_API_MOCKING', 'false');
+    const requests: string[] = [];
+    const detailRequests = vi.fn<() => Response>(() => new HttpResponse(null, { status: 500 }));
+    server.use(
+      http.get(url, () => HttpResponse.json({ ...response, session: null })),
+      http.get(`${apiBaseUrl}/api/afterparties/:id`, detailRequests),
+      http.get(`${apiBaseUrl}/api/afterparties`, ({ request }) => {
+        requests.push(new URL(request.url).search);
+        return HttpResponse.json({
+          items: [
+            homeDining({ afterpartyId: 1, title: '마감됨', deadline: '2026-11-06T15:00:00Z' }),
+            homeDining({ title: '첫 번째 뒤풀이' }),
+            homeDining({
+              afterpartyId: 43,
+              title: '더 임박한 뒤풀이',
+              deadline: '2026-11-07T15:00:00Z',
+            }),
+          ],
+          nextCursor: 'another-page',
+        });
+      }),
+    );
+    renderHome({}, true);
+
+    expect(await screen.findByRole('link', { name: '첫 번째 뒤풀이 투표하기' })).toHaveAttribute(
+      'href',
+      '/dining/42',
+    );
+    expect(
+      screen.queryByRole('link', { name: '더 임박한 뒤풀이 투표하기' }),
+    ).not.toBeInTheDocument();
+    expect(requests).toEqual(['?filter=OPEN']);
+    expect(detailRequests).not.toHaveBeenCalled();
+    expect(
+      await screen.findByRole('heading', { name: '이번 주 예정된 세션이 없어요' }),
+    ).toBeVisible();
+  });
+
+  it.each(['빈 목록', '모두 마감'] as const)(
+    '뒤풀이 %s이면 배너를 표시하지 않는다',
+    async (state) => {
+      server.use(
+        http.get(`${apiBaseUrl}/api/afterparties`, () =>
+          HttpResponse.json({
+            items: state === '빈 목록' ? [] : [homeDining({ deadline: '2026-11-06T14:59:59Z' })],
+            nextCursor: null,
+          }),
+        ),
+      );
+      const { client } = renderHome();
+      await waitFor(() =>
+        expect(client.getQueryState(list5QueryKey({ query: { filter: 'OPEN' } }))?.status).toBe(
+          'success',
+        ),
+      );
+      expect(screen.queryByRole('link', { name: /투표하기/ })).not.toBeInTheDocument();
+    },
+  );
+
+  it('뒤풀이 조회 중에도 세션·공지는 표시하고 조회 완료 후 배너를 표시한다', async () => {
+    let release: (() => void) | undefined;
+    const waiting = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get(`${apiBaseUrl}/api/afterparties`, async () => {
+        await waiting;
+        return HttpResponse.json({ items: [homeDining()], nextCursor: null });
+      }),
+    );
+    renderHome();
+    expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
+    expect(await screen.findByRole('link', { name: '6주차 세션 안내' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /투표하기/ })).not.toBeInTheDocument();
+    act(() => release?.());
+    expect(await screen.findByRole('link', { name: '홈 뒤풀이 투표하기' })).toBeVisible();
+  });
+
+  it.each(['서버 오류', '필수 제목 누락'] as const)(
+    '뒤풀이 조회 실패(%s)는 배너만 숨기고 홈 복귀 시 복구한다',
+    async (failure) => {
+      let failed = true;
+      server.use(
+        http.get(`${apiBaseUrl}/api/afterparties`, () => {
+          if (failed && failure === '서버 오류') {
+            return new HttpResponse(null, { status: 503 });
+          }
+          return HttpResponse.json({
+            items: [homeDining(failed ? { title: undefined } : {})],
+            nextCursor: null,
+          });
+        }),
+      );
+      const { client, rerender, renderTree } = renderHome();
+      expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
+      expect(await screen.findByRole('link', { name: '6주차 세션 안내' })).toBeVisible();
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+      expect(screen.queryByRole('link', { name: /투표하기/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      rerender(renderTree(false));
+      failed = false;
+      rerender(renderTree(true));
+      expect(await screen.findByRole('link', { name: '홈 뒤풀이 투표하기' })).toBeVisible();
+    },
+  );
+
+  it('뒤풀이 재조회 실패 시 이전 배너도 숨긴다', async () => {
+    let failed = false;
+    server.use(
+      http.get(`${apiBaseUrl}/api/afterparties`, () =>
+        failed
+          ? new HttpResponse(null, { status: 503 })
+          : HttpResponse.json({ items: [homeDining()], nextCursor: null }),
+      ),
+    );
+    const { rerender, renderTree } = renderHome();
+    expect(await screen.findByRole('link', { name: '홈 뒤풀이 투표하기' })).toBeVisible();
+    rerender(renderTree(false));
+    failed = true;
+    vi.setSystemTime(new Date('2026-11-06T15:01:00Z'));
+    rerender(renderTree(true));
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: /투표하기/ })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('뒤풀이 인증 오류는 숨기지 않고 앱의 상위 인증 경계로 전달한다', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/afterparties`, () => new HttpResponse(null, { status: 401 })),
+    );
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ErrorBoundaryPolicyProvider policy={{ shouldRethrow: isAuthenticationError }}>
+          <ErrorBoundary fallback={<p role="alert">상위 인증 처리</p>}>
+            <HomeDiningBanner />
+          </ErrorBoundary>
+        </ErrorBoundaryPolicyProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('상위 인증 처리');
+  });
+
+  it('홈 복귀 시 새 뒤풀이를 반영하고 다시 복귀할 때 마감됐으면 숨긴다', async () => {
+    let items: AppAfterpartyListItemResponse[] = [];
+    server.use(
+      http.get(`${apiBaseUrl}/api/afterparties`, () =>
+        HttpResponse.json({ items, nextCursor: null }),
+      ),
+    );
+    const { client, rerender, renderTree } = renderHome();
+    const key = list5QueryKey({ query: { filter: 'OPEN' } });
+    await waitFor(() => expect(client.getQueryState(key)?.status).toBe('success'));
+    rerender(renderTree(false));
+    items = [homeDining()];
+    vi.setSystemTime(new Date('2026-11-06T15:01:00Z'));
+    rerender(renderTree(true));
+    expect(await screen.findByRole('link', { name: '홈 뒤풀이 투표하기' })).toBeVisible();
+    rerender(renderTree(false));
+    vi.setSystemTime(new Date('2026-11-09T15:00:00Z'));
+    rerender(renderTree(true));
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: /투표하기/ })).not.toBeInTheDocument(),
+    );
+  });
+
+  it.each(['일반 브라우저', '정적 시연'] as const)(
+    '%s에서도 운영 뒤풀이를 조회한다',
+    async (mode) => {
+      const request = vi.fn<() => Response>(() =>
+        HttpResponse.json({ items: [homeDining()], nextCursor: null }),
+      );
+      server.use(http.get(`${apiBaseUrl}/api/afterparties`, request));
+      if (mode === '일반 브라우저') {
+        vi.stubEnv('VITE_API_MOCKING', 'false');
+      }
+      if (mode === '정적 시연') {
+        vi.stubEnv('VITE_STATIC_CONTENT', 'true');
+      }
+      renderHome();
+      expect(await screen.findByRole('link', { name: '홈 뒤풀이 투표하기' })).toBeVisible();
+      expect(request).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('명시적 미리보기는 전달받은 배너만 표시하고 운영 뒤풀이를 조회하지 않는다', async () => {
+    const request = vi.fn<() => Response>(() =>
+      HttpResponse.json({ items: [homeDining()], nextCursor: null }),
+    );
+    server.use(http.get(`${apiBaseUrl}/api/afterparties`, request));
+    const { client } = renderHome({ dining: { id: '7', title: '미리보기 뒤풀이' } });
+    expect(screen.getByRole('link', { name: '미리보기 뒤풀이 투표하기' })).toHaveAttribute(
+      'href',
+      '/dining/7',
+    );
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(request).not.toHaveBeenCalled();
+  });
   it('홈에 개발용 화면 목록 링크를 노출하지 않는다', () => {
     renderDemo();
     expect(screen.queryByRole('link', { name: '개발용 화면 목록' })).not.toBeInTheDocument();

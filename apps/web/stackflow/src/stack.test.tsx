@@ -1339,6 +1339,31 @@ it('운영에서는 정산 개발 화면을 노출하지 않는다', async () =>
   expect(screen.queryByRole('radio', { name: '2건' })).not.toBeInTheDocument();
 });
 
+it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다시 누르면 응답 결과를 보여준다', async () => {
+  vi.stubEnv('DEV', false);
+  vi.stubEnv('VITE_API_MOCKING', 'false');
+  renderStack({ native: true, reducedMotion: true });
+  const banner = await screen.findByRole(
+    'link',
+    { name: '세션 뒤풀이 투표하기' },
+    { timeout: 5000 },
+  );
+  banner.focus();
+  await userEvent.keyboard('{Enter}');
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/1'));
+  let detail = await waitForTopHeading('참석 여부');
+  await userEvent.click(detail.getByRole('radio', { name: '참석' }));
+  await userEvent.click(detail.getByRole('button', { name: '제출하기' }));
+  expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
+  await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/'));
+  await userEvent.click(await screen.findByRole('link', { name: '세션 뒤풀이 투표하기' }));
+  detail = await waitForTopHeading('참석 여부');
+  expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
+  expect(detail.queryByRole('button', { name: '제출하기' })).not.toBeInTheDocument();
+  expect(detail.getByRole('link', { name: '수정' })).toBeVisible();
+});
+
 it('홈 회식 배너는 기존 상세로 이동하고 뒤로가면 홈 미리보기로 돌아온다', async () => {
   window.history.replaceState({}, '', '/dev/home-dining');
   renderStack();
