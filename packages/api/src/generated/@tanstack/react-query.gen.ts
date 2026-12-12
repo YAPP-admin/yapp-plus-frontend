@@ -77,6 +77,7 @@ import {
   login,
   logout,
   mine,
+  minimum,
   type Options,
   override,
   participants,
@@ -113,6 +114,7 @@ import {
   update1,
   update2,
   update3,
+  update4,
   verify,
   withdraw,
 } from '../sdk.gen';
@@ -315,6 +317,9 @@ import type {
   MineData,
   MineError,
   MineResponse,
+  MinimumData,
+  MinimumError,
+  MinimumResponse,
   OverrideData,
   OverrideError,
   ParticipantsData,
@@ -412,6 +417,9 @@ import type {
   Update3Data,
   Update3Error,
   Update3Response,
+  Update4Data,
+  Update4Error,
+  Update4Response,
   UpdateData,
   UpdateError,
   UpdateResponse,
@@ -2268,6 +2276,53 @@ export const update3Mutation = (
   return mutationOptions;
 };
 
+export const detail3QueryKey = (options: Options<Detail3Data>) =>
+  createQueryKey('detail3', options);
+
+/**
+ * Afterparty 기본 정보
+ *
+ * 내용·기수·초대 역할·상태와 대상/응답/참석/불참/미응답 수를 반환한다. 탈퇴 대상은 집계에서 제외한다.
+ */
+export const detail3Options = (options: Options<Detail3Data>) =>
+  queryOptions<Detail3Response, Detail3Error, Detail3Response, ReturnType<typeof detail3QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await detail3({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: detail3QueryKey(options),
+  });
+
+export const update4MutationKey = (options?: Partial<Options<Update4Data>>) =>
+  createMutationKey('update4', options);
+
+/**
+ * Afterparty 제목·소개 글·일정 수정
+ *
+ * title/content/startsAt/deadline을 모두 받아 교체하며 생성과 같은 규칙(미래 deadline < startsAt)을 적용한다. 저장된 시작 시각 전까지 가능하고 이후에는 409다. 마감 후 기한을 늦추면 다시 OPEN이 된다. 초대 범위·대상·응답은 바꾸지 않고 앱 알림을 보내지 않는다. 수정 이력은 저장하지 않는다.
+ */
+export const update4Mutation = (
+  options?: Partial<Options<Update4Data>>,
+): UseMutationOptions<Update4Response, Update4Error, Options<Update4Data>> => {
+  const mutationOptions: UseMutationOptions<Update4Response, Update4Error, Options<Update4Data>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await update4({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: update4MutationKey(options),
+  };
+  return mutationOptions;
+};
+
 export const withdrawMutationKey = (options?: Partial<Options<WithdrawData>>) =>
   createMutationKey('withdraw', options);
 
@@ -2488,18 +2543,18 @@ export const list3InfiniteOptions = (options?: Options<List3Data>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const detail3QueryKey = (options: Options<Detail3Data>) =>
-  createQueryKey('detail3', options);
+export const detail4QueryKey = (options: Options<Detail4Data>) =>
+  createQueryKey('detail4', options);
 
 /**
  * 사용자 공지 상세 조회
  *
  * 현재 열람 권한을 확인해 본문·과제 제출 정보·첨부 이미지를 반환한다. 조회는 읽음 상태를 변경하지 않는다. 이미 발급된 이미지 URL은 탈퇴 후에도 남은 유효 시간 동안 사용할 수 있다.
  */
-export const detail3Options = (options: Options<Detail3Data>) =>
-  queryOptions<Detail3Response, Detail3Error, Detail3Response, ReturnType<typeof detail3QueryKey>>({
+export const detail4Options = (options: Options<Detail4Data>) =>
+  queryOptions<Detail4Response, Detail4Error, Detail4Response, ReturnType<typeof detail4QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await detail3({
+      const { data } = await detail4({
         ...options,
         ...queryKey[0],
         signal,
@@ -2507,7 +2562,7 @@ export const detail3Options = (options: Options<Detail3Data>) =>
       });
       return data;
     },
-    queryKey: detail3QueryKey(options),
+    queryKey: detail4QueryKey(options),
   });
 
 export const list4QueryKey = (options?: Options<List4Data>) => createQueryKey('list4', options);
@@ -2803,6 +2858,28 @@ export const find8InfiniteOptions = (options?: Options<Find8Data>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
+export const minimumQueryKey = (options: Options<MinimumData>) =>
+  createQueryKey('minimum', options);
+
+/**
+ * 플랫폼별 최소 지원 앱 빌드 조회
+ *
+ * 로그인 전에 조회한다. 설치 빌드가 최소 지원 빌드보다 낮을 때 앱에서 업데이트를 요구한다.
+ */
+export const minimumOptions = (options: Options<MinimumData>) =>
+  queryOptions<MinimumResponse, MinimumError, MinimumResponse, ReturnType<typeof minimumQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await minimum({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: minimumQueryKey(options),
+  });
+
 export const list5QueryKey = (options?: Options<List5Data>) => createQueryKey('list5', options);
 
 /**
@@ -2867,18 +2944,18 @@ export const list5InfiniteOptions = (options?: Options<List5Data>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const detail4QueryKey = (options: Options<Detail4Data>) =>
-  createQueryKey('detail4', options);
+export const detail5QueryKey = (options: Options<Detail5Data>) =>
+  createQueryKey('detail5', options);
 
 /**
  * Afterparty 상세
  *
  * 상태·본인 응답 포함. 응답 전 attendingCount=null, 참석/불참 응답 후 실제 참석 수 공개. 참석자 명단은 별도 /attendees 커서 API로 조회한다.
  */
-export const detail4Options = (options: Options<Detail4Data>) =>
-  queryOptions<Detail4Response, Detail4Error, Detail4Response, ReturnType<typeof detail4QueryKey>>({
+export const detail5Options = (options: Options<Detail5Data>) =>
+  queryOptions<Detail5Response, Detail5Error, Detail5Response, ReturnType<typeof detail5QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await detail4({
+      const { data } = await detail5({
         ...options,
         ...queryKey[0],
         signal,
@@ -2886,7 +2963,7 @@ export const detail4Options = (options: Options<Detail4Data>) =>
       });
       return data;
     },
-    queryKey: detail4QueryKey(options),
+    queryKey: detail5QueryKey(options),
   });
 
 export const summaryQueryKey = (options: Options<SummaryData>) =>
@@ -3012,7 +3089,7 @@ export const participantsQueryKey = (options: Options<ParticipantsData>) =>
 /**
  * 정산 대상 선택 후보
  *
- * 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. 탈퇴자는 제외한다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
+ * 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
 export const participantsOptions = (options: Options<ParticipantsData>) =>
   queryOptions<
@@ -3040,7 +3117,7 @@ export const participantsInfiniteQueryKey = (
 /**
  * 정산 대상 선택 후보
  *
- * 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. 탈퇴자는 제외한다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
+ * 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
 export const participantsInfiniteOptions = (options: Options<ParticipantsData>) => {
   const opts = infiniteQueryOptions<
@@ -3615,18 +3692,18 @@ export const recipients1InfiniteOptions = (options: Options<Recipients1Data>) =>
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const detail5QueryKey = (options: Options<Detail5Data>) =>
-  createQueryKey('detail5', options);
+export const detail6QueryKey = (options: Options<Detail6Data>) =>
+  createQueryKey('detail6', options);
 
 /**
  * 회원별 확정 감점 사건 조회
  *
  * 한 기수 소속의 현재 확정 총점과 마감 세션별 지각·조퇴·결석 감점을 사건 단위로 조회한다.
  */
-export const detail5Options = (options: Options<Detail5Data>) =>
-  queryOptions<Detail5Response, Detail5Error, Detail5Response, ReturnType<typeof detail5QueryKey>>({
+export const detail6Options = (options: Options<Detail6Data>) =>
+  queryOptions<Detail6Response, Detail6Error, Detail6Response, ReturnType<typeof detail6QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await detail5({
+      const { data } = await detail6({
         ...options,
         ...queryKey[0],
         signal,
@@ -3634,7 +3711,7 @@ export const detail5Options = (options: Options<Detail5Data>) =>
       });
       return data;
     },
-    queryKey: detail5QueryKey(options),
+    queryKey: detail6QueryKey(options),
   });
 
 export const list10QueryKey = (options: Options<List10Data>) => createQueryKey('list10', options);
@@ -3770,28 +3847,6 @@ export const previewOptions = (options: Options<PreviewData>) =>
       return data;
     },
     queryKey: previewQueryKey(options),
-  });
-
-export const detail6QueryKey = (options: Options<Detail6Data>) =>
-  createQueryKey('detail6', options);
-
-/**
- * Afterparty 기본 정보
- *
- * 내용·기수·초대 역할·상태와 대상/응답/참석/불참/미응답 수를 반환한다. 탈퇴 대상은 집계에서 제외한다.
- */
-export const detail6Options = (options: Options<Detail6Data>) =>
-  queryOptions<Detail6Response, Detail6Error, Detail6Response, ReturnType<typeof detail6QueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await detail6({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: detail6QueryKey(options),
   });
 
 export const groupsQueryKey = (options: Options<GroupsData>) => createQueryKey('groups', options);
