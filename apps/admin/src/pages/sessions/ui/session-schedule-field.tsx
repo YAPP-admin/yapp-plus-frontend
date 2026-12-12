@@ -13,6 +13,11 @@ type Props = {
   labelClassName?: string;
   disabled: boolean;
   error?: string;
+  /**
+   * 오류 문구를 상위 묶음에서 한 번만 보여줄 때 칸에는 오류 상태만 표시합니다.
+   * 지정하면 칸 아래 문구 영역을 만들지 않고, 생략하면 `error` 여부를 따릅니다.
+   */
+  invalid?: boolean;
   onChange: (value: string) => void;
   onBlur: () => void;
 };
@@ -36,11 +41,17 @@ export function SessionScheduleField({
   labelClassName,
   disabled,
   error,
+  invalid,
   onChange,
   onBlur,
 }: Props) {
+  const showsFeedback = invalid === undefined;
   return (
-    <FieldButton.Root values={value ? [value] : []} disabled={disabled} invalid={Boolean(error)}>
+    <FieldButton.Root
+      values={value ? [value] : []}
+      disabled={disabled}
+      invalid={invalid ?? Boolean(error)}
+    >
       <FieldButton.Label className={labelClassName}>{label}</FieldButton.Label>
       <FieldButton.Control>
         <FieldButton.Button
@@ -66,9 +77,11 @@ export function SessionScheduleField({
           <FieldButton.Placeholder>선택해 주세요</FieldButton.Placeholder>
         )}
       </FieldButton.Control>
-      <div className={styles.feedback}>
-        {error && <FieldButton.ErrorMessage role="alert">{error}</FieldButton.ErrorMessage>}
-      </div>
+      {showsFeedback ? (
+        <div className={styles.feedback}>
+          {error && <FieldButton.ErrorMessage role="alert">{error}</FieldButton.ErrorMessage>}
+        </div>
+      ) : null}
     </FieldButton.Root>
   );
 }
