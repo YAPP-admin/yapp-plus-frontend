@@ -1,5 +1,5 @@
 /** 개발 브라우저에서 회식 조회·응답 저장을 검수합니다. 실제 서버 데이터는 변경하지 않습니다. */
-import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
+import { fakeSettlementCandidateResponse } from '@yapp-plus/api/generated/faker';
 import { zAfterpartyVoteRequest, type AppAfterpartyDetailResponse } from '@yapp-plus/api/generated';
 import { createMswHandlers } from '@yapp-plus/api/generated/msw';
 import { HttpResponse } from 'msw';
@@ -58,7 +58,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
         settlementId: null,
         nextCursor: null,
         items: ['서야뿌', '정야뿌', '김야뿌', '박야뿌', '최야뿌', '강야뿌'].map((name, index) => ({
-          ...fakeSettlementPersonResponse(),
+          ...fakeSettlementCandidateResponse(),
           recipientId: index === 0 ? null : index + 900,
           userId: index + 2,
           membershipId: index + 2,
@@ -112,7 +112,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
         })),
       });
     }),
-    factory.pick.detail4(({ params }) => {
+    factory.pick.detail5(({ params }) => {
       const dining = dinings.find((item) => String(item.afterpartyId) === params.afterpartyId);
       return dining ? HttpResponse.json(dining) : new HttpResponse(null, { status: 404 });
     }),

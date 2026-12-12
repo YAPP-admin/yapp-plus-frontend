@@ -1,6 +1,6 @@
 import {
-  detail3,
-  detail3Options,
+  detail4,
+  detail4Options,
   find6,
   find7,
   find6Options,
@@ -102,7 +102,7 @@ it('공지 상세 GET도 401 갱신 후 새 토큰으로 한 번 재시도한다
   });
 
   await expect(
-    detail3({
+    detail4({
       ...nativeAuthClientOptions(session),
       path: { postId: 2 },
       signal: controller.signal,
@@ -293,9 +293,9 @@ const sessionQueries = [
   {
     name: '공지 상세',
     options: (config: Parameters<typeof find6Options>[0]) =>
-      detail3Options({ ...config, path: { postId: 2 } }),
+      detail4Options({ ...config, path: { postId: 2 } }),
     fetch: (client: QueryClient, auth: AuthSession) =>
-      client.fetchQuery(detail3Options({ ...nativeAuthClientOptions(auth), path: { postId: 2 } })),
+      client.fetchQuery(detail4Options({ ...nativeAuthClientOptions(auth), path: { postId: 2 } })),
   },
 ];
 
@@ -397,13 +397,13 @@ it('병렬 성공 응답이 끼어도 갱신은 한 번이고 최종 401은 로�
         return HttpResponse.json({ ...validPayload, postId: 3 });
       }
       if (++calls === 2) {
-        await detail3({ ...options, path: { postId: 3 }, throwOnError: true });
+        await detail4({ ...options, path: { postId: 3 }, throwOnError: true });
       }
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );
   await expect(
-    client.fetchQuery(detail3Options({ ...options, path: { postId: 2 } })),
+    client.fetchQuery(detail4Options({ ...options, path: { postId: 2 } })),
   ).rejects.toMatchObject({ status: 401 });
   expect(calls).toBe(2);
   expect(refreshNativeSession).toHaveBeenCalledTimes(1);

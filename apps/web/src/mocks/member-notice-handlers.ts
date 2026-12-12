@@ -154,7 +154,7 @@ export function createMemberNoticeHandlers(
       } satisfies UserPostListResponse;
       return HttpResponse.json(response);
     }),
-    pick.detail3(({ params }) => {
+    pick.detail4(({ params }) => {
       if (noticeState === 'detail-error' || noticeState === 'detail-unavailable') {
         return HttpResponse.json(
           {

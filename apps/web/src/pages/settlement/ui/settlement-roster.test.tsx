@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
+import { fakeSettlementCandidateResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { SettlementCreatePage } from './settlement-create-page';
 
@@ -35,7 +35,7 @@ it('cursor 없이 한 번 받은 후보 안에서 검색·선택·필터를 처�
         settlementId: null,
         nextCursor: 'ignored-cursor',
         items: ['김야뿌', '박야뿌'].map((name, index) => ({
-          ...fakeSettlementPersonResponse(),
+          ...fakeSettlementCandidateResponse(),
           recipientId: index === 0 ? null : 900,
           userId: index + 2,
           name,

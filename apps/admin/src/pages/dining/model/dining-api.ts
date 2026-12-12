@@ -1,7 +1,7 @@
 import { ApiError } from '@yapp-plus/api';
 import {
   create5Mutation,
-  detail6Options,
+  detail3Options,
   groupsOptions,
   list2InfiniteOptions,
   list2InfiniteQueryKey,
@@ -42,7 +42,7 @@ export function diningListQueryOptions(generationId: number, period: DiningPerio
 
 export function diningDetailQueryOptions(afterpartyId: number) {
   return {
-    ...detail6Options({ path: { afterpartyId } }),
+    ...detail3Options({ path: { afterpartyId } }),
     retry: false,
     staleTime,
   };
