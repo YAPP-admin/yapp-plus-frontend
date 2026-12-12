@@ -107,15 +107,12 @@ allowBuilds:
 # Expo Doctor의 SDK 58 권장 버전 갱신에 필요한 최근 릴리스만 임시 허용합니다.
 # 아래 버전이 모두 게시 후 24시간이 지나면 이 예외 목록을 제거합니다.
 minimumReleaseAgeExclude:
-  - '@expo/cli@58.1.24'
-  - '@expo/log-box@58.0.16'
-  - '@expo/metro-config@58.0.26'
-  - '@expo/metro-file-map@58.0.9'
-  - '@expo/metro-runtime@58.0.19'
-  - '@expo/router-server@58.0.26'
-  - babel-preset-expo@58.0.29
-  - expo-file-system@58.0.17
-  - expo-router@58.0.35
-  - expo-secure-store@58.0.4
-  - expo-status-bar@58.0.6
-  - expo@58.1.2
+  - '@expo/cli@58.1.25'
+  - '@expo/metro-config@58.0.27'
+  - '@expo/metro-file-map@58.0.10'
+  - '@expo/router-server@58.0.27'
+  - babel-preset-expo@58.0.30
+  - expo-file-system@58.0.18
+  - expo-modules-core@58.2.2
+  - expo-router@58.1.0
+  - expo@58.1.3
