@@ -701,6 +701,50 @@ function ReportRow({ member }: { member: AttendanceMemberViewModel }) {
   );
 }
 
+function ReportsPanel({
+  reportedMembers,
+  attendanceLoading,
+  attendanceError,
+}: {
+  reportedMembers: AttendanceMemberViewModel[];
+  attendanceLoading: boolean;
+  attendanceError: boolean;
+}) {
+  return (
+    <section
+      className={styles.scroll}
+      id="reports-panel"
+      role="tabpanel"
+      aria-labelledby="reports-tab"
+      aria-label="사전 보고 기록 목록"
+      tabIndex={0}
+    >
+      <table className={styles.table}>
+        <caption className={styles.caption}>사전 보고 기록 · {reportedMembers.length}명</caption>
+        <thead>
+          <tr>
+            {['참가자', '보고 유형', '사유', '제출 시각', '적격성'].map((label) => (
+              <th scope="col" key={label}>
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {reportedMembers.map((member) => (
+            <ReportRow key={member.membershipId} member={member} />
+          ))}
+        </tbody>
+      </table>
+      {attendanceLoading && <output>출석 명단을 불러오는 중입니다.</output>}
+      {attendanceError && <span role="alert">출석 명단을 불러오지 못했습니다.</span>}
+      {!attendanceLoading && !attendanceError && reportedMembers.length === 0 && (
+        <output>사전 보고 기록이 없습니다.</output>
+      )}
+    </section>
+  );
+}
+
 function TeamReviewRow({
   review,
   disabled,
@@ -1134,12 +1178,18 @@ function SessionAttendanceView({
       onReissue={() => reissueCodeMutation.mutate()}
     />
   );
+  const visibleMembers = members.filter((member) => part === 'all' || member.part === part);
+  const reportedMembers = visibleMembers.filter((member) => member.latestReport);
+
   if (session.type === 'team') {
     return (
       <TeamSessionContent
         sessionId={sessionId}
         session={displayedSession}
         generationId={generationId}
+        reportedMembers={reportedMembers}
+        attendanceLoading={attendanceLoading}
+        attendanceError={attendanceError}
         closePending={closeMutation.isPending}
         closeError={closeMutation.isError}
         onClose={handleClose}
@@ -1152,8 +1202,6 @@ function SessionAttendanceView({
       />
     );
   }
-  const visibleMembers = members.filter((member) => part === 'all' || member.part === part);
-  const reportedMembers = visibleMembers.filter((member) => member.latestReport);
   return (
     <RegularSessionContent
       sessionId={sessionId}
@@ -1189,6 +1237,9 @@ function TeamSessionContent({
   sessionId,
   session,
   generationId,
+  reportedMembers,
+  attendanceLoading,
+  attendanceError,
   closePending,
   closeError,
   onClose,
@@ -1202,6 +1253,9 @@ function TeamSessionContent({
   sessionId: string;
   session: AttendanceSessionViewModel;
   generationId?: number;
+  reportedMembers: AttendanceMemberViewModel[];
+  attendanceLoading: boolean;
+  attendanceError: boolean;
   closePending: boolean;
   closeError: boolean;
   onClose: () => void;
@@ -1212,6 +1266,7 @@ function TeamSessionContent({
   teamDecisionError: boolean;
   onTeamDecision: (input: TeamDecisionInput) => void;
 }) {
+  const [tab, setTab] = useState<'reviews' | 'reports'>('reviews');
   const teamReviewsQuery = useQuery(
     generationId === undefined
       ? teamReviewsQueryOptions(sessionId)
@@ -1250,26 +1305,60 @@ function TeamSessionContent({
           )}
         </div>
       </section>
-      <section className={styles.card} aria-label="팀 사진 검수">
-        <h2 className={styles.heading}>팀 사진 검수</h2>
-        <ul className={styles.reviewList}>
-          {teamReviews.map((review) => (
-            <TeamReviewRow
-              key={review.teamId}
-              review={review}
-              disabled={teamDecisionPending || session.phase === 'closed'}
-              onDecision={onTeamDecision}
-            />
-          ))}
-        </ul>
-        {teamReviewsQuery.isPending && <output>팀 사진 검수 목록을 불러오는 중입니다.</output>}
-        {teamReviewsQuery.isError && (
-          <span role="alert">팀 사진 검수 목록을 불러오지 못했습니다.</span>
-        )}
-        {!teamReviewsQuery.isPending && !teamReviewsQuery.isError && teamReviews.length === 0 && (
-          <output>검수할 팀 사진이 없습니다.</output>
-        )}
-      </section>
+      <div className={styles.tabs} aria-label="출석부 보기" role="tablist">
+        <button
+          className={tab === 'reviews' ? styles.activeTab : styles.tab}
+          id="reviews-tab"
+          role="tab"
+          aria-controls="reviews-panel"
+          aria-selected={tab === 'reviews'}
+          type="button"
+          onClick={() => setTab('reviews')}
+        >
+          팀 사진 검수 {teamReviews.length}
+        </button>
+        <button
+          className={tab === 'reports' ? styles.activeTab : styles.tab}
+          id="reports-tab"
+          role="tab"
+          aria-controls="reports-panel"
+          aria-selected={tab === 'reports'}
+          type="button"
+          onClick={() => setTab('reports')}
+        >
+          사전 보고 기록 {reportedMembers.length}
+        </button>
+      </div>
+      {tab === 'reports' ? (
+        <ReportsPanel
+          reportedMembers={reportedMembers}
+          attendanceLoading={attendanceLoading}
+          attendanceError={attendanceError}
+        />
+      ) : (
+        <div id="reviews-panel" role="tabpanel" aria-labelledby="reviews-tab">
+          <section className={styles.card} aria-label="팀 사진 검수">
+            <h2 className={styles.heading}>팀 사진 검수</h2>
+            <ul className={styles.reviewList}>
+              {teamReviews.map((review) => (
+                <TeamReviewRow
+                  key={review.teamId}
+                  review={review}
+                  disabled={teamDecisionPending || session.phase === 'closed'}
+                  onDecision={onTeamDecision}
+                />
+              ))}
+            </ul>
+            {teamReviewsQuery.isPending && <output>팀 사진 검수 목록을 불러오는 중입니다.</output>}
+            {teamReviewsQuery.isError && (
+              <span role="alert">팀 사진 검수 목록을 불러오지 못했습니다.</span>
+            )}
+            {!teamReviewsQuery.isPending &&
+              !teamReviewsQuery.isError &&
+              teamReviews.length === 0 && <output>검수할 팀 사진이 없습니다.</output>}
+          </section>
+        </div>
+      )}
     </>
   );
 }
@@ -1378,39 +1467,11 @@ function RegularSessionContent({
         </button>
       </div>
       {tab === 'reports' ? (
-        <section
-          className={styles.scroll}
-          id="reports-panel"
-          role="tabpanel"
-          aria-labelledby="reports-tab"
-          aria-label="사전 보고 기록 목록"
-          tabIndex={0}
-        >
-          <table className={styles.table}>
-            <caption className={styles.caption}>
-              사전 보고 기록 · {reportedMembers.length}명
-            </caption>
-            <thead>
-              <tr>
-                {['참가자', '보고 유형', '사유', '제출 시각', '적격성'].map((label) => (
-                  <th scope="col" key={label}>
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {reportedMembers.map((member) => (
-                <ReportRow key={member.membershipId} member={member} />
-              ))}
-            </tbody>
-          </table>
-          {attendanceLoading && <output>출석 명단을 불러오는 중입니다.</output>}
-          {attendanceError && <span role="alert">출석 명단을 불러오지 못했습니다.</span>}
-          {!attendanceLoading && !attendanceError && reportedMembers.length === 0 && (
-            <output>사전 보고 기록이 없습니다.</output>
-          )}
-        </section>
+        <ReportsPanel
+          reportedMembers={reportedMembers}
+          attendanceLoading={attendanceLoading}
+          attendanceError={attendanceError}
+        />
       ) : (
         <section
           className={styles.scroll}
