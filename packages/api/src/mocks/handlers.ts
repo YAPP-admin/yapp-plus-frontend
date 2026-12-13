@@ -357,6 +357,54 @@ export function createApiMockHandlers(
           )
         : response(afterparty, schemas.zAdminAfterpartyResponse, 200);
     }),
+    http.patch(
+      `${normalizedBaseUrl}/api/admin/afterparties/:afterpartyId`,
+      async ({ request, params }) => {
+        const index = afterpartyHistory.findIndex(
+          (item) => item.afterpartyId === Number(params.afterpartyId),
+        );
+        const current = afterpartyHistory[index];
+        if (current === undefined) {
+          return HttpResponse.json(
+            { code: 'AFTERPARTY_NOT_FOUND', message: '뒤풀이를 찾을 수 없습니다.' },
+            { status: 404 },
+          );
+        }
+        if (current.state === 'ENDED') {
+          return HttpResponse.json(
+            { code: 'AFTERPARTY_EDIT_CLOSED', message: '시작한 뒤풀이는 수정할 수 없습니다.' },
+            { status: 409 },
+          );
+        }
+        const rawBody = await request.json();
+        const requestBody =
+          typeof rawBody === 'object' && rawBody !== null && !Array.isArray(rawBody)
+            ? (rawBody as Record<string, unknown>)
+            : {};
+        // 응답 스키마가 UTC 형식만 허용하므로 offset 포함 입력을 UTC로 정규화해 저장한다.
+        const parsedBody = schemas.zAfterpartyUpdateRequest.safeParse({
+          ...requestBody,
+          startsAt: normalizeMockDateForSchema(requestBody.startsAt),
+          deadline: normalizeMockDateForSchema(requestBody.deadline),
+        });
+        if (!parsedBody.success) {
+          return new HttpResponse('잘못된 뒤풀이 수정 요청입니다.', { status: 400 });
+        }
+        const { title, content, startsAt, deadline } = parsedBody.data;
+        // 고정 데이터의 CRUD 상태만 갱신하며 실제 서버의 마감·재개 상태 계산은 재현하지 않는다.
+        const updated: AdminAfterpartyResponse = {
+          ...current,
+          title,
+          content,
+          startsAt,
+          startsAtDisplay: formatMockDateTime(startsAt),
+          deadline,
+          deadlineDisplay: formatMockDateTime(deadline),
+        };
+        afterpartyHistory[index] = updated;
+        return response(updated, schemas.zAdminAfterpartyResponse, 200);
+      },
+    ),
     http.get(
       `${normalizedBaseUrl}/api/admin/afterparties/:afterpartyId/team-responses`,
       ({ params }) => {

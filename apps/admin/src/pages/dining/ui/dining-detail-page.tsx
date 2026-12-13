@@ -89,7 +89,21 @@ function DiningDetailContent({
             {asDisplayValue(detail.data.deadlineDisplay)} · 대상 {asCount(totalCount)}명
           </p>
         </div>
+        {detail.data.state === 'ENDED' ? null : (
+          <ActionButton asChild variant="neutralWeak">
+            <Link to="/dining/$diningId/edit" params={{ diningId: String(afterpartyId) }}>
+              수정
+            </Link>
+          </ActionButton>
+        )}
       </header>
+
+      <section aria-labelledby="dining-content-title">
+        <h2 id="dining-content-title" className={styles.visuallyHidden}>
+          소개 글
+        </h2>
+        <p className={styles.content}>{asDisplayValue(detail.data.content)}</p>
+      </section>
 
       <section className={styles.metricGrid} aria-label="응답 요약">
         <MetricCard
@@ -296,7 +310,8 @@ function RecipientRow({
   );
 }
 
-function DetailError({
+/** 뒤풀이 상세·수정 화면이 공유하는 전체 화면 오류 안내입니다. */
+export function DetailError({
   message,
   onRetry,
   loading = false,

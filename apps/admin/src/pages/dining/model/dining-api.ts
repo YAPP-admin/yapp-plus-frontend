@@ -2,11 +2,13 @@ import { ApiError } from '@yapp-plus/api';
 import {
   create5Mutation,
   detail3Options,
+  detail3QueryKey,
   groupsOptions,
   list2InfiniteOptions,
   list2InfiniteQueryKey,
   previewOptions,
   recipients2InfiniteOptions,
+  update4Mutation,
   type AfterpartyGroupResponse,
   type AfterpartyRecipientResponse,
   type AdminAfterpartyResponse,
@@ -116,9 +118,31 @@ export function useDiningCreateMutation() {
   };
 }
 
+/**
+ * 제목·소개 글·일정 수정 요청입니다. 성공 후 상세와 같은 기수의 목록(기간 무관)을 다시 조회하며,
+ * 재조회 실패는 수정 성공과 분리해 각 화면의 조회 오류로 처리합니다.
+ */
+export function useDiningUpdateMutation() {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({ ...update4Mutation(), retry: false });
+
+  return {
+    ...mutation,
+    invalidateAfterparty: (afterpartyId: number, generationId: number) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: detail3QueryKey({ path: { afterpartyId } }),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: list2InfiniteQueryKey({ path: { generationId } }),
+        }),
+      ]),
+  };
+}
+
 export function getAfterpartyApiErrorMessage(
   error: unknown,
-  operation: 'list' | 'detail' | 'groups' | 'recipients' | 'preview' | 'create',
+  operation: 'list' | 'detail' | 'groups' | 'recipients' | 'preview' | 'create' | 'update',
 ) {
   const failure = getApiFailure(error);
 
@@ -133,6 +157,11 @@ export function getAfterpartyApiErrorMessage(
   }
   if (operation === 'create') {
     return '뒤풀이 생성에 실패했어요.';
+  }
+  if (operation === 'update') {
+    return failure.status === 409
+      ? '이미 시작한 뒤풀이는 수정할 수 없어요.'
+      : '뒤풀이 수정에 실패했어요.';
   }
   if (operation === 'preview') {
     return '초대 대상 수를 불러오지 못했어요.';

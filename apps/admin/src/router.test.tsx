@@ -7,10 +7,12 @@ import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
+  AdminAfterpartyResponse,
   AdminPostDetailResponse,
   AdminPostListResponse,
   AdminPostRecipientListResponse,
 } from '@yapp-plus/api/generated';
+import { zAfterpartyUpdateRequest } from '@yapp-plus/api/generated';
 import { apiBaseUrl, server } from './mocks/server';
 import { Providers } from './providers';
 import { getRouter } from './router';
@@ -167,6 +169,11 @@ describe('관리자 라우팅', () => {
     await renderRoute('/dining/9001');
 
     expect(await screen.findByRole('heading', { name: '33기 겨울 뒤풀이' })).toBeVisible();
+    expect(
+      within(screen.getByRole('region', { name: '소개 글' })).getByText(
+        '한 해를 마무리하며 함께 식사해요.',
+      ),
+    ).toBeVisible();
     const filters = screen.getByRole('navigation', { name: '응답 상태 필터' });
     const attending = within(filters).getByRole('button', { name: '참석' });
     await user.click(attending);
@@ -176,6 +183,100 @@ describe('관리자 라우팅', () => {
       'aria-pressed',
       'false',
     );
+  });
+
+  it('뒤풀이 상세에서 수정 화면으로 이동해 제목·일정을 저장하고 상세로 돌아온다', async () => {
+    const user = userEvent.setup();
+    let afterparty: AdminAfterpartyResponse = {
+      afterpartyId: 9001,
+      generationId: 33,
+      generationNumber: 33,
+      title: '33기 겨울 뒤풀이',
+      content: '한 해를 마무리하며 함께 식사해요.',
+      startsAt: '2099-12-12T09:00:00Z',
+      startsAtDisplay: '2099.12.12 (토) 18:00',
+      deadline: '2099-12-10T14:59:00Z',
+      deadlineDisplay: '2099.12.10 (목) 23:59',
+      invitationRoles: ['PLAYER', 'STAFF'],
+      state: 'OPEN',
+      counts: {
+        totalCount: 3,
+        respondedCount: 2,
+        attendingCount: 2,
+        notAttendingCount: 0,
+        unansweredCount: 1,
+      },
+    };
+    const updateBodies: unknown[] = [];
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/afterparties/9001`, () => HttpResponse.json(afterparty)),
+      http.patch(`${apiBaseUrl}/api/admin/afterparties/9001`, async ({ request }) => {
+        const body: unknown = await request.json();
+        updateBodies.push(body);
+        // 일정은 offset 포함 문자열이라 생성 Zod의 UTC 형식과 다르므로 제목만 검증해 반영합니다.
+        const { title } = zAfterpartyUpdateRequest.pick({ title: true }).parse(body);
+        afterparty = { ...afterparty, title };
+        return HttpResponse.json(afterparty);
+      }),
+    );
+    const router = await renderRoute('/dining/9001');
+
+    await user.click(await screen.findByRole('link', { name: '수정' }));
+
+    const form = await screen.findByRole('form', { name: '뒤풀이 수정' });
+    expect(
+      within(form).getByText(/초대 범위 운영진·활동회원 · 33기 · 수정할 수 없어요/),
+    ).toBeVisible();
+    const title = within(form).getByRole('textbox', { name: '제목' });
+    expect(title).toHaveValue('33기 겨울 뒤풀이');
+    expect(within(form).getByRole('button', { name: '저장하기' })).toBeEnabled();
+    await user.clear(title);
+    await user.type(title, '  33기 연말 뒤풀이  ');
+    await user.click(within(form).getByRole('button', { name: '저장하기' }));
+
+    expect(await screen.findByRole('heading', { name: '33기 연말 뒤풀이' })).toBeVisible();
+    expect(router.state.location.pathname).toBe('/dining/9001');
+    expect(updateBodies).toEqual([
+      {
+        title: '33기 연말 뒤풀이',
+        content: '한 해를 마무리하며 함께 식사해요.',
+        startsAt: '2099-12-12T18:00:00+09:00',
+        deadline: '2099-12-10T23:59:00+09:00',
+      },
+    ]);
+  });
+
+  it('지난 조사 기한은 수정 화면 진입 시 오류를 묶음당 한 번만 표시한다', async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/afterparties/9001`, () =>
+        HttpResponse.json({
+          afterpartyId: 9001,
+          generationId: 33,
+          generationNumber: 33,
+          title: '33기 겨울 뒤풀이',
+          content: '한 해를 마무리하며 함께 식사해요.',
+          startsAt: '2099-12-12T09:00:00Z',
+          deadline: '2020-12-10T14:59:00Z',
+          invitationRoles: ['STAFF'],
+          state: 'CLOSED',
+        } satisfies AdminAfterpartyResponse),
+      ),
+    );
+    await renderRoute('/dining/9001/edit');
+
+    const form = await screen.findByRole('form', { name: '뒤풀이 수정' });
+    expect(within(form).getAllByText('미래 시각을 선택해 주세요.')).toHaveLength(1);
+    expect(within(form).getByRole('button', { name: '저장하기' })).toBeDisabled();
+  });
+
+  it('시작한 뒤풀이는 수정 진입점을 숨기고 직접 진입해도 수정을 막는다', async () => {
+    await renderRoute('/dining/9002');
+    expect(await screen.findByRole('heading', { name: '33기 가을 뒤풀이' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: '수정' })).not.toBeInTheDocument();
+
+    await renderRoute('/dining/9002/edit');
+    expect(await screen.findByText('이미 시작한 뒤풀이는 수정할 수 없어요.')).toBeVisible();
+    expect(screen.queryByRole('form', { name: '뒤풀이 수정' })).not.toBeInTheDocument();
   });
 
   it('개발 환경의 회원 목록에 고정 예시 입력을 전달한다', async () => {
@@ -205,6 +306,7 @@ describe('관리자 라우팅', () => {
     ['/sessions', '세션 관리', '세션 목록'],
     ['/dining', '뒤풀이 관리', '뒤풀이 관리'],
     ['/dining/new', '뒤풀이 관리', '뒤풀이 만들기'],
+    ['/dining/9001/edit', '뒤풀이 관리', '뒤풀이 수정'],
     ['/dining/ot-afterparty', '뒤풀이 관리', '뒤풀이 상세'],
     ['/attendance', '출석부', '출석부'],
     ['/members', '회원 목록', '회원 관리'],

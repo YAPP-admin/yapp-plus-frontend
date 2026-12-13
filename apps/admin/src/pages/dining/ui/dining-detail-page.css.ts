@@ -50,6 +50,19 @@ export const meta = style({
   lineHeight: vars.$lineHeight.t2,
 });
 
+/** 소개 글은 작성한 줄바꿈을 그대로 보여주고 긴 단어도 영역 안에서 줄바꿈합니다. */
+export const content = style({
+  margin: 0,
+  padding: vars.$dimension.x4,
+  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  borderRadius: vars.$radius.r3,
+  background: vars.$color.bg.layerFloating,
+  fontSize: vars.$fontSize.t4,
+  lineHeight: vars.$lineHeight.t4,
+  whiteSpace: 'pre-wrap',
+  overflowWrap: 'anywhere',
+});
+
 export const metricGrid = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
