@@ -1,4 +1,4 @@
-import { acknowledge, detail3, list3 } from '@yapp-plus/api/generated';
+import { acknowledge, detail4, list3 } from '@yapp-plus/api/generated';
 import { noticeListSchema } from '@/features/member-notice';
 import { noticeDetailSchema } from '@/pages/notice-detail';
 import { weeklyNotices } from '@/pages/home/model/weekly-notices';
@@ -19,7 +19,7 @@ it('홈 주간 공지·목록·상세가 같은 두 공지를 표시하고 세�
   expect(weeklyNotices(list, now)).toEqual(list.items);
   for (const notice of list.items) {
     const detail = await noticeDetailSchema.parseAsync(
-      (await detail3({ path: { postId: notice.postId } })).data,
+      (await detail4({ path: { postId: notice.postId } })).data,
     );
     expect(detail).toMatchObject({
       postId: notice.postId,
@@ -29,7 +29,7 @@ it('홈 주간 공지·목록·상세가 같은 두 공지를 표시하고 세�
     });
     expect(detail.title).not.toContain('[샘플]');
   }
-  const sessionDetail = (await detail3({ path: { postId: 39901 } })).data;
+  const sessionDetail = (await detail4({ path: { postId: 39901 } })).data;
   expect(sessionDetail?.contentMarkdown).toContain('2027-01-16');
   expect(sessionDetail?.contentMarkdown).toContain('교육장 A');
   expect(
@@ -40,6 +40,6 @@ it('홈 주간 공지·목록·상세가 같은 두 공지를 표시하고 세�
 
 it('샘플 공지 하나의 읽음 처리가 다른 공지에 적용되지 않는다', async () => {
   await acknowledge({ path: { postId: 39901 } });
-  expect((await detail3({ path: { postId: 39901 } })).data?.read).toBe(true);
-  expect((await detail3({ path: { postId: 39902 } })).data?.read).toBe(false);
+  expect((await detail4({ path: { postId: 39901 } })).data?.read).toBe(true);
+  expect((await detail4({ path: { postId: 39902 } })).data?.read).toBe(false);
 });

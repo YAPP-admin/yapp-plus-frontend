@@ -90,6 +90,7 @@ export type ErrorResponse = {
     | 'AFTERPARTY_NOT_FOUND'
     | 'AFTERPARTY_RESPONSE_REQUIRED'
     | 'AFTERPARTY_VOTING_CLOSED'
+    | 'AFTERPARTY_EDIT_CLOSED'
     | 'AFTERPARTY_UNAVAILABLE'
     | 'APPLE_REVOKE_PENDING'
     | 'APPLE_UNAVAILABLE'
@@ -121,6 +122,8 @@ export type ErrorResponse = {
     | 'EMPTY_POST_AUDIENCE'
     | 'GENERATION_NOT_FOUND'
     | 'GENERATION_QUERY_FAILED'
+    | 'INVALID_APP_PLATFORM'
+    | 'APP_VERSION_POLICY_UNAVAILABLE'
     | 'INVALID_ATTENDANCE_CODE'
     | 'INVALID_ATTENDANCE_DETAIL_CURSOR'
     | 'INVALID_ATTENDANCE_HISTORY_CURSOR'
@@ -1007,6 +1010,25 @@ export type PostImageResponse = {
   readUrl: string | null;
 };
 
+export type AfterpartyUpdateRequest = {
+  /**
+   * trim 후 코드포인트 1~50자, 한 줄
+   */
+  title: string;
+  /**
+   * trim 후 코드포인트 1~2000자
+   */
+  content: string;
+  /**
+   * offset 포함 ISO8601, 미래 시각
+   */
+  startsAt: string;
+  /**
+   * 미래 시각, startsAt보다 이전
+   */
+  deadline: string;
+};
+
 export type UserProfileResponse = {
   userId: number;
   name: string;
@@ -1424,6 +1446,14 @@ export type AttendanceHistorySummaryResponse = {
   startedSessionCount: number;
 };
 
+export type MinimumBuildVersionResponse = {
+  platform: 'android' | 'ios';
+  /**
+   * 최소 지원 빌드 번호. 0은 비활성.
+   */
+  minimumBuildVersion: number;
+};
+
 export type AppAfterpartyListItemResponse = {
   afterpartyId?: number;
   title?: string;
@@ -1529,6 +1559,33 @@ export type SettlementPersonResponse = {
   paymentStatus: 'PAID' | 'UNPAID' | null;
   statusChangedAt: string | null;
   isMe: boolean;
+};
+
+export type SettlementCandidateResponse = {
+  /**
+   * 기존 초대 대상 ID. 미초대자는 null
+   */
+  recipientId: number | null;
+  userId?: number;
+  membershipId?: number;
+  name?: string;
+  teamId: number | null;
+  teamName: string | null;
+  position: 'PM' | 'DESIGN' | 'ANDROID' | 'IOS' | 'WEB' | 'MOBILE' | 'SERVER' | 'AI_NATIVE' | null;
+  paymentStatus: 'PAID' | 'UNPAID' | null;
+  statusChangedAt: string | null;
+  /**
+   * 탈퇴하지 않은 전체 소속 기수의 ID. 중복 없이 ID 오름차순
+   */
+  generationIds: Array<number>;
+  isMe: boolean;
+};
+
+export type SettlementCandidatesResponse = {
+  afterpartyId?: number;
+  settlementId: number | null;
+  items?: Array<SettlementCandidateResponse>;
+  nextCursor: string | null;
 };
 
 export type AfterpartyAttendeeResponse = {
@@ -4564,6 +4621,88 @@ export type Update3Responses = {
 
 export type Update3Response = Update3Responses[keyof Update3Responses];
 
+export type Detail3Data = {
+  body?: never;
+  path: {
+    afterpartyId: number;
+  };
+  query?: never;
+  url: '/api/admin/afterparties/{afterpartyId}';
+};
+
+export type Detail3Errors = {
+  /**
+   * INVALID_AFTERPARTY_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * STAFF_AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * AFTERPARTY_NOT_FOUND 또는 GENERATION_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * AFTERPARTY_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Detail3Error = Detail3Errors[keyof Detail3Errors];
+
+export type Detail3Responses = {
+  /**
+   * 성공
+   */
+  200: AdminAfterpartyResponse;
+};
+
+export type Detail3Response = Detail3Responses[keyof Detail3Responses];
+
+export type Update4Data = {
+  body: AfterpartyUpdateRequest;
+  path: {
+    afterpartyId: number;
+  };
+  query?: never;
+  url: '/api/admin/afterparties/{afterpartyId}';
+};
+
+export type Update4Errors = {
+  /**
+   * INVALID_AFTERPARTY_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * STAFF_AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * AFTERPARTY_NOT_FOUND 또는 GENERATION_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * AFTERPARTY_EDIT_CLOSED
+   */
+  409: ErrorResponse;
+  /**
+   * AFTERPARTY_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Update4Error = Update4Errors[keyof Update4Errors];
+
+export type Update4Responses = {
+  /**
+   * 수정 성공
+   */
+  200: AdminAfterpartyResponse;
+};
+
+export type Update4Response = Update4Responses[keyof Update4Responses];
+
 export type WithdrawData = {
   body?: never;
   path?: never;
@@ -4779,7 +4918,7 @@ export type List3Responses = {
 
 export type List3Response = List3Responses[keyof List3Responses];
 
-export type Detail3Data = {
+export type Detail4Data = {
   body?: never;
   path: {
     /**
@@ -4791,7 +4930,7 @@ export type Detail3Data = {
   url: '/api/posts/{postId}';
 };
 
-export type Detail3Errors = {
+export type Detail4Errors = {
   /**
    * INVALID_POST_REQUEST
    */
@@ -4810,16 +4949,16 @@ export type Detail3Errors = {
   503: ErrorResponse;
 };
 
-export type Detail3Error = Detail3Errors[keyof Detail3Errors];
+export type Detail4Error = Detail4Errors[keyof Detail4Errors];
 
-export type Detail3Responses = {
+export type Detail4Responses = {
   /**
    * OK
    */
   200: UserPostDetailResponse;
 };
 
-export type Detail3Response = Detail3Responses[keyof Detail3Responses];
+export type Detail4Response = Detail4Responses[keyof Detail4Responses];
 
 export type List4Data = {
   body?: never;
@@ -5160,6 +5299,37 @@ export type Find8Responses = {
 
 export type Find8Response = Find8Responses[keyof Find8Responses];
 
+export type MinimumData = {
+  body?: never;
+  path?: never;
+  query: {
+    platform: 'android' | 'ios';
+  };
+  url: '/api/app-versions/minimum';
+};
+
+export type MinimumErrors = {
+  /**
+   * INVALID_APP_PLATFORM
+   */
+  400: ErrorResponse;
+  /**
+   * APP_VERSION_POLICY_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type MinimumError = MinimumErrors[keyof MinimumErrors];
+
+export type MinimumResponses = {
+  /**
+   * 조회 성공
+   */
+  200: MinimumBuildVersionResponse;
+};
+
+export type MinimumResponse = MinimumResponses[keyof MinimumResponses];
+
 export type List5Data = {
   body?: never;
   path?: never;
@@ -5204,7 +5374,7 @@ export type List5Responses = {
 
 export type List5Response = List5Responses[keyof List5Responses];
 
-export type Detail4Data = {
+export type Detail5Data = {
   body?: never;
   path: {
     afterpartyId: number;
@@ -5213,7 +5383,7 @@ export type Detail4Data = {
   url: '/api/afterparties/{afterpartyId}';
 };
 
-export type Detail4Errors = {
+export type Detail5Errors = {
   /**
    * INVALID_AFTERPARTY_REQUEST
    */
@@ -5236,16 +5406,16 @@ export type Detail4Errors = {
   503: ErrorResponse;
 };
 
-export type Detail4Error = Detail4Errors[keyof Detail4Errors];
+export type Detail5Error = Detail5Errors[keyof Detail5Errors];
 
-export type Detail4Responses = {
+export type Detail5Responses = {
   /**
    * 성공
    */
   200: AppAfterpartyDetailResponse;
 };
 
-export type Detail4Response = Detail4Responses[keyof Detail4Responses];
+export type Detail5Response = Detail5Responses[keyof Detail5Responses];
 
 export type SummaryData = {
   body?: never;
@@ -5439,7 +5609,7 @@ export type ParticipantsResponses = {
   /**
    * 성공
    */
-  200: SettlementPeopleResponse;
+  200: SettlementCandidatesResponse;
 };
 
 export type ParticipantsResponse = ParticipantsResponses[keyof ParticipantsResponses];
@@ -5877,7 +6047,7 @@ export type Recipients1Responses = {
 
 export type Recipients1Response = Recipients1Responses[keyof Recipients1Responses];
 
-export type Detail5Data = {
+export type Detail6Data = {
   body?: never;
   path: {
     generationId: number;
@@ -5887,7 +6057,7 @@ export type Detail5Data = {
   url: '/api/admin/generations/{generationId}/memberships/{membershipId}/attendance-statistics';
 };
 
-export type Detail5Errors = {
+export type Detail6Errors = {
   /**
    * STAFF_AUTHENTICATION_FAILED
    */
@@ -5906,16 +6076,16 @@ export type Detail5Errors = {
   503: ErrorResponse;
 };
 
-export type Detail5Error = Detail5Errors[keyof Detail5Errors];
+export type Detail6Error = Detail6Errors[keyof Detail6Errors];
 
-export type Detail5Responses = {
+export type Detail6Responses = {
   /**
    * 조회 성공
    */
   200: AdminAttendanceStatisticsDetailResponse;
 };
 
-export type Detail5Response = Detail5Responses[keyof Detail5Responses];
+export type Detail6Response = Detail6Responses[keyof Detail6Responses];
 
 export type List10Data = {
   body?: never;
@@ -6088,45 +6258,6 @@ export type PreviewResponses = {
 };
 
 export type PreviewResponse = PreviewResponses[keyof PreviewResponses];
-
-export type Detail6Data = {
-  body?: never;
-  path: {
-    afterpartyId: number;
-  };
-  query?: never;
-  url: '/api/admin/afterparties/{afterpartyId}';
-};
-
-export type Detail6Errors = {
-  /**
-   * INVALID_AFTERPARTY_REQUEST
-   */
-  400: ErrorResponse;
-  /**
-   * STAFF_AUTHENTICATION_FAILED
-   */
-  401: ErrorResponse;
-  /**
-   * AFTERPARTY_NOT_FOUND 또는 GENERATION_NOT_FOUND
-   */
-  404: ErrorResponse;
-  /**
-   * AFTERPARTY_UNAVAILABLE
-   */
-  503: ErrorResponse;
-};
-
-export type Detail6Error = Detail6Errors[keyof Detail6Errors];
-
-export type Detail6Responses = {
-  /**
-   * 성공
-   */
-  200: AdminAfterpartyResponse;
-};
-
-export type Detail6Response = Detail6Responses[keyof Detail6Responses];
 
 export type GroupsData = {
   body?: never;
