@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from 'react';
 import { HttpResponse, http } from 'msw';
 import { expect, it } from 'vitest';
 import { closeMutation, cancel1Mutation, zList8Response } from '@yapp-plus/api/generated';
+import { fakeAdminSessionResponse, fakeSessionListResponse } from '@yapp-plus/api/generated/faker';
 import { createAdminQueryClient } from '~/query-client';
 import { apiBaseUrl, server } from '~/mocks/server';
 import {
@@ -13,6 +14,7 @@ import {
   attendanceOverrideMutationOptions,
   attendanceCodeApiQueryOptions,
   memberScoreDetailQueryOptions,
+  sessionsQueryOptions,
   teamReviewDecisionMutationOptions,
   toAttendanceOverrideRequest,
   teamReviewsApiQueryOptions,
@@ -643,4 +645,32 @@ it('회원별 출석 점수 상세 API 응답을 점수 근거 모델로 변환�
       },
     ],
   });
+});
+
+it('저장된 마감 상태를 진행 여부보다 우선해 세션 출석 단계로 변환한다', () => {
+  const session = fakeAdminSessionResponse();
+  const toSession = (
+    attendancePhase: 'OPEN' | 'CLOSED',
+    status: 'NOT_STARTED' | 'STARTED',
+  ): typeof session => ({
+    ...session,
+    attendancePhase,
+    attendanceSummary: { ...session.attendanceSummary, status },
+  });
+  const { select } = sessionsQueryOptions(33);
+  if (!select) {
+    throw new Error('세션 목록 변환 함수가 필요합니다.');
+  }
+
+  const phases = select({
+    ...fakeSessionListResponse(),
+    sessions: [
+      toSession('CLOSED', 'STARTED'),
+      toSession('CLOSED', 'NOT_STARTED'),
+      toSession('OPEN', 'STARTED'),
+      toSession('OPEN', 'NOT_STARTED'),
+    ],
+  }).map((item) => item.phase);
+
+  expect(phases).toEqual(['closed', 'closed', 'open', 'unknown']);
 });

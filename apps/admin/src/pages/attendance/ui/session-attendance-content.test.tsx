@@ -88,6 +88,39 @@ it('열린 정규 세션에서 출석 마감 요청을 보낸다', async () => {
   expect(await screen.findByRole('button', { name: '마감 취소' })).toBeVisible();
 });
 
+it('마감된 정규 세션은 마감 안내를 표시하고 출결 변경을 잠근다', async () => {
+  const data = createSessionStore().getSessionAttendance('demo-regular-session');
+  vi.mocked(getSessionAttendance).mockResolvedValue({
+    ...data,
+    session: { ...data.session, phase: 'closed', canCancelClose: true },
+  });
+  vi.mocked(getAttendanceCode).mockResolvedValue({
+    state: 'notIssued',
+    code: null,
+    expiresAt: null,
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('table', { name: /출석 체크/ });
+  const sessionInfo = screen.getByRole('region', { name: '세션 정보' });
+  expect(within(sessionInfo).getByRole('status')).toHaveTextContent(
+    '미확인 인원은 결석으로 처리됐어요',
+  );
+  expect(within(sessionInfo).queryByRole('button', { name: '출석 마감' })).not.toBeInTheDocument();
+  expect(within(sessionInfo).getByRole('button', { name: '마감 취소' })).toBeEnabled();
+  // 출결 선택은 Popover 트리거라 disabled 대신 aria-disabled로 잠금 상태를 전달한다.
+  expect(screen.getByRole('button', { name: /가상 회원 1 출결 상태/ })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  for (const badgeButton of screen.getAllByRole('button', { name: '명찰 확인' })) {
+    expect(badgeButton).toBeDisabled();
+  }
+});
+
 it('출석 코드를 발급하고 재발급하면 코드 조회를 갱신한다', async () => {
   const data = createSessionStore().getSessionAttendance('demo-regular-session');
   vi.mocked(getSessionAttendance).mockResolvedValue(data);
