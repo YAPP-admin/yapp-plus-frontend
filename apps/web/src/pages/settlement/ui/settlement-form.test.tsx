@@ -8,6 +8,7 @@ import type * as PhotoBridge from '@yapp-plus/app-bridge/web';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
+import { list4QueryKey } from '@yapp-plus/api/generated';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { SettlementCreatePage } from './settlement-create-page';
 
@@ -33,16 +34,40 @@ function FormFlow() {
     />
   );
 }
-function mount() {
+function mount(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   vi.stubEnv('VITE_API_MOCKING', 'true');
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <FormFlow />
     </QueryClientProvider>,
   );
 }
+
+it('기수 조회 오류를 복구해도 등록 초안을 유지한다', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const user = userEvent.setup();
+  mount(client);
+  await user.click(await screen.findByRole('checkbox', { name: '서야뿌' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.type(screen.getByRole('textbox', { name: '총 금액' }), '1200');
+  server.use(
+    http.get(`${apiBaseUrl}/api/generations`, () => new HttpResponse(null, { status: 503 })),
+  );
+  act(() => client.removeQueries({ queryKey: list4QueryKey() }));
+  await user.click(screen.getByRole('button', { name: '뒤로가기' }));
+  expect(await screen.findByText('정산 후보를 불러오지 못했어요.')).toBeVisible();
+  server.use(
+    http.get(`${apiBaseUrl}/api/generations`, () =>
+      HttpResponse.json({
+        generations: [{ generationId: 12, generationNumber: 29, generationName: '29기' }],
+      }),
+    ),
+  );
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('checkbox', { name: '서야뿌' })).toBeChecked();
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  expect(screen.getByRole('textbox', { name: '총 금액' })).toHaveValue('1200');
+});
 
 it('네이티브 사진 준비 중에는 제출을 막고 취소 뒤 다시 허용한다', async () => {
   vi.mocked(isPhotoPickerSupported).mockReturnValue(true);

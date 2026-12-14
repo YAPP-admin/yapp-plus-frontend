@@ -2,7 +2,7 @@ import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
 import { Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
 /** 정산 등록의 명단 단계입니다. 조회 실패 복구와 페이지 수명의 선택 초안을 연결합니다. */
-import { Suspense, useId, useState, type ReactNode } from 'react';
+import { Fragment, Suspense, useId, useState, type ReactNode } from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { find3Options, list4Options, participantsOptions } from '@yapp-plus/api/generated';
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
@@ -94,11 +94,7 @@ function SettlementCreateQueryBoundary({
     return <Text as="p">YAPP+ 앱에 로그인한 후 정산할 수 있어요.</Text>;
   }
 
-  return (
-    <LocalErrorBoundary key={diningId} fallbackRender={renderSettlementCreateError}>
-      <Suspense fallback={<output>정산 후보를 불러오고 있어요.</output>}>{children}</Suspense>
-    </LocalErrorBoundary>
-  );
+  return <Fragment key={diningId}>{children}</Fragment>;
 }
 
 function SettlementCreateContent({
@@ -111,6 +107,7 @@ function SettlementCreateContent({
   const { apiOptions } = useNativeAuthSession();
   const formId = useId();
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>({ search: '', filter: '전체' });
+  const [generationId, setGenerationId] = useState<number | null>(null);
   const submission = useSettlementSubmission(Number(diningId), apiOptions);
   const draft = useSettlementForm(async (values) => {
     const saved = await submission.submit(
@@ -136,6 +133,59 @@ function SettlementCreateContent({
     ]);
   });
 
+  useScreenExposure({
+    name: 'settlement_create_started',
+    properties: { dining_id: diningId },
+  });
+
+  return (
+    <LocalErrorBoundary fallbackRender={renderSettlementCreateError}>
+      <Suspense fallback={<output>정산 후보를 불러오고 있어요.</output>}>
+        <SettlementCreateView
+          diningId={diningId}
+          step={step}
+          onAmountStep={onAmountStep}
+          onRosterStep={onRosterStep}
+          draft={draft}
+          photo={photo}
+          formId={formId}
+          submission={submission}
+          rosterFilter={rosterFilter}
+          setRosterFilter={setRosterFilter}
+          generationId={generationId}
+          setGenerationId={setGenerationId}
+        />
+      </Suspense>
+    </LocalErrorBoundary>
+  );
+}
+
+function SettlementCreateView({
+  diningId,
+  step,
+  onAmountStep,
+  onRosterStep,
+  draft,
+  photo,
+  formId,
+  submission,
+  rosterFilter,
+  setRosterFilter,
+  generationId,
+  setGenerationId,
+}: Pick<SettlementCreateNavigation, 'step' | 'onAmountStep' | 'onRosterStep'> & {
+  diningId: string;
+  draft: ReturnType<typeof useSettlementForm>;
+  photo: ReturnType<typeof usePhotoPicker>;
+  formId: string;
+  submission: ReturnType<typeof useSettlementSubmission>;
+  rosterFilter: RosterFilter;
+  setRosterFilter: (filter: RosterFilter) => void;
+  generationId: number | null;
+  setGenerationId: (id: number) => void;
+}) {
+  const { apiOptions } = useNativeAuthSession();
+
   // cursor 없이 전체 승인 회원 후보를 조회합니다.
   const [candidates, profile, generationList] = useSuspenseQueries({
     queries: [
@@ -149,17 +199,9 @@ function SettlementCreateContent({
   });
   // 기수 API는 번호 내림차순 계약을 제공합니다.
   const generations = generationList.data.generations;
-  const [generationId, setGenerationId] = useState<number | null>(
-    generations[0]?.generationId ?? null,
-  );
   const selectedGeneration = generations.some((item) => item.generationId === generationId)
     ? generationId
     : (generations[0]?.generationId ?? null);
-
-  useScreenExposure({
-    name: 'settlement_create_started',
-    properties: { dining_id: diningId },
-  });
 
   return (
     <draft.form.Subscribe

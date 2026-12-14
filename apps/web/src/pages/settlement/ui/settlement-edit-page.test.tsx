@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
 import { detailQueryKey } from '@yapp-plus/api/generated';
+import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { SettlementEditPage } from './settlement-edit-page';
 
@@ -147,6 +148,51 @@ it('기수 조회에 실패해도 수정 중인 금액을 보존하고 재시도
   expect(await screen.findByRole('combobox', { name: '기수' })).toHaveTextContent('29기');
   await user.click(screen.getByRole('button', { name: '선택 완료' }));
   expect(screen.getByLabelText('총 금액')).toHaveValue('84000');
+});
+
+it('후보에 없는 기존 대상과 아직 조회되지 않은 대상의 선택을 보존한다', async () => {
+  let body: unknown;
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/4/settlement-participants`, () =>
+      HttpResponse.json({ afterpartyId: 4, settlementId: 7, items: [], nextCursor: null }),
+    ),
+    http.get(`${apiBaseUrl}/api/afterparties/4/settlements/7/recipients`, () =>
+      HttpResponse.json({
+        afterpartyId: 4,
+        settlementId: 7,
+        items: [
+          {
+            ...fakeSettlementPersonResponse(),
+            recipientId: 100,
+            userId: 3,
+            name: '기존 회원',
+            isMe: false,
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+    http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({
+        settlementId: 7,
+        isMe: true,
+        paymentStatus: null,
+        statusChangedAt: null,
+      });
+    }),
+  );
+  const { user, onSaved } = mount();
+  await user.click(await screen.findByRole('button', { name: /정산할 사람/ }));
+  expect(await screen.findByRole('button', { name: '기존 회원 선택 해제' })).toBeVisible();
+  expect(screen.getByText('아직 조회되지 않은 기존 대상 5명의 선택은 유지해요.')).toBeVisible();
+  expect(screen.queryByRole('checkbox', { name: '기존 회원' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '기존 회원 선택 해제' }));
+  expect(screen.queryByRole('button', { name: '기존 회원 선택 해제' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '선택 완료' }));
+  await user.click(screen.getByRole('button', { name: '수정하기' }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(body).toMatchObject({ recipientUserIds: [2, 4, 5, 6, 7] });
 });
 
 it('revision 충돌은 초안을 보존하고 같은 revision 재전송을 막는다', async () => {
