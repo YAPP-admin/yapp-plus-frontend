@@ -1,6 +1,7 @@
 /** 개발 경로와 개발 빌드 전용 검증 도구를 제공한다. 위치 도구는 화면 이탈 시 폐기한다. */
 
 import { lazy, Suspense, type ReactNode } from 'react';
+import { ActivityLink } from '@/app/navigation/activity-link';
 import { content, description, title } from '../../../shared/ui/page.css';
 import { link, links } from '../../../shared/ui/page-links.css';
 
@@ -70,6 +71,11 @@ export function DevRoutesPage({
         </Suspense>
       )}
       <nav className={links} aria-label="개발용 화면 목록">
+        {import.meta.env.DEV && (
+          <ActivityLink className={link} activityName="MoimPreview" activityParams={{}}>
+            모임 개발 검수
+          </ActivityLink>
+        )}
         {routes.map(({ href, label }) => (
           <a key={href} className={link} href={href}>
             {label}

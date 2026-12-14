@@ -770,15 +770,20 @@ it.each(['/attendance/code', '/attendance/report', '/team-attendance/guide'])(
   },
 );
 
-it.each([false, true])(
-  '개발 도구는 로그인 상태 조회 실패=%s에도 열 수 있다',
-  async (unavailable) => {
+it.each([
+  { path: '/dev/routes', title: '위치 브리지 확인', unavailable: false },
+  { path: '/dev/routes', title: '위치 브리지 확인', unavailable: true },
+  { path: '/dev/moim', title: '모임 개발 검수', unavailable: false },
+  { path: '/dev/moim', title: '모임 개발 검수', unavailable: true },
+])(
+  '개발 도구는 로그인 상태 조회 실패에도 열 수 있다: $path / $unavailable',
+  async ({ path, title, unavailable }) => {
     vi.stubEnv('DEV', true);
     bridge.getSession.mockResolvedValue(unavailable ? undefined : { status: 'SIGNED_OUT' });
-    window.history.replaceState(null, '', '/dev/routes');
+    window.history.replaceState(null, '', path);
     mount(new QueryClient());
-    expect(await screen.findByRole('heading', { name: '위치 브리지 확인' })).toBeInTheDocument();
-    expect(window.location.pathname).toBe('/dev/routes');
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(path);
   },
 );
 

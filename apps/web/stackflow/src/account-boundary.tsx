@@ -22,6 +22,7 @@ const publicActivities = new Set([
 ]);
 
 const developmentPublicActivities = new Set([
+  'MoimPreview',
   'DevRoutes',
   'DiningSettlementPreview',
   'HomeDiningPreview',
