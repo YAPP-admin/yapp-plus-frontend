@@ -552,6 +552,8 @@ describe('Stackflow FSD 화면 연결', () => {
     renderStack({ reducedMotion: true });
     const remounted = await screen.findByRole('dialog', { name: '이미지 전체보기' });
     expect(within(remounted).getByText('1 / 2')).toBeVisible();
+    await userEvent.click(within(remounted).getByRole('button', { name: '전체보기 뒤로가기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   }, 15000);
 
   it('Home 위에 Alerts를 push하고 뒤로가면 Home을 복원한다', async () => {
