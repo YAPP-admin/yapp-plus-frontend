@@ -45,6 +45,7 @@ function getGridRows(
   return 'auto 1fr';
 }
 
+/** 셸은 투명하게 두어 상위 화면의 배경을 드러내고 헤더·본문·하단 탐색을 배치합니다. */
 export function PageShell({
   children,
   className,
@@ -72,7 +73,6 @@ export function PageShell({
   return (
     <Grid
       rows={rows}
-      bg="bg.layerDefault"
       className={[getShellClassName(plain, Boolean(navigation)), className]
         .filter(Boolean)
         .join(' ')}

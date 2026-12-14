@@ -5,6 +5,10 @@ body,
   margin: 0;
 }
 
+html {
+  overscroll-behavior-y: none;
+}
+
 body {
   background: var(--seed-color-bg-layer-basement);
 }
