@@ -5,7 +5,7 @@ import { ApiError } from '@yapp-plus/api';
 import {
   summaryOptions,
   detailOptions,
-  detail4Options,
+  detail5Options,
   zSettlementDetailResponse,
   zAppAfterpartyDetailResponse,
   recipientsInfiniteOptions,
@@ -55,7 +55,7 @@ export function useSettlementStatus(afterpartyId: number, settlementId: number) 
     select: (data: unknown) => SUMMARY_SCHEMA.parse(data),
   });
   const diningQuery = useSuspenseQuery({
-    ...detail4Options({ ...apiOptions, path: { afterpartyId } }),
+    ...detail5Options({ ...apiOptions, path: { afterpartyId } }),
     select: (data: unknown) => DINING_SCHEMA.parse(data),
   });
   const detailQuery = useSuspenseQuery({

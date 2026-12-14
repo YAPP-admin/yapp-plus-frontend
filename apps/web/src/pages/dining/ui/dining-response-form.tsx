@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import {
   attendeesInfiniteQueryKey,
-  detail4QueryKey,
+  detail5QueryKey,
   list5InfiniteQueryKey,
   respondMutation,
   type AfterpartyVoteRequest,
@@ -61,7 +61,7 @@ export function DiningResponseForm({
     throwOnError: isAuthenticationError,
     onSuccess: () => {
       // 저장 결과와 갱신 결과를 묶지 않아 재조회 실패 때 응답을 다시 전송하지 않습니다.
-      void queryClient.invalidateQueries({ queryKey: detail4QueryKey(options) });
+      void queryClient.invalidateQueries({ queryKey: detail5QueryKey(options) });
       void queryClient.invalidateQueries({ queryKey: list5InfiniteQueryKey(apiOptions) });
       void queryClient.invalidateQueries({ queryKey: attendeesInfiniteQueryKey(options) });
     },

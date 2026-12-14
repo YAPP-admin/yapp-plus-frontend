@@ -211,6 +211,9 @@ import type {
   MineData,
   MineErrors,
   MineResponses,
+  MinimumData,
+  MinimumErrors,
+  MinimumResponses,
   OverrideData,
   OverrideErrors,
   OverrideResponses,
@@ -310,6 +313,9 @@ import type {
   Update3Data,
   Update3Errors,
   Update3Responses,
+  Update4Data,
+  Update4Errors,
+  Update4Responses,
   UpdateData,
   UpdateErrors,
   UpdateResponses,
@@ -383,6 +389,7 @@ import {
   zLoginResponse,
   zLogoutResponse,
   zMineResponse,
+  zMinimumResponse,
   zParticipantsResponse,
   zPaymentResponse,
   zPresign1Response,
@@ -412,6 +419,7 @@ import {
   zUpdate1Response,
   zUpdate2Response,
   zUpdate3Response,
+  zUpdate4Response,
   zUpdateResponse,
   zVerifyResponse,
   zWithdrawResponse,
@@ -1789,6 +1797,52 @@ export const update3 = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Afterparty 기본 정보
+ *
+ * 내용·기수·초대 역할·상태와 대상/응답/참석/불참/미응답 수를 반환한다. 탈퇴 대상은 집계에서 제외한다.
+ */
+export const detail3 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail3Data, ThrowOnError>,
+): RequestResult<Detail3Responses, Detail3Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail3Responses, Detail3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail3Response.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/afterparties/{afterpartyId}',
+    ...options,
+  });
+
+/**
+ * Afterparty 제목·소개 글·일정 수정
+ *
+ * title/content/startsAt/deadline을 모두 받아 교체하며 생성과 같은 규칙(미래 deadline < startsAt)을 적용한다. 저장된 시작 시각 전까지 가능하고 이후에는 409다. 마감 후 기한을 늦추면 다시 OPEN이 된다. 초대 범위·대상·응답은 바꾸지 않고 앱 알림을 보내지 않는다. 수정 이력은 저장하지 않는다.
+ */
+export const update4 = <ThrowOnError extends boolean = false>(
+  options: Options<Update4Data, ThrowOnError>,
+): RequestResult<Update4Responses, Update4Errors, ThrowOnError> =>
+  (options.client ?? client).patch<Update4Responses, Update4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zUpdate4Response.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/afterparties/{afterpartyId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * 계정·동아리 통합 탈퇴
  *
  * 모든 기수 소속과 세션을 폐기하고 구조화된 개인정보를 비식별화한다. Native는 보관한 token을 제거한다.
@@ -1919,11 +1973,11 @@ export const list3 = <ThrowOnError extends boolean = false>(
  *
  * 현재 열람 권한을 확인해 본문·과제 제출 정보·첨부 이미지를 반환한다. 조회는 읽음 상태를 변경하지 않는다. 이미 발급된 이미지 URL은 탈퇴 후에도 남은 유효 시간 동안 사용할 수 있다.
  */
-export const detail3 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail3Data, ThrowOnError>,
-): RequestResult<Detail3Responses, Detail3Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail3Responses, Detail3Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail3Response.parseAsync(data),
+export const detail4 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail4Data, ThrowOnError>,
+): RequestResult<Detail4Responses, Detail4Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail4Responses, Detail4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail4Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2104,6 +2158,20 @@ export const find8 = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 플랫폼별 최소 지원 앱 빌드 조회
+ *
+ * 로그인 전에 조회한다. 설치 빌드가 최소 지원 빌드보다 낮을 때 앱에서 업데이트를 요구한다.
+ */
+export const minimum = <ThrowOnError extends boolean = false>(
+  options: Options<MinimumData, ThrowOnError>,
+): RequestResult<MinimumResponses, MinimumErrors, ThrowOnError> =>
+  (options.client ?? client).get<MinimumResponses, MinimumErrors, ThrowOnError>({
+    responseValidator: async (data) => await zMinimumResponse.parseAsync(data),
+    url: '/api/app-versions/minimum',
+    ...options,
+  });
+
+/**
  * 초대된 Afterparty 목록
  *
  * ALL/OPEN/CLOSED 필터. CLOSED는 ENDED 포함. 뒤풀이 시각·ID 내림차순 20건 커서. 페이지 사이 상태/응답 변경에 따른 중복·누락 허용.
@@ -2129,11 +2197,11 @@ export const list5 = <ThrowOnError extends boolean = false>(
  *
  * 상태·본인 응답 포함. 응답 전 attendingCount=null, 참석/불참 응답 후 실제 참석 수 공개. 참석자 명단은 별도 /attendees 커서 API로 조회한다.
  */
-export const detail4 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail4Data, ThrowOnError>,
-): RequestResult<Detail4Responses, Detail4Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail4Responses, Detail4Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail4Response.parseAsync(data),
+export const detail5 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail5Data, ThrowOnError>,
+): RequestResult<Detail5Responses, Detail5Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail5Responses, Detail5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail5Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2211,7 +2279,7 @@ export const edit = <ThrowOnError extends boolean = false>(
 /**
  * 정산 대상 선택 후보
  *
- * 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. 탈퇴자는 제외한다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
+ * 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
 export const participants = <ThrowOnError extends boolean = false>(
   options: Options<ParticipantsData, ThrowOnError>,
@@ -2463,11 +2531,11 @@ export const recipients1 = <ThrowOnError extends boolean = false>(
  *
  * 한 기수 소속의 현재 확정 총점과 마감 세션별 지각·조퇴·결석 감점을 사건 단위로 조회한다.
  */
-export const detail5 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail5Data, ThrowOnError>,
-): RequestResult<Detail5Responses, Detail5Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail5Responses, Detail5Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail5Response.parseAsync(data),
+export const detail6 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail6Data, ThrowOnError>,
+): RequestResult<Detail6Responses, Detail6Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail6Responses, Detail6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail6Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2560,27 +2628,6 @@ export const preview = <ThrowOnError extends boolean = false>(
       },
     ],
     url: '/api/admin/generations/{generationId}/afterparties/recipient-count',
-    ...options,
-  });
-
-/**
- * Afterparty 기본 정보
- *
- * 내용·기수·초대 역할·상태와 대상/응답/참석/불참/미응답 수를 반환한다. 탈퇴 대상은 집계에서 제외한다.
- */
-export const detail6 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail6Data, ThrowOnError>,
-): RequestResult<Detail6Responses, Detail6Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail6Responses, Detail6Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail6Response.parseAsync(data),
-    security: [
-      {
-        key: 'staffBearerAuth',
-        scheme: 'bearer',
-        type: 'http',
-      },
-    ],
-    url: '/api/admin/afterparties/{afterpartyId}',
     ...options,
   });
 

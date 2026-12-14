@@ -345,3 +345,62 @@ it('팀 세션의 검수 대기 사진은 출석 마감을 막고 승인 후 마
     reason: null,
   });
 });
+
+it('팀 세션에서 탭을 전환해 사전 보고를 확인하고 직군으로 거른다', async () => {
+  const store = createSessionStore();
+  const data = store.getSessionAttendance('demo-team-session');
+  const [template] = data.members;
+  if (!template) {
+    throw new Error('팀 세션 회원이 필요합니다.');
+  }
+  const report = {
+    id: 'report-web',
+    membershipId: 'member-web',
+    type: 'late' as const,
+    reason: '교통 지연',
+    submittedAt: '2026-10-31T04:30:00Z',
+    eligibility: 'unknown' as const,
+  };
+  const members = [
+    { ...template, membershipId: 'member-web', name: '보고한 웹 회원', part: 'web' },
+    { ...template, membershipId: 'member-pm', name: '보고한 PM 회원', part: 'pm' },
+    { ...template, membershipId: 'member-none', name: '미보고 회원', part: 'web' },
+  ].map((member) => ({
+    ...member,
+    latestReport:
+      member.membershipId === 'member-none'
+        ? null
+        : { ...report, id: `report-${member.membershipId}`, membershipId: member.membershipId },
+  }));
+  vi.mocked(getSessionAttendance).mockResolvedValue({ ...data, members });
+  vi.mocked(getTeamReviews).mockResolvedValue(store.getTeamReviews('demo-team-session'));
+  const client = new QueryClient();
+  const view = (part: 'all' | 'web' | 'design') => (
+    <QueryClientProvider client={client}>
+      <SessionAttendanceContent sessionId={data.session.id} part={part} />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(view('all'));
+
+  const reviewsTab = await screen.findByRole('tab', { name: /팀 사진 검수/ });
+  expect(reviewsTab).toHaveAttribute('aria-selected', 'true');
+  expect(screen.queryByRole('table', { name: /사전 보고 기록/ })).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('tab', { name: '사전 보고 기록 2' }));
+  const row = screen.getByRole('row', { name: /보고한 웹 회원/ });
+  expect(within(row).getByText('지각')).toBeVisible();
+  expect(within(row).getByText('교통 지연')).toBeVisible();
+  expect(within(row).getByText('13:30')).toBeVisible();
+  expect(screen.queryByText('미보고 회원')).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: '팀 사진 검수' })).not.toBeInTheDocument();
+
+  rerender(view('web'));
+  expect(screen.getByRole('tab', { name: '사전 보고 기록 1' })).toBeVisible();
+  expect(screen.queryByText('보고한 PM 회원')).not.toBeInTheDocument();
+
+  rerender(view('design'));
+  expect(screen.getByText('사전 보고 기록이 없습니다.')).toBeVisible();
+
+  await userEvent.click(screen.getByRole('tab', { name: /팀 사진 검수/ }));
+  expect(screen.getByRole('region', { name: '팀 사진 검수' })).toBeVisible();
+});

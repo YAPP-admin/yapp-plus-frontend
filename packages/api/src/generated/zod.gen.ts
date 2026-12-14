@@ -77,6 +77,7 @@ export const zErrorResponse = z.object({
     'AFTERPARTY_NOT_FOUND',
     'AFTERPARTY_RESPONSE_REQUIRED',
     'AFTERPARTY_VOTING_CLOSED',
+    'AFTERPARTY_EDIT_CLOSED',
     'AFTERPARTY_UNAVAILABLE',
     'APPLE_REVOKE_PENDING',
     'APPLE_UNAVAILABLE',
@@ -108,6 +109,8 @@ export const zErrorResponse = z.object({
     'EMPTY_POST_AUDIENCE',
     'GENERATION_NOT_FOUND',
     'GENERATION_QUERY_FAILED',
+    'INVALID_APP_PLATFORM',
+    'APP_VERSION_POLICY_UNAVAILABLE',
     'INVALID_ATTENDANCE_CODE',
     'INVALID_ATTENDANCE_DETAIL_CURSOR',
     'INVALID_ATTENDANCE_HISTORY_CURSOR',
@@ -950,6 +953,13 @@ export const zAdminPostDetailResponse = z.object({
   images: z.array(zPostImageResponse),
 });
 
+export const zAfterpartyUpdateRequest = z.object({
+  title: z.string().min(1),
+  content: z.string().min(1),
+  startsAt: z.iso.datetime(),
+  deadline: z.iso.datetime(),
+});
+
 export const zUserProfileTeamResponse = z.object({
   teamId: z.int(),
   teamName: z.string(),
@@ -1273,6 +1283,11 @@ export const zAttendanceHistoryResponse = z.object({
   nextCursor: z.string().nullable(),
 });
 
+export const zMinimumBuildVersionResponse = z.object({
+  platform: z.enum(['android', 'ios']),
+  minimumBuildVersion: z.int().gte(0),
+});
+
 export const zAppAfterpartyListItemResponse = z.object({
   afterpartyId: z.int().optional(),
   title: z.string().optional(),
@@ -1404,6 +1419,38 @@ export const zSettlementPeopleResponse = z.object({
   afterpartyId: z.int().optional(),
   settlementId: z.int().nullable(),
   items: z.array(zSettlementPersonResponse).optional(),
+  nextCursor: z.string().nullable(),
+});
+
+export const zSettlementCandidateResponse = z.object({
+  recipientId: z.int().nullable(),
+  userId: z.int().optional(),
+  membershipId: z.int().optional(),
+  name: z.string().optional(),
+  teamId: z.int().nullable(),
+  teamName: z.string().nullable(),
+  position: z
+    .union([
+      z.literal('PM'),
+      z.literal('DESIGN'),
+      z.literal('ANDROID'),
+      z.literal('IOS'),
+      z.literal('WEB'),
+      z.literal('MOBILE'),
+      z.literal('SERVER'),
+      z.literal('AI_NATIVE'),
+    ])
+    .nullable(),
+  paymentStatus: z.union([z.literal('PAID'), z.literal('UNPAID')]).nullable(),
+  statusChangedAt: z.iso.datetime().nullable(),
+  generationIds: z.array(z.int()),
+  isMe: z.boolean(),
+});
+
+export const zSettlementCandidatesResponse = z.object({
+  afterpartyId: z.int().optional(),
+  settlementId: z.int().nullable(),
+  items: z.array(zSettlementCandidateResponse).optional(),
   nextCursor: z.string().nullable(),
 });
 
@@ -2786,6 +2833,26 @@ export const zUpdate3Path = z.object({
  */
 export const zUpdate3Response = zAdminPostDetailResponse;
 
+export const zDetail3Path = z.object({
+  afterpartyId: z.int(),
+});
+
+/**
+ * 성공
+ */
+export const zDetail3Response = zAdminAfterpartyResponse;
+
+export const zUpdate4Body = zAfterpartyUpdateRequest;
+
+export const zUpdate4Path = z.object({
+  afterpartyId: z.int(),
+});
+
+/**
+ * 수정 성공
+ */
+export const zUpdate4Response = zAdminAfterpartyResponse;
+
 /**
  * 탈퇴 완료
  */
@@ -2829,14 +2896,14 @@ export const zList3Query = z.object({
  */
 export const zList3Response = zUserPostListResponse;
 
-export const zDetail3Path = z.object({
+export const zDetail4Path = z.object({
   postId: z.int(),
 });
 
 /**
  * OK
  */
-export const zDetail3Response = zUserPostDetailResponse;
+export const zDetail4Response = zUserPostDetailResponse;
 
 /**
  * 전체 기수 목록 조회 성공
@@ -2881,6 +2948,15 @@ export const zFind8Query = z.object({
  */
 export const zFind8Response = zAttendanceHistoryResponse;
 
+export const zMinimumQuery = z.object({
+  platform: z.enum(['android', 'ios']),
+});
+
+/**
+ * 조회 성공
+ */
+export const zMinimumResponse = zMinimumBuildVersionResponse;
+
 export const zList5Query = z.object({
   filter: z.enum(['ALL', 'OPEN', 'CLOSED']).optional().default('ALL'),
   cursor: z.string().optional(),
@@ -2891,14 +2967,14 @@ export const zList5Query = z.object({
  */
 export const zList5Response = zAppAfterpartyPageResponse;
 
-export const zDetail4Path = z.object({
+export const zDetail5Path = z.object({
   afterpartyId: z.int(),
 });
 
 /**
  * 성공
  */
-export const zDetail4Response = zAppAfterpartyDetailResponse;
+export const zDetail5Response = zAppAfterpartyDetailResponse;
 
 export const zSummaryPath = z.object({
   afterpartyId: z.int(),
@@ -2947,7 +3023,7 @@ export const zParticipantsQuery = z.object({
 /**
  * 성공
  */
-export const zParticipantsResponse = zSettlementPeopleResponse;
+export const zParticipantsResponse = zSettlementCandidatesResponse;
 
 export const zAttendeesPath = z.object({
   afterpartyId: z.int(),
@@ -3089,7 +3165,7 @@ export const zRecipients1Query = z.object({
  */
 export const zRecipients1Response = zAdminPostRecipientListResponse;
 
-export const zDetail5Path = z.object({
+export const zDetail6Path = z.object({
   generationId: z.int(),
   membershipId: z.int(),
 });
@@ -3097,7 +3173,7 @@ export const zDetail5Path = z.object({
 /**
  * 조회 성공
  */
-export const zDetail5Response = zAdminAttendanceStatisticsDetailResponse;
+export const zDetail6Response = zAdminAttendanceStatisticsDetailResponse;
 
 export const zList10Path = z.object({
   generationId: z.int(),
@@ -3153,15 +3229,6 @@ export const zPreviewQuery = z.object({
  * 성공
  */
 export const zPreviewResponse = zAfterpartyRecipientCountResponse;
-
-export const zDetail6Path = z.object({
-  afterpartyId: z.int(),
-});
-
-/**
- * 성공
- */
-export const zDetail6Response = zAdminAfterpartyResponse;
 
 export const zGroupsPath = z.object({
   afterpartyId: z.int(),

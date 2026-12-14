@@ -92,6 +92,7 @@ import type {
   LoginResponses,
   LogoutResponses,
   MineResponses,
+  MinimumResponses,
   OverrideData,
   OverrideResponses,
   ParticipantsResponses,
@@ -144,6 +145,8 @@ import type {
   Update2Responses,
   Update3Data,
   Update3Responses,
+  Update4Data,
+  Update4Responses,
   UpdateData,
   UpdateResponses,
   VerifyData,
@@ -2870,6 +2873,98 @@ export function handleUpdate3(
   );
 }
 
+export type HandleDetail3Response = {
+  body: Detail3Responses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/admin/afterparties/{afterpartyId}` operation.
+ */
+export function handleDetail3(
+  response?:
+    | HandleDetail3Response
+    | HttpResponseResolver<
+        {
+          afterpartyId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<
+    {
+      afterpartyId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleUpdate4Response = {
+  body: Update4Responses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `PATCH /api/admin/afterparties/{afterpartyId}` operation.
+ */
+export function handleUpdate4(
+  response?:
+    | HandleUpdate4Response
+    | HttpResponseResolver<
+        {
+          afterpartyId: string;
+        },
+        Update4Data['body']
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.patch<
+    {
+      afterpartyId: string;
+    },
+    Update4Data['body']
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
 export type HandleWithdrawResponse = {
   body: WithdrawResponses[204];
   status?: 204;
@@ -3086,17 +3181,17 @@ export function handleList3(
   );
 }
 
-export type HandleDetail3Response = {
-  body: Detail3Responses[200];
+export type HandleDetail4Response = {
+  body: Detail4Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/posts/{postId}` operation.
  */
-export function handleDetail3(
+export function handleDetail4(
   response?:
-    | HandleDetail3Response
+    | HandleDetail4Response
     | HttpResponseResolver<
         {
           postId: string;
@@ -3472,6 +3567,40 @@ export function handleFind8(
   );
 }
 
+export type HandleMinimumResponse = {
+  body: MinimumResponses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/app-versions/minimum` operation.
+ */
+export function handleMinimum(
+  response?: HandleMinimumResponse | HttpResponseResolver<never, never>,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<never, never>(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/app-versions/minimum`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
 export type HandleList5Response = {
   body: List5Responses[200];
   status?: 200;
@@ -3506,17 +3635,17 @@ export function handleList5(
   );
 }
 
-export type HandleDetail4Response = {
-  body: Detail4Responses[200];
+export type HandleDetail5Response = {
+  body: Detail5Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/afterparties/{afterpartyId}` operation.
  */
-export function handleDetail4(
+export function handleDetail5(
   response?:
-    | HandleDetail4Response
+    | HandleDetail5Response
     | HttpResponseResolver<
         {
           afterpartyId: string;
@@ -4230,17 +4359,17 @@ export function handleRecipients1(
   );
 }
 
-export type HandleDetail5Response = {
-  body: Detail5Responses[200];
+export type HandleDetail6Response = {
+  body: Detail6Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations/{generationId}/memberships/{membershipId}/attendance-statistics` operation.
  */
-export function handleDetail5(
+export function handleDetail6(
   response?:
-    | HandleDetail5Response
+    | HandleDetail6Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -4442,52 +4571,6 @@ export function handlePreview(
     never
   >(
     `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/afterparties/recipient-count`,
-    (info) => {
-      if (typeof response === 'function') {
-        return response(info);
-      }
-      const body = response?.body;
-      if (body !== undefined) {
-        return HttpResponse.json(body, { status: response?.status ?? 200 });
-      }
-      if (options?.responseFallback === 'passthrough') {
-        return;
-      }
-      return new Response('Not Implemented', {
-        status: 501,
-        statusText: 'Not Implemented',
-      });
-    },
-    options,
-  );
-}
-
-export type HandleDetail6Response = {
-  body: Detail6Responses[200];
-  status?: 200;
-};
-
-/**
- * Handler for the `GET /api/admin/afterparties/{afterpartyId}` operation.
- */
-export function handleDetail6(
-  response?:
-    | HandleDetail6Response
-    | HttpResponseResolver<
-        {
-          afterpartyId: string;
-        },
-        never
-      >,
-  options?: RequestHandlerOptions,
-): HttpHandler {
-  return http.get<
-    {
-      afterpartyId: string;
-    },
-    never
-  >(
-    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -4914,6 +4997,14 @@ export type MswHandlerFactories = {
    */
   update3: typeof handleUpdate3;
   /**
+   * Handler for the `GET /api/admin/afterparties/{afterpartyId}` operation.
+   */
+  detail3: typeof handleDetail3;
+  /**
+   * Handler for the `PATCH /api/admin/afterparties/{afterpartyId}` operation.
+   */
+  update4: typeof handleUpdate4;
+  /**
    * Handler for the `DELETE /api/users/me` operation.
    */
   withdraw: typeof handleWithdraw;
@@ -4940,7 +5031,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/posts/{postId}` operation.
    */
-  detail3: typeof handleDetail3;
+  detail4: typeof handleDetail4;
   /**
    * Handler for the `GET /api/generations` operation.
    */
@@ -4982,13 +5073,17 @@ export type MswHandlerFactories = {
    */
   find8: typeof handleFind8;
   /**
+   * Handler for the `GET /api/app-versions/minimum` operation.
+   */
+  minimum: typeof handleMinimum;
+  /**
    * Handler for the `GET /api/afterparties` operation.
    */
   list5: typeof handleList5;
   /**
    * Handler for the `GET /api/afterparties/{afterpartyId}` operation.
    */
-  detail4: typeof handleDetail4;
+  detail5: typeof handleDetail5;
   /**
    * Handler for the `GET /api/afterparties/{afterpartyId}/settlements/{settlementId}/summary` operation.
    */
@@ -5052,7 +5147,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/memberships/{membershipId}/attendance-statistics` operation.
    */
-  detail5: typeof handleDetail5;
+  detail6: typeof handleDetail6;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/members` operation.
    */
@@ -5069,10 +5164,6 @@ export type MswHandlerFactories = {
    * Handler for the `GET /api/admin/generations/{generationId}/afterparties/recipient-count` operation.
    */
   preview: typeof handlePreview;
-  /**
-   * Handler for the `GET /api/admin/afterparties/{afterpartyId}` operation.
-   */
-  detail6: typeof handleDetail6;
   /**
    * Handler for the `GET /api/admin/afterparties/{afterpartyId}/team-responses` operation.
    */
@@ -5169,13 +5260,15 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     delete2: wrap(handleDelete2),
     detail2: wrap(handleDetail2),
     update3: wrap(handleUpdate3),
+    detail3: wrap(handleDetail3),
+    update4: wrap(handleUpdate4),
     withdraw: wrap(handleWithdraw),
     find3: wrap(handleFind3),
     find4: wrap(handleFind4),
     find5: wrap(handleFind5),
     find6: wrap(handleFind6),
     list3: wrap(handleList3),
-    detail3: wrap(handleDetail3),
+    detail4: wrap(handleDetail4),
     list4: wrap(handleList4),
     find7: wrap(handleFind7),
     completeKakaoAuthorization: wrap(handleCompleteKakaoAuthorization),
@@ -5186,8 +5279,9 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     mine: wrap(handleMine),
     currentWeek: wrap(handleCurrentWeek),
     find8: wrap(handleFind8),
+    minimum: wrap(handleMinimum),
     list5: wrap(handleList5),
-    detail4: wrap(handleDetail4),
+    detail5: wrap(handleDetail5),
     summary: wrap(handleSummary),
     recipients: wrap(handleRecipients),
     edit: wrap(handleEdit),
@@ -5203,12 +5297,11 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     list8: wrap(handleList8),
     list9: wrap(handleList9),
     recipients1: wrap(handleRecipients1),
-    detail5: wrap(handleDetail5),
+    detail6: wrap(handleDetail6),
     list10: wrap(handleList10),
     teamOptions: wrap(handleTeamOptions),
     list11: wrap(handleList11),
     preview: wrap(handlePreview),
-    detail6: wrap(handleDetail6),
     groups: wrap(handleGroups),
     recipients2: wrap(handleRecipients2),
     revoke: wrap(handleRevoke),
@@ -5235,7 +5328,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.list7, overrides.list7),
       invoke(pick.list8, overrides.list8),
       invoke(pick.recipients1, overrides.recipients1),
-      invoke(pick.detail5, overrides.detail5),
+      invoke(pick.detail6, overrides.detail6),
       invoke(pick.presign2, overrides.presign2),
       invoke(pick.preview, overrides.preview),
       invoke(pick.delete, overrides.delete),
@@ -5295,8 +5388,9 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.find4, overrides.find4),
       invoke(pick.find7, overrides.find7),
       invoke(pick.revoke, overrides.revoke),
+      invoke(pick.detail3, overrides.detail3),
+      invoke(pick.update4, overrides.update4),
       invoke(pick.findDetail, overrides.findDetail),
-      invoke(pick.detail6, overrides.detail6),
       invoke(pick.acknowledge, overrides.acknowledge),
       invoke(pick.respond, overrides.respond),
       invoke(pick.find1, overrides.find1),
@@ -5314,11 +5408,12 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.find6, overrides.find6),
       invoke(pick.mine, overrides.mine),
       invoke(pick.currentWeek, overrides.currentWeek),
+      invoke(pick.minimum, overrides.minimum),
       invoke(pick.findPending, overrides.findPending),
       invoke(pick.list6, overrides.list6),
       invoke(pick.replace, overrides.replace),
-      invoke(pick.detail3, overrides.detail3),
       invoke(pick.detail4, overrides.detail4),
+      invoke(pick.detail5, overrides.detail5),
       invoke(pick.register1, overrides.register1),
       invoke(pick.verify, overrides.verify),
       invoke(pick.submit1, overrides.submit1),
