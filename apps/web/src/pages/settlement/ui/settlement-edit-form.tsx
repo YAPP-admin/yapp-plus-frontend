@@ -15,6 +15,7 @@ import { useSettlementForm } from '../model/settlement-form';
 import { useSettlementSubmission } from '../model/use-settlement-submission';
 import { SettlementFormFields } from './settlement-form';
 import { SettlementEditRoster } from './settlement-edit-roster';
+import type { RosterFilter } from './settlement-roster';
 import { lockNotice } from './settlement-form.css';
 import * as styles from './settlement-roster.css';
 
@@ -61,6 +62,8 @@ export function SettlementEditForm({
   });
   // 초안과 revision은 편집 시작 시점으로 고정해 재조회가 사용자의 입력 기준을 바꾸지 않게 합니다.
   const [original] = useState(data);
+  const [generationId, setGenerationId] = useState<number | null>(null);
+  const [rosterFilter, setRosterFilter] = useState<RosterFilter>({ search: '', filter: '전체' });
   const locked = original.paidCount > 0;
   const submission = useSettlementSubmission(diningId, apiOptions, {
     settlementId,
@@ -139,6 +142,10 @@ export function SettlementEditForm({
           )}
           {step === 'roster' && !locked ? (
             <SettlementEditRoster
+              generationId={generationId}
+              onGenerationChange={setGenerationId}
+              rosterFilter={rosterFilter}
+              onRosterFilterChange={setRosterFilter}
               diningId={diningId}
               settlementId={settlementId}
               selectedIds={ids}

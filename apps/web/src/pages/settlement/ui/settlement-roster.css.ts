@@ -27,6 +27,28 @@ export const body = style({
   padding: `${vars.$dimension.x3_5} ${vars.$dimension.x4} ${vars.$dimension.x6}`,
 });
 export const filters = style({ display: 'flex', gap: vars.$dimension.x2 });
+export const generationSelect = style({
+  // Select.Trigger의 크기 스타일보다 Chip의 medium 크기를 우선합니다.
+  selectors: {
+    '&&': {
+      width: 'fit-content',
+      height: 36,
+      gap: 0,
+      paddingInline: vars.$dimension.x2,
+      borderRadius: vars.$radius.full,
+      boxShadow: `inset 0 0 0 1px ${vars.$color.stroke.neutralMuted}`,
+    },
+    // 시각적 높이는 유지하면서 위아래 터치 영역을 각각 6px 확장합니다.
+    '&::before': { content: '""', position: 'absolute', inset: '-6px 0' },
+  },
+});
+export const generationMenu = style({
+  width: 240,
+  maxWidth: 'calc(100vw - 32px)',
+  borderRadius: vars.$radius.r5,
+  boxShadow: vars.$shadow.s3,
+  background: vars.$color.bg.layerFloating,
+});
 export const filter = style({
   minHeight: 44,
   borderRadius: vars.$radius.full,

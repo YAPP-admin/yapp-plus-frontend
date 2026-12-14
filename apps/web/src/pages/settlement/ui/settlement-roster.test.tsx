@@ -38,6 +38,7 @@ it('cursor 없이 한 번 받은 후보 안에서 검색·선택·필터를 처�
           ...fakeSettlementCandidateResponse(),
           recipientId: index === 0 ? null : 900,
           userId: index + 2,
+          generationIds: index === 0 ? [501, 12] : [12],
           name,
           isMe: false,
         })),
@@ -51,6 +52,12 @@ it('cursor 없이 한 번 받은 후보 안에서 검색·선택·필터를 처�
   expect(screen.getByRole('button', { name: '선택 1' })).toBeVisible();
   const user = userEvent.setup();
   await user.click(screen.getByRole('checkbox', { name: '김야뿌' }));
+  await user.click(screen.getByRole('combobox', { name: '기수' }));
+  await user.click(await screen.findByRole('option', { name: '27기' }));
+  expect(screen.getByRole('checkbox', { name: '김야뿌' })).toBeChecked();
+  expect(screen.queryByRole('checkbox', { name: '박야뿌' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('combobox', { name: '기수' }));
+  await user.click(await screen.findByRole('option', { name: '29기' }));
   expect(screen.getByRole('button', { name: '김야뿌 선택 해제' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: '김야뿌 선택 해제' }));
   expect(screen.getByRole('checkbox', { name: '김야뿌' })).not.toBeChecked();
@@ -91,4 +98,25 @@ it('후보 조회 실패는 오류 경계의 재시도로 복구한다', async (
     await screen.findByRole('checkbox', { name: '테스트 회원 (나, 필수 포함)' }),
   ).toBeChecked();
   expect(screen.getByRole('button', { name: '전체 1' })).toBeVisible();
+});
+
+it('등록된 기수가 없으면 선택기를 비활성화하고 후보를 표시하지 않는다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/generations`, () => HttpResponse.json({ generations: [] })),
+  );
+  mount();
+  expect(await screen.findByRole('combobox', { name: '기수' })).toBeDisabled();
+  expect(screen.getByRole('combobox', { name: '기수' })).toHaveTextContent('등록된 기수가 없어요');
+  expect(screen.queryByRole('checkbox', { name: '서야뿌' })).not.toBeInTheDocument();
+});
+
+it('기수 칩을 키보드로 열고 닫을 수 있다', async () => {
+  mount();
+  const trigger = await screen.findByRole('combobox', { name: '기수' });
+  trigger.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(await screen.findByRole('option', { name: '27기' })).toBeVisible();
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await userEvent.keyboard('{Escape}');
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });

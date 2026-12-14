@@ -3,14 +3,14 @@ import { useSuspenseQueries } from '@tanstack/react-query';
 import { VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import { ErrorState } from '@/shared/ui/error-state';
-import { find3Options, participantsOptions } from '@yapp-plus/api/generated';
+import { find3Options, list4Options, participantsOptions } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useSettlementRecipients } from '../model/use-settlement-status';
 import {
   settlementCandidatesSchema,
   type SettlementCandidate,
 } from '../model/settlement-candidates';
-import { SettlementRoster } from './settlement-roster';
+import { SettlementRoster, type RosterFilter } from './settlement-roster';
 
 /** 선택 초안은 상위 수정 폼이 소유하고 이 컴포넌트는 명단 조회·선택만 담당합니다. */
 export function SettlementEditRoster({
@@ -18,14 +18,22 @@ export function SettlementEditRoster({
   settlementId,
   selectedIds,
   onChange,
+  generationId,
+  onGenerationChange,
+  rosterFilter,
+  onRosterFilterChange,
 }: {
   diningId: number;
   settlementId: number;
   selectedIds: number[];
   onChange: (ids: number[]) => void;
+  generationId: number | null;
+  onGenerationChange: (id: number) => void;
+  rosterFilter: RosterFilter;
+  onRosterFilterChange: (filter: RosterFilter) => void;
 }) {
   const { apiOptions } = useNativeAuthSession();
-  const [candidates, profile] = useSuspenseQueries({
+  const [candidates, profile, generationList] = useSuspenseQueries({
     queries: [
       {
         ...participantsOptions({
@@ -36,8 +44,13 @@ export function SettlementEditRoster({
         select: (data: unknown) => settlementCandidatesSchema.parse(data),
       },
       find3Options(apiOptions),
+      list4Options(apiOptions),
     ],
   });
+  const generations = generationList.data.generations;
+  const selectedGeneration = generations.some((item) => item.generationId === generationId)
+    ? generationId
+    : (generations[0]?.generationId ?? null);
   const recipients = useSettlementRecipients(diningId, settlementId, 'UNPAID');
   const previous: SettlementCandidate[] = (recipients.data ?? []).flatMap((member) => {
     const userId = member.userId;
@@ -68,6 +81,13 @@ export function SettlementEditRoster({
         <Text as="p">아직 조회되지 않은 기존 대상 {missing}명의 선택은 유지해요.</Text>
       )}
       <SettlementRoster
+        generationFilter={{
+          generations,
+          selectedId: selectedGeneration,
+          onChange: onGenerationChange,
+        }}
+        rosterFilter={rosterFilter}
+        onRosterFilterChange={onRosterFilterChange}
         candidates={combined}
         self={profile.data}
         selectedIds={selectedIds}

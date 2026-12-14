@@ -2,9 +2,9 @@ import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
 import { Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
 /** 정산 등록의 명단 단계입니다. 조회 실패 복구와 페이지 수명의 선택 초안을 연결합니다. */
-import { Suspense, useId, type ReactNode } from 'react';
+import { Suspense, useId, useState, type ReactNode } from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
-import { find3Options, participantsOptions } from '@yapp-plus/api/generated';
+import { find3Options, list4Options, participantsOptions } from '@yapp-plus/api/generated';
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
@@ -13,7 +13,7 @@ import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { usePhotoPicker } from '@/shared/lib/use-photo-picker';
 import { settlementCandidatesSchema } from '../model/settlement-candidates';
-import { SettlementRoster } from './settlement-roster';
+import { SettlementRoster, type RosterFilter } from './settlement-roster';
 import { useSettlementSubmission } from '../model/use-settlement-submission';
 import { useSettlementForm } from '../model/settlement-form';
 import { SettlementFormFields } from './settlement-form';
@@ -110,6 +110,7 @@ function SettlementCreateContent({
 }: { diningId: string } & SettlementCreateNavigation) {
   const { apiOptions } = useNativeAuthSession();
   const formId = useId();
+  const [rosterFilter, setRosterFilter] = useState<RosterFilter>({ search: '', filter: '전체' });
   const submission = useSettlementSubmission(Number(diningId), apiOptions);
   const draft = useSettlementForm(async (values) => {
     const saved = await submission.submit(
@@ -136,15 +137,24 @@ function SettlementCreateContent({
   });
 
   // cursor 없이 전체 승인 회원 후보를 조회합니다.
-  const [candidates, profile] = useSuspenseQueries({
+  const [candidates, profile, generationList] = useSuspenseQueries({
     queries: [
       {
         ...participantsOptions({ ...apiOptions, path: { afterpartyId: Number(diningId) } }),
         select: (data: unknown) => settlementCandidatesSchema.parse(data),
       },
       find3Options(apiOptions),
+      list4Options(apiOptions),
     ],
   });
+  // 기수 API는 번호 내림차순 계약을 제공합니다.
+  const generations = generationList.data.generations;
+  const [generationId, setGenerationId] = useState<number | null>(
+    generations[0]?.generationId ?? null,
+  );
+  const selectedGeneration = generations.some((item) => item.generationId === generationId)
+    ? generationId
+    : (generations[0]?.generationId ?? null);
 
   useScreenExposure({
     name: 'settlement_create_started',
@@ -163,6 +173,13 @@ function SettlementCreateContent({
         <>
           {step === 'roster' ? (
             <SettlementRoster
+              rosterFilter={rosterFilter}
+              onRosterFilterChange={setRosterFilter}
+              generationFilter={{
+                generations,
+                selectedId: selectedGeneration,
+                onChange: setGenerationId,
+              }}
               candidates={candidates.data.items}
               self={profile.data}
               selectedIds={selectedIds}
