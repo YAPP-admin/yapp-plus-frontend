@@ -1,12 +1,13 @@
 ---
 name: github-workflow
-description: 저장소 변경을 시작하거나 GitHub 이슈, commit, rebase와 충돌 해결, push, Draft PR, CI 재실행, merge를 준비하거나 수행할 때 사용합니다. 각 외부 변경 전에 사용자 승인을 확인하고 저장소 템플릿과 Git 규칙을 따릅니다.
+description: 저장소 변경을 시작하거나 Linear 이슈, GitHub commit, rebase와 충돌 해결, push, Draft PR, CI 재실행, merge를 준비하거나 수행할 때 사용합니다. 승인된 범위 안에서 Linear와 GitHub 작업을 연결하고 저장소의 Git 규칙을 따릅니다.
 ---
 
-# GitHub 작업 흐름
+# GitHub·Linear 작업 흐름
 
-이 스킬은 저장소 변경과 GitHub 작업을 이슈에 연결하고, 외부 상태 변경을 사용자가 승인한 범위로
-제한합니다.
+이슈는 Linear, 코드·PR·리뷰는 GitHub에서 관리합니다. 이 스킬은 저장소 변경을 Linear 이슈에
+연결하고 외부 상태 변경을 사용자가 승인한 범위로 제한합니다. 스킬 이름과 경로는
+`github-workflow`를 유지합니다.
 
 ## 공통 승인 경계
 
@@ -20,8 +21,9 @@ description: 저장소 변경을 시작하거나 GitHub 이슈, commit, rebase�
   처리합니다. 빠진 작업이나 후속 작업으로 승인을 확장하지 않습니다.
 - `CI가 통과하면 merge해` 같은 조건부 승인은 조건과 대상이 명확할 때만 유효합니다. 조건이
   충족되지 않으면 실행하지 않고 현재 상태를 보고합니다.
-- 승인은 한 번만 사용합니다. 실패한 명령의 재시도나 다른 issue·PR·브랜치에는 다시 승인을
-  확인합니다.
+- 대화에서 승인된 대상과 범위는 유지하며 같은 승인을 다시 요청하지 않습니다. 실패하거나 결과가
+  불명확하면 실제 상태를 먼저 조회하고 동일한 승인 범위의 미완료 작업만 재개합니다. 승인을
+  다른 issue·PR·브랜치나 추가 작업으로 확대하지 않습니다.
 - 외부 변경 직전에는 대상과 실행할 작업을 짧게 알리고, 완료 후 URL, commit SHA와 결과를
   보고합니다.
 
@@ -44,10 +46,11 @@ description: 저장소 변경을 시작하거나 GitHub 이슈, commit, rebase�
 1. `git fetch origin` 후 `origin/main`, 현재 브랜치와 작업 트리 상태를 확인합니다.
 2. Conductor workspace에서 자동 생성된 브랜치는 사용자가 명시적으로 요청하지 않으면 생성, 전환,
    이름 변경 또는 삭제하지 않습니다.
-3. 관련된 열린 issue가 있는지 검색합니다.
+3. [issue 지침](references/issue.md)에 따라 `linear_yapp`의 YAPP+ 연결을 확인하고 관련된
+   Linear issue를 검색합니다.
 4. 기존 issue가 있으면 사용자에게 확인한 뒤 그 issue를 작업 기준으로 사용합니다.
 5. 기존 issue가 없으면 [issue 지침](references/issue.md)에 따라 초안을 작성하고 생성을 승인받습니다.
-6. issue가 생성되고 번호가 확인된 뒤 구현을 시작합니다.
+6. 기준 issue의 식별자(`YAP-번호`)와 URL이 확인된 뒤 구현을 시작합니다.
 
 사용자가 명시적으로 issue 없이 진행하라고 지시한 경우에만 3~6단계를 생략하고 그 사실을 최종
 응답에 남깁니다.

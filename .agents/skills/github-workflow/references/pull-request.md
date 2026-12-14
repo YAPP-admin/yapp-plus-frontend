@@ -58,7 +58,10 @@ git push --force-with-lease=refs/heads/<원격 브랜치>:<기대 SHA> <remote> 
    변경 및 검증 결과로 채웁니다.
 4. 확인하지 않은 체크박스는 체크하지 않습니다. 해당 없는 항목은 근거 없이 통과로 표시하지
    않습니다.
-5. `왜 변경했나요?`에 `Closes #<issue-number>`를 사용해 선행 issue를 연결합니다.
+5. `왜 변경했나요?`에 Linear 식별자와 URL을 함께 적습니다. 완료 조건을 모두 충족하는 PR은
+   `Fixes YAP-123`을 사용하고, 일부 작업은 `관련 이슈: [YAP-123](실제 Linear URL)`로
+   연결합니다. 상세 기준은 [이슈 지침](issue.md)을 따릅니다. 사용자가 명시한 GitHub 이슈에만
+   `Closes #<issue-number>`를 사용합니다.
 6. PR 제목은 `<type>(<scope>): <subject>` 형식으로 작성하고, 제목과 본문의 설명은 한국어로
    작성합니다.
 
@@ -97,8 +100,8 @@ git push --force-with-lease=refs/heads/<원격 브랜치>:<기대 SHA> <remote> 
   한 번 빌드할 수 있다. 단, 각 PR의 버전·runtime 호환성 요구는 모바일 가이드를 따른다.
 - 최종 배포 기준은 병합된 main의 정확한 SHA다. PR CI 통과, runner 대기, main CI 성공을 구분해
   보고하고, runner 대기를 검사 실패로 판단하거나 무조건 재실행하지 않는다.
-- 개별 PR이 이슈의 일부만 해결하고 실기기 검증 등이 남았다면 `관련 이슈: #번호`로 연결한다.
-  위 PR 초안의 `Closes`는 해당 이슈의 완료 조건을 모두 충족하는 PR에만 사용한다.
+- 개별 PR이 이슈의 일부만 해결하고 실기기 검증 등이 남았다면 Linear 식별자와 URL로 연결한다.
+  위 PR 초안의 `Fixes`는 해당 이슈의 완료 조건을 모두 충족하는 PR에만 사용한다.
 
 ## Draft PR 생성
 
