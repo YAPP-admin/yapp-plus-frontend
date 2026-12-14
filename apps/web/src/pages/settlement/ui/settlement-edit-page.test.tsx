@@ -108,6 +108,23 @@ it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 �
   });
 });
 
+it('수정 중 기수와 검색을 바꿔도 선택과 필터는 명단 왕복 후 유지한다', async () => {
+  const { user } = mount();
+  await user.click(await screen.findByRole('button', { name: /정산할 사람/ }));
+  const generation = await screen.findByRole('combobox', { name: '기수' });
+  expect(generation).toHaveTextContent('29기');
+  await user.click(generation);
+  await user.click(await screen.findByRole('option', { name: '27기' }));
+  expect(screen.getByRole('checkbox', { name: '서야뿌' })).toBeChecked();
+  expect(screen.queryByRole('checkbox', { name: '정야뿌' })).not.toBeInTheDocument();
+  await user.type(screen.getByRole('searchbox'), '서');
+  await user.click(screen.getByRole('button', { name: '선택 완료' }));
+  await user.click(screen.getByRole('button', { name: /정산할 사람/ }));
+  expect(await screen.findByRole('combobox', { name: '기수' })).toHaveTextContent('27기');
+  expect(screen.getByRole('searchbox')).toHaveValue('서');
+  expect(screen.getByRole('checkbox', { name: '서야뿌' })).toBeChecked();
+});
+
 it('revision 충돌은 초안을 보존하고 같은 revision 재전송을 막는다', async () => {
   let count = 0;
   server.use(

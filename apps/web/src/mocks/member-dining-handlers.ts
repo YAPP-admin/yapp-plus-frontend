@@ -51,6 +51,14 @@ export function createMemberDiningHandlers(baseUrl: string) {
   })) satisfies AppAfterpartyDetailResponse[];
   const factory = createMswHandlers({ baseUrl });
   return [
+    factory.pick.list4(() =>
+      HttpResponse.json({
+        generations: [
+          { generationId: 12, generationNumber: 29, generationName: '29기' },
+          { generationId: 501, generationNumber: 27, generationName: '27기' },
+        ],
+      }),
+    ),
     // 현재 기수 전체를 단일 응답으로 받는 변경 예정 계약을 개발 환경에서 제공합니다.
     factory.pick.participants(({ params }) =>
       HttpResponse.json({
@@ -62,6 +70,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
           recipientId: index === 0 ? null : index + 900,
           userId: index + 2,
           membershipId: index + 2,
+          generationIds: index === 0 ? [501, 12] : [12],
           name,
           teamId: index + 1,
           teamName: `${index + 1}팀`,

@@ -1,13 +1,24 @@
 /** 검색·필터는 받은 후보 목록 안에서 처리하고 선택 초안은 상위 폼이 소유합니다. */
 import { POSITION_LABELS } from '@/shared/lib/position-label';
-import { useState } from 'react';
-import { HStack, VStack, Checkbox } from '@seed-design/react';
-import { IconCheckmarkLine, IconMagnifyingglassLine } from '@karrotmarket/react-monochrome-icon';
+import { HStack, VStack, Checkbox, Chip, Select } from '@seed-design/react';
+import '@seed-design/css/recipes/chip.css';
+import '@seed-design/css/recipes/select.css';
+import '@seed-design/css/recipes/select-trigger.css';
+import '@seed-design/css/recipes/select-item.css';
+import {
+  IconCheckmarkLine,
+  IconChevronDownLine,
+  IconMagnifyingglassLine,
+} from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Badge, Text, TextField, TextFieldInput } from '@yapp-plus/ui';
 import type { SettlementCandidate } from '../model/settlement-candidates';
+import type { UserGenerationListItemResponse } from '@yapp-plus/api/generated';
 import * as styles from './settlement-roster.css';
 
 const FILTERS = ['전체', '선택', '미선택'] as const;
+
+/** 명단을 벗어나도 상위 폼이 검색과 선택 상태 필터를 보존합니다. */
+export type RosterFilter = { search: string; filter: (typeof FILTERS)[number] };
 
 /** 본인은 고정 포함하며 selectedIds에는 본인 외 후보 ID만 보관합니다. 검색은 선택을 초기화하지 않습니다. */
 export function SettlementRoster({
@@ -15,22 +26,33 @@ export function SettlementRoster({
   self,
   selectedIds,
   onSelectionChange,
+  generationFilter,
+  rosterFilter,
+  onRosterFilterChange,
 }: {
   candidates: readonly SettlementCandidate[];
   self: { name: string; position: SettlementCandidate['position'] };
   selectedIds: readonly number[];
   onSelectionChange: (ids: number[]) => void;
+  rosterFilter: RosterFilter;
+  onRosterFilterChange: (filter: RosterFilter) => void;
+  generationFilter?: {
+    generations: UserGenerationListItemResponse[];
+    selectedId: number | null;
+    onChange: (id: number) => void;
+  };
 }) {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('전체');
+  const { search, filter } = rosterFilter;
 
   // 검색과 무관한 전체 명단 기준으로 집계하고, 고정 포함된 본인을 한 명 더합니다.
   const others = candidates.filter((candidate) => !candidate.isMe);
-  const selectedCount = selectedIds.length + 1;
+  const selectedCount = new Set(selectedIds).size + 1;
+  const totalCount =
+    new Set([...others.map((candidate) => candidate.userId), ...selectedIds]).size + 1;
   const counts = {
-    전체: others.length + 1,
+    전체: totalCount,
     선택: selectedCount,
-    미선택: others.length + 1 - selectedCount,
+    미선택: totalCount - selectedCount,
   };
 
   // 검색·선택 필터는 보이는 행만 바꿉니다. 선택된 후보 ID는 그대로 유지합니다.
@@ -50,8 +72,12 @@ export function SettlementRoster({
 
     return true;
   };
-  const visibleCandidates = others.filter((candidate) =>
-    matchesFilter(candidate.name, selectedIds.includes(candidate.userId)),
+  const visibleCandidates = others.filter(
+    (candidate) =>
+      (generationFilter === undefined ||
+        (generationFilter.selectedId !== null &&
+          candidate.generationIds?.includes(generationFilter.selectedId))) &&
+      matchesFilter(candidate.name, selectedIds.includes(candidate.userId)),
   );
   const showSelf = matchesFilter(self.name, true);
 
@@ -116,7 +142,7 @@ export function SettlementRoster({
 
       <TextField
         value={search}
-        onValueChange={({ value }) => setSearch(value)}
+        onValueChange={({ value }) => onRosterFilterChange({ ...rosterFilter, search: value })}
         prefixIcon={<IconMagnifyingglassLine />}
       >
         <TextFieldInput
@@ -125,6 +151,61 @@ export function SettlementRoster({
           placeholder="이름으로 검색해서 추가"
         />
       </TextField>
+
+      {generationFilter && (
+        <Select.Root
+          value={generationFilter.selectedId === null ? [] : [String(generationFilter.selectedId)]}
+          onValueChange={(values) => {
+            const generation = generationFilter.generations.find(
+              (item) => String(item.generationId) === values[0],
+            );
+            if (generation) {
+              generationFilter.onChange(generation.generationId);
+            }
+          }}
+        >
+          <Select.Trigger
+            asChild
+            aria-label="기수"
+            className={styles.generationSelect}
+            disabled={generationFilter.generations.length === 0}
+          >
+            <Chip.Button size="medium" variant="outlineWeak" type="button">
+              <Chip.Label>
+                {generationFilter.selectedId === null
+                  ? '등록된 기수가 없어요'
+                  : `${generationFilter.generations.find((item) => item.generationId === generationFilter.selectedId)?.generationNumber}기`}
+              </Chip.Label>
+              <Chip.SuffixIcon>
+                <IconChevronDownLine aria-hidden="true" />
+              </Chip.SuffixIcon>
+            </Chip.Button>
+          </Select.Trigger>
+          <Select.Positioner>
+            <Select.Content className={styles.generationMenu}>
+              <Select.ScrollArea>
+                <Select.Group>
+                  {generationFilter.generations.map((generation) => (
+                    <Select.Item
+                      key={generation.generationId}
+                      value={String(generation.generationId)}
+                      label={`${generation.generationNumber}기`}
+                    >
+                      <Select.ItemBody>
+                        <Select.ItemLabel />
+                      </Select.ItemBody>
+                      <Select.ItemIndicator
+                        selected={<IconCheckmarkLine width={14} height={14} aria-hidden="true" />}
+                      />
+                    </Select.Item>
+                  ))}
+                </Select.Group>
+              </Select.ScrollArea>
+            </Select.Content>
+          </Select.Positioner>
+          <Select.HiddenSelect />
+        </Select.Root>
+      )}
 
       <HStack className={styles.filters} aria-label="명단 필터">
         {FILTERS.map((value) => (
@@ -136,7 +217,7 @@ export function SettlementRoster({
             size="medium"
             fontWeight="regular"
             aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
+            onClick={() => onRosterFilterChange({ ...rosterFilter, filter: value })}
           >
             {value} {counts[value]}
           </ActionButton>
