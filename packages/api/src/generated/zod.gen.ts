@@ -239,7 +239,7 @@ export const zSettlementDetailResponse = z.object({
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
-  myAmount: z.int().optional(),
+  myAmount: z.int(),
   paymentStatus: z.union([z.literal('PAID'), z.literal('UNPAID')]).nullable(),
   recipientIds: z.array(z.int()).optional(),
   photos: z.array(zSettlementPhotoResponse).optional(),
@@ -1289,9 +1289,9 @@ export const zMinimumBuildVersionResponse = z.object({
 });
 
 export const zAppAfterpartyListItemResponse = z.object({
-  afterpartyId: z.int().optional(),
-  title: z.string().optional(),
-  startsAt: z.iso.datetime().optional(),
+  afterpartyId: z.int(),
+  title: z.string(),
+  startsAt: z.iso.datetime(),
   startsAtDisplay: z.string().optional(),
   deadline: z.iso.datetime().optional(),
   deadlineDisplay: z.string().optional(),
@@ -1326,16 +1326,16 @@ export const zAppAfterpartyDetailResponse = z.object({
 });
 
 export const zSettlementListItemResponse = z.object({
-  settlementId: z.int().optional(),
+  settlementId: z.int(),
   afterpartyId: z.int().optional(),
-  creatorUserId: z.int().optional(),
+  creatorUserId: z.int(),
   creatorName: z.string().optional(),
   participantCount: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
-  myAmount: z.int().optional(),
+  myAmount: z.int(),
   paymentStatus: z.union([z.literal('PAID'), z.literal('UNPAID')]).nullable(),
   bank: z
     .union([
@@ -1382,13 +1382,11 @@ export const zSettlementSummaryResponse = z.object({
   debtorCount: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
-    .optional(),
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
   paidCount: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
-    .optional(),
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
 });
 
 export const zSettlementPersonResponse = z.object({
@@ -2510,6 +2508,7 @@ export const zListPath = z.object({
 
 export const zListQuery = z.object({
   cursor: z.string().optional(),
+  all: z.boolean().optional().default(false),
 });
 
 /**

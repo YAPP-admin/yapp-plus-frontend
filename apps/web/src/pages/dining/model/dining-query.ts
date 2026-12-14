@@ -16,7 +16,7 @@ const DINING_ID = zAppAfterpartyDetailResponse.shape.afterpartyId
 /** 목록의 필수 표시값만 보강하며 응답 수와 상태는 서버 값을 사용합니다. */
 export const diningListSchema = zAppAfterpartyPageResponse.extend({
   items: zAppAfterpartyListItemResponse
-    .required({ title: true, startsAt: true, deadline: true, respondedCount: true, state: true })
+    .required({ deadline: true, respondedCount: true, state: true })
     .extend({ afterpartyId: DINING_ID })
     .array(),
 });

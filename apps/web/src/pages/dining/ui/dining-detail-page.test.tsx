@@ -253,7 +253,7 @@ it('정산자의 myAmount가 0이어도 요약의 인당 금액을 표시한다'
       }),
     ),
     http.get(`${apiBaseUrl}/api/afterparties/3/settlements/9/summary`, () =>
-      HttpResponse.json({ perPersonAmount: 333 }),
+      HttpResponse.json({ perPersonAmount: 333, debtorCount: 2, paidCount: 0 }),
     ),
   );
   mount(<DiningDetailPage diningId="3" />);
@@ -401,6 +401,7 @@ it('정산자와 납부 대상은 역할별 API와 링크를 사용한다', asyn
           settlementId: index + 10,
           afterpartyId: 3,
           creatorName: isMe ? '본인' : '다른 회원',
+          creatorUserId: isMe ? 1 : 2,
           participantCount: 3,
           myAmount: isMe ? 0 : 700,
           isMe,
@@ -414,12 +415,13 @@ it('정산자와 납부 대상은 역할별 API와 링크를 사용한다', asyn
     ),
     http.get(`${apiBaseUrl}/api/afterparties/3/settlements/:id/summary`, ({ params }) => {
       summaries.push(String(params.id));
-      return HttpResponse.json({ perPersonAmount: 500 });
+      return HttpResponse.json({ perPersonAmount: 500, debtorCount: 2, paidCount: 0 });
     }),
     http.get(`${apiBaseUrl}/api/afterparties/3/settlements/:id`, ({ params }) => {
       details.push(String(params.id));
       return HttpResponse.json({
         perPersonAmount: 700,
+        myAmount: 700,
         paymentStatus: 'UNPAID',
         statusChangedAt: null,
         isMe: false,

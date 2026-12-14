@@ -250,7 +250,10 @@ export type SettlementDetailResponse = {
   participantCount?: number;
   debtorCount?: number;
   paidCount?: number;
-  myAmount?: number;
+  /**
+   * 항상 포함되는 원 단위 정수. 정산자는 0, 송금 대상자는 perPersonAmount
+   */
+  myAmount: number;
   paymentStatus: 'PAID' | 'UNPAID' | null;
   recipientIds?: Array<number>;
   photos?: Array<SettlementPhotoResponse>;
@@ -1455,9 +1458,9 @@ export type MinimumBuildVersionResponse = {
 };
 
 export type AppAfterpartyListItemResponse = {
-  afterpartyId?: number;
-  title?: string;
-  startsAt?: string;
+  afterpartyId: number;
+  title: string;
+  startsAt: string;
   startsAtDisplay?: string;
   deadline?: string;
   deadlineDisplay?: string;
@@ -1487,12 +1490,15 @@ export type AppAfterpartyDetailResponse = {
 };
 
 export type SettlementListItemResponse = {
-  settlementId?: number;
+  settlementId: number;
   afterpartyId?: number;
-  creatorUserId?: number;
+  creatorUserId: number;
   creatorName?: string;
   participantCount?: number;
-  myAmount?: number;
+  /**
+   * 항상 포함되는 원 단위 정수. 정산자는 0, 송금 대상자는 perPersonAmount
+   */
+  myAmount: number;
   paymentStatus: 'PAID' | 'UNPAID' | null;
   bank:
     | 'HANA'
@@ -1534,8 +1540,8 @@ export type SettlementSummaryResponse = {
   settlementId?: number;
   expectedReceivableAmount?: number;
   perPersonAmount?: number;
-  debtorCount?: number;
-  paidCount?: number;
+  debtorCount: number;
+  paidCount: number;
 };
 
 export type SettlementPeopleResponse = {
@@ -3383,7 +3389,14 @@ export type ListData = {
     afterpartyId: number;
   };
   query?: {
+    /**
+     * 이전 응답의 nextCursor. all=true일 때는 생략한다.
+     */
     cursor?: string;
+    /**
+     * 본인 관여 정산 전체 조회
+     */
+    all?: boolean;
   };
   url: '/api/afterparties/{afterpartyId}/settlements';
 };

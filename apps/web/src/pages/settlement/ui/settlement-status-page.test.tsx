@@ -215,6 +215,7 @@ it('사진이 없으면 증빙 행을 숨기고 수정 링크는 헤더에서만
       HttpResponse.json({
         ...fakeSettlementDetailResponse({ includeOptional: false }),
         isMe: true,
+        myAmount: 0,
         photos: [],
       }),
     ),

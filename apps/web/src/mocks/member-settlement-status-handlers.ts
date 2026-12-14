@@ -69,6 +69,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
       creatorUserId: 1,
       creatorName: '김야뿌',
       isMe: true,
+      myAmount: 0,
       paymentStatus: null,
       statusChangedAt: null,
       bank: 'TOSS',
