@@ -1,5 +1,6 @@
 /** 편집 시작 시점의 원본·초안을 소유하고 잠금 정책과 저장 요청을 연결합니다. */
-import { useId, useState } from 'react';
+import { Suspense, useId, useState } from 'react';
+import type { FallbackProps } from 'react-error-boundary';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
@@ -11,6 +12,8 @@ import {
 } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { usePhotoPicker } from '@/shared/lib/use-photo-picker';
+import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { ErrorState } from '@/shared/ui/error-state';
 import { useSettlementForm } from '../model/settlement-form';
 import { useSettlementSubmission } from '../model/use-settlement-submission';
 import { SettlementFormFields } from './settlement-form';
@@ -141,16 +144,20 @@ export function SettlementEditForm({
             </Text>
           )}
           {step === 'roster' && !locked ? (
-            <SettlementEditRoster
-              generationId={generationId}
-              onGenerationChange={setGenerationId}
-              rosterFilter={rosterFilter}
-              onRosterFilterChange={setRosterFilter}
-              diningId={diningId}
-              settlementId={settlementId}
-              selectedIds={ids}
-              onChange={draft.changeRecipients}
-            />
+            <LocalErrorBoundary fallbackRender={renderRosterError}>
+              <Suspense fallback={<output>정산 후보를 불러오고 있어요.</output>}>
+                <SettlementEditRoster
+                  generationId={generationId}
+                  onGenerationChange={setGenerationId}
+                  rosterFilter={rosterFilter}
+                  onRosterFilterChange={setRosterFilter}
+                  diningId={diningId}
+                  settlementId={settlementId}
+                  selectedIds={ids}
+                  onChange={draft.changeRecipients}
+                />
+              </Suspense>
+            </LocalErrorBoundary>
           ) : (
             <SettlementFormFields
               formId={formId}
@@ -187,5 +194,15 @@ export function SettlementEditForm({
         </>
       )}
     </draft.form.Subscribe>
+  );
+}
+
+function renderRosterError({ resetErrorBoundary }: FallbackProps) {
+  return (
+    <ErrorState
+      variant="section"
+      title="정산 후보를 불러오지 못했어요."
+      onRetry={resetErrorBoundary}
+    />
   );
 }

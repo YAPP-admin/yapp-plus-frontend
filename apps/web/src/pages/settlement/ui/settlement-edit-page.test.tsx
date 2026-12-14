@@ -125,6 +125,30 @@ it('수정 중 기수와 검색을 바꿔도 선택과 필터는 명단 왕복 �
   expect(screen.getByRole('checkbox', { name: '서야뿌' })).toBeChecked();
 });
 
+it('기수 조회에 실패해도 수정 중인 금액을 보존하고 재시도한다', async () => {
+  let fail = true;
+  server.use(
+    http.get(`${apiBaseUrl}/api/generations`, () =>
+      fail
+        ? new HttpResponse(null, { status: 503 })
+        : HttpResponse.json({
+            generations: [{ generationId: 12, generationNumber: 29, generationName: '29기' }],
+          }),
+    ),
+  );
+  const { user } = mount();
+  const total = await screen.findByLabelText('총 금액');
+  await user.clear(total);
+  await user.type(total, '84000');
+  await user.click(screen.getByRole('button', { name: /정산할 사람/ }));
+  expect(await screen.findByText('정산 후보를 불러오지 못했어요.')).toBeVisible();
+  fail = false;
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('combobox', { name: '기수' })).toHaveTextContent('29기');
+  await user.click(screen.getByRole('button', { name: '선택 완료' }));
+  expect(screen.getByLabelText('총 금액')).toHaveValue('84000');
+});
+
 it('revision 충돌은 초안을 보존하고 같은 revision 재전송을 막는다', async () => {
   let count = 0;
   server.use(
