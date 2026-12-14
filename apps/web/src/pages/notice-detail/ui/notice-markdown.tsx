@@ -1,7 +1,17 @@
 /** 서버 Markdown 본문을 읽기 전용 React 요소로 바꾸고 외부 URL 경계를 적용한다. */
-import type { ComponentProps } from 'react';
-import { useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { ActionButton } from '@yapp-plus/ui';
+import ReactMarkdown, { type ExtraProps } from 'react-markdown';
+import type { ImageViewerNavigation } from '@/shared/ui/image-viewer';
 import {
   codeBlock,
   content,
@@ -9,6 +19,8 @@ import {
   heading3,
   image,
   imageFallback,
+  imageTrigger,
+  imageSurface,
   inlineCode,
   link,
   list,
@@ -18,24 +30,60 @@ import {
 
 type NoticeMarkdownProps = {
   content: string;
+  viewer?: ImageViewerNavigation;
+  idPrefix?: string;
 };
 
+const ImageContext = createContext<{
+  viewer?: ImageViewerNavigation;
+  idPrefix: string;
+  href?: string;
+}>({ idPrefix: 'notice-body:' });
+
 /** 신뢰하지 않는 본문을 HTML 없이 표시하고 HTTP(S) 외부 자원만 연결한다. */
-export function NoticeMarkdown({ content: markdown }: NoticeMarkdownProps) {
+export function NoticeMarkdown({
+  content: markdown,
+  viewer,
+  idPrefix = 'notice-body:',
+}: NoticeMarkdownProps) {
   return (
     <div className={content}>
-      <ReactMarkdown skipHtml components={markdownComponents}>
-        {markdown}
-      </ReactMarkdown>
+      <ImageContext.Provider value={{ viewer, idPrefix }}>
+        <ReactMarkdown skipHtml components={markdownComponents}>
+          {markdown}
+        </ReactMarkdown>
+      </ImageContext.Provider>
     </div>
   );
 }
 
-function NoticeMarkdownLink({ href, children }: ComponentProps<'a'>) {
+function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & ExtraProps) {
+  const context = useContext(ImageContext);
+  const hasImage = node?.children.some(
+    (child) => child.type === 'element' && child.tagName === 'img',
+  );
+  if (hasImage && context.viewer) {
+    return (
+      <ImageContext.Provider value={{ ...context, href: isSafeHttpUrl(href) ? href : undefined }}>
+        {Children.map(children, (child: ReactNode) => {
+          if (isValidElement(child) && child.type === NoticeMarkdownImage) {
+            return child;
+          }
+          if (isSafeHttpUrl(href)) {
+            return (
+              <a className={link} href={href} target="_blank" rel="noopener noreferrer">
+                {child}
+              </a>
+            );
+          }
+          return <span>{child}</span>;
+        })}
+      </ImageContext.Provider>
+    );
+  }
   if (!isSafeHttpUrl(href)) {
     return <span>{children}</span>;
   }
-
   return (
     <a className={link} href={href} target="_blank" rel="noopener noreferrer">
       {children}
@@ -43,14 +91,42 @@ function NoticeMarkdownLink({ href, children }: ComponentProps<'a'>) {
   );
 }
 
-function NoticeMarkdownImage({ src, alt }: ComponentProps<'img'>) {
+function NoticeMarkdownImage({ src, alt, node }: ComponentProps<'img'> & ExtraProps) {
   const [failed, setFailed] = useState(!isSafeHttpUrl(src));
-
+  const { viewer, idPrefix, href } = useContext(ImageContext);
+  const reducedMotion = useReducedMotion();
+  const id = `${idPrefix}${node?.position?.start.offset ?? 0}`;
+  const imageName = alt?.trim() ? alt : '이미지';
   if (failed) {
     return <span className={imageFallback}>{alt ?? '이미지를 표시할 수 없어요.'}</span>;
   }
-
-  return <img className={image} src={src} alt={alt} onError={() => setFailed(true)} />;
+  const picture = <img className={image} src={src} alt={alt} onError={() => setFailed(true)} />;
+  if (!viewer) {
+    return picture;
+  }
+  return (
+    <ActionButton
+      variant="ghost"
+      type="button"
+      className={imageTrigger}
+      aria-label={`${imageName} 전체보기`}
+      data-notice-image-id={id}
+      data-notice-image-src={src}
+      data-notice-image-alt={imageName}
+      data-notice-image-href={href}
+      onClick={() => viewer.onSelect(id)}
+    >
+      <motion.span
+        className={imageSurface}
+        layoutId={reducedMotion ? undefined : `${id}:frame`}
+        data-viewer-selected={viewer.imageId === id || undefined}
+      >
+        <motion.span className={imageSurface} layoutId={reducedMotion ? undefined : `${id}:image`}>
+          {picture}
+        </motion.span>
+      </motion.span>
+    </ActionButton>
+  );
 }
 
 const markdownComponents = {

@@ -1,6 +1,7 @@
 /** 공지 Markdown의 서식·링크·이미지 보안 경계를 검증한다. */
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { NoticeMarkdown } from './notice-markdown';
 
 it('제목 계층과 CommonMark 서식을 화면 제목 아래에서 읽을 수 있게 표시한다', () => {
@@ -56,4 +57,27 @@ it('HTTP(S) 링크는 새 창으로 열고 이미지는 실패 시 대체 문구
 
   fireEvent.error(screen.getByRole('img', { name: '행사 포스터' }));
   expect(screen.getByText('행사 포스터')).toBeVisible();
+});
+
+it('본문 이미지의 등장 위치를 구분하고 링크 이미지는 전체보기에서 링크를 제공한다', async () => {
+  const viewer = {
+    imageId: null,
+    onSelect: vi.fn<(id: string) => void>(),
+    onClose: vi.fn<() => void>(),
+  };
+  render(
+    <NoticeMarkdown
+      viewer={viewer}
+      content={
+        '![첫 사진](https://example.com/a.png)\n\n[![둘째 사진](https://example.com/a.png)](https://example.com/link)'
+      }
+    />,
+  );
+  const first = screen.getByRole('button', { name: '첫 사진 전체보기' });
+  const second = screen.getByRole('button', { name: '둘째 사진 전체보기' });
+  expect(first.dataset.noticeImageId).not.toBe(second.dataset.noticeImageId);
+  expect(second).toHaveAttribute('data-notice-image-href', 'https://example.com/link');
+  expect(second.closest('a')).toBeNull();
+  await userEvent.click(second);
+  expect(viewer.onSelect).toHaveBeenCalledWith(second.dataset.noticeImageId);
 });

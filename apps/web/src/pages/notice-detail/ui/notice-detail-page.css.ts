@@ -134,14 +134,11 @@ export const metaLink = style({
 });
 
 export const contentSection = style({
-  display: 'flex',
-  flexDirection: 'column',
   gap: '20px',
   marginBottom: '8px',
 });
 
 export const attachmentSection = style({
-  display: 'flex',
   minWidth: 0,
   gap: vars.$dimension.x2,
   marginBottom: '32px',

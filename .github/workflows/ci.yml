@@ -128,6 +128,9 @@ jobs:
       # 판정 job 실패·출력 누락도 모바일 검사 실행 대상으로 처리합니다.
       - name: Run Expo Doctor
         if: needs.mobile-impact.result != 'success' || needs.mobile-impact.outputs.required != 'false'
+        # 외부 권장 버전 갱신으로 인한 CI 실패를 줄이고, 전체 검사는 별도 정기·수동 점검에서 수행합니다.
+        env:
+          EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: 'true'
         run: node --run expo:doctor
 
   # 명확히 무관한 변경만 생략하고, 판정 실패 시 두 OS 검사를 유지합니다.
