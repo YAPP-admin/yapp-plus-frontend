@@ -3,6 +3,7 @@ import type { StorybookConfig } from '@storybook/react-vite';
 
 const storybookConfig: StorybookConfig = {
   stories: [
+    '../stackflow/src/development/moim-preview-panel.stories.tsx',
     '../src/shared/ui/**/*.stories.tsx',
     '../src/pages/home/ui/team-photo-thumbnail.stories.tsx',
     '../src/pages/home/ui/attendance-report-summary.stories.tsx',

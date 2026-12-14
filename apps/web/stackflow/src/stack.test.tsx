@@ -824,6 +824,7 @@ describe('Stackflow FSD 화면 연결', () => {
       'SignupComplete',
       'SignupUnregistered',
       'DevRoutes',
+      'MoimPreview',
       'SettlementEdit',
       'SettlementStatus',
       'SettlementSend',
@@ -1292,9 +1293,15 @@ it('프로덕션 회원은 커뮤니티 탭과 기존 직접 진입 주소를 �
 });
 
 it('모임 URL을 복원하고 하단 메뉴를 오가며 선택을 유지한다', async () => {
+  vi.stubEnv('DEV', false);
+  const diningRequests = vi.fn<() => Response>(() =>
+    HttpResponse.json({ items: [], nextCursor: null }),
+  );
+  server.use(http.get(`${apiBaseUrl}/api/afterparties`, diningRequests));
   window.history.replaceState({}, '', '/dining?tab=moim');
   renderStack({ reducedMotion: true });
   expect(await screen.findByText('아직 준비 중이에요')).toBeVisible();
+  expect(diningRequests).not.toHaveBeenCalled();
   expect(screen.getByRole('tab', { name: '모임' })).toHaveAttribute('aria-selected', 'true');
   await userEvent.click(screen.getByRole('tab', { name: '홈' }));
   await userEvent.click(screen.getByRole('tab', { name: '커뮤니티' }));
@@ -1302,6 +1309,23 @@ it('모임 URL을 복원하고 하단 메뉴를 오가며 선택을 유지한다
   expect(screen.getByText('아직 준비 중이에요')).toBeVisible();
   await userEvent.click(screen.getByRole('tab', { name: '뒤풀이' }));
   await waitFor(() => expect(window.location.search).toBe(''));
+});
+
+it('모임 검수 직접 진입은 개발 목록을 부모로 복원하고 메뉴에서 다시 진입한다', async () => {
+  window.history.replaceState({}, '', '/dev/moim');
+  renderStack({ reducedMotion: true });
+  let preview = await waitForTopHeading('모임 개발 검수');
+  await userEvent.click(preview.getByRole('radio', { name: '빈 데이터' }));
+  act(() => window.history.back());
+  const menu = await waitForTopHeading('개발용 화면 목록');
+  const entry = menu.getByRole('link', { name: '모임 개발 검수' });
+  expect(entry.getAttribute('href')?.replace(/\/$/, '')).toBe('/dev/moim');
+  await userEvent.click(entry);
+  preview = await waitForTopHeading('모임 개발 검수');
+  expect(preview.getByRole('radio', { name: '소모임 참여자' })).toBeChecked();
+  await userEvent.click(preview.getByRole('link', { name: '개발용 화면 목록으로' }));
+  await waitForTopHeading('개발용 화면 목록');
+  await waitFor(() => expect(window.location.pathname).toBe('/dev/routes'));
 });
 
 it('알 수 없는 커뮤니티 탭은 뒤풀이를 기본으로 사용한다', async () => {

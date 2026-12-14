@@ -50,6 +50,7 @@
         "apps/storybook/stories/**/*.stories.{ts,tsx}",
         "apps/web/.storybook/**/*.{ts,tsx}",
         "apps/web/src/**/*.stories.{ts,tsx}",
+        "apps/web/stackflow/src/development/*.stories.tsx",
         "**/*.config.{js,ts,mjs,cjs}",
         "apps/admin/src/server.ts",
         "apps/webhooks/src/index.ts"

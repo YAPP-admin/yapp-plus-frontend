@@ -56,6 +56,7 @@ declare module '@stackflow/config' {
     SignupComplete: EmptyActivityParams;
     SignupUnregistered: EmptyActivityParams;
     DevRoutes: EmptyActivityParams;
+    MoimPreview: EmptyActivityParams;
     DiningDetail: { diningId: string };
   }
 }
@@ -63,6 +64,13 @@ declare module '@stackflow/config' {
 type EmptyActivityParams = ActivityBaseParams;
 
 export const activityComponents = {
+  MoimPreview: lazy<EmptyActivityParams>(() =>
+    import.meta.env.DEV
+      ? import('./development/moim-preview').then(({ MoimPreview }) => ({ default: MoimPreview }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
   SettlementEdit: lazy<{ diningId: string; settlementId: string; step?: 'roster' }>(() =>
     import('./activities/activities').then(({ SettlementEditActivity }) => ({
       default: SettlementEditActivity,
@@ -415,6 +423,20 @@ export const stackflowConfig = defineConfig({
     { name: 'SignupComplete', route: '/signup/complete' },
     { name: 'SignupUnregistered', route: '/signup/unregistered' },
     { name: 'DevRoutes', route: '/dev/routes' },
+    // 운영에서는 인증 가드 이전에 catch-all NotFound로 해석되도록 경로도 제외합니다.
+    ...(import.meta.env.DEV
+      ? [
+          {
+            name: 'MoimPreview' as const,
+            route: {
+              path: '/dev/moim',
+              defaultHistory: initialHistory(() => [
+                { activityName: 'DevRoutes', activityParams: {} },
+              ]),
+            },
+          },
+        ]
+      : []),
     {
       name: 'SettlementEdit',
       route: {
