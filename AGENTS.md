@@ -88,8 +88,10 @@
 
 ## Git과 GitHub
 
+- 이슈는 `linear_yapp`의 YAPP+ Linear에서, 코드·PR·리뷰는 GitHub에서 관리합니다. 이슈 제목은
+  접두사 없는 한국어로 작성하고 유형·플랫폼은 기존 Linear 라벨과 프로젝트로 구분합니다.
 - 저장소 변경을 시작하거나 issue, commit, push, PR, CI 재실행, merge를 다룰 때는
-  [GitHub 작업 흐름](.agents/skills/github-workflow/SKILL.md)을 먼저 읽고 따릅니다.
+  [GitHub·Linear 작업 흐름](.agents/skills/github-workflow/SKILL.md)을 먼저 읽고 따릅니다.
 - PR은 실제 base 대비 추가·삭제 줄 수 합계를 800줄 미만으로 유지하고 650줄부터 분리를
   검토합니다. 문서·테스트·스타일·생성 파일·lockfile도 포함합니다.
 - commit은 하나의 검토 가능한 목적별로 나눕니다. 같은 PR 안에서 commit만 나누어도 PR 전체
