@@ -61,7 +61,7 @@ it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 �
       expect(await request.json()).toEqual({ ...body(), imageIds: [7] });
       calls.push('create');
       return HttpResponse.json(
-        { settlementId: 9, isMe: true, paymentStatus: null, statusChangedAt: null },
+        { settlementId: 9, isMe: true, myAmount: 0, paymentStatus: null, statusChangedAt: null },
         { status: 201 },
       );
     }),
@@ -90,6 +90,7 @@ it('사진 업로드 실패에서는 정산 생성을 호출하지 않는다', a
       return HttpResponse.json({
         settlementId: 1,
         isMe: true,
+        myAmount: 0,
         paymentStatus: null,
         statusChangedAt: null,
       });
@@ -153,7 +154,7 @@ it.each(['presign', 'create'])(
         notifyStarted?.();
         await response;
         return HttpResponse.json(
-          { settlementId: 9, isMe: true, paymentStatus: null, statusChangedAt: null },
+          { settlementId: 9, isMe: true, myAmount: 0, paymentStatus: null, statusChangedAt: null },
           { status: 201 },
         );
       }),

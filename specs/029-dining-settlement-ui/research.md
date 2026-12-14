@@ -1,5 +1,13 @@
 # 조사와 결정
 
+## 뒤풀이별 정산 전체 조회 (2026-12-15)
+
+[개발 명세](https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com/v3/api-docs)에는 [YAP-69](https://linear.app/yappplus/issue/YAP-69)의 `all`이 있고 [운영 명세](https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com/v3/api-docs)에는 없다.
+마이페이지 합계에는 전체 정산이 필요하므로 개발 명세로 생성하고 운영 지원 전까지 웹 배포를 보류한다. 구버전 서버용 커서 반복 조회는 두지 않는다.
+개발 명세 SHA-256은 `f4f24f3f31e769d90dba1e083184d7a2b4f28198c1dfd70f1701276e5647e8a1`이다.
+
+## 초기 조사
+
 아래는 초기 조사 이력이다. 최신 정책·계약·진행 상태는 [명세](spec.md), [API 계약](contracts/api.md),
 [작업 목록의 R 작업](tasks.md)을 따른다. 과거 표의 미구현·확인 대기를 현재 상태로 해석하지 않는다.
 

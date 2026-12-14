@@ -35,6 +35,7 @@ export function createMemberSettlementHandlers(baseUrl: string) {
     creatorUserId: 1,
     creatorName: '김야뿌',
     isMe: true,
+    myAmount: 0,
     paymentStatus: null,
     statusChangedAt: null,
     participantCount: settlement.recipientUserIds.length + 1,
@@ -89,6 +90,7 @@ export function createMemberSettlementHandlers(baseUrl: string) {
         {
           settlementId: settlement.settlementId,
           isMe: true,
+          myAmount: 0,
           paymentStatus: null,
           statusChangedAt: null,
         },

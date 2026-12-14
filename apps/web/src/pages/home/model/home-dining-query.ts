@@ -8,8 +8,8 @@ import {
 
 const HOME_DINING_PAGE_SCHEMA = zAppAfterpartyPageResponse.extend({
   items: zAppAfterpartyListItemResponse
-    .required({ afterpartyId: true, title: true, deadline: true })
-    .extend({ afterpartyId: zAppAfterpartyListItemResponse.shape.afterpartyId.unwrap().positive() })
+    .required({ deadline: true })
+    .extend({ afterpartyId: zAppAfterpartyListItemResponse.shape.afterpartyId.positive() })
     .array(),
 });
 

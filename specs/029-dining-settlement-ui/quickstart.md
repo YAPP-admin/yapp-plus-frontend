@@ -5,6 +5,12 @@
 아래 4A~~12단계 절차는 과거 검수 기록이다. 2차 조사·자동 명단 선택·개발 전용 공개·Q1~~Q5 대기
 조건을 현재 요구사항으로 재사용하지 않는다. 기존 계산·증빙·클립보드·수정 검수 절차만 회귀에 참고한다.
 
+## 마이페이지 정산 전체 조회
+
+- `mise exec -- pnpm --filter @yapp-plus/web exec vitest run use-settlement-list use-settlement-submission settlement-send-page dining-detail-page`로 모의 응답을 검증한다.
+- 개발 환경의 `/my/settlements`에서 불러온 뒤풀이마다 목록 요청이 한 번 발생하고 `all=true`만 전달되는지 확인한다. 정산자 요약 요청은 별도로 센다.
+- 빈 목록, 20건 초과, 최초 실패 후 재시도, 송금 완료·되돌리기 후 목록 복귀 시 남은 금액을 확인한다.
+
 ## 현재 4A 조회 검수
 
 - 앱 로그인 후 `/dining`에서 서버 목록·상태 필터·더 보기를 확인한다.

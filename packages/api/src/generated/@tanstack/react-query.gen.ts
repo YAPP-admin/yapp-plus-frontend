@@ -617,7 +617,7 @@ export const detailQueryKey = (options: Options<DetailData>) => createQueryKey('
 /**
  * 정산 상세
  *
- * 정산자/활성대상만 계좌·사진열람. 사진등록후UTC6개월보관,GET최대5분. 탈퇴/제거/정산자비활성은404.
+ * 정산자와 유효한 송금 대상자는 송금 상태에 관계없이 계좌와 증빙 사진을 조회한다. 사진은 저장된 첨부 순서로 반환하며 없으면 photos는 빈 배열이다. 조회할 때마다 UTC 기준 6개월의 보관 기한 안에서 최대 5분 유효한 readUrl을 발급한다. 보관 기한이 지났거나 남은 시간이 1초 미만이면 readUrl과 expiresAt은 null이다. 탈퇴, 대상 제거 또는 정산자 비활성으로 권한이 없으면 404다.
  */
 export const detailOptions = (options: Options<DetailData>) =>
   queryOptions<DetailResponse, DetailError, DetailResponse, ReturnType<typeof detailQueryKey>>({
@@ -1295,7 +1295,7 @@ export const listQueryKey = (options: Options<ListData>) => createQueryKey('list
 /**
  * 본인이 관여하는 정산 목록
  *
- * 정산자/활성대상만,생성일·ID역순20cursor. 총인원은정산자+유효대상. 정산자는myAmount0/paymentStatusnull·목록계좌null.
+ * 정산자 또는 유효 정산 대상에 해당하는 정산을 생성 시각·ID 내림차순으로 반환한다. 기본 페이지 크기는 20건이다. all=true이면 전체 목록과 nextCursor=null을 반환하며 cursor와 함께 보내면 400이다. 총인원은 정산자와 유효 대상의 합계다. 정산자는 myAmount=0이며 paymentStatus와 목록 계좌 필드는 null이다.
  */
 export const listOptions = (options: Options<ListData>) =>
   queryOptions<ListResponse, ListError, ListResponse, ReturnType<typeof listQueryKey>>({
@@ -1351,7 +1351,7 @@ export const listInfiniteQueryKey = (options: Options<ListData>): QueryKey<Optio
 /**
  * 본인이 관여하는 정산 목록
  *
- * 정산자/활성대상만,생성일·ID역순20cursor. 총인원은정산자+유효대상. 정산자는myAmount0/paymentStatusnull·목록계좌null.
+ * 정산자 또는 유효 정산 대상에 해당하는 정산을 생성 시각·ID 내림차순으로 반환한다. 기본 페이지 크기는 20건이다. all=true이면 전체 목록과 nextCursor=null을 반환하며 cursor와 함께 보내면 400이다. 총인원은 정산자와 유효 대상의 합계다. 정산자는 myAmount=0이며 paymentStatus와 목록 계좌 필드는 null이다.
  */
 export const listInfiniteOptions = (options: Options<ListData>) => {
   const opts = infiniteQueryOptions<
@@ -1394,7 +1394,7 @@ export const createMutationKey2 = (options?: Partial<Options<CreateData>>) =>
 /**
  * 정산 생성
  *
- * 시작 전후 제한 없음. 현재 ATTENDING 정산자, 본인 제외 승인 회원 대상. recipientUserIds 또는 기존 recipientIds 중 하나 필수. totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
+ * 뒤풀이에 초대된 승인·미탈퇴 회원은 참석 응답과 관계없이 조사 마감 후에도 증빙 사진을 첨부해 정산을 생성할 수 있다. 뒤풀이 시작 전후 제한이 없으며 기존 참석 응답을 유지한다. 본인 제외 승인 회원 대상. recipientUserIds 또는 기존 recipientIds 중 하나 필수. totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
  */
 export const createMutation = (
   options?: Partial<Options<CreateData>>,
@@ -1419,7 +1419,7 @@ export const presign1MutationKey = (options?: Partial<Options<Presign1Data>>) =>
 /**
  * 정산 사진 업로드 URL
  *
- * JPEG/PNG 10MB, SHA256,5분 PUT. 새생성은ATTENDING,기존수정은settlementId의creator.최대5개첨부는정산저장시검증.
+ * 신규 정산용 사진 URL은 뒤풀이에 초대된 승인·미탈퇴 회원에게 참석 응답과 관계없이 조사 마감 후에도 발급한다. settlementId를 지정하면 기존 정산의 작성자만 발급받을 수 있다. JPEG/PNG 10MB, SHA-256 체크섬, 5분 PUT URL. 최대 5개 첨부는 정산 저장 시 검증한다.
  */
 export const presign1Mutation = (
   options?: Partial<Options<Presign1Data>>,
@@ -3089,7 +3089,7 @@ export const participantsQueryKey = (options: Options<ParticipantsData>) =>
 /**
  * 정산 대상 선택 후보
  *
- * 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
+ * 신규 정산 후보는 뒤풀이에 초대된 승인·미탈퇴 회원이 참석 응답과 관계없이 조사 마감 후에도 조회할 수 있다. 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
 export const participantsOptions = (options: Options<ParticipantsData>) =>
   queryOptions<
@@ -3117,7 +3117,7 @@ export const participantsInfiniteQueryKey = (
 /**
  * 정산 대상 선택 후보
  *
- * 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
+ * 신규 정산 후보는 뒤풀이에 초대된 승인·미탈퇴 회원이 참석 응답과 관계없이 조사 마감 후에도 조회할 수 있다. 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
 export const participantsInfiniteOptions = (options: Options<ParticipantsData>) => {
   const opts = infiniteQueryOptions<

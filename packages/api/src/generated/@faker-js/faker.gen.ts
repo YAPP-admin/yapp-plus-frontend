@@ -668,7 +668,7 @@ export const fakeSettlementDetailResponse = (options?: Options): SettlementDetai
     ...(!resolveCondition(options?.includeOptional ?? true, f)
       ? {}
       : { paidCount: f.number.int() }),
-    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { myAmount: f.number.int() }),
+    myAmount: f.number.int(),
     paymentStatus: f.helpers.arrayElement(['PAID', 'UNPAID', null]) as any,
     ...(!resolveCondition(options?.includeOptional ?? true, f)
       ? {}
@@ -2156,13 +2156,9 @@ export const fakeAppAfterpartyListItemResponse = (
 ): AppAfterpartyListItemResponse => {
   const f = options?.faker ?? faker;
   return {
-    ...(!resolveCondition(options?.includeOptional ?? true, f)
-      ? {}
-      : { afterpartyId: f.number.int() }),
-    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { title: f.lorem.words() }),
-    ...(!resolveCondition(options?.includeOptional ?? true, f)
-      ? {}
-      : { startsAt: f.date.recent().toISOString() }),
+    afterpartyId: f.number.int(),
+    title: f.lorem.words(),
+    startsAt: f.date.recent().toISOString(),
     ...(!resolveCondition(options?.includeOptional ?? true, f)
       ? {}
       : { startsAtDisplay: f.string.sample() }),
@@ -2226,22 +2222,18 @@ export const fakeAppAfterpartyDetailResponse = (options?: Options): AppAfterpart
 export const fakeSettlementListItemResponse = (options?: Options): SettlementListItemResponse => {
   const f = options?.faker ?? faker;
   return {
-    ...(!resolveCondition(options?.includeOptional ?? true, f)
-      ? {}
-      : { settlementId: f.number.int() }),
+    settlementId: f.number.int(),
     ...(!resolveCondition(options?.includeOptional ?? true, f)
       ? {}
       : { afterpartyId: f.number.int() }),
-    ...(!resolveCondition(options?.includeOptional ?? true, f)
-      ? {}
-      : { creatorUserId: f.number.int() }),
+    creatorUserId: f.number.int(),
     ...(!resolveCondition(options?.includeOptional ?? true, f)
       ? {}
       : { creatorName: f.string.sample() }),
     ...(!resolveCondition(options?.includeOptional ?? true, f)
       ? {}
       : { participantCount: f.number.int() }),
-    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { myAmount: f.number.int() }),
+    myAmount: f.number.int(),
     paymentStatus: f.helpers.arrayElement(['PAID', 'UNPAID', null]) as any,
     bank: f.helpers.arrayElement([
       'HANA',
@@ -2298,12 +2290,8 @@ export const fakeSettlementSummaryResponse = (options?: Options): SettlementSumm
     ...(!resolveCondition(options?.includeOptional ?? true, f)
       ? {}
       : { perPersonAmount: f.number.int() }),
-    ...(!resolveCondition(options?.includeOptional ?? true, f)
-      ? {}
-      : { debtorCount: f.number.int() }),
-    ...(!resolveCondition(options?.includeOptional ?? true, f)
-      ? {}
-      : { paidCount: f.number.int() }),
+    debtorCount: f.number.int(),
+    paidCount: f.number.int(),
   };
 };
 
