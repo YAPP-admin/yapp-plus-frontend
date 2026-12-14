@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
-import { detailQueryKey } from '@yapp-plus/api/generated';
+import { detailQueryKey, list4QueryKey } from '@yapp-plus/api/generated';
 import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { SettlementEditPage } from './settlement-edit-page';
@@ -123,6 +123,21 @@ it('수정 중 기수와 검색을 바꿔도 선택과 필터는 명단 왕복 �
   await user.click(screen.getByRole('button', { name: /정산할 사람/ }));
   expect(await screen.findByRole('combobox', { name: '기수' })).toHaveTextContent('27기');
   expect(screen.getByRole('searchbox')).toHaveValue('서');
+  expect(screen.getByRole('checkbox', { name: '서야뿌' })).toBeChecked();
+});
+
+it('선택한 기수가 삭제되면 최신 기수를 표시하고 기존 선택은 유지한다', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { user } = mount('7', vi.fn<() => void>(), client);
+  await user.click(await screen.findByRole('button', { name: /정산할 사람/ }));
+  await user.click(await screen.findByRole('combobox', { name: '기수' }));
+  await user.click(await screen.findByRole('option', { name: '27기' }));
+  client.setQueryData(list4QueryKey(), {
+    generations: [{ generationId: 12, generationNumber: 29, generationName: '29기' }],
+  });
+  await waitFor(() =>
+    expect(screen.getByRole('combobox', { name: '기수' })).toHaveTextContent('29기'),
+  );
   expect(screen.getByRole('checkbox', { name: '서야뿌' })).toBeChecked();
 });
 
