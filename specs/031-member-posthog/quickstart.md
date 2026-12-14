@@ -45,7 +45,7 @@ check는 기본 게이트다. build는 배포 가능한 앱·빌드 설정 변�
 
 ## 실제 수신·녹화
 
-1. 운영 WebView의 검증 계정에서 구현 대상 24개를 각각 재현하고 이름·속성·횟수를 [이벤트 계약](contracts/events.md)과 대조한다. 누락 속성이 null/0/임의 ID로 대체되지 않았는지 확인한다.
+1. 운영 WebView의 검증 계정에서 원문 대상 32개와 YAP-159 추가 3개를 각각 재현하고 이름·속성·횟수를 [이벤트 계약](contracts/events.md)과 대조한다. 누락 속성이 null/0/임의 ID로 대체되지 않았는지 확인한다.
 2. 알림 목록 클릭은 in_app, 푸시는 push다. 같은 푸시의 재전달·처리 확인 실패는 추가 기록이 없고 같은 알림을 다시 누른 실제 클릭은 별도 기록이어야 한다.
 3. 공지를 전면 5초→백그라운드 10초→전면 5초 후 확인하면 read_seconds는 약 10초이며 20초가 아니다. 실측 허용 오차는 ±1초로 둔다.
 4. 가짜 이름·전화번호·사유·사진과 query/hash 토큰을 사용해 전송 payload와 실제 녹화를 확인한다. 동적 aria-label/title·링크·이미지 주소도 검사한다.
@@ -69,10 +69,36 @@ check는 기본 게이트다. build는 배포 가능한 앱·빌드 설정 변�
 
 ### 사전보고 이벤트 확인
 
+웹 구현 후 아래 테스트를 실행한다. 사전보고 이벤트만 추려 순서와 전체 속성을 비교한다. 표에서는 `attendance_report_`를 생략한다.
+
+```sh
+mise exec -- pnpm --filter @yapp-plus/web exec vitest run src/pages/home/ui/attendance-report-sheet.test.tsx src/pages/home/model/attendance-report.test.tsx src/pages/home/ui/home-page.test.tsx stackflow/src/stack.test.tsx
+mise exec -- pnpm --filter @yapp-plus/web typecheck
+```
+
+| 홈에서 시작한 흐름                             | 기대 순서                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| 기존 보고 확인 후 닫기                         | started → reviewed                                            |
+| 신규 작성 성공                                 | started → form_viewed → step_completed → submitted            |
+| 다시 보고하기 후 수정 성공                     | started → reviewed → form_viewed → step_completed → submitted |
+| 신규 작성 중 유형 미선택으로 검증 실패 후 닫기 | started → form_viewed → abandoned(type)                       |
+| 신규 작성 중 제출 실패 후 닫기                 | started → form_viewed → step_completed → abandoned(reason)    |
+| 제출 실패 후 같은 폼에서 재시도 성공           | 해당 신규·수정 성공 흐름과 동일                               |
+
+- 사유 → 유형 → 조회 → 수정 → 사유로 돌아와도 조회·폼 진입·유형 완료는 각각 1건이다. 시트를 닫고 다시 열면 새로 기록한다.
+- 로딩·조회 오류·세션 없음·마감 안내에서 조회와 폼 진입은 0건이다. 백그라운드에서 조회가 완료되면 최초 전면 복귀 때만 기록한다.
+- 전송 함수가 예외를 던져도 단계 이동·입력 보존·제출·닫기가 동작하는지 확인한다. [허용 속성](contracts/events.md) 외에 사유 원문·보고 ID 등 추가 키가 없어야 한다.
+
 - 홈의 출결 보고 클릭에서 started 1건과 entry=home을 확인한다. 시작 시점에 수정 여부를 모르면 is_edit가 없는지 확인한다.
 - 지각·조퇴를 역순으로 선택해 제출해도 report_types=[LATE, EARLY_LEAVE] 한 건인지 확인한다. 사유는 원문 없이 Unicode 코드포인트 길이만 전송하는지 확인한다.
 - 기존 보고 수정의 submitted는 is_edit=true인지 확인한다. 제출 실패에는 submitted가 없어야 한다.
 - 유형·사유 단계에서 직접 닫기는 abandoned 1건, 단계 뒤로·백그라운드·성공 후 닫기는 0건인지 확인한다. 아무 유형도 선택하지 않으면 report_types가 없어야 한다.
+
+### 사전보고 전환율 확인
+
+- [집계 기준](data-model.md)에 따라 가상 데이터로 신규와 수정을 분리한다. 진입 후 정확히 30분은 포함하고 30분 1초, 진입 전 제출, 다른 회원·세션·작성 방식의 제출은 제외한다. 두 번째 진입에서만 30분 이내 제출해도 전환은 1건이다.
+- [대시보드](https://us.posthog.com/project/796826/dashboard/2467973)에서 최근 30일 운영 데이터와 테스트 계정 제외 조건을 확인한다. 폼 진입이 없으면 데이터 없음, 진입은 있고 전환이 없으면 0%다. 기존 홈 진입 퍼널과 단계별 중단 지표가 그대로인지 확인한다.
+- 배포 후 운영 WebView에서 이벤트 수신을 확인한다. 테스트 계정은 수신 순서와 속성 확인에만 사용하고, 신규·수정별 집계는 테스트 계정을 제외한 운영 결과와 비교한다.
 
 ### 팀 인증 수동 확인
 

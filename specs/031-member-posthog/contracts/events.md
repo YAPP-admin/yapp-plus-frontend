@@ -5,7 +5,7 @@
 원문: [이벤트 트래킹 설계](https://app.notion.com/p/yapp-workspace/4212106a0e8480b684ebe0beb6f8c7d6?source=copy_link).
 노션 내보내기 대신 사용자가 제공한 2026-11-28 16:56:37·45·51·58 스크린샷 4장을 확인했다. 원문 우선순위는 P0 14개·P1 17개·P2 9개다.
 아래는 원문 이름·속성·트리거를 옮기고 별도로 합의된 수정·누락을 명시한 계약이다. S=string, N=number, B=boolean, 없음=사용자 정의 속성 없음.
-`대상`은 이번 구현 32개, `보류`는 미구현·서버 책임 8개다. 표의 원문 속성이 모두 현재 전송 가능하다는 뜻은 아니다.
+원문 중 `대상`은 32개, `보류`는 미구현·서버 책임 8개다. [YAP-159](https://linear.app/yappplus/issue/YAP-159)에서 추가한 3개와 사전보고의 실제 허용 속성은 아래 사전보고 수집 경계를 따른다.
 
 ## P0 — 14개
 
@@ -73,7 +73,6 @@
 - team_cert_submitted: 선택한 참가자 수·조회된 팀 인원 수·기존 인증 유무로 속성을 계산한다. 재시도·재조회는 성공 기록을 추가하지 않는다.
 - team_cert_upload_failed·login_failed: 실제 실패 안내를 표시할 때 통제된 오류 분류를 사용한다. raw Error.message·서버 본문·파일 경로를 속성으로 보내지 않는다. 파일 크기는 알 때만 바이트/1,000,000으로 기록한다.
 - notice_read_confirmed는 확인 클릭 기준이다. 읽기 시간은 전면의 활성 구간만 초 단위로 누적하며 본문 끝 노출을 boolean으로 기록한다.
-- report_abandoned는 성공 전 명시적인 닫기만 기록한다. 성공 후 닫기·앱 백그라운드·입력 단계 이동은 제외한다. 아무 유형도 선택하지 않았으면 유형 속성을 생략한다.
 - 진입 경로는 실제 호출 지점에서 전달한다. source·entry·source_screen은 고정된 화면 식별자만 허용하며 URL·문구를 보내지 않는다. 경로를 알 수 없으면 생략한다.
 - API가 제공한 category·session_type·notification_type·survey_status는 검증된 코드값을 사용한다. 준비 중 화면·로딩·실패를 성공 노출로 대신 기록하지 않는다.
 - minutes_from_start=(행동 시각-세션 시작 시각)/60,000이며 시작 전에는 음수다. 날짜 차이는 한국 시간의 달력 날짜 간 차이로 계산한다. 경고 여부는 기존 화면의 absence_count>=10 판정을 재사용한다.
@@ -105,8 +104,7 @@
 원문은 단일 report_type:S지만 최신 main은 LATE·EARLY_LEAVE 복수 선택, ABSENT 단독 선택과 기존 보고 수정이 가능하다.
 사용자 확인에 따라 submitted·abandoned의 report_type을 report_types:string[]로 변경하고, 선택 순서와 무관하게 LATE, EARLY_LEAVE, ABSENT 순서의 중복 없는 코드 배열로 보낸다.
 유형별로 이벤트를 여러 번 만들지 않아 제출 1회의 의미를 유지한다. 예를 들어 지각·조퇴 동시 제출은 report_types=["LATE", "EARLY_LEAVE"]인 이벤트 한 건이다. 위 표의 원문 속성은 출처 보존용이며 실제 구현에서는 report_type을 함께 보내지 않는다.
-started·submitted·abandoned에는 확인 가능한 경우 is_edit:boolean을 추가해 기존 보고 수정과 최초 제출을 구분한다. reportId가 있으면 true다. 홈 클릭 시점에는 현재 보고를 조회하지 않으므로 started의 is_edit는 생략한다. 오래된 캐시로 추측하거나 분석을 위해 추가 조회하지 않는다.
-reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 코드포인트 수로 계산한다. 사유 원문은 보내지 않는다.
+is_edit는 폼 초기화 시 기존 reportId가 있으면 true, 없으면 false다. 홈 클릭 시점에는 현재 보고를 조회하지 않으므로 started의 is_edit는 생략한다. 오래된 캐시로 추측하거나 분석을 위해 추가 조회하지 않는다.
 
 ## 정산 화면 구현 반영
 
@@ -125,7 +123,23 @@ reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 
 
 조회 이벤트는 활성 구간당 1회이며 재조회·페이지 추가 로드로 중복 기록하지 않는다. 수정 필드의 고정 이름과 최초 비교 기준은 구현 시 실제 폼 계약에 맞춰 명시한다. 회식 참석 여부 제출 화면은 여전히 준비 안내뿐이므로 dining_rsvp_submitted는 보류한다. 소모임 4개와 서버·관리자 책임 3개도 보류를 유지한다.
 
-사전보고 started는 홈의 실제 출결 보고 클릭에서 entry=home으로 기록한다. submitted는 생성·수정 API 성공에서 요청 시작 때 고정한 속성으로 기록한다. abandoned는 준비된 폼이 있는 시트의 명시적 닫기 요청에서만 기록하며 단계 이동·백그라운드·단순 unmount·성공 후 닫기를 제외한다. 기존 성공 전에 닫기 불가인 제출 중 동작도 유지한다.
+## 사전보고 수집 경계 (YAP-159)
+
+시트가 추가하는 이벤트는 reviewed·form_viewed·step_completed 세 가지다. 아래는 앱에서 직접 구성할 수 있는 속성의 전체 목록이다. `?`는 확인할 수 없으면 생략하는 값이다.
+
+| 이벤트                           | 발생 조건                          | 허용 속성                                                                          |
+| -------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------- |
+| attendance_report_started        | 홈 카드 클릭                       | entry=home, session_id?:S, days_before_session?:N                                  |
+| attendance_report_reviewed       | 기존 보고 요약 노출                | session_id:S                                                                       |
+| attendance_report_form_viewed    | 신규 또는 수정 폼 노출             | session_id:S, is_edit:B                                                            |
+| attendance_report_step_completed | 유형 검증 성공 후 사유 단계로 이동 | session_id:S, is_edit:B, step=type                                                 |
+| attendance_report_submitted      | 생성·수정 요청 성공                | session_id:S, is_edit:B, days_before_session?:N, report_types:S[], reason_length:N |
+| attendance_report_abandoned      | 미제출 폼 직접 닫기                | session_id:S, is_edit:B, step=type 또는 reason, report_types?:S[]                  |
+
+- 홈을 거치지 않은 진입에는 started를 만들지 않는다. 조회·폼 노출은 보고 가능한 시트가 열려 있고 앱이 전면일 때만 기록한다. 로딩·오류·세션 없음·마감 안내는 제외한다.
+- 세 가지 추가 이벤트는 시트 한 번에 각각 최대 1건이다. 조회로 돌아가 수정 폼을 다시 열거나 사유 단계로 다시 이동해도 추가하지 않는다.
+- 제출은 요청 시작 시점의 속성을 사용하고, 성공 시 동일 회원인지 확인한다. 사유는 제출 성공에만 원문의 유니코드 코드포인트 수를 보낸다. 사유 원문과 보고 ID는 모든 이벤트에서 제외한다.
+- 이탈 시 선택한 유형이 없으면 report_types를 생략한다. 조회 화면 닫기·이전 단계 이동·백그라운드 전환·컴포넌트 해제·제출 중·성공 후 닫기는 이탈이 아니다. 실패 후 폼을 직접 닫으면 이탈이다.
 
 ## 팀 인증 수집 경계
 
