@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ComponentProps } from 'react';
 import type { LocationResult, LocationPermissionResult } from '@yapp-plus/app-bridge';
 import { LocationCheck } from './location-check';
 import { DevRoutesPage } from './dev-routes-page';
@@ -15,6 +16,22 @@ const bridge = vi.hoisted(() => ({
   openAppSettings: vi.fn<() => Promise<void>>(),
 }));
 vi.mock('@yapp-plus/app-bridge/web', () => bridge);
+// 위치 도구의 수명만 검증하며 탐색은 Stackflow 통합 테스트에서 확인합니다.
+vi.mock('@/app/navigation/activity-link', () => ({
+  ActivityLink: ({
+    activityName: _name,
+    activityParams: _params,
+    children,
+    ...props
+  }: ComponentProps<'a'> & {
+    activityName: string;
+    activityParams: object;
+  }) => (
+    <a {...props} href="/dev/moim">
+      {children}
+    </a>
+  ),
+}));
 
 const sample: LocationResult = {
   status: 'SUCCESS',
