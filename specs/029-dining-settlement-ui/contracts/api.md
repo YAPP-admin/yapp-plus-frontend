@@ -3,6 +3,15 @@
 2026-12-09 기준 로컬 생성 SDK와 백엔드 `dev` 소스 확인 결과다. 운영 서버 반영·실제 호출 검증과 구분한다.
 기존 Q1~Q5를 아래처럼 정리하며 현재 구현 단계는 [계획](../plan.md)을 따른다.
 
+## 2026-12-14 후속 확인 — 후보의 소속 기수
+
+- 백엔드 [YAP-104](https://linear.app/yappplus/issue/YAP-104)·[PR #285](https://github.com/YAPP-admin/yapp-plus-backend/pull/285)는 dev에 병합됐고 개발 OpenAPI에서 새 계약을 확인했다. 웹 연결은 [YAP-112](https://linear.app/yappplus/issue/YAP-112)에서 진행한다.
+- `GET /api/afterparties/{afterpartyId}/settlement-participants`의 200은 `SettlementCandidatesResponse`, `items[]`는 `SettlementCandidateResponse`다. 납부 명단의 `SettlementPeopleResponse`·`SettlementPersonResponse`와 구분한다.
+- 필수 `generationIds: number[]`는 탈퇴하지 않은 전체 소속 기수 ID를 중복 없이 ID 오름차순으로 제공한다. 사용자당 한 행이며 전체·수정용 `settlementId`·레거시 cursor 응답에 적용된다.
+- 기수 목록의 `generations[].generationId`와 연결한다. 최초 기수는 `generationNumber` 최댓값으로 선택하며 미래 기수를 포함한다. 후보의 `membershipId`·팀·직군은 대표 소속 정보다.
+- 프론트는 cursor 없이 전체 후보를 조회하고 기수·이름을 로컬에서 필터링한다. 저장 계약은 기존 `recipientUserIds`이며 기수 필드를 제출하지 않는다.
+- 최신 main의 생성 SDK는 계약을 포함하지만 화면의 후보 검증·필터 연결은 미완료다. 운영 OpenAPI에는 확인 시점에 미반영이었으며 인증된 실제 후보 응답은 미검증이다. 운영 배포 전 재확인한다.
+
 ## 해결한 계약과 남은 요청
 
 | ID      | 계약·정책                                                                                                    | 상태·영향                                                                                                        |
