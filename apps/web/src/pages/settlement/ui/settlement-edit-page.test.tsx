@@ -194,6 +194,7 @@ it('후보에 없는 기존 대상과 아직 조회되지 않은 대상의 선�
       return HttpResponse.json({
         settlementId: 7,
         isMe: true,
+        myAmount: 0,
         paymentStatus: null,
         statusChangedAt: null,
       });
