@@ -72,7 +72,7 @@ export function SettlementEditForm({
   const [generationId, setGenerationId] = useState<number | null>(null);
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>({ search: '', filter: '전체' });
   const locked = original.paidCount > 0;
-  const analytics = useSettlementDraftAnalytics(diningId, true);
+  const analytics = useSettlementDraftAnalytics(diningId, true, settlementId);
   useSettlementStep(locked ? 'amount' : step, analytics.recordStep);
   const submission = useSettlementSubmission(diningId, apiOptions, {
     settlementId,

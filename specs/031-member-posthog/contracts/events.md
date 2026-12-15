@@ -166,6 +166,8 @@ reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 
 
 ## 정산 작성 진행과 실패
 
+- settlement_edit_started는 정산 상세 조회와 검증이 끝난 수정 폼의 최초 활성·전면 노출에 한 번 기록한다. dining_id와 settlement_id를 문자열로 전송한다. 단계 이동·후보 조회 오류 복구·전면 복귀는 추가 기록하지 않는다.
+
 [YAP-160](https://linear.app/yappplus/issue/YAP-160)의 네 이벤트에는 검증한 dining_id:S와 is_edit:B를 공통으로 보낸다.
 
 | 이벤트                         | 추가 속성                   | 조건                                                                                                                   |

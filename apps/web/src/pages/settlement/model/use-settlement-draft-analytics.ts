@@ -26,7 +26,11 @@ export function useSettlementStep(step: Step, onReady: (step: Step) => void) {
 }
 
 /** 생성과 수정은 진입 단계가 반대입니다. 이전 단계로 돌아가도 도달한 단계는 유지합니다. */
-export function useSettlementDraftAnalytics(diningId: number, isEdit: boolean) {
+export function useSettlementDraftAnalytics(
+  diningId: number,
+  isEdit: boolean,
+  settlementId?: number,
+) {
   const client = useQueryClient();
   const progress = useRef<Step | 'saved' | null>(null);
   const properties = { dining_id: String(diningId), is_edit: isEdit };
@@ -41,10 +45,13 @@ export function useSettlementDraftAnalytics(diningId: number, isEdit: boolean) {
   });
 
   function recordStep(step: Step) {
-    if (progress.current === null && !isEdit) {
+    if (progress.current === null) {
       captureAnalyticsEvent(client, {
-        name: 'settlement_create_started',
-        properties: { dining_id: properties.dining_id },
+        name: isEdit ? 'settlement_edit_started' : 'settlement_create_started',
+        properties: {
+          dining_id: properties.dining_id,
+          ...(isEdit && settlementId !== undefined && { settlement_id: String(settlementId) }),
+        },
       });
     }
     const initialStep = isEdit ? 'amount' : 'roster';

@@ -1641,6 +1641,7 @@ it.each([false, true])(
       'settlement_create_started',
       'settlement_roster_confirmed',
       'settlement_created',
+      'settlement_edit_started',
       'settlement_edited',
     ]);
   },
