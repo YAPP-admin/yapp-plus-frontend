@@ -9,6 +9,7 @@ const storybookConfig: StorybookConfig = {
     '../src/pages/home/ui/attendance-report-summary.stories.tsx',
     '../src/pages/dining/ui/dining-attendance-sheet.stories.tsx',
     '../src/pages/notice-detail/ui/notice-gallery.stories.tsx',
+    '../src/pages/study-detail/ui/study-detail-page.stories.tsx',
   ],
   framework: { name: '@storybook/react-vite', options: {} },
   core: { disableTelemetry: true },
