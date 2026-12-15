@@ -15,6 +15,7 @@ import {
 } from '@yapp-plus/api/generated/faker';
 import { currentWeekFixture } from '@/mocks/session-handlers';
 import { koreanDateString } from '@/shared/lib/korean-date-time';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { delay, http, HttpResponse } from 'msw';
 import { memberNoticeDetailFixture } from '@/mocks/member-notice-handlers';
 import { createStackflowApp, stackflowConfig } from './stack';
@@ -273,9 +274,22 @@ const teamMembers = {
   ],
 };
 
-function renderStack({ native = false, staleTime = 0, reducedMotion = false } = {}) {
+function renderStack({
+  native = false,
+  staleTime = 0,
+  reducedMotion = false,
+  capture,
+}: {
+  native?: boolean;
+  staleTime?: number;
+  reducedMotion?: boolean;
+  capture?: (event: AnalyticsEvent) => void;
+} = {}) {
   const { Stack, actions } = createStackflowApp({ reducedMotion });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
+  if (capture) {
+    configureAnalyticsCapture(queryClient, capture);
+  }
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
     queryClient.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
@@ -886,7 +900,8 @@ it('기존 보고의 단계별 뒤로가기는 초안을 보존하고 조회 원
     ),
   );
   const user = userEvent.setup();
-  renderStack({ native: true, reducedMotion: true });
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  renderStack({ native: true, reducedMotion: true, capture });
   const dialog = await screen.findByRole(
     'dialog',
     { name: '보고한 출결 사유예요' },
@@ -905,6 +920,28 @@ it('기존 보고의 단계별 뒤로가기는 초안을 보존하고 조회 원
   await user.click(screen.getByRole('button', { name: '다시 보고하기' }));
   await user.click(await screen.findByRole('button', { name: '다음' }));
   expect(await screen.findByRole('textbox', { name: '사유' })).toHaveValue('새 사유');
+  expect(
+    capture.mock.calls
+      .map(([event]) => event)
+      .filter(({ name }) => name.startsWith('attendance_report_')),
+  ).toEqual([
+    {
+      name: 'attendance_report_reviewed',
+      properties: { session_id: String(currentWeekFixture.session.sessionId) },
+    },
+    {
+      name: 'attendance_report_form_viewed',
+      properties: { session_id: String(currentWeekFixture.session.sessionId), is_edit: true },
+    },
+    {
+      name: 'attendance_report_step_completed',
+      properties: {
+        session_id: String(currentWeekFixture.session.sessionId),
+        is_edit: true,
+        step: 'type',
+      },
+    },
+  ]);
 }, 15000);
 
 it.each([
