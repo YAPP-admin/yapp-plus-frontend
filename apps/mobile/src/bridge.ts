@@ -4,6 +4,7 @@ import {
   INITIAL_SAFE_AREA_INSETS,
   appLifecycleStateSchema,
   acknowledgeNotificationOpenInputSchema,
+  markNotificationAnalyticsInputSchema,
   normalizeSafeAreaInsets,
   completeSignupInputSchema,
   refreshSessionInputSchema,
@@ -42,6 +43,14 @@ export const pushNotificationState = new PushNotificationState();
 export const nativeAppBridge = bridge<AppBridgeState>(({ get, set }) => ({
   ...pushNotificationState.getNotificationBridgeState(),
   appLifecycleState: appLifecycleStateSchema.safeParse(AppState.currentState).data ?? 'unknown',
+  markNotificationAnalytics: (input) => {
+    const parsed = markNotificationAnalyticsInputSchema.safeParse(input);
+    if (parsed.success) {
+      pushNotificationState.markNotificationAnalytics(parsed.data);
+      set(pushNotificationState.getNotificationBridgeState());
+    }
+    return Promise.resolve();
+  },
   acknowledgeNotificationOpen: (input) => {
     const parsed = acknowledgeNotificationOpenInputSchema.safeParse(input);
     if (parsed.success) {

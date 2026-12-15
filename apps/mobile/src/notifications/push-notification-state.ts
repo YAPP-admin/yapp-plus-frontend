@@ -1,6 +1,10 @@
 /** 네이티브 프로세스 안에서 최신 탭 한 건과 수신 revision을 관리합니다. SDK·인증 연결은 호출자가 맡습니다. */
 
-import { notificationAnalyticsSchema, type NotificationOpen } from '@yapp-plus/app-bridge';
+import {
+  notificationAnalyticsSchema,
+  type MarkNotificationAnalyticsInput,
+  type NotificationOpen,
+} from '@yapp-plus/app-bridge';
 import { parsePushTarget, type PushTargetInput } from './push-target';
 
 const recentDeliveryLimit = 128;
@@ -45,6 +49,13 @@ export class PushNotificationState {
       ...(analytics && { analytics }),
     };
     return true;
+  }
+
+  /** 처리 확인 전까지만 단계를 유지하고 늦게 도착한 열기가 도달을 덮지 않게 합니다. */
+  markNotificationAnalytics({ eventId, stage }: MarkNotificationAnalyticsInput): void {
+    if (this.pendingOpen?.eventId === eventId && this.pendingOpen.analyticsStage !== 'viewed') {
+      this.pendingOpen = { ...this.pendingOpen, analyticsStage: stage };
+    }
   }
 
   /** 현재 대기와 일치하는 처리 확인만 수락합니다. 반복·오래된 확인은 무해합니다. */

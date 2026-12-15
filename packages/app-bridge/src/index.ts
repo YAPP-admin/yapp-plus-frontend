@@ -5,6 +5,7 @@ import type { LocationPermissionResult, LocationResult, OpenAppSettingsResult } 
 import type {
   NotificationSettingsResult,
   NotificationOpen,
+  MarkNotificationAnalyticsInput,
   AcknowledgeNotificationOpenInput,
   NotificationPermissionResult,
   SetNotificationEnabledInput,
@@ -255,6 +256,8 @@ export type AppBridgeState = {
   notificationRevision: number;
   /** 현재 eventId와 일치할 때만 이동 대기를 지웁니다. 잘못된 입력은 무시합니다. */
   acknowledgeNotificationOpen: (input: AcknowledgeNotificationOpenInput) => Promise<void>;
+  /** 지원 여부를 확인한 웹이 현재 탭의 분석 진행 단계를 알립니다. */
+  markNotificationAnalytics: (input: MarkNotificationAnalyticsInput) => Promise<void>;
   safeAreaInsets: SafeAreaInsets;
   getSafeAreaInsets: () => Promise<SafeAreaInsets>;
   signIn: (input: SignInInput) => Promise<AuthResult>;

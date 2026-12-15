@@ -85,6 +85,8 @@ export const notificationAnalyticsSchema = z
   .optional()
   .catch(undefined);
 
+const analyticsStageSchema = z.enum(['opened', 'viewed']);
+
 /** 네이티브가 보관한 최신 탭 한 건입니다. eventId는 대상 ID와 구분되는 처리 확인용 값입니다. */
 export const notificationOpenSchema = z.object({
   eventId: z.string().min(1),
@@ -92,12 +94,20 @@ export const notificationOpenSchema = z.object({
   destination: notificationDestinationSchema,
   /** 이전 앱은 생략합니다. 분석 정보가 없어도 탐색과 처리 확인은 유지합니다. */
   analytics: notificationAnalyticsSchema,
+  /** WebView 재생성 시 중복을 막기 위한 처리 확인 전의 마지막 기록 단계입니다. */
+  analyticsStage: analyticsStageSchema.optional().catch(undefined),
 });
 
 /** 이전 탭의 처리 확인이 새 대기를 지우지 않도록 eventId로 확인합니다. */
 export const acknowledgeNotificationOpenInputSchema = z.object({
   eventId: z.string().min(1),
 });
+
+/** 현재 탭에만 적용할 분석 진행 단계입니다. 탐색 처리 확인과 분리합니다. */
+export const markNotificationAnalyticsInputSchema = acknowledgeNotificationOpenInputSchema.extend({
+  stage: analyticsStageSchema,
+});
+export type MarkNotificationAnalyticsInput = z.infer<typeof markNotificationAnalyticsInputSchema>;
 
 /** 새 푸시 수신 시 증가하는 목록 갱신 번호입니다. 알림 내용이나 읽지 않은 개수가 아닙니다. */
 export const notificationRevisionSchema = z.number().int().nonnegative().safe();
