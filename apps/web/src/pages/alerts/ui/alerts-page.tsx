@@ -135,6 +135,7 @@ function AlertsList() {
             size="medium"
             disabled={alerts.isFetchingNextPage}
             onClick={() => void alerts.fetchNextPage({ cancelRefetch: false })}
+            data-analytics-public
           >
             다시 시도
           </ActionButton>

@@ -274,7 +274,9 @@ function AttendanceReportContent({
       <ReportSheetShell {...props} step={step}>
         <VStack gap="x5" className={sheetContainer}>
           <VStack gap="x1_5" width="full">
-            <h2 className={sheetTitle}>사전 출결 보고가 마감됐어요</h2>
+            <h2 className={sheetTitle} data-analytics-public>
+              사전 출결 보고가 마감됐어요
+            </h2>
             <p className={sheetDescription}>
               {report.target.name}은(는) {formatKoreanTime(report.target.startTime)}에 시작했어요.
             </p>
@@ -396,6 +398,7 @@ function AttendanceReportContent({
             type="button"
             onClick={() => void handleNextStep()}
             disabled={report.pending}
+            data-analytics-public
           >
             다음
           </ActionButton>
@@ -483,7 +486,7 @@ function AttendanceReportContent({
             loading={report.pending}
             disabled={report.pending}
           >
-            {report.editing ? '수정하기' : '제출하기'}
+            <span data-analytics-public>{report.editing ? '수정하기' : '제출하기'}</span>
           </ActionButton>
           <ActionButton
             type="button"
@@ -492,6 +495,7 @@ function AttendanceReportContent({
             disabled={report.pending}
             data-ph-capture-attribute-ui_action="attendance_report_previous"
             onClick={onTypeStep}
+            data-analytics-public
           >
             이전
           </ActionButton>

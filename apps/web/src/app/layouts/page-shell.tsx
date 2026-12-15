@@ -89,7 +89,7 @@ export function PageShell({
             <>
               {backButton}
               {plain ? null : (
-                <Text textStyle="t3Bold" className={wordmark}>
+                <Text textStyle="t3Bold" className={wordmark} data-analytics-public>
                   YAPP+
                 </Text>
               )}

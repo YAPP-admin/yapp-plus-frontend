@@ -70,11 +70,11 @@ export function DiningListPage({
     >
       <main className={listPage}>
         <header className={communityHeader}>
-          <Text as="h1" textStyle="t8Bold">
+          <Text as="h1" textStyle="t8Bold" data-analytics-public>
             커뮤니티
           </Text>
           <Tabs.List className={communityTabs} aria-label="커뮤니티 메뉴">
-            <Tabs.Trigger className={communityTab} value="dining">
+            <Tabs.Trigger className={communityTab} value="dining" data-analytics-public>
               뒤풀이
               <span className={notificationDot} aria-hidden="true" />
             </Tabs.Trigger>

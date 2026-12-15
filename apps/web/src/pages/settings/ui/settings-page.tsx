@@ -163,7 +163,12 @@ export function SettingsPage() {
                   <AlertDialog.Footer>
                     <ResponsivePair gap="x2">
                       <AlertDialog.Action asChild>
-                        <ActionButton type="button" size="medium" variant="neutralWeak">
+                        <ActionButton
+                          type="button"
+                          size="medium"
+                          variant="neutralWeak"
+                          data-analytics-public
+                        >
                           취소
                         </ActionButton>
                       </AlertDialog.Action>
@@ -191,7 +196,7 @@ export function SettingsPage() {
       <section className={bottomSection} aria-label="계정 관리">
         <AlertDialog.Root>
           <AlertDialog.Trigger asChild>
-            <button type="button" className={logoutButton}>
+            <button type="button" className={logoutButton} data-analytics-public>
               로그아웃
             </button>
           </AlertDialog.Trigger>
@@ -205,7 +210,12 @@ export function SettingsPage() {
                 <AlertDialog.Footer>
                   <ResponsivePair gap="x2">
                     <AlertDialog.Action asChild>
-                      <ActionButton type="button" size="medium" variant="neutralWeak">
+                      <ActionButton
+                        type="button"
+                        size="medium"
+                        variant="neutralWeak"
+                        data-analytics-public
+                      >
                         취소
                       </ActionButton>
                     </AlertDialog.Action>
@@ -216,6 +226,7 @@ export function SettingsPage() {
                         variant="brandSolid"
                         disabled={isAccountActionPending}
                         onClick={handleLogout}
+                        data-analytics-public
                       >
                         로그아웃
                       </ActionButton>

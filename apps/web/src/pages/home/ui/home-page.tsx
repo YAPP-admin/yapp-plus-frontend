@@ -267,6 +267,7 @@ export function HomePage({
         size="medium"
         className={attendanceButton}
         onClick={openCodeSheet}
+        data-analytics-public
       >
         출석하기
       </ActionButton>
@@ -328,7 +329,12 @@ export function HomePage({
                           {item.date}
                         </span>
                         {isAttended && (
-                          <Badge variant="weak" tone="brand" className={attendedBadge}>
+                          <Badge
+                            variant="weak"
+                            tone="brand"
+                            className={attendedBadge}
+                            data-analytics-public
+                          >
                             출석
                           </Badge>
                         )}
