@@ -49,6 +49,24 @@ function mount(
   };
 }
 
+it('수정 상세 조회 실패 후 복구할 때 처음 한 번 시작을 기록한다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/afterparties/4/settlements/7`,
+      () => new HttpResponse(null, { status: 503 }),
+      { once: true },
+    ),
+  );
+  const { user, events } = mount();
+  const retry = await screen.findByRole('button', { name: '다시 시도' });
+  expect(events).toEqual([]);
+  await user.click(retry);
+  await screen.findByLabelText('총 금액');
+  expect(events).toEqual([
+    { name: 'settlement_edit_started', properties: { dining_id: '4', settlement_id: '7' } },
+  ]);
+});
+
 it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송한다', async () => {
   let body: unknown;
   server.use(
@@ -131,6 +149,7 @@ it('수정 중 기수와 검색을 바꿔도 선택과 필터는 명단 왕복 �
   expect(screen.getByRole('searchbox')).toHaveValue('서');
   expect(screen.getByRole('checkbox', { name: '서야뿌' })).toBeChecked();
   expect(events).toEqual([
+    { name: 'settlement_edit_started', properties: { dining_id: '4', settlement_id: '7' } },
     {
       name: 'settlement_roster_confirmed',
       properties: { dining_id: '4', is_edit: true, participant_count: 7 },
@@ -238,6 +257,7 @@ it('revision 충돌은 초안을 보존하고 같은 revision 재전송을 막�
   await user.click(screen.getByRole('button', { name: '수정하기' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('현황으로 돌아가 다시 수정');
   expect(events).toEqual([
+    { name: 'settlement_edit_started', properties: { dining_id: '4', settlement_id: '7' } },
     {
       name: 'settlement_submit_failed',
       properties: { dining_id: '4', is_edit: true, error_type: 'conflict' },
