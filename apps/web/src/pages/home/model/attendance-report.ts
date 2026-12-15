@@ -160,12 +160,17 @@ export function useAttendanceReport(onComplete: () => void) {
   const mutation = initialReport.reportId === null ? create : update;
 
   const recordAbandon = (types: AttendanceReportInput['types'], step: 'type' | 'reason') => {
-    if (mutation.isPending || mutation.isSuccess) {
+    if (mutation.isPending || mutation.isSuccess || !session) {
       return;
     }
     captureAnalyticsEvent(queryClient, {
       name: 'attendance_report_abandoned',
-      properties: getReportAbandonedProperties(types, step, initialReport.reportId !== null),
+      properties: getReportAbandonedProperties(
+        types,
+        step,
+        initialReport.reportId !== null,
+        session.sessionId,
+      ),
     });
   };
 
