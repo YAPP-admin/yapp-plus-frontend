@@ -180,6 +180,7 @@ function AttendanceContent() {
               variant="neutralWeak"
               disabled={history.isFetchingNextPage}
               onClick={retryLoadMore}
+              data-analytics-public
             >
               다시 시도
             </ActionButton>

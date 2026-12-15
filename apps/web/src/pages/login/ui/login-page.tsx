@@ -140,6 +140,7 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
                       variant="neutralWeak"
                       size="medium"
                       onClick={() => setIsErrorOpen(false)}
+                      data-analytics-public
                     >
                       닫기
                     </ActionButton>

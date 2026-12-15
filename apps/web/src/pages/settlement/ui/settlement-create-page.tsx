@@ -263,6 +263,7 @@ function SettlementCreateView({
                     analytics.trackRosterConfirmed(selectedIds);
                     onAmountStep();
                   }}
+                  data-analytics-public
                 >
                   다음
                 </ActionButton>

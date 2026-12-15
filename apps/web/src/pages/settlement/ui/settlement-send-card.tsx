@@ -116,6 +116,7 @@ export function SettlementSendCard({
                           size="medium"
                           variant="neutralWeak"
                           disabled={payment.isPending}
+                          data-analytics-public
                         >
                           취소
                         </ActionButton>

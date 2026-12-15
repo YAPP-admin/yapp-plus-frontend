@@ -50,7 +50,11 @@ export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: N
         {canQuery ? (
           <NoticeListBoundary>
             <VStack pt="x2_5" px="x5" width="full" flexGrow={1}>
-              {import.meta.env.DEV && <a href="/dining">뒤풀이</a>}
+              {import.meta.env.DEV && (
+                <a href="/dining" data-analytics-public>
+                  뒤풀이
+                </a>
+              )}
               <Suspense fallback={<NoticeListLoading />}>
                 <NoticeList category={category} onCategoryChange={onCategoryChange} />
               </Suspense>
@@ -109,6 +113,7 @@ function NoticeList({ category, onCategoryChange }: Required<NoticesPageProps>) 
                 size="medium"
                 disabled={notices.isFetchingNextPage}
                 onClick={retryLoadMore}
+                data-analytics-public
               >
                 다시 시도
               </ActionButton>

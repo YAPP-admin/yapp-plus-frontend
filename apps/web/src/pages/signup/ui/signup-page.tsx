@@ -192,6 +192,7 @@ export function SignupPage({
                 variant="brandSolid"
                 disabled={!canSubmit || isSubmitting}
                 loading={isSubmitting}
+                data-analytics-public
               >
                 다음
               </ActionButton>

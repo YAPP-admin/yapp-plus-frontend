@@ -242,7 +242,11 @@ function CurrentWeekContent() {
                 </time>
               </div>
               <div className={calendarAttendanceSlot} aria-hidden="true">
-                {isCompleted ? <span className={calendarAttendanceLabel}>출석</span> : null}
+                {isCompleted ? (
+                  <span className={calendarAttendanceLabel} data-analytics-public>
+                    출석
+                  </span>
+                ) : null}
                 {isAbsent ? <span className={calendarAbsenceLabel}>결석</span> : null}
               </div>
             </div>
@@ -304,7 +308,11 @@ function SessionAttendanceAction({
         data-ph-capture-attribute-ui_action="attendance_code_open"
         onClick={() => flow.push('AttendanceCode', {})}
       >
-        {attendanceLabel}
+        {session.attendanceStatus === 'AVAILABLE' ? (
+          <span data-analytics-public>{attendanceLabel}</span>
+        ) : (
+          attendanceLabel
+        )}
       </ActionButton>
     );
   }
@@ -374,7 +382,11 @@ function TeamAttendanceAction({
 }) {
   return (
     <ActionButton variant="neutralWeak" size="medium" disabled={disabled} onClick={onClick}>
-      {children}
+      {children === '인증 사진은 YAPP+ 앱에서 제출해 주세요' ? (
+        <span data-analytics-public>{children}</span>
+      ) : (
+        children
+      )}
     </ActionButton>
   );
 }
