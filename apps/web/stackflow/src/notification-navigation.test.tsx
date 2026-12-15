@@ -4,16 +4,20 @@ import { act, render, waitFor } from '@testing-library/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import type * as BridgeWeb from '@yapp-plus/app-bridge/web';
 import type * as AuthFeature from '@/features/auth';
-import type { NotificationOpen } from '@yapp-plus/app-bridge';
+import type { MarkNotificationAnalyticsInput, NotificationOpen } from '@yapp-plus/app-bridge';
+import { http, HttpResponse } from 'msw';
+import { apiBaseUrl, server } from '@/mocks/server';
 import { Suspense } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createAppQueryClient } from '@/app/providers';
 import { alertsInfiniteQueryOptions } from '@/pages/alerts';
 import { createStackflowApp } from './stack';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 
 const native = vi.hoisted(() => ({
   phase: 'SIGNED_IN',
   supported: true,
+  progressSupported: true,
   snapshot: {
     notificationOpen: null as NotificationOpen | null,
     notificationRevision: 0,
@@ -26,7 +30,8 @@ const native = vi.hoisted(() => ({
 vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
   ...(await importOriginal<typeof BridgeWeb>()),
   getAppBridge: () => ({
-    isNativeMethodAvailable: () => native.supported,
+    isNativeMethodAvailable: (method: string) =>
+      native.supported && (method !== 'markNotificationAnalytics' || native.progressSupported),
     store: {
       getState: () => native.snapshot,
       subscribe: (listener: () => void) => {
@@ -35,6 +40,17 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
       },
     },
     acknowledgeNotificationOpen: native.ack,
+    markNotificationAnalytics: ({ eventId, stage }: MarkNotificationAnalyticsInput) => {
+      const open = native.snapshot.notificationOpen;
+      if (open?.eventId === eventId) {
+        native.snapshot = {
+          ...native.snapshot,
+          notificationOpen: { ...open, analyticsStage: stage },
+        };
+        native.listeners.forEach((listener) => listener());
+      }
+      return Promise.resolve();
+    },
   }),
 }));
 
@@ -66,6 +82,7 @@ const addWindowListener = window.addEventListener.bind(window);
 beforeEach(() => {
   native.phase = 'SIGNED_IN';
   native.supported = true;
+  native.progressSupported = true;
   native.snapshot = { notificationOpen: null, notificationRevision: 0 };
   native.listeners.clear();
   native.authListeners.clear();
@@ -97,6 +114,12 @@ const publish = (notificationOpen: NotificationOpen | null, notificationRevision
 
 function renderStack() {
   const client = createAppQueryClient();
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => {
+    if (event.name.startsWith('notification_')) {
+      events.push(event);
+    }
+  });
   const { Stack, actions } = createStackflowApp({ reducedMotion: true });
   const tree = () => (
     <QueryClientProvider client={client}>
@@ -108,7 +131,7 @@ function renderStack() {
     </QueryClientProvider>
   );
   const view = render(tree());
-  return { ...view, actions, client };
+  return { ...view, actions, client, events };
 }
 
 it('수신만으로 이동하지 않고 탭은 알림함으로 이동한 뒤 ack한다', async () => {
@@ -124,6 +147,90 @@ it('수신만으로 이동하지 않고 탭은 알림함으로 이동한 뒤 ack
   await waitFor(() => expect(native.ack).toHaveBeenCalledWith({ eventId: 'open-1' }));
   expect(window.location.pathname).toBe('/alerts');
 }, 15000);
+
+const alerts: NotificationOpen = {
+  eventId: 'settlement',
+  destination: { type: 'ALERTS' },
+  analytics: { source: 'SETTLEMENT', settlementKind: 'REMINDER', settlementId: '7' },
+};
+function changePhase(phase: string) {
+  act(() => {
+    native.phase = phase;
+    native.authListeners.forEach((listener) => listener());
+  });
+}
+
+it('처리 확인 후 일시 인증 오류가 나도 전면 복귀 시 정산 푸시의 알림함 도달을 기록한다', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  const { events, findByText } = renderStack();
+  publish(alerts);
+  await waitFor(() => expect(native.ack).toHaveBeenCalled());
+  publish(null);
+  changePhase('UNAVAILABLE');
+  changePhase('SIGNED_IN');
+  await findByText('내일 오후 2시, 정기 세션이 열려요.');
+  expect(events.map((e) => e.name)).toEqual(['notification_opened']);
+  visibility.mockReturnValue('visible');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await waitFor(() => expect(events).toHaveLength(2));
+  expect(events[1]).toEqual({
+    name: 'notification_destination_viewed',
+    properties: {
+      channel: 'push',
+      notification_type: 'SETTLEMENT',
+      settlement_kind: 'REMINDER',
+      settlement_id: '7',
+      destination: 'alerts',
+    },
+  });
+});
+
+it('처리 확인 전 인증 복구와 WebView 재생성이 이어져도 열기와 도달은 한 번씩 기록한다', async () => {
+  native.ack.mockImplementation(() => new Promise<void>(() => {}));
+  const first = renderStack();
+  publish(alerts);
+  await waitFor(() => expect(first.events).toHaveLength(2));
+  changePhase('UNAVAILABLE');
+  changePhase('SIGNED_IN');
+  await waitFor(() => expect(native.ack).toHaveBeenCalledTimes(2));
+  expect(first.events.map((e) => e.name)).toEqual([
+    'notification_opened',
+    'notification_destination_viewed',
+  ]);
+  first.unmount();
+  const second = renderStack();
+  await waitFor(() => expect(native.ack).toHaveBeenCalledTimes(3));
+  await second.findByText('내일 오후 2시, 정기 세션이 열려요.');
+  expect(second.events).toEqual([]);
+});
+
+it('기록 단계 미지원 앱도 같은 인증 복구에서 중복 없이 새 탭만 기록한다', async () => {
+  native.progressSupported = false;
+  const { events } = renderStack();
+  publish(alerts);
+  await waitFor(() => expect(events).toHaveLength(2));
+  changePhase('UNAVAILABLE');
+  changePhase('SIGNED_IN');
+  await waitFor(() => expect(native.ack).toHaveBeenCalledTimes(2));
+  expect(events).toHaveLength(2);
+  publish({ ...alerts, eventId: 'another' });
+  await waitFor(() => expect(events).toHaveLength(4));
+  expect(events[3]?.name).toBe('notification_destination_viewed');
+});
+
+it('조회 실패로 화면을 표시하지 못하면 도달은 제외한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/users/me/notifications`, () =>
+      HttpResponse.json({ code: 'FAILED' }, { status: 503 }),
+    ),
+  );
+  const { events, findByRole } = renderStack();
+  publish(alerts);
+  await findByRole('alert');
+  expect(events.map((e) => e.name)).toEqual(['notification_opened']);
+});
 
 it('인증 복원 전 탭을 보존하고 준비 후 공지 상세로 이동한다', async () => {
   native.phase = 'LOADING';

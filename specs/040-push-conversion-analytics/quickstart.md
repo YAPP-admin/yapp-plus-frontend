@@ -6,7 +6,7 @@
 pnpm --filter @yapp-plus/app-bridge test tests/notification-open.test.ts
 pnpm --filter @yapp-plus/mobile test src/notifications/push-target.test.ts src/notifications/push-notification-state.test.ts src/notifications/notification-runtime.test.ts src/notifications/notification-bridge.test.ts
 pnpm --filter @yapp-plus/app-bridge --filter @yapp-plus/mobile typecheck
-pnpm --filter @yapp-plus/web test stackflow/src/notification-navigation.test.tsx src/app/analytics.test.ts src/shared/lib/analytics/privacy.test.ts src/pages/notice-detail/ui/notice-detail-page.test.tsx src/pages/alerts/ui/alerts-page.test.tsx
+pnpm --filter @yapp-plus/web test src/shared/lib/analytics/notification.test.ts stackflow/src/notification-navigation.test.tsx src/app/analytics.test.ts src/shared/lib/analytics/privacy.test.ts src/pages/notice-detail/ui/notice-detail-page.test.tsx src/pages/alerts/ui/alerts-page.test.tsx
 pnpm --filter @yapp-plus/web typecheck
 ```
 
