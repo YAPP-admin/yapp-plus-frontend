@@ -1,5 +1,5 @@
 /** 도메인 이벤트와 분리된 SDK 개인정보 경계입니다. 자동 수집·녹화에 각각 마스킹을 적용합니다. */
-import { maskReplayAttribute, publicClickIds, publicLabels } from './public-ui';
+import { maskReplayAttribute, publicClickIds } from './public-ui';
 import type { CaptureResult, PostHogConfig } from 'posthog-js';
 
 const hiddenProperties = new Set(['$title', '$el_text', '$elements', '$elements_chain']);
@@ -90,9 +90,8 @@ export function createPrivacyOptions() {
       maskTextSelector: '*',
       maskInputFn: maskText,
       maskTextFn: (text: string, element?: HTMLElement) => {
-        const label = text.trim();
-        return publicLabels.has(label) &&
-          Boolean(element?.closest('button,a,h1,h2,h3,[role=heading],[data-analytics-public]'))
+        return element?.hasAttribute('data-analytics-public') &&
+          !element.closest('[data-analytics-private], .ph-no-capture, input, textarea, select')
           ? text
           : maskText(text);
       },
