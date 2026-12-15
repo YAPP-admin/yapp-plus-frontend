@@ -9,7 +9,7 @@ import { z } from 'zod';
 /** SDK 메시지에서 탐색에 필요한 필드만 받으며 data 값은 경계에서 검증합니다. */
 export type PushTargetInput = { data?: unknown; messageId?: string };
 
-// 백엔드는 공지에만 source=POST를 보내며 일반 알림은 source를 생략합니다.
+// 탐색과 중복 판별에는 POST 여부만 사용합니다. 구형 일반 알림에는 source가 없습니다.
 const postPushSourceSchema = z.literal('POST');
 
 const deliveryIdSchema = z.string().regex(/\S/).optional().catch(undefined);

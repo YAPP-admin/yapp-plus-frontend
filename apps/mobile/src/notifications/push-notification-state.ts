@@ -1,6 +1,6 @@
 /** 네이티브 프로세스 안에서 최신 탭 한 건과 수신 revision을 관리합니다. SDK·인증 연결은 호출자가 맡습니다. */
 
-import type { NotificationOpen } from '@yapp-plus/app-bridge';
+import { notificationAnalyticsSchema, type NotificationOpen } from '@yapp-plus/app-bridge';
 import { parsePushTarget, type PushTargetInput } from './push-target';
 
 const recentDeliveryLimit = 128;
@@ -36,8 +36,14 @@ export class PushNotificationState {
       return false;
     }
 
+    // 탐색용으로 변환한 공지 ID와 별개로 수락한 탭의 원본 문자열만 전달합니다.
+    const analytics = notificationAnalyticsSchema.parse(input.data);
     this.openSequence += 1;
-    this.pendingOpen = { eventId: `notification-open-${this.openSequence}`, destination };
+    this.pendingOpen = {
+      eventId: `notification-open-${this.openSequence}`,
+      destination,
+      ...(analytics && { analytics }),
+    };
     return true;
   }
 
