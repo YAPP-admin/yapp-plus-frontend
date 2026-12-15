@@ -16,6 +16,10 @@ import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { useSettlementForm } from '../model/settlement-form';
 import { useSettlementSubmission } from '../model/use-settlement-submission';
+import {
+  useSettlementDraftAnalytics,
+  useSettlementStep,
+} from '../model/use-settlement-draft-analytics';
 import { SettlementFormFields } from './settlement-form';
 import { SettlementEditRoster } from './settlement-edit-roster';
 import type { RosterFilter } from './settlement-roster';
@@ -68,6 +72,8 @@ export function SettlementEditForm({
   const [generationId, setGenerationId] = useState<number | null>(null);
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>({ search: '', filter: '전체' });
   const locked = original.paidCount > 0;
+  const analytics = useSettlementDraftAnalytics(diningId, true);
+  useSettlementStep(locked ? 'amount' : step, analytics.recordStep);
   const submission = useSettlementSubmission(diningId, apiOptions, {
     settlementId,
     expectedRevision: original.revision,
@@ -108,6 +114,7 @@ export function SettlementEditForm({
           values.savedProofs.map((photo) => photo.imageId),
         )
       ) {
+        analytics.markSaved();
         onSaved();
       }
     },
@@ -177,7 +184,13 @@ export function SettlementEditForm({
               </Text>
             )}
             {step === 'roster' && !locked ? (
-              <ActionButton disabled={ids.length === 0} onClick={onAmountStep}>
+              <ActionButton
+                disabled={ids.length === 0}
+                onClick={() => {
+                  analytics.trackRosterConfirmed(ids);
+                  onAmountStep();
+                }}
+              >
                 선택 완료
               </ActionButton>
             ) : (

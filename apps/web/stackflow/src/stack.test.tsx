@@ -15,6 +15,7 @@ import {
 } from '@yapp-plus/api/generated/faker';
 import { currentWeekFixture } from '@/mocks/session-handlers';
 import { koreanDateString } from '@/shared/lib/korean-date-time';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { delay, http, HttpResponse } from 'msw';
 import { memberNoticeDetailFixture } from '@/mocks/member-notice-handlers';
 import { createStackflowApp, stackflowConfig } from './stack';
@@ -122,7 +123,8 @@ it('받을 돈 목록에서 현황을 열고 원래 필터로 돌아간다', asy
 
 it('수정 직접 진입에서 저장 없이 나가면 현황 원본을 유지한다', async () => {
   window.history.replaceState({}, '', '/my/settlements/4/7/edit');
-  renderStack();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  renderStack({ capture });
   const edit = await waitForTopHeading('정산 수정');
   const total = await edit.findByLabelText('총 금액');
   await userEvent.clear(total);
@@ -130,6 +132,10 @@ it('수정 직접 진입에서 저장 없이 나가면 현황 원본을 유지�
   await userEvent.click(edit.getByRole('button', { name: '뒤로가기' }));
   const status = await waitForTopHeading('정산 현황');
   expect(await status.findByText('60,000원 남았어요')).toBeVisible();
+  expect(capture).toHaveBeenCalledWith({
+    name: 'settlement_create_abandoned',
+    properties: { dining_id: '4', is_edit: true, step: 'amount' },
+  });
 });
 
 it('현황에서 금액과 증빙을 수정하면 같은 현황에 새 집계와 사진을 표시한다', async () => {
@@ -273,9 +279,22 @@ const teamMembers = {
   ],
 };
 
-function renderStack({ native = false, staleTime = 0, reducedMotion = false } = {}) {
+function renderStack({
+  native = false,
+  staleTime = 0,
+  reducedMotion = false,
+  capture,
+}: {
+  native?: boolean;
+  staleTime?: number;
+  reducedMotion?: boolean;
+  capture?: (event: AnalyticsEvent) => void;
+} = {}) {
   const { Stack, actions } = createStackflowApp({ reducedMotion });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
+  if (capture) {
+    configureAnalyticsCapture(queryClient, capture);
+  }
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
     queryClient.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
@@ -1465,9 +1484,27 @@ it('운영 로그인 회원은 정산 명단을 열고 상세로 복귀한다', 
   await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
 });
 
+it('정산 후보 조회에 실패한 채 나가면 작성 시작과 이탈을 기록하지 않는다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/afterparties/3/settlement-participants`,
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  );
+  window.history.replaceState({}, '', '/dining/3/settlements/new');
+  const events: string[] = [];
+  renderStack({ capture: (event) => events.push(event.name) });
+  const roster = await waitForTopHeading('정산할 사람');
+  await roster.findByRole('button', { name: '다시 시도' });
+  await userEvent.click(roster.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
+  expect(events.filter((name) => name.startsWith('settlement_create_'))).toEqual([]);
+});
+
 it('정산 금액 step에서 browser back으로 명단에 돌아와도 입력 초안을 유지한다', async () => {
   window.history.replaceState({}, '', '/dining/3/settlements/new');
-  renderStack();
+  const events: AnalyticsEvent[] = [];
+  renderStack({ capture: (event) => events.push(event) });
   const roster = await waitForTopHeading('정산할 사람');
   await userEvent.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
   await userEvent.click(roster.getByRole('button', { name: '다음' }));
@@ -1480,16 +1517,64 @@ it('정산 금액 step에서 browser back으로 명단에 돌아와도 입력 �
   const again = await waitForTopHeading('정산하기');
   expect(again.getByRole('textbox', { name: '총 금액' })).toHaveValue('2400');
   expect(again.getByRole('textbox', { name: '1인 당 금액' })).toHaveValue('1200');
+  await userEvent.click(again.getByRole('button', { name: '뒤로가기' }));
+  const last = await waitForTopHeading('정산할 사람');
+  const abandoned = () => events.filter((event) => event.name === 'settlement_create_abandoned');
+  expect(abandoned()).toEqual([]);
+  await userEvent.click(last.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
+  expect(abandoned()).toEqual([
+    {
+      name: 'settlement_create_abandoned',
+      properties: { dining_id: '3', is_edit: false, step: 'amount' },
+    },
+  ]);
 });
 
 it('변경한 정산 명단에서도 browser back으로 확인 없이 상세로 돌아간다', async () => {
   window.history.replaceState({}, '', '/dining/3/settlements/new');
-  renderStack();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  renderStack({ capture, reducedMotion: true });
   const roster = await waitForTopHeading('정산할 사람');
   await userEvent.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
   act(() => window.history.back());
   await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
   expect(screen.queryByRole('dialog', { name: '정산 작성을 그만둘까요?' })).toBeNull();
+  expect(capture).toHaveBeenCalledWith({
+    name: 'settlement_create_abandoned',
+    properties: { dining_id: '3', is_edit: false, step: 'roster' },
+  });
+});
+
+it('수정 명단에서 돌아가도 확정·이탈을 기록하지 않고 실제 종료 때 명단 도달을 기록한다', async () => {
+  window.history.replaceState({}, '', '/my/settlements/4/7/edit');
+  const events: AnalyticsEvent[] = [];
+  renderStack({
+    capture: (event) => {
+      if (
+        event.name === 'settlement_create_abandoned' ||
+        event.name === 'settlement_roster_confirmed'
+      ) {
+        events.push(event);
+        throw new Error('분석 전송 실패');
+      }
+    },
+  });
+  const edit = await waitForTopHeading('정산 수정');
+  await userEvent.click(await edit.findByRole('button', { name: /정산할 사람/ }));
+  const roster = await waitForTopHeading('정산할 사람');
+  await roster.findByRole('combobox', { name: '기수' });
+  await userEvent.click(roster.getByRole('button', { name: '뒤로가기' }));
+  await waitForTopHeading('정산 수정');
+  expect(events).toEqual([]);
+  act(() => window.history.back());
+  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements/4/7'));
+  expect(events).toEqual([
+    {
+      name: 'settlement_create_abandoned',
+      properties: { dining_id: '4', is_edit: true, step: 'roster' },
+    },
+  ]);
 });
 
 it.each([false, true])(
@@ -1498,7 +1583,15 @@ it.each([false, true])(
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:settlement-proof');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     window.history.replaceState({}, '', '/dining/3/settlements/new');
-    renderStack();
+    const events: string[] = [];
+    renderStack({
+      capture: (event) => {
+        if (event.name.startsWith('settlement_') && event.name !== 'settlement_status_viewed') {
+          events.push(event.name);
+          throw new Error('분석 전송 실패');
+        }
+      },
+    });
     const user = userEvent.setup();
     const roster = await waitForTopHeading('정산할 사람');
     await user.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
@@ -1544,6 +1637,12 @@ it.each([false, true])(
     expect(updated.queryByRole('button', { name: '증빙 사진 1 크게 보기' }) !== null).toBe(
       withProof,
     );
+    expect(events).toEqual([
+      'settlement_create_started',
+      'settlement_roster_confirmed',
+      'settlement_created',
+      'settlement_edited',
+    ]);
   },
 );
 

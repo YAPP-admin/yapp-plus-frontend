@@ -10,6 +10,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { list4QueryKey } from '@yapp-plus/api/generated';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { SettlementCreatePage } from './settlement-create-page';
 
 vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
@@ -36,15 +37,44 @@ function FormFlow() {
 }
 function mount(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   vi.stubEnv('VITE_API_MOCKING', 'true');
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <FormFlow />
     </QueryClientProvider>,
   );
 }
 
+it('첫 조회 실패를 복구한 뒤에만 작성을 시작하고 화면을 다시 열면 새로 기록한다', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => events.push(event));
+  server.use(
+    http.get(`${apiBaseUrl}/api/generations`, () => new HttpResponse(null, { status: 503 }), {
+      once: true,
+    }),
+  );
+  const view = mount(client);
+  const retry = await screen.findByRole('button', { name: '다시 시도' });
+  expect(events).toEqual([]);
+  await userEvent.click(retry);
+  await screen.findByRole('checkbox', { name: '서야뿌' });
+  const started = { name: 'settlement_create_started', properties: { dining_id: '3' } };
+  expect(events).toEqual([started]);
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  document.dispatchEvent(new Event('visibilitychange'));
+  visibility.mockRestore();
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(events).toEqual([started]);
+  view.unmount();
+  mount(client);
+  await screen.findByRole('checkbox', { name: '서야뿌' });
+  expect(events).toEqual([started, started]);
+});
+
 it('기수 조회 오류를 복구해도 등록 초안을 유지한다', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => events.push(event));
   const user = userEvent.setup();
   mount(client);
   await user.click(await screen.findByRole('checkbox', { name: '서야뿌' }));
@@ -67,6 +97,15 @@ it('기수 조회 오류를 복구해도 등록 초안을 유지한다', async (
   expect(await screen.findByRole('checkbox', { name: '서야뿌' })).toBeChecked();
   await user.click(screen.getByRole('button', { name: '다음' }));
   expect(screen.getByRole('textbox', { name: '총 금액' })).toHaveValue('1200');
+  const confirmed = {
+    name: 'settlement_roster_confirmed',
+    properties: { dining_id: '3', is_edit: false, participant_count: 2 },
+  };
+  expect(events).toEqual([
+    { name: 'settlement_create_started', properties: { dining_id: '3' } },
+    confirmed,
+    confirmed,
+  ]);
 });
 
 it('네이티브 사진 준비 중에는 제출을 막고 취소 뒤 다시 허용한다', async () => {
