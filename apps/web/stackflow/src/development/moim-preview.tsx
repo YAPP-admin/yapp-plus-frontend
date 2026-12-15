@@ -1,10 +1,11 @@
 /** DEV Activity가 가상 입력을 공급합니다. 제품 페이지는 이 모듈에 의존하지 않습니다. */
 import { Fragment, useState, type ReactNode } from 'react';
-import { Text, VStack } from '@seed-design/react';
+import { Box, Text, VStack } from '@seed-design/react';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { PageShell } from '@/app/layouts/page-shell';
 import { link } from '@/shared/ui/page-links.css';
 import { ActivityScreen } from '../activities/activity-screen';
+import { MoimListPreview } from './moim-list-preview';
 import { MoimPreviewPanel } from './moim-preview-panel';
 import {
   DEFAULT_MOIM_SCENARIO,
@@ -20,11 +21,13 @@ export function MoimPreview() {
   return (
     <ActivityScreen title="모임 개발 검수">
       <PageShell header={null} plain>
-        <VStack gap="x4" px="x5" py="x6" width="full">
+        <VStack gap="x4" py="x6" width="full">
           <MoimPreviewContent />
-          <ActivityLink className={link} activityName="DevRoutes" activityParams={{}}>
-            개발용 화면 목록으로
-          </ActivityLink>
+          <Box px="x5">
+            <ActivityLink className={link} activityName="DevRoutes" activityParams={{}}>
+              개발용 화면 목록으로
+            </ActivityLink>
+          </Box>
         </VStack>
       </PageShell>
     </ActivityScreen>
@@ -33,7 +36,12 @@ export function MoimPreview() {
 
 /** 하위 검수 UI는 예시를 props로 받습니다. 전환·초기화 시 하위 로컬 상태를 모두 폐기합니다. */
 export function MoimPreviewContent({
-  renderPreview = renderScenarioSummary,
+  renderPreview = (scenario) => (
+    <>
+      <MoimListPreview scenario={scenario} />
+      {renderScenarioSummary(scenario)}
+    </>
+  ),
 }: {
   renderPreview?: (scenario: MoimPreviewScenario) => ReactNode;
 }) {
@@ -41,7 +49,7 @@ export function MoimPreviewContent({
   const [revision, setRevision] = useState(0);
   return (
     <VStack as="main" gap="x6" width="full">
-      <VStack gap="x2">
+      <VStack gap="x2" px="x5">
         <Text as="h1" textStyle="t7Bold">
           모임 개발 검수
         </Text>
@@ -49,18 +57,20 @@ export function MoimPreviewContent({
           개발용 가상 데이터입니다. 새로고침하면 기본 예시로 돌아갑니다.
         </Text>
       </VStack>
-      <MoimPreviewPanel
-        scenarios={MOIM_PREVIEW_SCENARIOS}
-        selectedId={scenario.id}
-        onSelectScenario={(id) => {
-          const next = MOIM_PREVIEW_SCENARIOS.find((item) => item.id === id);
-          if (next && next.id !== scenario.id) {
-            setScenario(next);
-          }
-        }}
-        onReset={() => setRevision((value) => value + 1)}
-      />
-      <VStack as="section" gap="x2" aria-label="현재 검수 조건">
+      <Box px="x5">
+        <MoimPreviewPanel
+          scenarios={MOIM_PREVIEW_SCENARIOS}
+          selectedId={scenario.id}
+          onSelectScenario={(id) => {
+            const next = MOIM_PREVIEW_SCENARIOS.find((item) => item.id === id);
+            if (next && next.id !== scenario.id) {
+              setScenario(next);
+            }
+          }}
+          onReset={() => setRevision((value) => value + 1)}
+        />
+      </Box>
+      <VStack px="x5" as="section" gap="x2" aria-label="현재 검수 조건">
         <Text as="h2" textStyle="t5Bold">
           {scenario.label}
         </Text>
@@ -78,7 +88,7 @@ export function MoimPreviewContent({
 
 function renderScenarioSummary({ data, viewerId }: MoimPreviewScenario) {
   return (
-    <VStack as="section" gap="x2" aria-label="검수 데이터">
+    <VStack as="section" px="x5" gap="x2" aria-label="검수 데이터">
       <Text as="h2" textStyle="t5Bold">
         초기 데이터와 행동
       </Text>
