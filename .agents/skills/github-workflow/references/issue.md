@@ -48,9 +48,9 @@
 ## GitHub PR 연결
 
 - PR에 Linear 식별자와 URL을 함께 적습니다. 완료 조건을 모두 충족하는 PR은
-  `Fixes YAP-123`과 해당 이슈 링크를 사용합니다.
-- 일부만 해결하거나 검증이 남은 PR은 `관련 이슈: [YAP-123](실제 Linear URL)`로 연결하고
-  closing keyword를 사용하지 않습니다.
+  `Fixes <issue-identifier>`와 해당 이슈 링크를 사용합니다.
+- 일부만 해결하거나 검증이 남은 PR은 `관련 이슈: [<issue-identifier>](<issue-url>)`로만
+  연결하고 자동 종료 키워드를 사용하지 않습니다.
 - 자동 연결·상태 전환은 워크스페이스의 GitHub 연동 설정에 따라 달라집니다. merge만으로
   `Done`이 되었다고 추정하지 않고 이슈 상태와 연결 결과를 확인합니다.
 - [Linear GitHub 연동 안내](https://linear.app/docs/github-integration)를 참고합니다.
