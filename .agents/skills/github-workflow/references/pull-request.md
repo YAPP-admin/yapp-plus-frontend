@@ -59,8 +59,9 @@ git push --force-with-lease=refs/heads/<원격 브랜치>:<기대 SHA> <remote> 
 4. 확인하지 않은 체크박스는 체크하지 않습니다. 해당 없는 항목은 근거 없이 통과로 표시하지
    않습니다.
 5. `왜 변경했나요?`에 Linear 식별자와 URL을 함께 적습니다. 완료 조건을 모두 충족하는 PR은
-   `Fixes YAP-123`을 사용하고, 일부 작업은 `관련 이슈: [YAP-123](실제 Linear URL)`로
-   연결합니다. 상세 기준은 [이슈 지침](issue.md)을 따릅니다. 사용자가 명시한 GitHub 이슈에만
+   `Fixes <issue-identifier>`를 사용하고, 일부 작업이나 검증이 남은 경우에는
+   `관련 이슈: [<issue-identifier>](<issue-url>)`만 작성합니다. 상세 기준은
+   [이슈 지침](issue.md)을 따릅니다. 사용자가 명시한 GitHub 이슈에만
    `Closes #<issue-number>`를 사용합니다.
 6. PR 제목은 `<type>(<scope>): <subject>` 형식으로 작성하고, 제목과 본문의 설명은 한국어로
    작성합니다.
