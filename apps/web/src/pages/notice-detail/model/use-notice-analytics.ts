@@ -4,9 +4,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { observeAppForeground } from '@/shared/lib/analytics/foreground';
 import { useScreenActiveContext } from '@/shared/lib/screen-activity';
+import { useNotificationDestination } from '@/shared/lib/analytics/use-notification-destination';
 
 /** 공지·계정별로 소유 컴포넌트를 key로 분리한다. ref는 본문 뒤 확인 영역에 연결한다. */
 export function useNoticeAnalytics(postId: number, category: string) {
+  useNotificationDestination({ type: 'POST', postId });
   const client = useQueryClient();
   const active = useScreenActiveContext();
   const reading = useRef<{

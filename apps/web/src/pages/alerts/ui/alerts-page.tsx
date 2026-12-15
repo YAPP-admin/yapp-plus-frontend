@@ -10,6 +10,7 @@ import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { useNotificationDestination } from '@/shared/lib/analytics/use-notification-destination';
 import { useSuspenseInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { ActionButton } from '@yapp-plus/ui';
@@ -71,6 +72,7 @@ function AlertsList() {
   const alerts = useSuspenseInfiniteQuery(alertsInfiniteQueryOptions(apiOptions));
   useRefetchOnScreenReturn(alerts);
   useThrowQueryError(alerts);
+  useNotificationDestination({ type: 'ALERTS' });
   const items = alerts.data.pages.flatMap((page) => page.items);
   const loadMoreRef = useLoadMoreObserver(
     alerts.hasNextPage && !alerts.isFetching && !alerts.isFetchNextPageError,
