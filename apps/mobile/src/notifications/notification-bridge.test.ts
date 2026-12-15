@@ -38,6 +38,27 @@ describe('알림 브리지 처리 확인', () => {
     });
   });
 
+  it('최신 탭의 분석 단계만 유지하고 늦은 열기나 처리 확인 뒤의 도달은 무시한다', async () => {
+    pushNotificationState.setPendingNotificationOpen({ messageId: 'progress' });
+    nativeAppBridge.setState(pushNotificationState.getNotificationBridgeState());
+    const { notificationOpen, markNotificationAnalytics, acknowledgeNotificationOpen } =
+      nativeAppBridge.getState();
+    if (!notificationOpen) {
+      throw new Error('탭 대기 이벤트가 필요합니다.');
+    }
+    const { eventId } = notificationOpen;
+    await markNotificationAnalytics({ eventId: 'old', stage: 'viewed' });
+    expect(nativeAppBridge.getState().notificationOpen?.analyticsStage).toBeUndefined();
+    await markNotificationAnalytics({ eventId, stage: 'opened' });
+    expect(nativeAppBridge.getState().notificationOpen?.analyticsStage).toBe('opened');
+    await markNotificationAnalytics({ eventId, stage: 'viewed' });
+    await markNotificationAnalytics({ eventId, stage: 'opened' });
+    expect(nativeAppBridge.getState().notificationOpen?.analyticsStage).toBe('viewed');
+    await acknowledgeNotificationOpen({ eventId });
+    await markNotificationAnalytics({ eventId, stage: 'viewed' });
+    expect(nativeAppBridge.getState().notificationOpen).toBeNull();
+  });
+
   it('잘못된 입력과 오래된 ack는 새 대기를 지우지 않고 일치하는 ack만 반영한다', async () => {
     pushNotificationState.setPendingNotificationOpen({ messageId: 'first' });
     const first = pushNotificationState.getNotificationBridgeState().notificationOpen;
