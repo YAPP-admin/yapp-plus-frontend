@@ -21,6 +21,7 @@ import {
   start,
   type AdminAttendanceListResponse,
   type AdminAttendanceStatisticsDetailResponse,
+  type AdminSessionResponse,
   type AttendanceCodeResponse,
   type OverrideAttendanceRequest,
   type TeamPhotoWithUrl,
@@ -60,6 +61,20 @@ function toPosition(value: string | null): string | null {
   return POSITION_BY_API_VALUE[value.toUpperCase()] ?? null;
 }
 
+/**
+ * 저장된 마감 여부(attendancePhase)를 출석 진행 여부보다 우선한다. 출석을 시작하지 않은 미마감
+ * 세션은 마감할 수 있는 상태인지 알 수 없어 unknown으로 둔다.
+ */
+function toSessionPhase(
+  attendancePhase: AdminSessionResponse['attendancePhase'],
+  attendanceStatus: AdminSessionResponse['attendanceSummary']['status'],
+) {
+  if (attendancePhase === 'CLOSED') {
+    return 'closed' as const;
+  }
+  return attendanceStatus === 'STARTED' ? ('open' as const) : ('unknown' as const);
+}
+
 export const sessionsQueryOptions = (generationId: number) => {
   const options = find2Options({
     path: { generationId },
@@ -78,8 +93,7 @@ export const sessionsQueryOptions = (generationId: number) => {
         date: session.startDate,
         startTime: session.startTime,
         endTime: session.endTime,
-        phase:
-          session.attendanceSummary.status === 'STARTED' ? ('open' as const) : ('unknown' as const),
+        phase: toSessionPhase(session.attendancePhase, session.attendanceSummary.status),
         attendance: {
           present: session.attendanceSummary.presentCount,
           pending: session.attendanceSummary.undecidedCount,

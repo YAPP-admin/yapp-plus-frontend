@@ -996,7 +996,7 @@ function ApiSessionAttendanceData({
       startsAt: `${session.startDate}T${session.startTime}+09:00`,
       endsAt: `${session.endDate}T${session.endTime}+09:00`,
       phase: session.phase,
-      canCancelClose: false,
+      canCancelClose: session.phase === 'closed',
       summary: {
         total: members.length,
         present: members.filter((member) => member.attendance.status === 'present').length,
@@ -1426,6 +1426,7 @@ function RegularSessionContent({
         </p>
         <div className={styles.sessionActions}>
           {sessionAction}
+          {session.phase === 'closed' && <output>{CLOSED_SESSION_NOTICE}</output>}
           {closeError && <span role="alert">출석 마감에 실패했습니다. 다시 시도해 주세요.</span>}
           {cancelError && <span role="alert">마감 취소에 실패했습니다. 다시 시도해 주세요.</span>}
         </div>
@@ -1504,7 +1505,7 @@ function RegularSessionContent({
                 <MemberRow
                   key={member.membershipId}
                   member={member}
-                  disabled={attendancePending || badgePending}
+                  disabled={attendancePending || badgePending || session.phase === 'closed'}
                   onAttendanceChange={(nextMember, status) => {
                     const edits = Array.isArray(status) ? status : [status];
                     const inputs = edits.map((edit) => createAttendanceEdit(nextMember, edit));
@@ -1582,6 +1583,10 @@ function AttendanceHistoryData({
     </ul>
   );
 }
+
+// 마감 후에는 출결·명찰 변경을 잠그므로, 마감 취소로 편집을 다시 열 수 있음을 함께 안내한다.
+const CLOSED_SESSION_NOTICE =
+  '출석이 마감되어 미확인 인원은 결석으로 처리됐어요. 출결을 수정하려면 마감을 취소해 주세요.';
 
 function getSessionAction({
   session,

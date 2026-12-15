@@ -19,16 +19,16 @@
 
 출석 코드 응답은 `status`, `code`, `revision`, `issuedAt`, `issuedByStaffId`를 반환합니다. 응답에는 `expiresAt`이 없으므로 화면 ViewModel의 `expiresAt`은 mock에서만 표시하는 임시 값이며, 실제 API 연동 시 만료를 추론하지 않습니다.
 
-출석 요약의 세션 상태는 `NOT_STARTED`·`STARTED`만 제공되고, 마감·마감 취소 응답에는 본문이 없습니다. 화면에서 `CLOSED`를 표시하려면 별도 필드나 재조회 규칙을 백엔드와 확정해야 합니다.
+마감·마감 취소 응답에는 본문이 없으므로 성공 후 세션 목록을 다시 조회합니다. 세션 목록의 `attendancePhase`가 `CLOSED`이면 출석 요약 상태와 관계없이 마감으로 표시하고, `OPEN`이면 `attendanceSummary.status`가 `STARTED`일 때만 진행 중으로 표시합니다. 마감된 정규 세션은 출결·명찰 변경을 잠그고 마감 취소로 편집을 다시 엽니다.
 
 ## 화면에서 사용하는 독립 ViewModel
 
-| 화면 개념 | ViewModel 필드                           | 생성 API와의 경계                                           |
-| --------- | ---------------------------------------- | ----------------------------------------------------------- |
-| 세션 상태 | `AttendanceSessionViewModel.phase`       | `NOT_STARTED`·`STARTED`와 마감 조회 결과를 화면 상태로 변환 |
-| 실제 출결 | `AttendanceMemberViewModel.attendance`   | `status`와 사유를 출결 상태로 변환                          |
-| 사전 보고 | `AttendanceMemberViewModel.latestReport` | 최근 보고를 별도 필드로 유지하며 실제 출결을 덮어쓰지 않음  |
-| 검수 사진 | `TeamReviewViewModel.photo`              | 팀 사진 조회 응답의 사진·팀원·사전 보고를 화면 상태로 변환  |
+| 화면 개념 | ViewModel 필드                           | 생성 API와의 경계                                              |
+| --------- | ---------------------------------------- | -------------------------------------------------------------- |
+| 세션 상태 | `AttendanceSessionViewModel.phase`       | `attendancePhase`와 `NOT_STARTED`·`STARTED`를 화면 상태로 변환 |
+| 실제 출결 | `AttendanceMemberViewModel.attendance`   | `status`와 사유를 출결 상태로 변환                             |
+| 사전 보고 | `AttendanceMemberViewModel.latestReport` | 최근 보고를 별도 필드로 유지하며 실제 출결을 덮어쓰지 않음     |
+| 검수 사진 | `TeamReviewViewModel.photo`              | 팀 사진 조회 응답의 사진·팀원·사전 보고를 화면 상태로 변환     |
 
 ## 팀 사진 검수 계약
 
@@ -61,12 +61,10 @@ POST /api/admin/generations/{generationId}/sessions/{sessionId}/team-attendance-
 ## 기획·백엔드 확인 필요 사항
 
 - 세션 생성 시 출석 생성 시점과 출석 코드 발급 시 출석 대상 생성의 관계
-- 마감 상태를 `CLOSED`로 조회·표시할 필드 또는 재조회 규칙
 - 사진 미제출 팀을 목록에 포함할지, 포함한다면 어떤 API에서 팀 목록을 조합할지
 - 팀 사진 `status`, `provisionalStatus`, 사전 보고 `type`의 허용 값
 - `NOT_SUBMITTED`·`UNAVAILABLE` 사진이 마감을 막는지 여부
 - 승인·반려가 선택 회원의 실제 출결을 언제 생성·갱신하는지
-- 마감 응답이 현재 세션 상태를 반환하는지, 별도 재조회가 필요한지
 - 마감 취소 후 사진 검수 결과와 출결 수정 가능 범위
 - 출석 코드 만료 정책과 `expiresAt` 응답 제공 여부
 - 관리자 누적 점수의 서버 제공 여부와 사전 보고 이력 범위
