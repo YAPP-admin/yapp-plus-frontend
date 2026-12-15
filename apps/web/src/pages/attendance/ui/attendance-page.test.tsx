@@ -113,7 +113,7 @@ it.each([9, 10])('결석 %i회의 경고 경계를 적용한다', async (absentC
   await screen.findByText('12회');
   await waitFor(() =>
     expect(screen.queryByText(/10번 이상 결석/)).toBe(
-      absentCount === 10 ? screen.getByText(/10번 이상 결석/) : null,
+      absentCount === 10 ? screen.getByText('10번 이상 결석하면 제적처리 될 수 있어요.') : null,
     ),
   );
 });
