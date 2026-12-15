@@ -109,84 +109,6 @@ const stateAttributes = new Set([
   'data-seed-platform',
   'data-stackflow-component-name',
 ]);
-const layoutVariables = new Set([
-  '--z-index-base',
-  '--layer-index',
-  '--indicator-left',
-  '--indicator-width',
-  '--snackbar-region-offset',
-  '--app-bar-area-extent',
-  '--centered-title-padding-x',
-  '--initial-transform',
-  '--snap-point-height',
-  '--circumference',
-]);
-// 자유 문자열이나 외부 리소스를 표현할 수 있는 속성은 녹화하지 않습니다.
-const unsafeStyleProperties =
-  /^(?:content|font(?:-family|-feature-settings|-variation-settings)?|animation(?:-name)?|counter-.+|quotes|list-style(?:-image)?|grid(?:-area|-template|-template-areas)?|view-transition-name|anchor-name|position-anchor|container(?:-name)?|timeline-scope|scroll-timeline(?:-name)?|view-timeline(?:-name)?)$/;
-const safeSeedVariables =
-  /^(?:--seed-box-(?:display|gap|flex-direction|justify-content|align-items|padding|padding-x|padding-y|margin-x|width|height|min-width|min-height|max-width|max-height|background|border-radius|flex-grow)(?:-base)?|--seed-grid-(?:rows|columns)-base|--seed-text-color|--seed-white-space|--seed-element-(?:width|height)|--seed-safe-area-(?:top|bottom|left|right))$/;
-
-function isSafeVariable(name: string): boolean {
-  return safeSeedVariables.test(name) || layoutVariables.has(name);
-}
-
-function variableProperty(name: string): string | undefined {
-  if (name.startsWith('--seed-box-')) {
-    return name
-      .slice('--seed-box-'.length)
-      .replace(/-base$/, '')
-      .replace(/^padding-x$/, 'padding-inline')
-      .replace(/^padding-y$/, 'padding-block')
-      .replace(/^margin-x$/, 'margin-inline');
-  }
-  if (name === '--seed-grid-rows-base') {
-    return 'grid-template-rows';
-  }
-  if (name === '--seed-grid-columns-base') {
-    return 'grid-template-columns';
-  }
-  if (name === '--seed-text-color') {
-    return 'color';
-  }
-  if (name === '--seed-white-space') {
-    return 'white-space';
-  }
-  if (name === '--seed-element-width') {
-    return 'width';
-  }
-  if (name === '--seed-element-height') {
-    return 'height';
-  }
-  if (name.startsWith('--seed-safe-area-')) {
-    return 'padding';
-  }
-  if (name === '--layer-index' || name === '--z-index-base') {
-    return 'z-index';
-  }
-  if (name === '--initial-transform') {
-    return 'transform';
-  }
-  if (layoutVariables.has(name)) {
-    return 'width';
-  }
-  return undefined;
-}
-
-function safeStyleValue(value: string): boolean {
-  // CSS escape, 문자열과 URL은 파싱된 값에서도 제거합니다.
-  if (/[\\'";{}]/.test(value) || /(?:url|attr|expression|image-set)\s*\(/i.test(value)) {
-    return false;
-  }
-  const withoutVariables = value.replace(/var\(\s*(--[a-z0-9-]+)\s*\)/gi, (_, name: string) =>
-    isSafeVariable(name) ||
-    /^--seed-(?:color|dimension|radius|font-size|line-height|font-weight)-[a-z0-9-]+$/.test(name)
-      ? '0'
-      : '!',
-  );
-  return !withoutVariables.includes('!') && !withoutVariables.includes('--');
-}
-
 /** 동일 출처의 public/images 경로만 허용합니다. 외부·서명 URL·query는 제외합니다. */
 function isPublicImage(value: string): boolean {
   try {
@@ -254,27 +176,8 @@ export function maskReplayAttribute(name: string, value: string): string {
     return /^[a-zA-Z0-9\s.,%#()+-]*$/.test(value) ? value : '';
   }
   if (key === 'style') {
-    if (typeof document === 'undefined') {
-      return '';
-    }
-    const parsed = document.createElement('div').style;
-    parsed.cssText = value;
-    return Array.from({ length: parsed.length }, (_, index) => parsed.item(index))
-      .flatMap((property) => {
-        const content = parsed.getPropertyValue(property).trim();
-        const isVariable = property.startsWith('--');
-        const validationProperty = isVariable ? variableProperty(property) : property;
-        const allowed = isVariable
-          ? isSafeVariable(property)
-          : !unsafeStyleProperties.test(property);
-        if (!allowed || !validationProperty || !safeStyleValue(content)) {
-          return [];
-        }
-        return globalThis.CSS?.supports(validationProperty, content)
-          ? [`${property}: ${content}`]
-          : [];
-      })
-      .join('; ');
+    // 인라인 스타일은 레이아웃 재현에 사용하므로 원본을 보존합니다.
+    return value;
   }
   return '';
 }
