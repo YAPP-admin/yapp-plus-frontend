@@ -56,22 +56,39 @@ it('전환·초기화는 하위 초안을 폐기하고 새 진입은 기본 예�
   const initial = JSON.stringify(MOIM_PREVIEW_SCENARIOS);
   const user = userEvent.setup();
   const view = render(<MoimPreviewContent renderPreview={renderDraft} />);
-  await user.type(screen.getByRole('textbox'), ' 변경');
+  await user.type(screen.getByRole('textbox', { name: '검수 초안' }), ' 변경');
   await user.click(screen.getByRole('radio', { name: '소모임 참여자' }));
-  expect(screen.getByRole('textbox')).toHaveValue('소모임 참여자 변경');
+  expect(screen.getByRole('textbox', { name: '검수 초안' })).toHaveValue('소모임 참여자 변경');
   await user.keyboard('{ArrowDown}');
   expect(screen.getByRole('radio', { name: '모집 중 번개 비참여자' })).toBeChecked();
-  expect(screen.getByRole('textbox')).toHaveValue('모집 중 번개 비참여자');
-  await user.type(screen.getByRole('textbox'), ' 변경');
+  expect(screen.getByRole('textbox', { name: '검수 초안' })).toHaveValue('모집 중 번개 비참여자');
+  await user.type(screen.getByRole('textbox', { name: '검수 초안' }), ' 변경');
   const reset = screen.getByRole('button', { name: '현재 예시 초기화' });
   await user.click(reset);
   expect(reset).toHaveFocus();
-  expect(screen.getByRole('textbox')).toHaveValue('모집 중 번개 비참여자');
+  expect(screen.getByRole('textbox', { name: '검수 초안' })).toHaveValue('모집 중 번개 비참여자');
   expect(screen.getByRole('radio', { name: '모집 중 번개 비참여자' })).toBeChecked();
   view.unmount();
   render(<MoimPreviewContent renderPreview={renderDraft} />);
-  expect(screen.getByRole('textbox')).toHaveValue('소모임 참여자');
+  expect(screen.getByRole('textbox', { name: '검수 초안' })).toHaveValue('소모임 참여자');
   expect(JSON.stringify(MOIM_PREVIEW_SCENARIOS)).toBe(initial);
+});
+
+it('입력 검수 예시 전환과 초기화는 초안을 폐기하고 필수 조건을 적용한다', async () => {
+  const user = userEvent.setup();
+  render(<MoimPreviewContent />);
+  await user.click(screen.getByRole('button', { name: '입력 조건 확인' }));
+  expect(screen.getByText('사진을 1장 이상 추가해 주세요.')).toBeVisible();
+  expect(screen.getByText('내용을 입력해 주세요.')).toBeVisible();
+  await user.type(screen.getByRole('textbox', { name: /내용/ }), '작성 내용');
+  await user.click(screen.getByRole('radio', { name: '인증 · 사진과 본문 선택' }));
+  expect(screen.getByRole('textbox', { name: /내용/ })).toHaveValue('');
+  await user.click(screen.getByRole('button', { name: '입력 조건 확인' }));
+  expect(screen.getByText('입력 조건을 충족했어요.')).toBeVisible();
+  await user.type(screen.getByRole('textbox', { name: /내용/ }), '다시 입력');
+  await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
+  expect(screen.getByRole('textbox', { name: /내용/ })).toHaveValue('');
+  expect(screen.getByRole('radio', { name: '인증 · 사진과 본문 필수' })).toBeChecked();
 });
 
 it('개발 목록에서 필터와 선택 결과를 확인하고 초기화·예시 전환으로 폐기한다', async () => {

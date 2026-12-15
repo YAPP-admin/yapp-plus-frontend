@@ -7,6 +7,7 @@ import { link } from '@/shared/ui/page-links.css';
 import { ActivityScreen } from '../activities/activity-screen';
 import { MoimListPreview } from './moim-list-preview';
 import { MoimPreviewPanel } from './moim-preview-panel';
+import { MoimPostEditorPreview } from './moim-post-editor-preview';
 import {
   DEFAULT_MOIM_SCENARIO,
   MOIM_PREVIEW_SCENARIOS,
@@ -81,7 +82,12 @@ export function MoimPreviewContent({
           기준 시각: {scenario.referenceTime} ({scenario.timeZone})
         </Text>
       </VStack>
-      <Fragment key={`${scenario.id}:${revision}`}>{renderPreview(scenario)}</Fragment>
+      <Fragment key={`${scenario.id}:${revision}`}>
+        {renderPreview(scenario)}
+        <Box px="x5">
+          <MoimPostEditorPreview />
+        </Box>
+      </Fragment>
     </VStack>
   );
 }
