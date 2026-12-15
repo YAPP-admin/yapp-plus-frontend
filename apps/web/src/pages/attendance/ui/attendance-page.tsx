@@ -1,4 +1,4 @@
-import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
+import { useMyAttendanceExposure } from '../model/attendance-analytics';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
@@ -8,7 +8,7 @@ import { ActionButton } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
 import { memberScoreQueryOptions } from '@/features/member-attendance';
 import { historyQueryOptions } from '../model/history-query';
-import { attendanceLabels } from '../model/attendance-status';
+import { attendanceLabels, isAbsenceWarning } from '../model/attendance-status';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 
 import { AttendanceQueryBoundary } from './attendance-query-boundary';
@@ -209,19 +209,9 @@ function AbsenceWarning() {
   const score = useSuspenseQuery(memberScoreQueryOptions(apiOptions));
   useRefetchOnScreenReturn(score);
   useThrowQueryError(score);
-  const showWarning = score.data.status === 'available' && score.data.score.absentCount >= 10;
-  useScreenExposure(
-    score.data.status === 'available'
-      ? {
-          name: 'my_attendance_viewed',
-          properties: {
-            total_score: score.data.score.totalScore,
-            absence_count: score.data.score.absentCount,
-            is_warning: showWarning,
-          },
-        }
-      : null,
-  );
+  const availableScore = score.data.status === 'available' ? score.data.score : null;
+  const showWarning = availableScore !== null && isAbsenceWarning(availableScore.absentCount);
+  useMyAttendanceExposure(availableScore);
   return (
     <>
       {showWarning && (

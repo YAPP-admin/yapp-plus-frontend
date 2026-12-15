@@ -1,4 +1,5 @@
 import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { createAppQueryClient } from '@/app/providers';
 import { find7Options } from '@yapp-plus/api/generated';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -8,6 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { createSessionHandlers, scheduleFixture } from '../../../mocks/session-handlers';
+import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { SchedulePage } from './schedule-page';
 
 const response = {
@@ -58,8 +60,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function renderPage(native = false) {
+function renderPage(native = false, active = true) {
   const client = createAppQueryClient();
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => events.push(event));
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
     client.setQueryData([...nativeSessionQueryOptions(true).queryKey], {
@@ -77,14 +81,22 @@ function renderPage(native = false) {
       },
     });
   }
-  const rendered = render(
+  const page = (isActive: boolean) => (
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
-        <SchedulePage />
+        <ScreenActiveContext value={isActive}>
+          <SchedulePage />
+        </ScreenActiveContext>
       </NativeAuthSessionProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { client, ...rendered };
+  const rendered = render(page(active));
+  return {
+    client,
+    events,
+    ...rendered,
+    setActive: (value: boolean) => rendered.rerender(page(value)),
+  };
 }
 
 it('로딩 후 서버 순서·분·장소·정규 세션 칩을 표시한다', async () => {
@@ -94,12 +106,13 @@ it('로딩 후 서버 순서·분·장소·정규 세션 칩을 표시한다', a
       return HttpResponse.json(response);
     }),
   );
-  renderPage();
+  const { events } = renderPage();
   expect(await screen.findByRole('region', { name: '일정을 불러오고 있어요' })).toHaveAttribute(
     'aria-busy',
     'true',
   );
   expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  expect(events).toEqual([]);
   const list = await screen.findByRole('list', { name: '세션 일정 목록' });
   expect(
     within(list)
@@ -114,8 +127,9 @@ it('로딩 후 서버 순서·분·장소·정규 세션 칩을 표시한다', a
 
 it('빈 목록을 오류와 구분한다', async () => {
   server.use(http.get(url, () => HttpResponse.json({ ...response, sessions: [] })));
-  renderPage();
+  const { events } = renderPage();
   expect(await screen.findByText('등록된 세션 일정이 없어요')).toBeVisible();
+  expect(events).toEqual([{ name: 'schedule_tab_viewed' }]);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
@@ -123,13 +137,15 @@ it('최초 실패 후 키보드로 재시도할 수 있다', async () => {
   const user = userEvent.setup();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
-  renderPage();
+  const { events } = renderPage();
   expect(await screen.findByRole('alert')).toHaveTextContent('앗, 오류가 발생했어요!');
+  expect(events).toEqual([]);
   server.use(http.get(url, () => HttpResponse.json(response)));
   await user.tab();
   expect(screen.getByRole('button', { name: '다시 시도' })).toHaveFocus();
   await user.keyboard('{Enter}');
   expect(await screen.findByText('기획 세션')).toBeVisible();
+  expect(events).toEqual([{ name: 'schedule_tab_viewed' }]);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
@@ -156,9 +172,41 @@ it('비목업 브라우저에서는 API를 호출하지 않는다', async () => 
       return HttpResponse.json(response);
     }),
   );
-  renderPage();
+  const { events } = renderPage();
   expect(await screen.findByText('일정은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.')).toBeVisible();
   expect(request).not.toHaveBeenCalled();
+  expect(events).toEqual([]);
+});
+
+it('준비된 일정은 활성·전면 구간마다 한 번만 기록하고 화면을 떠나면 구독을 해제한다', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  function changeVisibility(state: DocumentVisibilityState) {
+    visibility.mockReturnValue(state);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+
+  const { client, events, setActive, unmount } = renderPage(false, false);
+  await screen.findByText('기획 세션');
+  expect(events).toEqual([]);
+  setActive(true);
+  expect(events).toHaveLength(1);
+  setActive(true);
+  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  expect(events).toHaveLength(1);
+  setActive(false);
+  setActive(true);
+  expect(events).toHaveLength(2);
+  changeVisibility('hidden');
+  expect(events).toHaveLength(2);
+  changeVisibility('visible');
+  expect(events).toHaveLength(3);
+  changeVisibility('visible');
+  unmount();
+  changeVisibility('hidden');
+  changeVisibility('visible');
+  expect(events).toHaveLength(3);
 });
 
 it('로그인된 WebView는 Provider 토큰으로 조회한다', async () => {
