@@ -237,6 +237,36 @@ describe('AuthActions', () => {
     },
   );
 
+  it.each([
+    ['NETWORK', new Error('offline')],
+    ['TIMEOUT', Object.assign(new Error(), { name: 'TimeoutError' })],
+    ['SERVER', new Response(null, { status: 503 })],
+  ] as const)('직접 로그인 실패를 %s로 구분하고 재시도를 허용한다', async (code, failure) => {
+    const { runtime, actions } = googleActions();
+    const http = vi.fn<typeof fetch>();
+    if (failure instanceof Response) {
+      http.mockResolvedValue(failure);
+    } else {
+      http.mockRejectedValue(failure);
+    }
+    vi.mocked(runtime.authenticateGoogle).mockImplementationOnce((input) =>
+      nativeAuthApi.authenticateGoogle({
+        ...input,
+        baseUrl: 'https://api.test',
+        kyOptions: { fetch: http },
+      }),
+    );
+
+    await expect(actions.signIn({ provider: 'google' })).resolves.toEqual({
+      status: 'ERROR',
+      code,
+      retryable: true,
+    });
+    await expect(actions.signIn({ provider: 'google' })).resolves.toMatchObject({
+      status: 'SIGNED_IN',
+    });
+  });
+
   it('대기 상태의 로그아웃 정리 실패는 상태와 이력을 유지해 재시도할 수 있다', async () => {
     const { runtime, actions } = googleActions();
     vi.mocked(runtime.authenticateGoogle).mockResolvedValueOnce({
