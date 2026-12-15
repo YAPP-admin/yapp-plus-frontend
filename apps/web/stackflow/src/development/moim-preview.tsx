@@ -8,6 +8,7 @@ import { ActivityScreen } from '../activities/activity-screen';
 import { MoimListPreview } from './moim-list-preview';
 import { MoimPreviewPanel } from './moim-preview-panel';
 import { MoimPostEditorPreview } from './moim-post-editor-preview';
+import { MoimPostReactionsPreview } from './moim-post-reactions-preview';
 import {
   DEFAULT_MOIM_SCENARIO,
   MOIM_PREVIEW_SCENARIOS,
@@ -87,6 +88,7 @@ export function MoimPreviewContent({
         <Box px="x5">
           <MoimPostEditorPreview />
         </Box>
+        <MoimPostReactionsPreview />
       </Fragment>
     </VStack>
   );

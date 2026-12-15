@@ -1,5 +1,5 @@
 /** 예시 공급과 로컬 초안 수명을 검증하며 제품 화면의 동작은 후속 기능에서 검증합니다. */
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
@@ -113,4 +113,58 @@ it('개발 목록에서 필터와 선택 결과를 확인하고 초기화·예�
   expect(screen.getByLabelText('목록 동작 결과')).toBeEmptyDOMElement();
   expect(screen.getByText('아직 모임이 없어요.')).toBeVisible();
   expect(screen.queryByRole('list', { name: '모임 목록' })).not.toBeInTheDocument();
+});
+
+it('댓글이 없는 인증에 반응하면 좋아요와 댓글의 상태·집계가 함께 바뀐다', async () => {
+  const user = userEvent.setup();
+  render(<MoimPreviewContent />);
+  await user.click(screen.getByRole('radio', { name: '활동 인증 · 댓글 없음' }));
+  const preview = within(screen.getByRole('region', { name: '게시물 반응 검수' }));
+  const like = preview.getByRole('button', { name: '좋아요 0', pressed: false });
+  await user.click(like);
+  await user.click(preview.getByRole('button', { name: '좋아요 1', pressed: true }));
+  expect(like).toHaveAccessibleName('좋아요 0');
+  expect(preview.getByText('아직 댓글이 없어요.')).toBeVisible();
+  const input = preview.getByRole('textbox');
+  await user.type(input, '첫 댓글');
+  await user.click(preview.getByRole('button', { name: '댓글 등록' }));
+  expect(input).toHaveValue('');
+  expect(preview.queryByText('아직 댓글이 없어요.')).not.toBeInTheDocument();
+  expect(preview.getByRole('article')).toHaveTextContent('댓글 1');
+  expect(preview.getByRole('heading', { name: '댓글 1' })).toBeVisible();
+  expect(await screen.findByText('댓글을 업로드했어요')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '확인' }));
+  await waitFor(() => expect(screen.queryByText('댓글을 업로드했어요')).not.toBeInTheDocument());
+  await user.type(input, '새 댓글');
+  await user.click(preview.getByRole('button', { name: '댓글 등록' }));
+  const items = preview.getAllByRole('listitem');
+  expect(items).toHaveLength(2);
+  expect(items[0]).toHaveTextContent('새 댓글');
+  expect(items[1]).toHaveTextContent('첫 댓글');
+  expect(preview.getByRole('article')).toHaveTextContent('댓글 2');
+  await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
+  expect(screen.queryByText('새 댓글')).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '댓글 3' })).toBeVisible();
+});
+
+it('반응 검수 조건마다 허용 행동을 구분하고 번개 기록으로 전환하면 초안을 폐기한다', async () => {
+  const user = userEvent.setup();
+  render(<MoimPreviewContent />);
+  const preview = within(screen.getByRole('region', { name: '게시물 반응 검수' }));
+  for (const [name, canLike, canComment] of [
+    ['좋아요만 허용', true, false],
+    ['모두 비허용', false, false],
+    ['댓글만 허용', false, true],
+  ] as const) {
+    await user.click(preview.getByRole('radio', { name }));
+    expect(preview.getByRole('button', { name: '좋아요 4' })).toHaveProperty('disabled', !canLike);
+    expect(preview.getByRole('textbox')).toHaveProperty('disabled', !canComment);
+    expect(preview.getAllByRole('listitem')).toHaveLength(3);
+  }
+  await user.type(preview.getByRole('textbox'), '남아 있는 초안');
+  await user.click(preview.getByRole('radio', { name: '번개 기록 · 기본' }));
+  expect(preview.getByRole('textbox')).toHaveValue('');
+  await user.type(preview.getByRole('textbox'), '번개 댓글');
+  await user.click(preview.getByRole('button', { name: '댓글 등록' }));
+  expect(preview.getByRole('article', { name: /번개 기록/ })).toHaveTextContent('댓글 5');
 });
