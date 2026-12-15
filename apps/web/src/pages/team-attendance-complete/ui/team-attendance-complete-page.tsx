@@ -81,7 +81,9 @@ export function TeamAttendanceCompletePage({ receipt }: { receipt: TeamAttendanc
 
       <footer className={bottomSection}>
         <ActionButton asChild variant="brandSolid" size="large" className={confirmButton}>
-          <TabLink tab="home">확인</TabLink>
+          <TabLink tab="home" data-analytics-public>
+            확인
+          </TabLink>
         </ActionButton>
       </footer>
     </div>

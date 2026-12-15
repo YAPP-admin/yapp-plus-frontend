@@ -84,7 +84,9 @@ function NotificationSettingContent() {
   return (
     <VStack width="full" align="stretch" gap="x2">
       <div className={menuItem}>
-        <span className={menuLabel}>알림</span>
+        <span className={menuLabel} data-analytics-public>
+          알림
+        </span>
         {query.isPending ? (
           <VStack as="section" aria-label="알림 설정을 불러오고 있어요" aria-busy="true">
             <Skeleton

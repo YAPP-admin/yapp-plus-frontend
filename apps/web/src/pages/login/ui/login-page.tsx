@@ -72,7 +72,13 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
 
   return (
     <main className={container}>
-      <Text as="h1" textStyle="t10Bold" color="fg.neutral" whiteSpace="pre-line">
+      <Text
+        data-analytics-public
+        as="h1"
+        textStyle="t10Bold"
+        color="fg.neutral"
+        whiteSpace="pre-line"
+      >
         당신의 작은 아이디어가
         {'\n'}
         세상을 바꿉니다
@@ -90,6 +96,7 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
             variant="neutralOutline"
             className={socialButton}
             disabled={isAuthenticating}
+            data-analytics-public
             data-ph-capture-attribute-ui_action="login_google"
             onClick={() => handleLogin('google')}
           >
@@ -103,6 +110,7 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
             variant="neutralSolid"
             className={socialButton}
             disabled={isAuthenticating}
+            data-analytics-public
             data-ph-capture-attribute-ui_action="login_apple"
             onClick={() => handleLogin('apple')}
           >

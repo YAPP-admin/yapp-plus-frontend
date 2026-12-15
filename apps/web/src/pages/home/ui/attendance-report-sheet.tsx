@@ -178,7 +178,13 @@ function ReportSheetMessage({ message }: { message: string }) {
   return (
     <VStack gap="x5" className={sheetContainer}>
       <output>{message}</output>
-      <ActionButton variant="brandSolid" size="large" className={sheetPrimaryButton} disabled>
+      <ActionButton
+        variant="brandSolid"
+        size="large"
+        className={sheetPrimaryButton}
+        disabled
+        data-analytics-public
+      >
         확인
       </ActionButton>
     </VStack>
@@ -273,7 +279,13 @@ function AttendanceReportContent({
               {report.target.name}은(는) {formatKoreanTime(report.target.startTime)}에 시작했어요.
             </p>
           </VStack>
-          <ActionButton variant="brandSolid" size="large" className={sheetPrimaryButton} disabled>
+          <ActionButton
+            variant="brandSolid"
+            size="large"
+            className={sheetPrimaryButton}
+            disabled
+            data-analytics-public
+          >
             확인
           </ActionButton>
         </VStack>

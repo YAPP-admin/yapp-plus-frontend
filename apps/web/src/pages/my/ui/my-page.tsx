@@ -111,7 +111,9 @@ export function MyPage() {
         </HStack>
         <HStack asChild align="center" justify="space-between" py="x4">
           <ActivityLink activityName="Attendance" activityParams={{}} className={menuItem}>
-            <span className={menuLabel}>출석 내역</span>
+            <span className={menuLabel} data-analytics-public>
+              출석 내역
+            </span>
             <Image
               src="/images/my/chevron-right.svg"
               alt=""

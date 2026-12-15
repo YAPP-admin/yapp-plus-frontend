@@ -143,7 +143,9 @@ export function DiningResponseFields({
           label={
             sheet ? (
               <HStack gap="x1_5" align="center">
-                <Text textStyle="t4Bold">뒤풀이</Text>
+                <Text textStyle="t4Bold" data-analytics-public>
+                  뒤풀이
+                </Text>
                 <Text textStyle="t3Medium" color="fg.neutralSubtle">
                   {new Intl.DateTimeFormat('ko-KR', {
                     timeZone: 'Asia/Seoul',

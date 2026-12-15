@@ -68,7 +68,9 @@ export function AttendancePage() {
           fallbackActivityParams={{ initialTab: 'my' }}
           iconOnly
         />
-        <h1 className={headerTitle}>출석 내역</h1>
+        <h1 className={headerTitle} data-analytics-public>
+          출석 내역
+        </h1>
         <div className={headerSpacer} aria-hidden="true" />
       </header>
 

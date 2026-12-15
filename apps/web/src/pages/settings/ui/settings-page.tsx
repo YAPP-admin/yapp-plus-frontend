@@ -97,7 +97,9 @@ export function SettingsPage() {
           fallbackActivityParams={{ initialTab: 'my' }}
           iconOnly
         />
-        <h1 className={headerTitle}>설정</h1>
+        <h1 className={headerTitle} data-analytics-public>
+          설정
+        </h1>
         <div className={headerSpacer} aria-hidden="true" />
       </HStack>
 
@@ -136,7 +138,9 @@ export function SettingsPage() {
           <AlertDialog.Root>
             <AlertDialog.Trigger asChild>
               <button type="button" className={menuItem}>
-                <span className={menuLabel}>회원 탈퇴</span>
+                <span className={menuLabel} data-analytics-public>
+                  회원 탈퇴
+                </span>
                 <Image
                   src="/images/my/chevron-right.svg"
                   alt=""
