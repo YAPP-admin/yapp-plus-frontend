@@ -6,6 +6,7 @@ const storybookConfig: StorybookConfig = {
     '../stackflow/src/development/moim-preview-panel.stories.tsx',
     '../stackflow/src/development/moim-list-preview.stories.tsx',
     '../src/shared/ui/**/*.stories.tsx',
+    '../src/features/moim-post-editor/*.stories.tsx',
     '../src/pages/home/ui/team-photo-thumbnail.stories.tsx',
     '../src/pages/home/ui/attendance-report-summary.stories.tsx',
     '../src/pages/dining/ui/dining-attendance-sheet.stories.tsx',
