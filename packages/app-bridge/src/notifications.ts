@@ -67,11 +67,31 @@ export const notificationDestinationSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
+const analyticsString = z.string().optional().catch(undefined);
+
+/** FCM data에서 분석용 문자열만 받습니다. 새 유형과 원본 ID를 보존하며 잘못된 필드만 생략합니다. */
+export const notificationAnalyticsSchema = z
+  .object({
+    source: analyticsString,
+    settlementKind: analyticsString,
+    reminderKind: analyticsString,
+    settlementId: analyticsString,
+    postId: analyticsString,
+    sessionId: analyticsString,
+  })
+  .transform((fields) =>
+    Object.values(fields).some((value) => value !== undefined) ? fields : undefined,
+  )
+  .optional()
+  .catch(undefined);
+
 /** 네이티브가 보관한 최신 탭 한 건입니다. eventId는 대상 ID와 구분되는 처리 확인용 값입니다. */
 export const notificationOpenSchema = z.object({
   eventId: z.string().min(1),
   /** 알림을 눌렀을 때 웹이 이동할 알림함 또는 공지 상세 대상입니다. */
   destination: notificationDestinationSchema,
+  /** 이전 앱은 생략합니다. 분석 정보가 없어도 탐색과 처리 확인은 유지합니다. */
+  analytics: notificationAnalyticsSchema,
 });
 
 /** 이전 탭의 처리 확인이 새 대기를 지우지 않도록 eventId로 확인합니다. */

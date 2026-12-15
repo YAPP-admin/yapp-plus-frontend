@@ -7,7 +7,7 @@ import {
 } from '../src/index';
 
 describe('알림 탐색 계약', () => {
-  it('대상과 이벤트 ID만 공개하고 원문 본문은 제거한다', () => {
+  it('분석 정보가 없는 이전 앱의 요청을 수용하고 원문 본문은 제거한다', () => {
     expect(
       notificationOpenSchema.parse({
         eventId: 'open-1',
@@ -16,6 +16,36 @@ describe('알림 탐색 계약', () => {
       }),
     ).toEqual({ eventId: 'open-1', destination: { type: 'POST', postId: 1 } });
   });
+
+  it('새 유형과 대상 문자열을 보존하고 잘못된 자료형과 허용하지 않은 속성은 제외한다', () => {
+    const open = notificationOpenSchema.parse({
+      eventId: 'open-2',
+      destination: { type: 'ALERTS' },
+      analytics: {
+        source: 'NEW_SOURCE',
+        reminderKind: 'NEW_KIND',
+        sessionId: 'session-01',
+        settlementId: 7,
+        settlementKind: null,
+        postId: ['42'],
+        body: '본문',
+        notificationId: 'delivery',
+      },
+    });
+    expect(open).toEqual({
+      eventId: 'open-2',
+      destination: { type: 'ALERTS' },
+      analytics: { source: 'NEW_SOURCE', reminderKind: 'NEW_KIND', sessionId: 'session-01' },
+    });
+  });
+
+  it.each([null, 'POST', [], { source: 1 }])(
+    '분석 정보 오류가 탐색을 막지 않는다: %j',
+    (analytics) => {
+      const request = { eventId: 'open-3', destination: { type: 'POST', postId: 3 } };
+      expect(notificationOpenSchema.parse({ ...request, analytics })).toEqual(request);
+    },
+  );
 
   it.each([
     { eventId: '', destination: { type: 'ALERTS' } },

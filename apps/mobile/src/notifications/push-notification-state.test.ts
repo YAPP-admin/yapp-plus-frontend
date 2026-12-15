@@ -17,9 +17,55 @@ describe('PushNotificationState', () => {
     });
     expect(state.setPendingNotificationOpen(message('a'))).toBe(true);
     expect(state.setPendingNotificationOpen(message('a'))).toBe(false);
-    expect(state.getNotificationBridgeState().notificationOpen?.destination).toEqual({
-      type: 'POST',
-      postId: 42,
+    expect(state.getNotificationBridgeState().notificationOpen).toEqual({
+      eventId: 'notification-open-1',
+      destination: { type: 'POST', postId: 42 },
+      analytics: { source: 'POST', postId: '42' },
+    });
+  });
+
+  it('탐색할 수 없는 공지 ID는 원문을 보존하고 알림함으로 보낸다', () => {
+    const state = new PushNotificationState();
+    const data = { source: 'POST', postId: 'post-42' };
+    state.setPendingNotificationOpen({ data });
+    expect(state.getNotificationBridgeState().notificationOpen).toMatchObject({
+      destination: { type: 'ALERTS' },
+      analytics: data,
+    });
+  });
+
+  it.each(['CREATED', 'REMINDER'])(
+    '정산 %s 탭은 알림함으로 보내고 분석 필드만 공개한다',
+    (settlementKind) => {
+      const state = new PushNotificationState();
+      const analytics = { source: 'SETTLEMENT', settlementKind, settlementId: '007' };
+      state.setPendingNotificationOpen({
+        messageId: 'message',
+        data: {
+          ...analytics,
+          notificationId: 'delivery',
+          afterpartyId: '8',
+          navigationTarget: 'SETTLEMENT',
+          token: 'token',
+          title: '제목',
+          body: '본문',
+        },
+      });
+      expect(state.getNotificationBridgeState().notificationOpen).toStrictEqual({
+        eventId: 'notification-open-1',
+        destination: { type: 'ALERTS' },
+        analytics,
+      });
+    },
+  );
+
+  it('유형이 없는 새 탭에 이전 분석 정보나 중복 판별용 GENERAL을 넣지 않는다', () => {
+    const state = new PushNotificationState();
+    state.setPendingNotificationOpen(message('a'));
+    state.setPendingNotificationOpen({ data: { notificationId: 'b' } });
+    expect(state.getNotificationBridgeState().notificationOpen).toStrictEqual({
+      eventId: 'notification-open-2',
+      destination: { type: 'ALERTS' },
     });
   });
 
