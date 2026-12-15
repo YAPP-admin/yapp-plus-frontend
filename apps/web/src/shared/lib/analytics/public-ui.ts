@@ -94,49 +94,98 @@ const stateAttributes = new Set([
   'data-state',
   'data-disabled',
   'data-loading',
+  'data-checked',
+  'data-attended',
+  'data-active',
+  'data-reduced-motion',
+  'data-snap-points',
+  'data-snap-points-overlay',
+  'data-animation-done',
+  'data-should-overlay-animate',
+  'data-loading-state',
+  'data-progress-state',
+  'data-seed-color-mode',
+  'data-seed-user-color-scheme',
+  'data-seed-platform',
+  'data-stackflow-component-name',
 ]);
-const styleProperties = new Set([
-  'grid-template-columns',
-  'grid-template-rows',
-  'grid-column',
-  'grid-row',
-  'font-size',
-  'line-height',
-  'text-align',
-  'padding-top',
-  'padding-bottom',
-  'padding-left',
-  'padding-right',
-  'margin-top',
-  'margin-bottom',
-  'display',
-  'position',
-  'top',
-  'right',
-  'bottom',
-  'left',
-  'width',
-  'height',
-  'min-width',
-  'min-height',
-  'max-width',
-  'max-height',
-  'opacity',
-  'transform',
-  'transform-origin',
-  'color',
-  'background-color',
-  'border-radius',
-  'overflow',
-  'z-index',
-  'visibility',
-  'padding',
-  'margin',
-  'gap',
-  'flex-direction',
-  'align-items',
-  'justify-content',
+const layoutVariables = new Set([
+  '--z-index-base',
+  '--layer-index',
+  '--indicator-left',
+  '--indicator-width',
+  '--snackbar-region-offset',
+  '--app-bar-area-extent',
+  '--centered-title-padding-x',
+  '--initial-transform',
+  '--snap-point-height',
+  '--circumference',
 ]);
+// 자유 문자열이나 외부 리소스를 표현할 수 있는 속성은 녹화하지 않습니다.
+const unsafeStyleProperties =
+  /^(?:content|font(?:-family|-feature-settings|-variation-settings)?|animation(?:-name)?|counter-.+|quotes|list-style(?:-image)?|grid(?:-area|-template|-template-areas)?|view-transition-name|anchor-name|position-anchor|container(?:-name)?|timeline-scope|scroll-timeline(?:-name)?|view-timeline(?:-name)?)$/;
+const safeSeedVariables =
+  /^(?:--seed-box-(?:display|gap|flex-direction|justify-content|align-items|padding|padding-x|padding-y|margin-x|width|height|min-width|min-height|max-width|max-height|background|border-radius|flex-grow)(?:-base)?|--seed-grid-(?:rows|columns)-base|--seed-text-color|--seed-white-space|--seed-element-(?:width|height)|--seed-safe-area-(?:top|bottom|left|right))$/;
+
+function isSafeVariable(name: string): boolean {
+  return safeSeedVariables.test(name) || layoutVariables.has(name);
+}
+
+function variableProperty(name: string): string | undefined {
+  if (name.startsWith('--seed-box-')) {
+    return name
+      .slice('--seed-box-'.length)
+      .replace(/-base$/, '')
+      .replace(/^padding-x$/, 'padding-inline')
+      .replace(/^padding-y$/, 'padding-block')
+      .replace(/^margin-x$/, 'margin-inline');
+  }
+  if (name === '--seed-grid-rows-base') {
+    return 'grid-template-rows';
+  }
+  if (name === '--seed-grid-columns-base') {
+    return 'grid-template-columns';
+  }
+  if (name === '--seed-text-color') {
+    return 'color';
+  }
+  if (name === '--seed-white-space') {
+    return 'white-space';
+  }
+  if (name === '--seed-element-width') {
+    return 'width';
+  }
+  if (name === '--seed-element-height') {
+    return 'height';
+  }
+  if (name.startsWith('--seed-safe-area-')) {
+    return 'padding';
+  }
+  if (name === '--layer-index' || name === '--z-index-base') {
+    return 'z-index';
+  }
+  if (name === '--initial-transform') {
+    return 'transform';
+  }
+  if (layoutVariables.has(name)) {
+    return 'width';
+  }
+  return undefined;
+}
+
+function safeStyleValue(value: string): boolean {
+  // CSS escape, 문자열과 URL은 파싱된 값에서도 제거합니다.
+  if (/[\\'";{}]/.test(value) || /(?:url|attr|expression|image-set)\s*\(/i.test(value)) {
+    return false;
+  }
+  const withoutVariables = value.replace(/var\(\s*(--[a-z0-9-]+)\s*\)/gi, (_, name: string) =>
+    isSafeVariable(name) ||
+    /^--seed-(?:color|dimension|radius|font-size|line-height|font-weight)-[a-z0-9-]+$/.test(name)
+      ? '0'
+      : '!',
+  );
+  return !withoutVariables.includes('!') && !withoutVariables.includes('--');
+}
 
 /** 동일 출처의 public/images 경로만 허용합니다. 외부·서명 URL·query는 제외합니다. */
 function isPublicImage(value: string): boolean {
@@ -178,8 +227,24 @@ export function maskReplayAttribute(name: string, value: string): string {
   if (key === 'src') {
     return isPublicImage(value) ? value : '';
   }
+  if (key === 'id' && /^(?:mask|clip|stroke)\d+_[a-z0-9_]+$/i.test(value)) {
+    return value;
+  }
+  if (
+    (key === 'clip-path' || key === 'mask') &&
+    /^url\(#(?:mask|clip|stroke)\d+_[a-z0-9_]+\)$/i.test(value)
+  ) {
+    return value;
+  }
+  if (/^rr_(?:width|height|left|top|position|display)$/.test(key)) {
+    return /^(?:-?\d+(?:\.\d+)?px|static|relative|absolute|fixed|sticky|block|inline|inline-block|flex|grid|none)$/.test(
+      value,
+    )
+      ? value
+      : '';
+  }
   if (stateAttributes.has(key)) {
-    return /^(?:|true|false|open|closed|checked|unchecked|indeterminate|active|inactive|on|off|page|step)$/.test(
+    return /^(?:|true|false|open|closed|checked|unchecked|indeterminate|active|inactive|on|off|page|step|loaded|error|system|light|dark|light-only|dark-only|ios|android|AppScreen)$/.test(
       value,
     )
       ? value
@@ -189,19 +254,27 @@ export function maskReplayAttribute(name: string, value: string): string {
     return /^[a-zA-Z0-9\s.,%#()+-]*$/.test(value) ? value : '';
   }
   if (key === 'style') {
-    return value
-      .split(';')
-      .filter((declaration) => {
-        const colon = declaration.indexOf(':');
-        const property = declaration.slice(0, colon).trim().toLowerCase();
-        const content = declaration.slice(colon + 1).trim();
-        return (
-          styleProperties.has(property) &&
-          /^[a-zA-Z0-9\s.,%#()+-]+$/.test(content) &&
-          !/url|var|attr|expression/i.test(content.replace(/var\(--seed-[a-z0-9-]+\)/g, '0'))
-        );
+    if (typeof document === 'undefined') {
+      return '';
+    }
+    const parsed = document.createElement('div').style;
+    parsed.cssText = value;
+    return Array.from({ length: parsed.length }, (_, index) => parsed.item(index))
+      .flatMap((property) => {
+        const content = parsed.getPropertyValue(property).trim();
+        const isVariable = property.startsWith('--');
+        const validationProperty = isVariable ? variableProperty(property) : property;
+        const allowed = isVariable
+          ? isSafeVariable(property)
+          : !unsafeStyleProperties.test(property);
+        if (!allowed || !validationProperty || !safeStyleValue(content)) {
+          return [];
+        }
+        return globalThis.CSS?.supports(validationProperty, content)
+          ? [`${property}: ${content}`]
+          : [];
       })
-      .join(';');
+      .join('; ');
   }
   return '';
 }
