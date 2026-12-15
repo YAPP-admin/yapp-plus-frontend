@@ -79,7 +79,7 @@ export function AttendanceRulesDialog({ children }: AttendanceRulesDialogProps) 
           <DialogContent width="full" maxWidth="346px" className={content}>
             <DialogHeader>
               <DialogTitle asChild>
-                <Text as="h2" textStyle="t6Bold" color="fg.neutral">
+                <Text as="h2" textStyle="t6Bold" color="fg.neutral" data-analytics-public>
                   출석 규칙
                 </Text>
               </DialogTitle>
@@ -133,6 +133,7 @@ export function AttendanceRulesDialog({ children }: AttendanceRulesDialogProps) 
                   variant="brandSolid"
                   size="medium"
                   className={confirmButton}
+                  data-analytics-public
                 >
                   확인
                 </ActionButton>

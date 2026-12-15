@@ -128,7 +128,7 @@ function DiningDetailContent({
               </Text>
             </HStack>
             <HStack className={answerSummaryItem}>
-              <Text textStyle="t4Medium" color="fg.neutralSubtle">
+              <Text textStyle="t4Medium" color="fg.neutralSubtle" data-analytics-public>
                 뒤풀이
               </Text>
               <Text

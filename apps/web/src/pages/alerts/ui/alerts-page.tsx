@@ -46,7 +46,9 @@ export function AlertsPage() {
           fallbackActivityParams={{ initialTab: 'home' }}
           iconOnly
         />
-        <h1 className={headerTitle}>알림</h1>
+        <h1 className={headerTitle} data-analytics-public>
+          알림
+        </h1>
         <div className={headerSpacer} aria-hidden="true" />
       </HStack>
 

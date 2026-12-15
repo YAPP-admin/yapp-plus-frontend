@@ -42,7 +42,9 @@ export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: N
 
   return (
     <VStack as="main" width="full" maxWidth="480px" mx="auto" bg="bg.layerDefault" minHeight="100%">
-      <h1 className={srOnly}>게시판</h1>
+      <h1 className={srOnly} data-analytics-public>
+        게시판
+      </h1>
 
       <VStack width="full" flexGrow={1}>
         {canQuery ? (

@@ -275,7 +275,9 @@ export function HomePage({
 
   return (
     <VStack as="main" className={container}>
-      <h1 className={srOnly}>홈</h1>
+      <h1 className={srOnly} data-analytics-public>
+        홈
+      </h1>
       {!showDemo && !staticContentEnabled() && <TeamAttendanceResult />}
 
       <VStack gap="x10" className={content}>

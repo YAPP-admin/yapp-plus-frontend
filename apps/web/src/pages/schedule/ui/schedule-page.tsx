@@ -31,7 +31,9 @@ export function SchedulePage() {
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
   return (
     <VStack as="main" width="full" maxWidth="480px" mx="auto" minHeight="100%" bg="bg.layerDefault">
-      <h1 className={srOnly}>일정</h1>
+      <h1 className={srOnly} data-analytics-public>
+        일정
+      </h1>
       <VStack width="full" flexGrow={1}>
         {canQuery ? (
           <ScheduleErrorBoundary>

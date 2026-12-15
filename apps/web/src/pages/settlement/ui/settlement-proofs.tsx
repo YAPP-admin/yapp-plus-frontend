@@ -137,7 +137,9 @@ export function SettlementProofs({
                       />
                       <DialogFooter>
                         <DialogAction asChild>
-                          <ActionButton variant="neutralWeak">닫기</ActionButton>
+                          <ActionButton variant="neutralWeak" data-analytics-public>
+                            닫기
+                          </ActionButton>
                         </DialogAction>
                       </DialogFooter>
                     </DialogContent>
@@ -197,7 +199,9 @@ export function SettlementProofs({
                       />
                       <DialogFooter>
                         <DialogAction asChild>
-                          <ActionButton variant="neutralWeak">닫기</ActionButton>
+                          <ActionButton variant="neutralWeak" data-analytics-public>
+                            닫기
+                          </ActionButton>
                         </DialogAction>
                       </DialogFooter>
                     </DialogContent>
