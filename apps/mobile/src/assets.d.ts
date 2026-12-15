@@ -1,5 +1,10 @@
+/** Metro가 앱 번들에 포함한 로컬 자산의 숫자형 ID를 선언합니다. */
+declare module '*.png' {
+  const asset: number;
+  export default asset;
+}
+
 declare module '*.ttf' {
-  // Metro는 번들에 포함한 폰트 파일을 숫자형 자산 ID로 변환합니다.
   const asset: number;
   export default asset;
 }

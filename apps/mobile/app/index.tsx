@@ -1,6 +1,7 @@
 /** 앱 내부 탐색은 WebView에 유지하고 외부 링크는 OS 실행·복구 경계로 전달한다. */
 import { YAPP_PLUS_WEBVIEW_USER_AGENT_TOKEN } from '@yapp-plus/app-bridge';
 import { Mask } from '@sentry/react-native';
+import { useState } from 'react';
 import {
   reportWebViewLoadError,
   reportWebViewHttpError,
@@ -11,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BridgeWebView, useSyncSafeAreaInsets, useSyncAppLifecycleState } from '../src/bridge';
 import { useWebViewBackHandler } from '../src/use-webview-back-handler';
+import { WebLoadError } from '../src/web-load-error';
 import { resolveMobileWebUrl } from '../src/web-url';
 import { createExternalNavigation } from '../src/external-navigation';
 import { createWebViewNavigationHandler } from '../src/webview-navigation';
@@ -33,6 +35,8 @@ const handleShouldStartLoadWithRequest = createWebViewNavigationHandler({
 export default function WebViewScreen() {
   const safeAreaInsets = useSafeAreaInsets();
   const { handleNavigationStateChange, webViewRef } = useWebViewBackHandler();
+  // 문서 로드가 실패해도 WebKit에 남아 있는 이전 페이지를 VoiceOver에서 제외합니다.
+  const [hideWebContent, setHideWebContent] = useState(false);
 
   useSyncSafeAreaInsets(safeAreaInsets);
   useSyncAppLifecycleState();
@@ -40,7 +44,12 @@ export default function WebViewScreen() {
   return (
     <Mask style={styles.container}>
       <BridgeWebView
-        onError={({ nativeEvent }) => reportWebViewLoadError(nativeEvent)}
+        accessibilityElementsHidden={hideWebContent}
+        onError={({ nativeEvent }) => {
+          setHideWebContent(true);
+          reportWebViewLoadError(nativeEvent);
+        }}
+        onLoad={() => setHideWebContent(false)}
         onHttpError={({ nativeEvent }) => reportWebViewHttpError(nativeEvent)}
         onContentProcessDidTerminate={reportWebViewProcessTermination}
         onRenderProcessGone={reportWebViewProcessTermination}
@@ -50,6 +59,7 @@ export default function WebViewScreen() {
         onNavigationStateChange={handleNavigationStateChange}
         onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
         contentInsetAdjustmentBehavior="never"
+        renderError={() => <WebLoadError onRetry={() => webViewRef.current?.reload()} />}
         renderLoading={() => (
           <View style={styles.loading}>
             <ActivityIndicator />
