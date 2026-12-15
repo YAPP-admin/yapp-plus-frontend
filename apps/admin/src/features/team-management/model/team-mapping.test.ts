@@ -5,7 +5,9 @@ import {
   getTeamPartCounts,
   getTeamsForFilter,
   getUnassignedMembers,
+  isTeamCompositionComplete,
   teamMappingSnapshotSchema,
+  type TeamPartCounts,
 } from '../index';
 
 const members = [
@@ -106,5 +108,29 @@ describe('팀 매핑 원본 검증', () => {
     const result = teamMappingSnapshotSchema.safeParse({ ...snapshot, status: 'before' });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toBe('팀 빌딩 전 상태에는 팀이 없어야 합니다.');
+  });
+});
+
+describe('팀 구성 완료 판정', () => {
+  const emptyCounts: TeamPartCounts = {
+    pm: 0,
+    design: 0,
+    android: 0,
+    ios: 0,
+    web: 0,
+    server: 0,
+    mobile: 0,
+    'ai-native': 0,
+    unassigned: 0,
+  };
+
+  it.each([
+    ['PM·Design이 모두 있는 팀', { pm: 1, design: 1, web: 2 }, true],
+    ['AI Native로만 구성된 팀', { 'ai-native': 3 }, true],
+    ['PM·Design과 AI Native가 함께 있는 팀', { pm: 1, design: 1, 'ai-native': 1 }, true],
+    ['Design이 없는 팀', { pm: 1, web: 2 }, false],
+    ['AI Native와 다른 개발 직군만 있는 팀', { 'ai-native': 2, web: 1 }, false],
+  ] as const)('%s의 완료 여부를 판정한다', (_, partial, expected) => {
+    expect(isTeamCompositionComplete({ ...emptyCounts, ...partial })).toBe(expected);
   });
 });

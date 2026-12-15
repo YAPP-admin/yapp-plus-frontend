@@ -297,6 +297,8 @@ const teamDefinitions = [
     serviceName: null,
     membershipIds: [40],
   },
+  // PM·Design 없이 AI Native로만 구성된 팀 사례다.
+  { teamId: 209, name: 'Synapse', serviceName: 'Synapse', membershipIds: [53, 54, 55] },
 ] as const;
 
 const candidateNames = [
@@ -352,7 +354,13 @@ const candidateNames = [
   '박다온',
   '오유진',
   '신도현',
+  '한지안',
+  '오태경',
+  '임소율',
 ] as const;
+
+/** AI Native로만 구성된 팀의 회원 활동 식별자다. */
+const aiNativeMembershipIds = new Set<number>([53, 54, 55]);
 
 const candidatePositions = ['PM', 'DESIGN', 'ANDROID', 'WEB', 'SERVER', 'IOS'] as const;
 
@@ -365,7 +373,9 @@ const teamIdByMembershipId = new Map<number, number>(
 export const adminTeamMemberCandidates = candidateNames.map((name, index) => {
   const membershipId = index + 1;
   const teamId = teamIdByMembershipId.get(membershipId) ?? null;
-  const position = candidatePositions[index % candidatePositions.length] ?? 'WEB';
+  const position = aiNativeMembershipIds.has(membershipId)
+    ? 'AI_NATIVE'
+    : (candidatePositions[index % candidatePositions.length] ?? 'WEB');
   const team = teamDefinitions.find((candidate) => candidate.teamId === teamId);
   return {
     membershipId,
