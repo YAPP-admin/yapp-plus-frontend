@@ -8,6 +8,7 @@ import { expect, it, vi } from 'vitest';
 import { detailQueryKey, list4QueryKey } from '@yapp-plus/api/generated';
 import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { SettlementEditPage } from './settlement-edit-page';
 
 vi.mock('@/features/auth', () => ({
@@ -34,7 +35,10 @@ function mount(
       />
     );
   }
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => events.push(event));
   return {
+    events,
     ...render(
       <QueryClientProvider client={client}>
         <Flow />
@@ -112,7 +116,7 @@ it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 �
 });
 
 it('수정 중 기수와 검색을 바꿔도 선택과 필터는 명단 왕복 후 유지한다', async () => {
-  const { user } = mount();
+  const { user, events } = mount();
   await user.click(await screen.findByRole('button', { name: /정산할 사람/ }));
   const generation = await screen.findByRole('combobox', { name: '기수' });
   expect(generation).toHaveTextContent('29기');
@@ -126,6 +130,12 @@ it('수정 중 기수와 검색을 바꿔도 선택과 필터는 명단 왕복 �
   expect(await screen.findByRole('combobox', { name: '기수' })).toHaveTextContent('27기');
   expect(screen.getByRole('searchbox')).toHaveValue('서');
   expect(screen.getByRole('checkbox', { name: '서야뿌' })).toBeChecked();
+  expect(events).toEqual([
+    {
+      name: 'settlement_roster_confirmed',
+      properties: { dining_id: '4', is_edit: true, participant_count: 7 },
+    },
+  ]);
 });
 
 it('선택한 기수가 삭제되면 최신 기수를 표시하고 기존 선택은 유지한다', async () => {
@@ -194,6 +204,7 @@ it('후보에 없는 기존 대상과 아직 조회되지 않은 대상의 선�
       return HttpResponse.json({
         settlementId: 7,
         isMe: true,
+        myAmount: 0,
         paymentStatus: null,
         statusChangedAt: null,
       });
@@ -220,12 +231,18 @@ it('revision 충돌은 초안을 보존하고 같은 revision 재전송을 막�
       return HttpResponse.json({ code: 'SETTLEMENT_REVISION_CONFLICT' }, { status: 409 });
     }),
   );
-  const { user, onSaved } = mount();
+  const { user, onSaved, events } = mount();
   const total = await screen.findByLabelText('총 금액');
   await user.clear(total);
   await user.type(total, '84000');
   await user.click(screen.getByRole('button', { name: '수정하기' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('현황으로 돌아가 다시 수정');
+  expect(events).toEqual([
+    {
+      name: 'settlement_submit_failed',
+      properties: { dining_id: '4', is_edit: true, error_type: 'conflict' },
+    },
+  ]);
   expect(total).toHaveValue('84000');
   expect(screen.getByRole('button', { name: '수정하기' })).toBeDisabled();
   expect(count).toBe(1);

@@ -1,7 +1,6 @@
-import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
+/** 정산 등록의 명단 단계입니다. 조회 실패 복구와 페이지 수명의 선택 초안을 연결합니다. */
 import { Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
-/** 정산 등록의 명단 단계입니다. 조회 실패 복구와 페이지 수명의 선택 초안을 연결합니다. */
 import { Fragment, Suspense, useId, useState, type ReactNode } from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { find3Options, list4Options, participantsOptions } from '@yapp-plus/api/generated';
@@ -15,6 +14,10 @@ import { usePhotoPicker } from '@/shared/lib/use-photo-picker';
 import { settlementCandidatesSchema } from '../model/settlement-candidates';
 import { SettlementRoster, type RosterFilter } from './settlement-roster';
 import { useSettlementSubmission } from '../model/use-settlement-submission';
+import {
+  useSettlementDraftAnalytics,
+  useSettlementStep,
+} from '../model/use-settlement-draft-analytics';
 import { useSettlementForm } from '../model/settlement-form';
 import { SettlementFormFields } from './settlement-form';
 import * as styles from './settlement-roster.css';
@@ -109,6 +112,7 @@ function SettlementCreateContent({
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>({ search: '', filter: '전체' });
   const [generationId, setGenerationId] = useState<number | null>(null);
   const submission = useSettlementSubmission(Number(diningId), apiOptions);
+  const analytics = useSettlementDraftAnalytics(Number(diningId), false);
   const draft = useSettlementForm(async (values) => {
     const saved = await submission.submit(
       {
@@ -122,6 +126,7 @@ function SettlementCreateContent({
       values.proofs,
     );
     if (saved) {
+      analytics.markSaved();
       onCreated?.(values.recipientUserIds.length);
     }
   });
@@ -131,11 +136,6 @@ function SettlementCreateContent({
       ...proofs,
       ...files.map((file) => ({ id: crypto.randomUUID(), file, status: 'pending' as const })),
     ]);
-  });
-
-  useScreenExposure({
-    name: 'settlement_create_started',
-    properties: { dining_id: diningId },
   });
 
   return (
@@ -150,6 +150,7 @@ function SettlementCreateContent({
           photo={photo}
           formId={formId}
           submission={submission}
+          analytics={analytics}
           rosterFilter={rosterFilter}
           setRosterFilter={setRosterFilter}
           generationId={generationId}
@@ -169,6 +170,7 @@ function SettlementCreateView({
   photo,
   formId,
   submission,
+  analytics,
   rosterFilter,
   setRosterFilter,
   generationId,
@@ -179,6 +181,7 @@ function SettlementCreateView({
   photo: ReturnType<typeof usePhotoPicker>;
   formId: string;
   submission: ReturnType<typeof useSettlementSubmission>;
+  analytics: ReturnType<typeof useSettlementDraftAnalytics>;
   rosterFilter: RosterFilter;
   setRosterFilter: (filter: RosterFilter) => void;
   generationId: number | null;
@@ -197,6 +200,7 @@ function SettlementCreateView({
       list4Options(apiOptions),
     ],
   });
+  useSettlementStep(step, analytics.recordStep);
   // 기수 API는 번호 내림차순 계약을 제공합니다.
   const generations = generationList.data.generations;
   const selectedGeneration = generations.some((item) => item.generationId === generationId)
@@ -255,7 +259,10 @@ function SettlementCreateView({
                   size="large"
                   variant="brandSolid"
                   disabled={selectedIds.length === 0}
-                  onClick={onAmountStep}
+                  onClick={() => {
+                    analytics.trackRosterConfirmed(selectedIds);
+                    onAmountStep();
+                  }}
                 >
                   다음
                 </ActionButton>

@@ -7,6 +7,7 @@ import { lazy, stackflow as createStackflow } from '@stackflow/react';
 import { seedPlugin } from '@seed-design/stackflow';
 import { type ComponentProps, type ReactNode } from 'react';
 import type { TabsState } from '@/app/navigation/tab';
+import { activityPopPlugin } from '@/shared/lib/activity-pop';
 import type { SettlementListSelection } from '@/pages/settlement';
 import './settlement-params';
 import type { QueryClient } from '@tanstack/react-query';
@@ -600,6 +601,7 @@ export function createStackflowApp(
     config,
     plugins: [
       basicRendererPlugin(),
+      activityPopPlugin(),
       accountBoundaryPlugin(),
       notificationNavigationPlugin(),
       historySync,

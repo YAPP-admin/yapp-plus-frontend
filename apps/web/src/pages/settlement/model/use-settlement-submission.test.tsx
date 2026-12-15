@@ -2,8 +2,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { listQueryKey } from '@yapp-plus/api/generated';
 import { useSettlementSubmission } from './use-settlement-submission';
 
@@ -15,14 +16,16 @@ const BODY = {
   perPersonAmount: 500,
   recipientUserIds: [2],
 } as const;
-function mount() {
+function mount(editing?: { settlementId: number; expectedRevision: number }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const result = renderHook(() => useSettlementSubmission(3, { baseUrl: apiBaseUrl }), {
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => events.push(event));
+  const result = renderHook(() => useSettlementSubmission(3, { baseUrl: apiBaseUrl }, editing), {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
-  return { ...result, client };
+  return { ...result, client, events };
 }
 const body = () => ({ ...BODY, recipientUserIds: [...BODY.recipientUserIds] });
 
@@ -78,12 +81,13 @@ it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 �
   expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 });
 
-it('사진 업로드 실패에서는 정산 생성을 호출하지 않는다', async () => {
+it('사진 업로드 실패에서는 정산 생성을 호출하지 않고 재시도 성공과 구분한다', async () => {
   let created = false;
   server.use(
     http.put(
       `${apiBaseUrl}/__development/settlement-images/:id`,
       () => new HttpResponse(null, { status: 500 }),
+      { once: true },
     ),
     http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, () => {
       created = true;
@@ -96,16 +100,63 @@ it('사진 업로드 실패에서는 정산 생성을 호출하지 않는다', a
       });
     }),
   );
-  const { result } = mount();
+  const { result, events } = mount();
+  const file = new File(['x'], 'r.png', { type: 'image/png' });
+  const submit = () => result.current.submit(body(), [{ id: 'proof', file, status: 'pending' }]);
   await act(async () => {
-    await result.current.submit(body(), [
-      { id: 'proof', file: new File(['x'], 'r.png', { type: 'image/png' }), status: 'pending' },
-    ]);
+    expect(await submit()).toBe(false);
   });
   expect(created).toBe(false);
   expect(result.current.error).toContain('사진을 업로드하지 못');
   expect(result.current.uncertain).toBe(false);
+  expect(events).toEqual([
+    {
+      name: 'settlement_proof_upload_failed',
+      properties: { dining_id: '3', is_edit: false, photo_count: 1, error_type: 'upload_failed' },
+    },
+  ]);
+  await act(async () => expect(await submit()).toBe(true));
+  expect(created).toBe(true);
+  expect(events.map((event) => event.name)).toEqual([
+    'settlement_proof_upload_failed',
+    'settlement_created',
+  ]);
 });
+
+it.each(['checksum_failed', 'presign_failed'])(
+  '수정 증빙 %s에서 기존 사진을 제외한다',
+  async (errorType) => {
+    const { result, events } = mount({ settlementId: 7, expectedRevision: 1 });
+    const file = new File(['x'], 'r.png', { type: 'image/png' });
+    if (errorType === 'checksum_failed') {
+      vi.spyOn(file, 'arrayBuffer').mockRejectedValue(new Error('사진 읽기 실패'));
+    } else {
+      server.use(
+        http.post(`${apiBaseUrl}/api/afterparties/3/settlement-images/presign`, () =>
+          HttpResponse.json({ message: '발급 실패' }, { status: 400 }),
+        ),
+      );
+    }
+    await act(async () => {
+      expect(
+        await result.current.submit(
+          body(),
+          [
+            { id: 'first', file, status: 'pending' },
+            { id: 'second', file, status: 'pending' },
+          ],
+          [101],
+        ),
+      ).toBe(false);
+    });
+    expect(events).toEqual([
+      {
+        name: 'settlement_proof_upload_failed',
+        properties: { dining_id: '3', is_edit: true, photo_count: 2, error_type: errorType },
+      },
+    ]);
+  },
+);
 
 it.each([400, 503])('생성 HTTP %s 응답은 거절과 불확실한 접수를 구분한다', async (status) => {
   server.use(
@@ -113,8 +164,18 @@ it.each([400, 503])('생성 HTTP %s 응답은 거절과 불확실한 접수를 �
       HttpResponse.json({ message: '실패' }, { status }),
     ),
   );
-  const { result } = mount();
+  const { result, events } = mount();
   await act(async () => expect(await result.current.submit(body(), [])).toBe(false));
+  expect(events).toEqual([
+    {
+      name: 'settlement_submit_failed',
+      properties: {
+        dining_id: '3',
+        is_edit: false,
+        error_type: status === 400 ? 'client_error' : 'server_error',
+      },
+    },
+  ]);
   expect(result.current.uncertain).toBe(status === 503);
   expect(result.current.error).not.toBeNull();
 });
@@ -159,7 +220,7 @@ it.each(['presign', 'create'])(
         );
       }),
     );
-    const { result, unmount, client } = mount();
+    const { result, unmount, client, events } = mount();
     await act(async () => {
       const pending = result.current.submit(body(), [
         { id: 'proof', file: new File(['x'], 'r.png', { type: 'image/png' }), status: 'pending' },
@@ -170,6 +231,7 @@ it.each(['presign', 'create'])(
       expect(await pending).toBe(false);
     });
     expect(calls).toEqual(stage === 'presign' ? ['presign'] : ['presign', 'put', 'create']);
+    expect(events).toEqual([]);
     client.clear();
   },
 );
@@ -182,11 +244,17 @@ it('저장 응답의 계약 오류는 중복 요청을 막고 확인을 안내�
       return HttpResponse.json({ settlementId: 9 }, { status: 201 });
     }),
   );
-  const { result } = mount();
+  const { result, events } = mount();
   await act(async () => {
     expect(await result.current.submit(body(), [])).toBe(false);
   });
   expect(calls).toBe(1);
   expect(result.current.uncertain).toBe(true);
   expect(result.current.error).toContain('등록 여부를 확인하지 못했어요');
+  expect(events).toEqual([
+    {
+      name: 'settlement_submit_failed',
+      properties: { dining_id: '3', is_edit: false, error_type: 'invalid_response' },
+    },
+  ]);
 });

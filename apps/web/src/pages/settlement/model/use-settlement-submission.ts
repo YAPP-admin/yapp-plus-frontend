@@ -1,6 +1,10 @@
 /** 생성 API로 사진을 순서대로 업로드한 뒤 정산을 저장합니다. PUT에는 회원 인증을 전달하지 않습니다. */
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
-import { getSettlementSavedEvent, type SettlementAnalyticsOriginal } from './settlement-analytics';
+import {
+  getSettlementSavedEvent,
+  getSettlementSubmitErrorType,
+  type SettlementAnalyticsOriginal,
+} from './settlement-analytics';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { calculateFileChecksum, useFileUpload } from '@/shared/lib/use-file-upload';
@@ -30,6 +34,22 @@ const UPLOAD_DESTINATION = zSettlementPhotoUploadResponse.required().extend({
 const RECEIPT = zSettlementDetailResponse.pick({ settlementId: true }).extend({
   settlementId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
+
+type UploadFailureType = 'checksum_failed' | 'presign_failed' | 'upload_failed';
+
+class UploadStepError extends Error {
+  constructor(readonly type: UploadFailureType) {
+    super('증빙 업로드에 실패했어요.');
+  }
+}
+
+async function runUploadStep<T>(type: UploadFailureType, action: () => Promise<T>): Promise<T> {
+  try {
+    return await action();
+  } catch {
+    throw new UploadStepError(type);
+  }
+}
 
 /** 실패 시 초안은 호출자가 유지합니다. 생성 응답이 불확실하면 중복 요청을 막고 상세 확인을 안내합니다. */
 export function useSettlementSubmission(
@@ -75,28 +95,41 @@ export function useSettlementSubmission(
     }
     setError(null);
     const imageIds: number[] = [...retainedImageIds];
+    const properties = { dining_id: String(afterpartyId), is_edit: !!editing };
     try {
       for (const { file } of proofs) {
-        const checksumSha256 = await calculateFileChecksum(file, signal);
-        const destination = UPLOAD_DESTINATION.parse(
-          await presign.mutateAsync({
-            signal,
-            path: { afterpartyId },
-            body: {
-              filename: file.name,
-              contentType: file.type,
-              sizeBytes: file.size,
-              checksumSha256,
-            },
-          }),
+        const checksumSha256 = await runUploadStep('checksum_failed', () =>
+          calculateFileChecksum(file, signal),
         );
-        await uploadFile(file, destination, signal);
+        const destination = await runUploadStep('presign_failed', async () =>
+          UPLOAD_DESTINATION.parse(
+            await presign.mutateAsync({
+              signal,
+              path: { afterpartyId },
+              body: {
+                filename: file.name,
+                contentType: file.type,
+                sizeBytes: file.size,
+                checksumSha256,
+              },
+            }),
+          ),
+        );
+        await runUploadStep('upload_failed', () => uploadFile(file, destination, signal));
         imageIds.push(destination.imageId);
       }
-    } catch {
+    } catch (cause) {
       if (signal.aborted) {
         return false;
       }
+      captureAnalyticsEvent(queryClient, {
+        name: 'settlement_proof_upload_failed',
+        properties: {
+          ...properties,
+          photo_count: proofs.length,
+          error_type: cause instanceof UploadStepError ? cause.type : 'unknown',
+        },
+      });
       setError('사진을 업로드하지 못했어요. 선택한 사진을 유지했으니 다시 시도해 주세요.');
       return false;
     } finally {
@@ -133,6 +166,10 @@ export function useSettlementSubmission(
       if (signal.aborted) {
         return false;
       }
+      captureAnalyticsEvent(queryClient, {
+        name: 'settlement_submit_failed',
+        properties: { ...properties, error_type: getSettlementSubmitErrorType(cause) },
+      });
       // 서버가 명시적으로 거절한 요청만 재시도합니다. 통신 실패는 생성 여부를 알 수 없습니다.
       if (editing && cause instanceof ApiError && cause.status === 409) {
         setUncertain(true);
