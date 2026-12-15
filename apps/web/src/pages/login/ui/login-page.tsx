@@ -6,6 +6,7 @@ import { useFlow } from '@stackflow/react';
 import { useRef, useState } from 'react';
 import {
   getLoginFailureType,
+  isVerifiedLoginError,
   useAuthAnalytics,
   useNativeAuthSession,
   useNativeSignInMutation,
@@ -33,10 +34,16 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
   const signInMutation = useNativeSignInMutation({
     onSignupRequired: () => flow.replace('Signup', {}),
     onFailure: (result) => {
-      if (loginMethod.current) {
+      if (loginMethod.current && !(result?.status === 'ERROR' && result.code === 'BUSY')) {
         capture({
           name: 'login_failed',
-          properties: { method: loginMethod.current, error_type: getLoginFailureType(result) },
+          properties: {
+            method: loginMethod.current,
+            error_type: getLoginFailureType(result),
+            ...(result?.status === 'ERROR' && isVerifiedLoginError(result)
+              ? { error_code: result.code, retryable: result.retryable }
+              : {}),
+          },
         });
       }
       setErrorMessage(

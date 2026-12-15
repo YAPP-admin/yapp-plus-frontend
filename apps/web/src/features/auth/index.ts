@@ -38,3 +38,4 @@ export { AuthErrorBoundary } from './ui/auth-error-boundary';
 export { NativeSessionRecovery } from './ui/native-session-recovery';
 
 export { getLoginFailureType, useAuthAnalytics, type AuthAnalyticsEvent } from './model/analytics';
+export { isVerifiedLoginError } from './model/native-auth';
