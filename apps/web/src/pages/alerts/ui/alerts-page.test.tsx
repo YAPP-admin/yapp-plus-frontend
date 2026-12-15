@@ -1,3 +1,5 @@
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { memberNotificationFixture } from '@/mocks/member-notification-handlers';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createAppQueryClient } from '@/app/providers';
 import { NativeAuthSessionProvider } from '@/features/auth';
@@ -59,6 +61,8 @@ afterEach(() => {
 
 function renderPage() {
   const client = createAppQueryClient();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(client, capture);
   const view = render(
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
@@ -68,7 +72,7 @@ function renderPage() {
       </NativeAuthSessionProvider>
     </QueryClientProvider>,
   );
-  return { client, ...view };
+  return { client, capture, ...view };
 }
 
 it('일반 알림을 표시하고 POST 알림만 공지 상세 링크로 연결한다', async () => {
@@ -81,6 +85,24 @@ it('일반 알림을 표시하고 POST 알림만 공지 상세 링크로 연결�
     '/notices/2',
   );
   expect(screen.queryByRole('link', { name: /정기 세션/ })).not.toBeInTheDocument();
+});
+
+it('일반 알림과 공지 ID가 없는 알림을 눌러도 기록하지 않는다', async () => {
+  const user = userEvent.setup();
+  server.use(
+    http.get(`${apiBaseUrl}/api/users/me/notifications`, () =>
+      HttpResponse.json({
+        items: memberNotificationFixture.map((item) => ({ ...item, postId: null })),
+        nextCursor: null,
+      }),
+    ),
+  );
+  const { capture } = renderPage();
+  const list = within(await screen.findByRole('list', { name: '알림 목록' }));
+  expect(list.queryByRole('link')).not.toBeInTheDocument();
+  await user.click(list.getByText(/새 공지가 올라왔어요/));
+  await user.click(list.getByText(/정기 세션이 열려요/));
+  expect(capture).not.toHaveBeenCalled();
 });
 
 it('관찰 지점에서 다음 알림을 이어 붙인다', async () => {

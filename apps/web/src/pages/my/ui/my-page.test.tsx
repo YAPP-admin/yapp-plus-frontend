@@ -1,3 +1,4 @@
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import type { AuthResult } from '@yapp-plus/app-bridge';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createAppQueryClient } from '@/app/providers';
@@ -46,6 +47,8 @@ afterEach(() => {
 
 function renderPage(native = false, name?: string) {
   const client = createAppQueryClient();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(client, capture);
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
     const result = {
@@ -69,10 +72,31 @@ function renderPage(native = false, name?: string) {
       </NativeAuthSessionProvider>
     </QueryClientProvider>,
   );
-  return { client };
+  return { client, capture };
 }
 
 describe('MyPage', () => {
+  it('출석 규칙을 열 때마다 한 번만 기록하고 전송 실패에도 열고 닫을 수 있다', async () => {
+    const user = userEvent.setup();
+    const { capture } = renderPage();
+    capture.mockImplementation(() => {
+      throw new Error('분석 전송 실패');
+    });
+    const trigger = await screen.findByRole('button', { name: '출석 규칙 안내' });
+    await screen.findByText('92점');
+    expect(capture).not.toHaveBeenCalled();
+    const opened = { name: 'attendance_rules_viewed', properties: { source: 'my' } };
+    await user.click(trigger);
+    const dialog = await screen.findByRole('dialog', { name: '출석 규칙' });
+    expect(capture.mock.calls).toEqual([[opened]]);
+    await user.click(within(dialog).getByRole('button', { name: '확인' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(capture.mock.calls).toEqual([[opened]]);
+    await user.click(trigger);
+    expect(await screen.findByRole('dialog', { name: '출석 규칙' })).toBeVisible();
+    expect(capture.mock.calls).toEqual([[opened], [opened]]);
+  });
+
   it('세션 이름 대신 API 프로필과 소속 정보를 표시한다', async () => {
     renderPage(true, '세션에만 있는 이름');
     expect(await screen.findByText('테스트 회원')).toBeVisible();
