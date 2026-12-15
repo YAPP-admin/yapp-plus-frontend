@@ -241,6 +241,14 @@ export class AuthActions {
     if (!this.runtime.session.isCurrent(generation)) {
       return { status: AUTH_STATUS.cancelled };
     }
+    if (!result.response && result.error !== undefined) {
+      const timeout = result.error instanceof Error && result.error.name === 'TimeoutError';
+      return {
+        status: AUTH_STATUS.error,
+        code: timeout ? AUTH_ERROR_CODE.timeout : AUTH_ERROR_CODE.network,
+        retryable: true,
+      };
+    }
     if (result.data === undefined) {
       return { status: AUTH_STATUS.error, code: AUTH_ERROR_CODE.server, retryable: true };
     }
