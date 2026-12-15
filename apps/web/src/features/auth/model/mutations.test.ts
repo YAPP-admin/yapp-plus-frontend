@@ -17,7 +17,7 @@ import {
   type NativeAuthCallbacks,
 } from './mutations';
 import { nativeSessionQueryKey, nativeSessionQueryOptions } from './session';
-import { configureAnalyticsCapture } from '@/shared/lib/analytics/capture';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 
 const bridge = vi.hoisted(() => ({
   signInWithNative: vi.fn<() => Promise<AuthResult | undefined>>(),
@@ -177,6 +177,8 @@ it('로그인 도중 시작된 조회도 확정 결과를 덮지 않는다', asy
 
 it('중복 인증을 거절해도 첫 요청은 유지한다', async () => {
   const qc = client();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(qc, capture);
   const response = deferred<AuthResult>();
   bridge.signInWithNative.mockReturnValueOnce(response.promise);
   const notify = vi.fn<() => void>();
@@ -187,6 +189,29 @@ it('중복 인증을 거절해도 첫 요청은 유지한다', async () => {
   await first;
   expect(notify).toHaveBeenCalledTimes(1);
   expect(bridge.signInWithNative).toHaveBeenCalledTimes(1);
+  expect(capture.mock.calls.map(([event]) => event)).toEqual([
+    { name: 'login_started', properties: { method: 'google' } },
+    { name: 'login_completed', properties: { method: 'google', is_new_user: false } },
+  ]);
+});
+
+it('연속 재시도에서 변경한 로그인 수단을 각 시도와 완료에 기록한다', async () => {
+  const qc = client();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(qc, capture);
+  bridge.signInWithNative
+    .mockResolvedValueOnce({ status: 'ERROR', code: 'SERVER', retryable: true })
+    .mockResolvedValueOnce({ status: 'ERROR', code: 'NETWORK', retryable: true })
+    .mockResolvedValueOnce(signedIn());
+  await login(qc);
+  await login(qc);
+  await new MutationObserver(qc, nativeSignInMutationOptions(qc)).mutate({ input: 'apple' });
+  expect(capture.mock.calls.map(([event]) => event)).toEqual([
+    { name: 'login_started', properties: { method: 'google' } },
+    { name: 'login_started', properties: { method: 'google' } },
+    { name: 'login_started', properties: { method: 'apple' } },
+    { name: 'login_completed', properties: { method: 'apple', is_new_user: false } },
+  ]);
 });
 
 it('logout 진행 상태는 mutation이 소유하고 실패해도 세션과 계정 cache를 유지한다', async () => {
@@ -269,6 +294,8 @@ it('unmount 후 성공은 cache에만 반영하고 화면 callback은 호출하�
 
 it('onMutate 이후 무효화된 작업은 RPC를 시작하지 않는다', async () => {
   const qc = client();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(qc, capture);
   const gate = deferred<void>();
   const options = nativeSignInMutationOptions(qc);
   const started = vi.fn<() => void>();
@@ -290,6 +317,7 @@ it('onMutate 이후 무효화된 작업은 RPC를 시작하지 않는다', async
   gate.resolve();
   await pending;
   expect(bridge.signInWithNative).not.toHaveBeenCalled();
+  expect(capture).not.toHaveBeenCalled();
 });
 
 it('로그아웃 후 연속 로그인은 최신 호출의 화면 callback만 실행한다', async () => {
