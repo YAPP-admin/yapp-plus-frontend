@@ -1,5 +1,5 @@
 import type * as AuthFeature from '@/features/auth';
-import type { NativeAuthCallbacks } from '@/features/auth';
+import type { AuthAnalyticsEvent, NativeAuthCallbacks } from '@/features/auth';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -22,6 +22,8 @@ const auth = vi.hoisted(() => {
   return {
     state,
     signInMutate,
+    capture: vi.fn<(event: AuthAnalyticsEvent) => void>(),
+    isVerifiedLoginError: vi.fn<() => boolean>(() => false),
     useNativeSignInMutation: vi.fn<(callbacks?: NativeAuthCallbacks) => TestMutation>(
       (callbacks = {}) => {
         state.callbacks = callbacks;
@@ -38,7 +40,7 @@ vi.mock('@stackflow/react', () => ({ useFlow: () => flow }));
 vi.mock('@/features/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof AuthFeature>()),
   ...auth,
-  useAuthAnalytics: () => () => {},
+  useAuthAnalytics: () => auth.capture,
 }));
 beforeEach(() => vi.clearAllMocks());
 
@@ -162,5 +164,37 @@ describe('LoginPage', () => {
 
     expect(flow.replace).not.toHaveBeenCalled();
     expect(auth.signInMutate).toHaveBeenCalledWith('google');
+  });
+
+  it.each([
+    [
+      true,
+      { status: 'ERROR', code: 'NETWORK', retryable: true } as const,
+      { method: 'google', error_type: 'error', error_code: 'NETWORK', retryable: true },
+    ],
+    [
+      false,
+      { status: 'ERROR', code: 'INVALID_RESPONSE', retryable: false } as const,
+      { method: 'google', error_type: 'error' },
+    ],
+    [
+      false,
+      { status: 'UNAVAILABLE', code: 'NETWORK', retryable: true } as const,
+      { method: 'google', error_type: 'unavailable' },
+    ],
+    [false, undefined, { method: 'google', error_type: 'unknown' }],
+  ])('로그인 실패의 검증 여부 %s에 맞는 속성만 전송한다', (verified, result, properties) => {
+    auth.useNativeAuthSession.mockReturnValue({ isNative: true, phase: 'SIGNED_OUT' });
+    auth.isVerifiedLoginError.mockReturnValue(verified);
+    auth.signInMutate.mockImplementation(() => auth.state.callbacks.onFailure?.(result));
+    renderLoginPage();
+    fireEvent.click(screen.getByRole('button', { name: '구글로 계속하기' }));
+    expect(auth.capture).toHaveBeenCalledWith({ name: 'login_failed', properties });
+    expect(screen.getByRole('alertdialog')).toBeVisible();
+    fireEvent.click(screen.getByRole('link', { name: '제보하기' }));
+    expect(auth.capture).toHaveBeenLastCalledWith({
+      name: 'support_contact_clicked',
+      properties: { source_screen: 'login' },
+    });
   });
 });
