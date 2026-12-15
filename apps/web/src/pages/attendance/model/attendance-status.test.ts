@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 import type { AttendanceHistoryItemResponse } from '@yapp-plus/api/generated';
-import { attendanceLabels } from './attendance-status';
+import { attendanceLabels, isAbsenceWarning } from './attendance-status';
+
+it('결석 10회를 넘어도 경고를 유지한다', () => {
+  expect(isAbsenceWarning(11)).toBe(true);
+});
 
 const item = { sessionId: 1, sessionName: '세션' };
 it.each<[AttendanceHistoryItemResponse['attendanceDetails'], string]>([

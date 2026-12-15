@@ -1,4 +1,10 @@
+/** 출결 상세 상태를 표시 문구로 변환하고 화면과 분석에서 쓰는 경고 기준을 정의합니다. */
 import type { AttendanceHistoryItemResponse } from '@yapp-plus/api/generated';
+
+/** 결석 횟수가 경고 배너의 표시 기준에 도달했는지 판단합니다. */
+export function isAbsenceWarning(absentCount: number): boolean {
+  return absentCount >= 10;
+}
 
 type AttendanceDetail = AttendanceHistoryItemResponse['attendanceDetails'][number];
 const labels: Record<Exclude<AttendanceDetail, 'UNDECIDED'>, string> = {
