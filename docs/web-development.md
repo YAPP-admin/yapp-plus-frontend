@@ -188,6 +188,94 @@ export { HomePage } from './ui/home-page';
 홈과 마이페이지의 기본 본문·바로가기 스타일은 `shared/ui`에서 가져옵니다.
 화면 전용 스타일이 필요해지면 해당 슬라이스의 `ui`에 작성합니다.
 
+## 화면 노출과 사용자 행동 로깅
+
+먼저 [회원 앱 이벤트 계약](../specs/031-member-posthog/contracts/events.md)에서 발생 조건과
+허용 속성, 생략할 값을 확인합니다. 같은 이름의 이벤트라도 인앱 알림 클릭과
+[푸시 도달 추적](../specs/040-push-conversion-analytics/contracts/events.md)은 수집 경로가 다릅니다.
+
+### 이벤트 정의와 화면 노출
+
+페이지 전용 이벤트는 `pages/<화면>/model`에 둡니다. 순수 함수의 반환 타입에 이벤트 이름과
+필수 속성을 명시합니다. 입력은 이미 검증된 조회 결과에서 필요한 필드만 받습니다.
+뒤풀이 상세에서는 서버의 조사 상태를 그대로 쓰고, 알 수 없는 진입 경로는 생략합니다.
+
+```ts
+type DiningExposureInput = Required<Pick<AppAfterpartyDetailResponse, 'afterpartyId' | 'state'>>;
+type DiningViewedEvent = {
+  name: 'dining_viewed';
+  properties: { dining_id: string; survey_status: DiningExposureInput['state'] };
+};
+
+function createDiningViewedEvent(dining: DiningExposureInput): DiningViewedEvent {
+  return {
+    name: 'dining_viewed',
+    properties: { dining_id: String(dining.afterpartyId), survey_status: dining.state },
+  };
+}
+
+function useDiningExposure(dining: DiningExposureInput) {
+  useScreenExposure(() => createDiningViewedEvent(dining));
+}
+```
+
+화면에서는 조회 성공과 오류 처리가 끝난 위치에 `useDiningExposure(query.data)`를 연결합니다.
+`useScreenExposure`가 화면 활성 상태와 앱 전면 상태를 구독합니다. 같은 구간의 재조회는
+추가로 기록하지 않고, 다음 노출에서 최신 입력을 읽습니다. 화면별로 구독이나 중복 방지용
+상태를 만들지 않습니다. 일정의 정상 빈 목록은 노출에 포함합니다. 출석 점수가 미제공인 경우처럼
+노출 조건을 충족하지 않으면 훅을 조건부로 호출하지 말고 `useScreenExposure(null)`을 사용합니다.
+
+### 사용자 동작 연결
+
+사용자 동작은 모델 훅에서 전송 함수를 연결하고 화면에서 기존 핸들러 자리에 전달합니다.
+출석 규칙은 Dialog가 열릴 때만 기록합니다.
+
+```ts
+function useAttendanceRulesAnalytics() {
+  const client = useQueryClient();
+  return (open: boolean) => {
+    if (open) {
+      captureAnalyticsEvent(client, createAttendanceRulesViewedEvent());
+    }
+  };
+}
+```
+
+```tsx
+const handleOpenChange = useAttendanceRulesAnalytics();
+return <DialogRoot onOpenChange={handleOpenChange}>{children}</DialogRoot>;
+```
+
+알림함처럼 반복되는 항목은 목록에서 훅을 한 번 호출하고 실제 링크의 클릭에만 연결합니다.
+화면에서 SDK를 직접 호출하거나 전송 결과를 기다려 탐색하지 않습니다. 전송 실패는
+`captureAnalyticsEvent`에서 격리합니다. 분석용 추가 조회, 응답 객체 전체 복사, 개인 정보나
+본문 전달을 피하고 `shared`에서 페이지의 이벤트 타입을 가져오지 않습니다.
+
+### 수집 검증
+
+속성 변환은 순수 함수의 결과 전체를 비교합니다. 시점과 횟수는 화면 테스트에서 렌더링 전에
+해당 Provider와 같은 `QueryClient`에 수집 함수를 주입해 확인합니다.
+
+```tsx
+const client = createAppQueryClient();
+const events: AnalyticsEvent[] = [];
+configureAnalyticsCapture(client, (event) => events.push(event));
+render(
+  <QueryClientProvider client={client}>
+    <AttendanceRulesDialog>
+      <button type="button">출석 규칙 안내</button>
+    </AttendanceRulesDialog>
+  </QueryClientProvider>,
+);
+const user = userEvent.setup();
+await user.click(screen.getByRole('button', { name: '출석 규칙 안내' }));
+await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '확인' }));
+expect(events).toEqual([{ name: 'attendance_rules_viewed', properties: { source: 'my' } }]);
+```
+
+노출은 미준비·재조회·활성화·전면 복귀 순서로, 클릭은 실제 동작 전후로 횟수를 확인합니다.
+전송 함수가 예외를 던지는 경우에도 Dialog 조작과 링크 이동이 완료되는지 검증합니다.
+
 ## Stackflow 탐색 계약
 
 `stackflow/src/stack.tsx`의 Activity route와 typed params가 URL·fallback 계약의 단일 진실
