@@ -17,14 +17,17 @@ function StudyExample({
   initialTab,
   weeks,
   posts,
+  canCreateCertification,
 }: {
   study: StudyDetail;
   initialTab: StudyDetailTab;
   weeks: readonly StudyActivityWeek[];
   posts: readonly StudyCertificationPost[];
+  canCreateCertification: boolean;
 }) {
   const [tab, setTab] = useState(initialTab);
   const [openedPost, setOpenedPost] = useState('');
+  const [certificationTarget, setCertificationTarget] = useState('');
   return (
     <StudyDetailPage
       study={study}
@@ -38,10 +41,19 @@ function StudyExample({
             weeks={weeks}
             posts={posts}
             onOpenPost={setOpenedPost}
+            canCreateCertification={canCreateCertification}
+            onCreateCertification={({ studyId, weekId }) =>
+              setCertificationTarget(`${studyId} · ${weekId}`)
+            }
           />
           {openedPost && (
             <Box px="x5">
               <Text as="p">선택한 게시물: {openedPost}</Text>
+            </Box>
+          )}
+          {certificationTarget && (
+            <Box px="x5">
+              <Text as="p">인증 진입: {certificationTarget}</Text>
             </Box>
           )}
         </>
@@ -69,6 +81,7 @@ const meta = {
     initialTab: 'participants',
     weeks: studyActivityWeeksFixture,
     posts: studyActivityPostsFixture,
+    canCreateCertification: true,
   },
 } satisfies Meta<typeof StudyExample>;
 export default meta;
@@ -83,6 +96,17 @@ export const Activity: Story = { name: '활동 인증', args: { initialTab: 'act
 export const ActivityEmpty: Story = {
   name: '게시물 없음',
   args: { initialTab: 'activity', posts: [] },
+};
+export const ActivityReadOnly: Story = {
+  name: '인증 작성 불가',
+  args: { initialTab: 'activity', canCreateCertification: false },
+};
+export const ActivityNoCurrentWeek: Story = {
+  name: '이번 주 없음',
+  args: {
+    initialTab: 'activity',
+    weeks: studyActivityWeeksFixture.map((week) => ({ ...week, isCurrent: false })),
+  },
 };
 export const ActivityPreviousOnly: Story = {
   name: '지난 주 게시물만 있음',
