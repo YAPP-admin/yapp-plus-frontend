@@ -1,6 +1,6 @@
 /** 소모임 주차별 활동 상태를 표시합니다. 주차와 도장 상태는 상위 입력을 따릅니다. */
 import { Box, Grid, VisuallyHidden, VStack } from '@seed-design/react';
-import { ResultSection, Text } from '@yapp-plus/ui';
+import { ActionButton, ResultSection, Text } from '@yapp-plus/ui';
 import { MoimPost } from '@/features/moim-post';
 import type { StudyActivityWeek, StudyCertificationPost } from '../model/study-activity';
 import doneStamp from './stamp-done.png';
@@ -13,18 +13,26 @@ const STAMP_LABELS = {
   pending: '활동 인증 대기',
 } as const;
 
+/** 상위가 검수 입력과 탐색을 소유하며 인증 진입에는 현재 소모임과 이번 주 ID를 전달합니다. */
+export type StudyActivityProps = {
+  studyId: string;
+  weeks: readonly StudyActivityWeek[];
+  posts: readonly StudyCertificationPost[];
+  canCreateCertification: boolean;
+  onCreateCertification: (target: { studyId: string; weekId: string }) => void;
+  onOpenPost: (postId: string) => void;
+};
+
 /** 주차와 게시물 순서는 입력을 따르며 다른 소모임이나 없는 주차의 게시물은 제외합니다. */
 export function StudyActivity({
   studyId,
   weeks,
   posts,
   onOpenPost,
-}: {
-  studyId: string;
-  weeks: readonly StudyActivityWeek[];
-  posts: readonly StudyCertificationPost[];
-  onOpenPost: (postId: string) => void;
-}) {
+  canCreateCertification,
+  onCreateCertification,
+}: StudyActivityProps) {
+  const currentWeek = weeks.find((week) => week.isCurrent);
   const groups = posts.reduce((grouped, post) => {
     const week = weeks.find((item) => item.id === post.weekId);
     if (post.studyId === studyId && week) {
@@ -95,6 +103,23 @@ export function StudyActivity({
             ))}
           </Box>
         ))
+      )}
+      {canCreateCertification && (
+        <Box px="x5" py="x3" className={styles.footer}>
+          <ActionButton
+            type="button"
+            variant="brandSolid"
+            className={styles.submit}
+            disabled={!currentWeek}
+            onClick={() => {
+              if (currentWeek && canCreateCertification) {
+                onCreateCertification({ studyId, weekId: currentWeek.id });
+              }
+            }}
+          >
+            인증하기
+          </ActionButton>
+        </Box>
       )}
     </>
   );

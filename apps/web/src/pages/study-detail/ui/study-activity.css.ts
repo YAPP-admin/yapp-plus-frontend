@@ -8,6 +8,15 @@ export const section = style({ borderTop: `8px solid ${vars.$color.bg.layerBasem
 
 export const heading = style({ borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}` });
 
+export const footer = style({
+  position: 'sticky',
+  bottom: 0,
+  borderTop: `1px solid ${vars.$color.stroke.neutralSubtle}`,
+  background: vars.$color.bg.layerDefault,
+});
+
+export const submit = style({ width: '100%', minHeight: '52px' });
+
 export const emptyStamp = style({ borderRadius: vars.$radius.full });
 
 export const pending = style({
