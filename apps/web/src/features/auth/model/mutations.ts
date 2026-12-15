@@ -86,6 +86,8 @@ const notifyOperation = (
 
 /** mutationFn에서도 RPC 시작 전 세대를 검사할 수 있도록 onMutate 문맥을 공유합니다. */
 type AuthInput<Input> = { input: Input; operation?: AuthOperation };
+const isLoginMethod = (input: unknown): input is 'apple' | 'google' =>
+  input === 'apple' || input === 'google';
 
 /** 인증 시작·결과 반영·작업 해제를 React Query lifecycle에 연결합니다. */
 const authMutationOptions = <Input>(
@@ -101,6 +103,15 @@ const authMutationOptions = <Input>(
   ) => {
     if (!operation) {
       return;
+    }
+
+    if (
+      kind === 'authenticate' &&
+      isLoginMethod(input) &&
+      result?.status === 'CANCELLED' &&
+      isCurrentAuthOperation(client, operation)
+    ) {
+      captureAuthEvent(client, { name: 'login_cancelled', properties: { method: input } });
     }
 
     // 식별 초기화 전에 탈퇴 완료를 기록합니다. 늦은 계정 응답은 제외합니다.
@@ -127,10 +138,15 @@ const authMutationOptions = <Input>(
       variables.operation = beginAuthOperation(client, kind);
       return variables.operation;
     },
-    mutationFn: ({ input, operation }) =>
-      operation && isCurrentAuthOperation(client, operation)
-        ? request(input)
-        : Promise.resolve({ status: 'CANCELLED' }),
+    mutationFn: ({ input, operation }) => {
+      if (!operation || !isCurrentAuthOperation(client, operation)) {
+        return Promise.resolve({ status: 'CANCELLED' });
+      }
+      if (kind === 'authenticate' && isLoginMethod(input)) {
+        captureAuthEvent(client, { name: 'login_started', properties: { method: input } });
+      }
+      return request(input);
+    },
     onSuccess: (result, variables, operation) => complete(result, operation, variables.input),
     onError: (error, _input, operation) => {
       if (error instanceof AuthBusyError) {

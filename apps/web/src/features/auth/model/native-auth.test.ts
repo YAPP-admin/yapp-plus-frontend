@@ -1,13 +1,26 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getNativeSession } from './native-auth';
+import { getNativeSession, isVerifiedLoginError, signInWithNative } from './native-auth';
 
 const bridge = vi.hoisted(() => ({
   getSession: vi.fn<() => Promise<unknown>>(),
+  signIn: vi.fn<() => Promise<unknown>>(),
 }));
 vi.mock('@yapp-plus/app-bridge/web', () => ({ getAppBridge: () => bridge }));
 afterEach(() => {
   vi.restoreAllMocks();
   bridge.getSession.mockReset();
+  bridge.signIn.mockReset();
+});
+
+it('검증된 로그인 오류만 상세 분석에 허용한다', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
+  bridge.signIn.mockResolvedValueOnce({ status: 'ERROR', code: 'NETWORK', retryable: true });
+  const valid = await signInWithNative('google');
+  expect(isVerifiedLoginError(valid)).toBe(true);
+  bridge.signIn.mockResolvedValueOnce({ status: 'ERROR', code: 'secret', retryable: true });
+  const invalid = await signInWithNative('google');
+  expect(invalid).toEqual({ status: 'ERROR', code: 'INVALID_RESPONSE', retryable: false });
+  expect(isVerifiedLoginError(invalid)).toBe(false);
 });
 
 it('일반 브라우저에서는 native RPC를 호출하지 않는다', async () => {

@@ -17,6 +17,7 @@ import {
   type NativeAuthCallbacks,
 } from './mutations';
 import { nativeSessionQueryKey, nativeSessionQueryOptions } from './session';
+import { configureAnalyticsCapture } from '@/shared/lib/analytics/capture';
 
 const bridge = vi.hoisted(() => ({
   signInWithNative: vi.fn<() => Promise<AuthResult | undefined>>(),
@@ -58,6 +59,18 @@ beforeEach(() => {
   vi.resetAllMocks();
   bridge.signOutNative.mockResolvedValue({ status: 'SIGNED_OUT' });
   bridge.signInWithNative.mockResolvedValue(signedIn());
+});
+
+it('직접 로그인 취소는 시작과 취소만 기록하며 분석 오류는 인증을 막지 않는다', async () => {
+  const qc = client();
+  const events: string[] = [];
+  configureAnalyticsCapture(qc, (event) => {
+    events.push(event.name);
+    throw new Error('capture failure');
+  });
+  bridge.signInWithNative.mockResolvedValueOnce({ status: 'CANCELLED' });
+  await expect(login(qc)).resolves.toEqual({ status: 'CANCELLED' });
+  expect(events).toEqual(['login_started', 'login_cancelled']);
 });
 
 it.each([

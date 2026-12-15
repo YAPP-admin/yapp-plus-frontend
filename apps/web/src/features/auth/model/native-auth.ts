@@ -2,6 +2,7 @@
 
 import {
   isYappPlusWebViewUserAgent,
+  authResultSchema,
   normalizeAuthResult,
   type AuthProvider,
   type AuthResult,
@@ -19,6 +20,12 @@ export const isNativeWebView = (userAgent = getBrowserUserAgent()): boolean =>
 
 const getNativeBridge = (): LinkedAppBridge | undefined =>
   isNativeWebView() ? getAppBridge() : undefined;
+
+const verifiedErrors = new WeakSet();
+
+/** 직접 로그인에서 검증된 브리지 오류만 상세 분석 속성에 사용할 수 있습니다. */
+export const isVerifiedLoginError = (result: AuthResult | undefined): boolean =>
+  result?.status === 'ERROR' && verifiedErrors.has(result);
 
 /** 개발 중 브릿지 연결 문제를 진단하되 인증 자격과 응답 본문은 기록하지 않습니다. */
 const traceNativeBridge = (
@@ -43,7 +50,12 @@ export const signInWithNative = async (provider: AuthProvider): Promise<AuthResu
   }
   traceNativeBridge('signIn', 'requested');
   try {
-    const result = normalizeAuthResult(await bridge.signIn({ provider }));
+    const response = await bridge.signIn({ provider });
+    const parsed = authResultSchema.safeParse(response);
+    const result = parsed.success ? parsed.data : normalizeAuthResult(response);
+    if (parsed.success && result?.status === 'ERROR') {
+      verifiedErrors.add(result);
+    }
     traceNativeBridge('signIn', 'received');
     return result;
   } catch (error) {

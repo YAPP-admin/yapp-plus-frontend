@@ -1,15 +1,21 @@
 /** 인증 이벤트의 허용 속성과 전송 주입을 소유합니다. SDK는 app 레이어가 연결합니다. */
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
-import type { AuthResult } from '@yapp-plus/app-bridge';
+import type { AuthErrorCode, AuthResult } from '@yapp-plus/app-bridge';
 import type { AuthOperationKind } from './operations';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 /** 입력 원문 없이 인증 흐름에 필요한 고정 분류만 전달합니다. */
 export type AuthAnalyticsEvent =
+  | { name: 'login_started' | 'login_cancelled'; properties: { method: 'google' | 'apple' } }
   | { name: 'login_completed'; properties: { method: 'google' | 'apple'; is_new_user: boolean } }
   | {
       name: 'login_failed';
-      properties: { method: 'google' | 'apple'; error_type: 'unavailable' | 'error' | 'unknown' };
+      properties: {
+        method: 'google' | 'apple';
+        error_type: 'unavailable' | 'error' | 'unknown';
+        error_code?: AuthErrorCode;
+        retryable?: boolean;
+      };
     }
   | { name: 'signup_step_completed'; properties: { step: 'name' | 'phone' } }
   | { name: 'support_contact_clicked'; properties: { source_screen: 'login' | 'login_error' } }
