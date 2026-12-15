@@ -12,7 +12,18 @@ import {
   TextFieldTextarea,
   type BottomSheetRootProps,
 } from '@yapp-plus/ui';
-import { Suspense, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  Suspense,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { observeAppForeground } from '@/shared/lib/analytics/foreground';
 import type { FallbackProps } from 'react-error-boundary';
 import { useNativeAuthSession } from '@/features/auth';
 import { staticContentEnabled } from '@/features/static-content';
@@ -88,6 +99,14 @@ export function AttendanceReportSheet({
   ...props
 }: AttendanceReportSheetProps) {
   const { isNative } = useNativeAuthSession();
+  const recorded = useRef({ reviewed: false, formViewed: false, typeCompleted: false });
+  function recordOnce(key: keyof typeof recorded.current) {
+    if (recorded.current[key]) {
+      return false;
+    }
+    recorded.current[key] = true;
+    return true;
+  }
 
   if (staticContentEnabled()) {
     return (
@@ -115,6 +134,7 @@ export function AttendanceReportSheet({
       >
         <AttendanceReportContent
           {...props}
+          recordOnce={recordOnce}
           step={step}
           onEditStep={onEditStep}
           onReasonStep={onReasonStep}
@@ -184,15 +204,42 @@ function renderReportError(
 
 /** 입력 폼과 시트 닫기 처리를 함께 소유하여 handler 등록 단계를 없앱니다. */
 function AttendanceReportContent({
+  recordOnce,
   step,
   onEditStep,
   onReasonStep,
   onTypeStep,
   onComplete,
   ...props
-}: AttendanceReportSheetProps) {
+}: AttendanceReportSheetProps & {
+  recordOnce: (key: 'reviewed' | 'formViewed' | 'typeCompleted') => boolean;
+}) {
   const titleId = useId();
   const report = useAttendanceReport(onComplete);
+  const client = useQueryClient();
+  const reviewing = report.editing && step === 'entry';
+  const sessionId = report.target?.sessionId;
+  useEffect(() => {
+    if (!props.open || !report.reportable || sessionId === undefined) {
+      return undefined;
+    }
+    return observeAppForeground((foreground) => {
+      if (!foreground) {
+        return;
+      }
+      const key = reviewing ? 'reviewed' : 'formViewed';
+      if (!recordOnce(key)) {
+        return;
+      }
+      captureAnalyticsEvent(client, {
+        name: reviewing ? 'attendance_report_reviewed' : 'attendance_report_form_viewed',
+        properties: {
+          session_id: String(sessionId),
+          ...(!reviewing && { is_edit: report.editing }),
+        },
+      });
+    });
+  }, [client, props.open, recordOnce, report.editing, report.reportable, reviewing, sessionId]);
   const [submissionMessage, setSubmissionMessage] = useState('');
   const reasonCharacterCountId = useId();
   const typeErrorId = useId();
@@ -240,6 +287,12 @@ function AttendanceReportContent({
     }
     await form.validateField('types', 'submit');
     if (form.getFieldMeta('types')?.isValid) {
+      if (sessionId !== undefined && recordOnce('typeCompleted')) {
+        captureAnalyticsEvent(client, {
+          name: 'attendance_report_step_completed',
+          properties: { session_id: String(sessionId), is_edit: report.editing, step: 'type' },
+        });
+      }
       onReasonStep();
     } else {
       formRef.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
@@ -254,7 +307,6 @@ function AttendanceReportContent({
     }
   }
 
-  const reviewing = report.editing && step === 'entry';
   const content = reviewing ? (
     <AttendanceReportSummary
       values={report.initialValues}

@@ -50,11 +50,13 @@ export function getReportAbandonedProperties(
   types: AttendanceReportInput['types'],
   step: 'type' | 'reason',
   editing: boolean,
+  sessionId: number,
 ) {
   const reportTypes = getReportTypes(types);
   return {
     step,
     is_edit: editing,
+    session_id: String(sessionId),
     ...(reportTypes.length > 0 ? { report_types: reportTypes } : {}),
   };
 }

@@ -51,7 +51,7 @@ function SheetFlow({
       step={step}
       onEditStep={() => setStep('type')}
       onReasonStep={() => setStep('reason')}
-      onTypeStep={() => setStep('type')}
+      onTypeStep={() => setStep(step === 'type' ? 'entry' : 'type')}
       onComplete={onComplete}
       onOpenChange={onOpenChange}
     />
@@ -259,7 +259,180 @@ it('보고 내용을 확인하고 닫으면 폼 이탈로 기록하지 않는다
   const dialog = await screen.findByRole('dialog', { name: '보고한 출결 사유예요' });
   dialog.style.transform = 'none';
   await userEvent.keyboard('{Escape}');
+  expect(capture.mock.calls.map(([event]) => event)).toEqual([
+    {
+      name: 'attendance_report_reviewed',
+      properties: { session_id: String(week.session.sessionId) },
+    },
+  ]);
+});
+
+it('신규 작성에서 단계 왕복은 중복 기록하지 않고 닫은 단계와 세션을 기록한다', async () => {
+  const { client } = setup({ initialStep: 'entry' });
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(client, capture);
+  const user = await openReasonStep();
+  await user.click(screen.getByRole('button', { name: '이전' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.keyboard('{Escape}');
+  expect(capture.mock.calls.map(([event]) => event)).toEqual([
+    {
+      name: 'attendance_report_form_viewed',
+      properties: { session_id: String(week.session.sessionId), is_edit: false },
+    },
+    {
+      name: 'attendance_report_step_completed',
+      properties: { session_id: String(week.session.sessionId), is_edit: false, step: 'type' },
+    },
+    {
+      name: 'attendance_report_abandoned',
+      properties: {
+        session_id: String(week.session.sessionId),
+        is_edit: false,
+        step: 'reason',
+        report_types: ['LATE'],
+      },
+    },
+  ]);
+});
+
+it('기존 보고의 재작성과 단계 왕복에서 각 이벤트를 한 번 기록한다', async () => {
+  server.use(
+    http.get(`${reportUrl}/current-week`, () =>
+      HttpResponse.json({
+        reportId: 42,
+        types: ['LATE'],
+        type: 'LATE',
+        reason: '개인 일정',
+        submittedAt: null,
+      }),
+    ),
+  );
+  const { client } = setup({ initialStep: 'entry' });
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(client, capture);
+  const dialog = await screen.findByRole('dialog', { name: '보고한 출결 사유예요' });
+  dialog.style.transform = 'none';
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('button', { name: '다시 보고하기' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '이전' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.keyboard('{Escape}');
+  expect(capture.mock.calls.map(([event]) => event)).toEqual([
+    {
+      name: 'attendance_report_reviewed',
+      properties: { session_id: String(week.session.sessionId) },
+    },
+    {
+      name: 'attendance_report_form_viewed',
+      properties: { session_id: String(week.session.sessionId), is_edit: true },
+    },
+    {
+      name: 'attendance_report_step_completed',
+      properties: { session_id: String(week.session.sessionId), is_edit: true, step: 'type' },
+    },
+    {
+      name: 'attendance_report_abandoned',
+      properties: {
+        session_id: String(week.session.sessionId),
+        is_edit: true,
+        step: 'reason',
+        report_types: ['LATE'],
+      },
+    },
+  ]);
+});
+
+it('백그라운드에서 준비되면 전면 복귀 시 한 번만 폼 노출을 기록한다', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  const { client } = setup({ initialStep: 'entry' });
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(client, capture);
+  await screen.findByRole('checkbox', { name: '지각' });
   expect(capture).not.toHaveBeenCalled();
+  visibility.mockReturnValue('visible');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(capture).toHaveBeenCalledTimes(1);
+  visibility.mockReturnValue('hidden');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  visibility.mockReturnValue('visible');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(capture).toHaveBeenCalledTimes(1);
+  expect(capture).toHaveBeenCalledWith({
+    name: 'attendance_report_form_viewed',
+    properties: { session_id: String(week.session.sessionId), is_edit: false },
+  });
+});
+
+it('분석 전송 실패에도 작성과 제출이 완료된다', async () => {
+  const { client } = setup({ initialStep: 'entry' });
+  configureAnalyticsCapture(client, () => {
+    throw new Error('분석 전송 실패');
+  });
+  const user = await openReasonStep();
+  await user.type(screen.getByRole('textbox', { name: '사유' }), '개인 일정');
+  await user.click(screen.getByRole('button', { name: '제출하기' }));
+  await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+});
+
+it('유형 검증과 제출 실패 후 재시도 성공에 완료 이벤트를 한 번씩 기록한다', async () => {
+  let attempts = 0;
+  server.use(
+    http.post(reportUrl, () => {
+      attempts += 1;
+      return attempts === 1
+        ? HttpResponse.json({ code: 'INVALID_ATTENDANCE_REPORT' }, { status: 400 })
+        : HttpResponse.json({ sessionId: 1, submittedAt: '2026-11-07T04:00:00Z', reportId: 1 });
+    }),
+  );
+  const { client } = setup({ initialStep: 'entry' });
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(client, capture);
+  const user = userEvent.setup();
+  (await screen.findByRole('dialog')).style.transform = 'none';
+  await user.click(await screen.findByRole('button', { name: '다음' }));
+  expect(await screen.findByText('출결 유형을 선택해 주세요.')).toBeVisible();
+  expect(capture.mock.calls.map(([event]) => event.name)).toEqual([
+    'attendance_report_form_viewed',
+  ]);
+  await user.click(screen.getByRole('checkbox', { name: '지각' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await user.type(screen.getByRole('textbox', { name: '사유' }), '개인 일정');
+  await user.click(screen.getByRole('button', { name: '제출하기' }));
+  expect(await screen.findByRole('alert')).toBeVisible();
+  expect(capture.mock.calls.map(([event]) => event.name)).toEqual([
+    'attendance_report_form_viewed',
+    'attendance_report_step_completed',
+  ]);
+  await user.click(screen.getByRole('button', { name: '제출하기' }));
+  await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+  expect(capture.mock.calls.map(([event]) => event)).toEqual([
+    {
+      name: 'attendance_report_form_viewed',
+      properties: { session_id: String(week.session.sessionId), is_edit: false },
+    },
+    {
+      name: 'attendance_report_step_completed',
+      properties: { session_id: String(week.session.sessionId), is_edit: false, step: 'type' },
+    },
+    {
+      name: 'attendance_report_submitted',
+      properties: {
+        session_id: String(week.session.sessionId),
+        is_edit: false,
+        days_before_session: 0,
+        report_types: ['LATE'],
+        reason_length: 5,
+      },
+    },
+  ]);
 });
 
 it('과거 보고에 사유나 시각이 없으면 안내만 표시한다', async () => {
