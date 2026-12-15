@@ -616,6 +616,33 @@ describe('Stackflow FSD 화면 연결', () => {
     });
   });
 
+  it('인앱 알림 전송이 실패해도 공지 상세로 이동한다', async () => {
+    const user = userEvent.setup();
+    const opened: AnalyticsEvent[] = [];
+    window.history.replaceState({}, '', '/alerts');
+    renderStack({
+      reducedMotion: true,
+      capture(event) {
+        if (event.name === 'notification_opened') {
+          opened.push(event);
+          throw new Error('분석 전송 실패');
+        }
+      },
+    });
+    const alerts = await waitForTopHeading('알림');
+    const link = await alerts.findByRole('link', { name: /공지 알림: 새 공지가 올라왔어요/ });
+    expect(opened).toEqual([]);
+    await user.click(link);
+    await waitFor(() => expect(window.location.pathname).toBe('/notices/2'));
+    expect(await waitForTopHeading('사용자 테스트 결과 제출')).toBeTruthy();
+    expect(opened).toEqual([
+      {
+        name: 'notification_opened',
+        properties: { channel: 'in_app', notification_id: '3', notification_type: 'POST' },
+      },
+    ]);
+  });
+
   it('Alerts에서 다른 탭으로 이동하면 Alerts를 pop하고 탭을 replace한다', async () => {
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/alerts');
