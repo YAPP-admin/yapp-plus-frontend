@@ -166,6 +166,9 @@ export function maskReplayAttribute(name: string, value: string): string {
   if (key === '_csstext') {
     return value;
   }
+  if (key === 'rel' && value === 'stylesheet') {
+    return value;
+  }
   if (key === 'class') {
     return value
       .split(/\s+/)
