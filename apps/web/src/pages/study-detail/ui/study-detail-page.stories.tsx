@@ -1,9 +1,12 @@
 /** 탐색이나 API 없이 소모임 검수 입력과 상위의 탭 조합을 확인합니다. */
-import { Box } from '@seed-design/react';
+import { Box, Text } from '@seed-design/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import type { StudyActivityWeek } from '../model/study-activity';
-import { studyActivityWeeksFixture } from '../model/study-activity.fixture';
+import type { StudyActivityWeek, StudyCertificationPost } from '../model/study-activity';
+import {
+  studyActivityPostsFixture,
+  studyActivityWeeksFixture,
+} from '../model/study-activity.fixture';
 import type { StudyDetail, StudyDetailTab } from '../model/study-detail';
 import { studyDetailFixture } from '../model/study-detail.fixture';
 import { StudyDetailPage } from './study-detail-page';
@@ -13,19 +16,36 @@ function StudyExample({
   study,
   initialTab,
   weeks,
+  posts,
 }: {
   study: StudyDetail;
   initialTab: StudyDetailTab;
   weeks: readonly StudyActivityWeek[];
+  posts: readonly StudyCertificationPost[];
 }) {
   const [tab, setTab] = useState(initialTab);
+  const [openedPost, setOpenedPost] = useState('');
   return (
     <StudyDetailPage
       study={study}
       onBack={() => {}}
       selectedTab={tab}
       onTabChange={setTab}
-      activityContent={<StudyActivity weeks={weeks} />}
+      activityContent={
+        <>
+          <StudyActivity
+            studyId={study.id}
+            weeks={weeks}
+            posts={posts}
+            onOpenPost={setOpenedPost}
+          />
+          {openedPost && (
+            <Box px="x5">
+              <Text as="p">선택한 게시물: {openedPost}</Text>
+            </Box>
+          )}
+        </>
+      }
     />
   );
 }
@@ -44,7 +64,12 @@ const meta = {
       </Box>
     ),
   ],
-  args: { study: studyDetailFixture, initialTab: 'participants', weeks: studyActivityWeeksFixture },
+  args: {
+    study: studyDetailFixture,
+    initialTab: 'participants',
+    weeks: studyActivityWeeksFixture,
+    posts: studyActivityPostsFixture,
+  },
 } satisfies Meta<typeof StudyExample>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -55,6 +80,25 @@ export const Closed: Story = {
   args: { study: { ...studyDetailFixture, recruitment: 'closed', inquiry: null } },
 };
 export const Activity: Story = { name: '활동 인증', args: { initialTab: 'activity' } };
+export const ActivityEmpty: Story = {
+  name: '게시물 없음',
+  args: { initialTab: 'activity', posts: [] },
+};
+export const ActivityPreviousOnly: Story = {
+  name: '지난 주 게시물만 있음',
+  args: { initialTab: 'activity', posts: studyActivityPostsFixture.slice(1) },
+};
+export const ActivityMultiplePosts: Story = {
+  name: '한 주에 게시물 여러 개',
+  args: {
+    initialTab: 'activity',
+    posts: [
+      studyActivityPostsFixture[0],
+      { ...studyActivityPostsFixture[0], id: 'post-6-2' },
+      studyActivityPostsFixture[1],
+    ],
+  },
+};
 export const ActivityCompleted: Story = {
   name: '이번 주 인증 완료',
   args: {

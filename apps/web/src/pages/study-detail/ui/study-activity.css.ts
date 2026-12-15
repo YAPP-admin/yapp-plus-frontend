@@ -4,6 +4,10 @@ import { style } from '@vanilla-extract/css';
 
 export const weeks = style({ listStyleType: '" "', rowGap: vars.$dimension.x4 });
 
+export const section = style({ borderTop: `8px solid ${vars.$color.bg.layerBasement}` });
+
+export const heading = style({ borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}` });
+
 export const emptyStamp = style({ borderRadius: vars.$radius.full });
 
 export const pending = style({
