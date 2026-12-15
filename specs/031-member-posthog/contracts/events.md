@@ -159,10 +159,24 @@ reason_length는 최신 입력 계약에 맞춰 실제 제출 원문의 Unicode 
 
 ## 정산 노출 수집 경계
 
-- settlement_create_started는 후보 명단·본인 프로필 조회가 준비된 생성 폼에서 기록한다. 단계 변경·재조회는 새 노출이 아니다. 기존 정산 전체 건수는 이 화면에서 조회하지 않아 existing_settlement_count를 생략한다.
+- settlement_create_started는 후보 명단·본인 프로필·기수 조회가 모두 성공한 생성 폼의 최초 활성·전면 노출에 한 번 기록한다. 최초 실패 후 복구는 포함하고 같은 초안의 단계 변경·재조회·오류 복구·전면 복귀는 제외한다. 기존 정산 전체 건수는 이 화면에서 조회하지 않아 existing_settlement_count를 생략한다.
 - settlement_list_viewed는 회식별 보낼 금액 화면이 준비된 활성·전면 구간마다 기록한다. pending_count·pending_amount는 해당 회식의 전체 정산 페이지를 읽고 모든 송금 상세 조회가 성공했을 때만 미송금 건수·합계로 전달한다. 페이지가 남으면 속성을 생략한다. entry는 실제 진입 경로가 전달되지 않아 생략한다.
 - settlement_status_viewed는 서버 요약·회식 조회가 준비되면 기록한다. paid_ratio는 paidCount/debtorCount이며 분모 0은 생략한다. 명단 필터·페이지 로드·재조회는 새 노출이 아니다.
 - 세 화면은 useScreenExposure를 재사용한다. 오류·준비 화면·로딩을 정상 노출로 기록하지 않고 계좌·이름·사진·명단 원문은 전달하지 않는다.
+
+## 정산 작성 진행과 실패
+
+[YAP-160](https://linear.app/yappplus/issue/YAP-160)의 네 이벤트에는 검증한 dining_id:S와 is_edit:B를 공통으로 보낸다.
+
+| 이벤트                         | 추가 속성                   | 조건                                                                                                                   |
+| ------------------------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| settlement_roster_confirmed    | participant_count:N         | 유효한 명단에서 다음·선택 완료를 누를 때마다 정산자를 포함한 인원 기록                                                 |
+| settlement_proof_upload_failed | photo_count:N, error_type:S | 이번에 새로 업로드하려던 사진 수와 checksum_failed, presign_failed, upload_failed 중 하나                              |
+| settlement_submit_failed       | error_type:S                | 저장 결과에 따라 conflict(409), client_error(그 외 4xx), server_error(5xx), invalid_response(응답 검증 실패), unknown  |
+| settlement_create_abandoned    | step:S                      | 준비된 미저장 화면에서 뒤로 나갈 때 한 번. 생성은 roster → amount, 수정은 amount → roster 순으로 가장 멀리 진행한 단계 |
+
+단계 이동·단순 화면 해제·백그라운드·저장 후 복귀는 이탈에서 제외한다. 요청 취소·입력 오류·후속 재조회는 제출 실패에서 제외한다.
+검색어·명단·계좌·사진·오류 원문은 보내지 않는다.
 
 ## 정산 저장 수집 경계
 
