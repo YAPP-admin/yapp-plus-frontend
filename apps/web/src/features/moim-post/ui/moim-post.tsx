@@ -1,0 +1,113 @@
+/** 모임 게시물의 표시를 담당하며 반응·관리 동작과 화면 이동은 상위에서 조합합니다. */
+import type { ReactNode } from 'react';
+import { Avatar, HStack, VStack, VisuallyHidden } from '@seed-design/react';
+import { Badge, Text } from '@yapp-plus/ui';
+import { PostPhotos } from './post-photos';
+import * as styles from './moim-post.css';
+
+/** 시각과 주차는 상위에서 정한 표시값을 사용하고 사진은 입력 순서와 원본 주소를 보존합니다. */
+export type MoimPostData = {
+  id: string;
+  author: { name: string; profileImageSrc: string };
+  createdAtLabel: string;
+  body: string;
+  photos: readonly { src: string; alt: string }[];
+  likeCount: number;
+  commentCount: number;
+  isMine: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+} & (
+  | { kind: 'certification'; studyId: string; weekId: string; weekLabel: string }
+  | { kind: 'memory'; flashId: string }
+);
+
+/** 사진 선택은 전체보기의 0부터 시작하는 위치를 알립니다. 관리 슬롯은 허용된 동작만 담아 전달합니다. */
+export type MoimPostProps = {
+  post: MoimPostData;
+  onSelectPhoto?: (selection: { postId: string; index: number }) => void;
+  reactions?: ReactNode;
+  management?: ReactNode;
+} & (
+  | { variant: 'list'; onOpenPost: (postId: string) => void }
+  | { variant: 'detail'; onOpenPost?: never }
+);
+
+/** 목록은 게시물 열기와 사진 열기를 분리하고, 상세는 인증에만 주차를 표시합니다. */
+export function MoimPost({
+  post,
+  variant,
+  onOpenPost,
+  onSelectPhoto,
+  reactions,
+  management,
+}: MoimPostProps) {
+  const { author, createdAtLabel, body, photos, likeCount, commentCount } = post;
+  const detail = variant === 'detail';
+  const title = `${author.name}님의 ${post.kind === 'certification' ? '활동 인증' : '번개 기록'}`;
+  return (
+    <VStack
+      as="article"
+      aria-label={title}
+      gap="x3"
+      width="full"
+      minWidth="0"
+      bg="bg.layerDefault"
+      className={styles.post}
+      px={detail ? 'x4' : 'x5'}
+      pt={detail ? 'x3_5' : 'x5'}
+      pb="x5"
+    >
+      <HStack align="center" gap="x2_5">
+        <Avatar.Root key={author.profileImageSrc} size="36">
+          <Avatar.Image src={author.profileImageSrc} alt="" />
+          <Avatar.Fallback>{author.name.slice(0, 1)}</Avatar.Fallback>
+        </Avatar.Root>
+        <VStack gap="x0_5" minWidth="0" flexGrow={1}>
+          <Text textStyle="t4Bold">{author.name}</Text>
+          <Text textStyle="t3Regular" color="fg.neutralSubtle">
+            {createdAtLabel}
+          </Text>
+        </VStack>
+        {detail && post.kind === 'certification' && (
+          <Badge tone="neutral" variant="weak">
+            {post.weekLabel}
+          </Badge>
+        )}
+        {onOpenPost && (
+          <button
+            type="button"
+            aria-label={`${title} 상세 보기`}
+            className={styles.openPost}
+            onClick={() => onOpenPost(post.id)}
+          />
+        )}
+        {post.isMine && (post.canEdit || post.canDelete) && management && (
+          <div className={styles.control}>{management}</div>
+        )}
+      </HStack>
+      {photos.length > 0 && (
+        <PostPhotos key={post.id} post={post} variant={variant} onSelectPhoto={onSelectPhoto} />
+      )}
+      {body && (
+        <Text as="p" textStyle={detail ? 't5Regular' : 't4Regular'} className={styles.body}>
+          {body}
+        </Text>
+      )}
+      {reactions == null ? (
+        <HStack gap="x3" color="fg.neutralSubtle">
+          <Text textStyle="t3Regular" className={styles.likes}>
+            <VisuallyHidden>좋아요 </VisuallyHidden>
+            {likeCount}
+          </Text>
+          <Text textStyle="t3Regular" className={styles.comments}>
+            <VisuallyHidden>댓글 </VisuallyHidden>
+            {commentCount}
+          </Text>
+        </HStack>
+      ) : (
+        <div className={styles.control}>{reactions}</div>
+      )}
+    </VStack>
+  );
+}
