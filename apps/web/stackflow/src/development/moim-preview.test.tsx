@@ -73,3 +73,27 @@ it('전환·초기화는 하위 초안을 폐기하고 새 진입은 기본 예�
   expect(screen.getByRole('textbox')).toHaveValue('소모임 참여자');
   expect(JSON.stringify(MOIM_PREVIEW_SCENARIOS)).toBe(initial);
 });
+
+it('개발 목록에서 필터와 선택 결과를 확인하고 초기화·예시 전환으로 폐기한다', async () => {
+  const user = userEvent.setup();
+  render(<MoimPreviewContent />);
+  expect(screen.getByRole('tab', { name: '뒤풀이' })).toBeVisible();
+  expect(screen.getByRole('tab', { name: '모임', selected: true })).toBeVisible();
+  await user.click(screen.getByRole('radio', { name: '번개' }));
+  await user.click(screen.getByRole('button', { name: /한강 러닝/ }));
+  expect(screen.getByText('선택한 모임: flash · running')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '번개 만들기' }));
+  expect(screen.getByText('번개 만들기 선택')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
+  expect(screen.getByRole('radio', { name: '전체' })).toBeChecked();
+  expect(screen.getByLabelText('목록 동작 결과')).toBeEmptyDOMElement();
+  await user.click(screen.getByRole('radio', { name: '마감된 번개 참여자' }));
+  expect(screen.getByRole('button', { name: /공덕 저녁/ })).toHaveAccessibleName(/마감/);
+  await user.click(screen.getByRole('radio', { name: '소모임' }));
+  await user.click(screen.getByRole('button', { name: /iOS 아키텍처/ }));
+  await user.click(screen.getByRole('radio', { name: '빈 데이터' }));
+  expect(screen.getByRole('radio', { name: '전체' })).toBeChecked();
+  expect(screen.getByLabelText('목록 동작 결과')).toBeEmptyDOMElement();
+  expect(screen.getByText('아직 모임이 없어요.')).toBeVisible();
+  expect(screen.queryByRole('list', { name: '모임 목록' })).not.toBeInTheDocument();
+});
