@@ -12,7 +12,7 @@ export const post = style({
 });
 export const body = style({ whiteSpace: 'pre-wrap', margin: 0 });
 
-// 게시물 열기 위에 사진과 슬롯을 독립적으로 배치해 버튼을 중첩하지 않습니다.
+// 게시물 열기 위에 관리·반응 슬롯을 독립적으로 배치해 버튼을 중첩하지 않습니다.
 export const control = style({ position: 'relative', minWidth: 0 });
 const button = style({
   padding: 0,
@@ -37,20 +37,7 @@ const reaction = style({
 export const likes = style([reaction, { '::before': { maskImage: `url("${heart}")` } }]);
 export const comments = style([reaction, { '::before': { maskImage: `url("${messageCircle}")` } }]);
 
-export const grid = style({
-  display: 'grid',
-  height: 200,
-  gap: vars.$dimension.x1,
-  gridTemplateColumns: 'minmax(0, 1fr) 118px',
-  gridTemplateRows: 'repeat(2, minmax(0, 1fr))',
-  selectors: {
-    '&[data-count="1"]': { gridTemplateColumns: '1fr', gridTemplateRows: '1fr' },
-    '&[data-count="2"]': { gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr' },
-  },
-});
 export const carousel = style({
-  display: 'flex',
-  height: 260,
   overflowX: 'auto',
   overscrollBehaviorX: 'contain',
   scrollSnapType: 'x mandatory',
@@ -66,7 +53,6 @@ export const photo = style([
     backgroundColor: vars.$color.bg.neutralWeak,
     borderRadius: vars.$radius.r2,
     selectors: {
-      [`${grid} &:first-child`]: { gridRow: '1 / -1' },
       [`${carousel} &`]: {
         flex: '0 0 100%',
         scrollSnapAlign: 'start',

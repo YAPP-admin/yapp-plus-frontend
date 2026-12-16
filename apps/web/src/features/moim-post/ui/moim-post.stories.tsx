@@ -76,6 +76,7 @@ export const Detail: Story = {
 export const Memory: Story = { args: { post: FLASH } };
 export const OwnMemory: Story = { args: { post: FLASH, detail: true } };
 export const OnePhoto: Story = {
+  name: '본문 없는 목록 · 사진으로 상세 열기',
   args: { post: { ...FLASH, photos: PHOTOS.slice(0, 1), body: '' } },
 };
 export const TwoPhotos: Story = { args: { post: { ...STUDY, photos: PHOTOS.slice(0, 2) } } };

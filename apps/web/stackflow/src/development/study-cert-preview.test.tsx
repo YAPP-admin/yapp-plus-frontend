@@ -42,6 +42,7 @@ it('이번 주 등록 사진은 작성 종료 후에도 열리며 초기화하�
   const articles = activity().getAllByRole('article');
   expect(articles).toHaveLength(3);
   expect(articles[0]).toHaveTextContent('이번 주 새 글');
+  await user.click(activity().getByRole('button', { name: /김야뿌님의 활동 인증 상세 보기/ }));
   const photo = activity().getByRole('button', { name: /활동 인증 사진 1/ });
   const src = photo.querySelector('img')?.src;
   expect(src).toMatch(/^blob:/);
@@ -49,6 +50,7 @@ it('이번 주 등록 사진은 작성 종료 후에도 열리며 초기화하�
   await user.click(photo);
   expect(screen.getByRole('dialog', { name: '이미지 전체보기' })).toBeVisible();
   await user.keyboard('{Escape}');
+  await user.click(activity().getByRole('button', { name: '뒤로가기' }));
   await start();
   expect(activity().getByRole('textbox')).toHaveValue('');
   await user.click(activity().getByRole('button', { name: '뒤로가기' }));
@@ -145,7 +147,7 @@ it('같은 주차의 등록 글 중 선택한 글의 사진만 해제하고 검�
     await submit();
     await user.click(await screen.findByRole('button', { name: '확인' }));
     const article = findPost(body);
-    const src = article.getByRole('button', { name: /활동 인증 사진 1/ }).querySelector('img')?.src;
+    const src = article.getByAltText('활동 인증 사진 1').getAttribute('src');
     expect(src).toMatch(/^blob:/);
     return src;
   }

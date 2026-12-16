@@ -25,7 +25,7 @@ const POST: MoimPostData = {
   canDelete: false,
 };
 
-it.each([0, 1, 2, 3, 10])('사진 %i장의 목록에서 바로 열 사진과 남은 장수를 구분한다', (count) => {
+it.each([0, 1, 2, 3, 10])('사진 %i장의 목록에서 미리보기와 남은 장수를 구분한다', (count) => {
   render(
     <MoimPost
       post={{ ...POST, photos: PHOTOS.slice(0, count) }}
@@ -33,34 +33,9 @@ it.each([0, 1, 2, 3, 10])('사진 %i장의 목록에서 바로 열 사진과 남
       onOpenPost={vi.fn<(id: string) => void>()}
     />,
   );
-  expect(screen.queryAllByRole('button', { name: /사진 크게 보기/ })).toHaveLength(
-    Math.min(count, 2),
-  );
-  const more = screen.queryByRole('button', { name: /더 보기/ });
-  expect(more?.textContent).toBe(count > 2 ? `+${count - 2}` : undefined);
-});
-
-it('남은 사진부터 끝까지 탐색하고 닫으면 원래 버튼으로 돌아온다', async () => {
-  const user = userEvent.setup();
-  const onOpenPost = vi.fn<(id: string) => void>();
-  const onSelectPhoto = vi.fn<(selection: { postId: string; index: number }) => void>();
-  render(
-    <MoimPost post={POST} variant="list" onOpenPost={onOpenPost} onSelectPhoto={onSelectPhoto} />,
-  );
-  const trigger = screen.getByRole('button', { name: '사진 8장 더 보기' });
-  await user.click(trigger);
-  const dialog = screen.getByRole('dialog', { name: '이미지 전체보기' });
-  expect(within(dialog).getByAltText('활동 현장 3')).toHaveAttribute('src', '/photo-2.jpg');
-  expect(onSelectPhoto).toHaveBeenCalledExactlyOnceWith({ postId: 'post', index: 2 });
-  await user.keyboard('{ArrowRight>7/}');
-  expect(within(dialog).getByText('10 / 10')).toBeVisible();
-  expect(onSelectPhoto).toHaveBeenLastCalledWith({ postId: 'post', index: 9 });
-  expect(dialog).toHaveFocus();
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(trigger).toHaveFocus());
-  expect(onOpenPost).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: '김야뿌님의 활동 인증 상세 보기' }));
-  expect(onOpenPost).toHaveBeenCalledExactlyOnceWith('post');
+  expect(screen.getAllByRole('button')).toHaveLength(1);
+  expect(screen.queryAllByAltText(/활동 현장/)).toHaveLength(Math.min(count, 2));
+  expect(screen.queryByText(/^\+\d+$/)?.textContent).toBe(count > 2 ? `+${count - 2}` : undefined);
 });
 
 it('인증 상세에 주차와 긴 본문, 반응 수를 보이고 키보드로 선택한 사진을 연다', async () => {
