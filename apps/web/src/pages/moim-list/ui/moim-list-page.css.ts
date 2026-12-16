@@ -61,6 +61,14 @@ export const createButton = style({
   },
 });
 
+export const createButtonWithNavigation = style({
+  selectors: {
+    '&&': {
+      bottom: `calc(86px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`,
+    },
+  },
+});
+
 export const plus = style({
   width: vars.$dimension.x4,
   height: vars.$dimension.x4,

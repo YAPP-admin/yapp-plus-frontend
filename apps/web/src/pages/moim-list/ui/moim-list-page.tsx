@@ -2,6 +2,7 @@
 import { Chip, FloatingActionButton, HStack, RadioGroup, VStack } from '@seed-design/react';
 import { Badge, ResultSection, Text } from '@yapp-plus/ui';
 import { createPortal } from 'react-dom';
+import { useScreenActiveContext } from '@/shared/lib/screen-activity';
 import type { MoimFilter, MoimListItem } from '../model/moim-list';
 import * as styles from './moim-list-page.css';
 
@@ -17,6 +18,8 @@ type MoimListProps = {
   onFilterChange: (type: MoimFilter) => void;
   onSelect: (target: Pick<MoimListItem, 'type' | 'id'>) => void;
   onCreateFlash: () => void;
+  /** 하단 메뉴가 있는 화면에서 버튼 위치를 조정합니다. */
+  hasBottomNavigation?: boolean;
 };
 
 /** 필터는 상위가 제어합니다. 서로 다른 유형의 ID가 같을 수 있어 선택 시 둘 다 전달합니다. */
@@ -26,7 +29,9 @@ export function MoimListPage({
   onFilterChange,
   onSelect,
   onCreateFlash,
+  hasBottomNavigation = false,
 }: MoimListProps) {
+  const active = useScreenActiveContext();
   const visibleItems = filter === 'all' ? items : items.filter((item) => item.type === filter);
   return (
     <VStack as="section" aria-label="모임" px="x4" pt="x3" pb="x4" gap="x1" grow>
@@ -74,10 +79,16 @@ export function MoimListPage({
         </ul>
       )}
       {filter === 'flash' &&
+        active &&
         createPortal(
           <FloatingActionButton.Root
             type="button"
-            className={styles.createButton}
+            className={[
+              styles.createButton,
+              hasBottomNavigation && styles.createButtonWithNavigation,
+            ]
+              .filter(Boolean)
+              .join(' ')}
             aria-label="번개 만들기"
             onClick={() => onCreateFlash()}
           >

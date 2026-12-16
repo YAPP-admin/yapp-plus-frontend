@@ -2,6 +2,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MoimListPreview } from './moim-list-preview';
 import { DEFAULT_MOIM_SCENARIO } from './moim-preview-scenarios';
+import { CommunityMoim } from './community-moim';
+import { SnackbarProvider } from '@yapp-plus/ui';
 
 const meta = {
   title: '웹/모임 목록',
@@ -16,4 +18,12 @@ export const Study: Story = { args: { initialFilter: 'study' } };
 export const Flash: Story = { args: { initialFilter: 'flash' } };
 export const Empty: Story = {
   args: { scenario: { ...DEFAULT_MOIM_SCENARIO, data: { kind: 'empty' } } },
+};
+
+export const Community: Story = {
+  render: () => (
+    <SnackbarProvider>
+      <CommunityMoim onSelectStudy={() => {}} />
+    </SnackbarProvider>
+  ),
 };
