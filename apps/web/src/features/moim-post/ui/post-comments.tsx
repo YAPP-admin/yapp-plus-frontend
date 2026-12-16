@@ -1,8 +1,9 @@
 /** 게시물 상세의 댓글을 제공된 순서로 표시합니다. */
-import { Avatar, HStack, VStack } from '@seed-design/react';
+import { VStack } from '@seed-design/react';
 import { Text } from '@yapp-plus/ui';
 import type { MoimPostData } from './moim-post';
 import * as styles from './post-reactions.css';
+import { MoimPostCommentItem } from './post-comment-item';
 
 /** 작성자·시각은 표시용 값이며 본인 여부는 상위에서 지정합니다. */
 export type MoimPostComment = {
@@ -12,20 +13,27 @@ export type MoimPostComment = {
   createdAtLabel: string;
   body: string;
   isMine: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
 };
 
 /** 현재 게시물의 전체 댓글과 등록 안내 중인 댓글 ID를 받습니다. */
 export type MoimPostCommentsProps = {
   comments: readonly MoimPostComment[];
   highlightedCommentId?: string;
+  editingCommentId?: string;
+  onStartEdit: (commentId: string) => void;
+  onDeleteComment: (commentId: string) => void;
 };
 
-function revealNewComment(element: HTMLElement | null) {
-  element?.scrollIntoView({ block: 'nearest' });
-}
-
 /** 제목과 빈 상태는 같은 댓글 목록을 기준으로 표시합니다. */
-export function MoimPostComments({ comments, highlightedCommentId }: MoimPostCommentsProps) {
+export function MoimPostComments({
+  comments,
+  highlightedCommentId,
+  editingCommentId,
+  onStartEdit,
+  onDeleteComment,
+}: MoimPostCommentsProps) {
   return (
     <VStack
       as="section"
@@ -46,33 +54,15 @@ export function MoimPostComments({ comments, highlightedCommentId }: MoimPostCom
         </Text>
       ) : (
         <VStack as="ul" className={styles.list}>
-          {comments.map(({ id, author, createdAtLabel, body }) => (
-            <HStack
-              as="li"
-              key={id}
-              ref={id === highlightedCommentId ? revealNewComment : undefined}
-              className={styles.comment}
-              gap="x2_5"
-              px="x4"
-              py="x2"
-              bg={id === highlightedCommentId ? 'bg.brandWeak' : undefined}
-            >
-              <Avatar.Root size="36" className={styles.avatar}>
-                <Avatar.Image src={author.profileImageSrc} alt="" />
-                <Avatar.Fallback>{author.name.slice(0, 1)}</Avatar.Fallback>
-              </Avatar.Root>
-              <VStack flexGrow={1} minWidth="0" gap="x0_5">
-                <HStack justify="space-between" gap="x2">
-                  <Text textStyle="t3Bold">{author.name}</Text>
-                  <Text textStyle="t2Regular" color="fg.neutralSubtle">
-                    {createdAtLabel}
-                  </Text>
-                </HStack>
-                <Text as="p" textStyle="t4Regular" className={styles.body}>
-                  {body}
-                </Text>
-              </VStack>
-            </HStack>
+          {comments.map((comment) => (
+            <MoimPostCommentItem
+              key={comment.id}
+              comment={comment}
+              highlighted={comment.id === highlightedCommentId || comment.id === editingCommentId}
+              editDisabled={editingCommentId !== undefined && editingCommentId !== comment.id}
+              onStartEdit={onStartEdit}
+              onDeleteComment={onDeleteComment}
+            />
           ))}
         </VStack>
       )}
