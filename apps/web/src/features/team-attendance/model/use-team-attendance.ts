@@ -1,10 +1,12 @@
 /** 제출 mutation과 소유 폼의 수명을 연결한다. 계정·대상 전환은 폼을 다시 마운트한다. */
 import { revalidateLogic, useForm } from '@tanstack/react-form';
-import { useEffect, useRef } from 'react';
-import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
-import { getTeamCertSubmittedProperties } from './analytics';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import type { ApiError } from '@yapp-plus/api';
+import { find1Options } from '@yapp-plus/api/generated';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { createTeamCertSubmittedEvent, createTeamCertUploadFailedEvent } from './analytics';
+import { currentWeekQueryOptions } from './current-week-query';
 import {
   createTeamAttendanceFormSchema,
   SubmissionError,
@@ -77,9 +79,23 @@ export function useTeamAttendance(
       const current = new AbortController();
       controllerRef.current = current;
 
-      const properties = getTeamCertSubmittedProperties(queryClient, apiOptions, {
-        target,
-        selectedMembershipIds: value.selectedMembershipIds,
+      // 접수 성공으로 캐시가 무효화되기 전에 제출 시점의 값만 고정한다.
+      const session = queryClient.getQueryData(
+        currentWeekQueryOptions(apiOptions).queryKey,
+      )?.session;
+      const previous = queryClient.getQueryData(
+        find1Options({ ...apiOptions, path: { sessionId: target.sessionId } }).queryKey,
+      );
+      const submittedEvent = createTeamCertSubmittedEvent({
+        sessionId: target.sessionId,
+        teamId: target.teamId,
+        taggedMemberCount: value.selectedMembershipIds.length,
+        teamSize: target.members.length,
+        isResubmission: previous && previous.photo !== null,
+        session: session
+          ? { sessionId: session.sessionId, date: session.date, startTime: session.startTime }
+          : null,
+        now: Date.now(),
       });
       const request = submitPhoto(
         { target, photo, selectedMembershipIds: value.selectedMembershipIds },
@@ -91,15 +107,18 @@ export function useTeamAttendance(
         {
           // 호출별 콜백은 폼이 해제된 뒤 실행하지 않는다.
           onSuccess: (receipt) => {
-            captureAnalyticsEvent(queryClient, { name: 'team_cert_submitted', properties });
+            if (current.signal.aborted) {
+              return;
+            }
+            captureAnalyticsEvent(queryClient, submittedEvent);
             onSubmitted(receipt);
           },
           onError: (error) => {
             if (!current.signal.aborted && error instanceof SubmissionError) {
-              captureAnalyticsEvent(queryClient, {
-                name: 'team_cert_upload_failed',
-                properties: { error_type: error.kind, file_size_mb: photo.size / 1_000_000 },
-              });
+              captureAnalyticsEvent(
+                queryClient,
+                createTeamCertUploadFailedEvent(error.kind, photo.size),
+              );
             }
           },
         },
