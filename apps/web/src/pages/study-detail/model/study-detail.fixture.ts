@@ -1,4 +1,4 @@
-/** Storybook과 화면 테스트에서만 사용하는 가상 소모임입니다. */
+/** 개발 검수와 Storybook, 화면 테스트에서 사용하는 가상 소모임입니다. */
 import type { StudyDetail } from './study-detail';
 import coverUrl from './study-cover.png';
 

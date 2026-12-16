@@ -1,4 +1,6 @@
 /** DEV Activity가 가상 입력을 공급합니다. 제품 페이지는 이 모듈에 의존하지 않습니다. */
+import { useFlow } from '@stackflow/react';
+import { useStudySession } from './study-navigation';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Box, Text, VStack } from '@seed-design/react';
 import { ActivityLink } from '@/app/navigation/activity-link';
@@ -21,11 +23,24 @@ const formatActionAvailability = (allowed: boolean) => (allowed ? '가능' : '�
 
 /** 직접 진입의 부모는 route가 복원하며 일반 링크로 개발 목록에 복귀할 수 있습니다. */
 export function MoimPreview() {
+  const flow = useFlow();
+  const session = useStudySession();
   return (
     <ActivityScreen title="모임 개발 검수">
       <PageShell header={null} plain>
         <VStack gap="x4" py="x6" width="full" minWidth="0">
-          <MoimPreviewContent />
+          <MoimPreviewContent
+            onScenario={session.reset}
+            renderPreview={(scenario) => (
+              <>
+                <MoimListPreview
+                  scenario={scenario}
+                  onSelectStudy={(studyId) => flow.push('StudyDetailPreview', { studyId })}
+                />
+                {renderScenarioSummary(scenario)}
+              </>
+            )}
+          />
           <Box px="x5">
             <ActivityLink className={link} activityName="DevRoutes" activityParams={{}}>
               개발용 화면 목록으로
@@ -39,6 +54,7 @@ export function MoimPreview() {
 
 /** 하위 검수 UI는 예시를 props로 받습니다. 전환·초기화 시 하위 로컬 상태를 모두 폐기합니다. */
 export function MoimPreviewContent({
+  onScenario,
   renderPreview = (scenario) => (
     <>
       <MoimListPreview scenario={scenario} />
@@ -47,6 +63,7 @@ export function MoimPreviewContent({
     </>
   ),
 }: {
+  onScenario?: (scenario: MoimPreviewScenario) => void;
   renderPreview?: (scenario: MoimPreviewScenario) => ReactNode;
 }) {
   const [scenario, setScenario] = useState<MoimPreviewScenario>(DEFAULT_MOIM_SCENARIO);
@@ -69,9 +86,13 @@ export function MoimPreviewContent({
             const next = MOIM_PREVIEW_SCENARIOS.find((item) => item.id === id);
             if (next && next.id !== scenario.id) {
               setScenario(next);
+              onScenario?.(next);
             }
           }}
-          onReset={() => setRevision((value) => value + 1)}
+          onReset={() => {
+            setRevision((value) => value + 1);
+            onScenario?.(scenario);
+          }}
         />
       </Box>
       <VStack px="x5" as="section" gap="x2" aria-label="현재 검수 조건">

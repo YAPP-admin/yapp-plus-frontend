@@ -2083,3 +2083,38 @@ it('저장 중 시트를 닫아도 늦은 응답이 뒤풀이 상세를 추가�
   await waitForTopHeading('참석 여부');
   expect(window.location.pathname).toBe('/dining/1');
 });
+
+it('인증 상세 직접 진입 후 반응을 활동 목록에 반영하고 모임 목록까지 복귀한다', async () => {
+  const study = '/dev/moim/studies/preview-study';
+  window.history.replaceState({}, '', `${study}/certifications/post-5`);
+  renderStack({ reducedMotion: true });
+  await userEvent.click(
+    await screen.findByRole('button', { name: '좋아요 5' }, { timeout: 10000 }),
+  );
+  expect(screen.getByRole('button', { name: '좋아요 6', pressed: true })).toBeVisible();
+  act(() => window.history.back());
+  const activity = await waitForTopHeading('iOS 아키텍처 소모임');
+  await waitFor(() =>
+    expect(window.location.pathname + window.location.search).toBe(`${study}?tab=activity`),
+  );
+  expect(activity.getByRole('article', { name: /정야뿌님의 활동 인증/ })).toHaveTextContent(
+    /좋아요\s*6/,
+  );
+  act(() => window.history.back());
+  const list = await waitForTopHeading('모임 개발 검수');
+  await userEvent.click(list.getByRole('button', { name: /PM 주간 회고/ }));
+  await waitForTopHeading('PM 주간 회고');
+});
+
+it.each([
+  'missing',
+  'preview-study/certifications/missing',
+  'weekly/certifications/post-5',
+  'preview-study/certifications/post-6/edit',
+])('유효하지 않은 소모임 경로 %s에서 목록 복귀를 제공한다', async (path) => {
+  window.history.replaceState({}, '', `/dev/moim/studies/${path}`);
+  renderStack({ reducedMotion: true });
+  expect(
+    await screen.findByRole('link', { name: '모임 목록으로' }, { timeout: 10000 }),
+  ).toHaveAttribute('href', expect.stringMatching(/^\/dev\/moim\/?$/));
+});
