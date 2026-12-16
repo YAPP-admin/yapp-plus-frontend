@@ -188,6 +188,7 @@ describe('관리자 라우팅', () => {
   it('뒤풀이 상세에서 수정 화면으로 이동해 제목·일정을 저장하고 상세로 돌아온다', async () => {
     const user = userEvent.setup();
     let afterparty: AdminAfterpartyResponse = {
+      hyperlink: null,
       afterpartyId: 9001,
       generationId: 33,
       generationNumber: 33,
@@ -257,6 +258,7 @@ describe('관리자 라우팅', () => {
           content: '한 해를 마무리하며 함께 식사해요.',
           startsAt: '2099-12-12T09:00:00Z',
           deadline: '2020-12-10T14:59:00Z',
+          hyperlink: null,
           invitationRoles: ['STAFF'],
           state: 'CLOSED',
         } satisfies AdminAfterpartyResponse),

@@ -306,6 +306,7 @@ export function createApiMockHandlers(
           0,
         );
         const created: AdminAfterpartyResponse = {
+          hyperlink: body.hyperlink ?? null,
           afterpartyId,
           generationId,
           generationNumber: generation.generationNumber,

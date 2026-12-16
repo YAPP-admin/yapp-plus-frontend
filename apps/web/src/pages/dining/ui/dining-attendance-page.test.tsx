@@ -25,6 +25,8 @@ function mount(
     deadline,
     state: closed ? 'CLOSED' : 'OPEN',
     response,
+    hyperlink: null,
+    settlementOpen: false,
     attendingCount: response === 'UNANSWERED' ? null : 7,
   };
   server.use(http.get(`${apiBaseUrl}/api/afterparties/42`, () => HttpResponse.json(dining)));

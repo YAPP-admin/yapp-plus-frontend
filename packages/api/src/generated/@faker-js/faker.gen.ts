@@ -481,6 +481,7 @@ export const fakeErrorResponse = (options?: Options): ErrorResponse => {
       'SETTLEMENT_FORBIDDEN',
       'SETTLEMENT_REVISION_CONFLICT',
       'SETTLEMENT_FINANCIAL_EDIT_LOCKED',
+      'SETTLEMENT_VOTING_OPEN',
       'SETTLEMENT_UNAVAILABLE',
       'INVALID_AFTERPARTY_REQUEST',
       'AFTERPARTY_NOT_FOUND',
@@ -1557,6 +1558,9 @@ export const fakeAfterpartyCreateRequest = (options?: Options): AfterpartyCreate
       () => f.helpers.arrayElement(['PLAYER', 'OB', 'COMPLETED_MEMBER', 'DEFERRED', 'STAFF']),
       { count: { min: 1, max: 100 } },
     ),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { hyperlink: f.datatype.boolean() ? f.internet.url() : null }),
   };
 };
 
@@ -1622,6 +1626,7 @@ export const fakeAdminAfterpartyResponse = (options?: Options): AdminAfterpartyR
     ...(!resolveCondition(options?.includeOptional ?? true, f)
       ? {}
       : { counts: fakeAfterpartyCountsResponse(options) }),
+    hyperlink: f.datatype.boolean() ? f.internet.url() : null,
   };
 };
 
@@ -1758,6 +1763,9 @@ export const fakeAfterpartyUpdateRequest = (options?: Options): AfterpartyUpdate
     content: f.string.alpha({ length: { min: 1, max: 100 } }),
     startsAt: f.date.recent().toISOString(),
     deadline: f.date.recent().toISOString(),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { hyperlink: f.datatype.boolean() ? f.internet.url() : null }),
   };
 };
 
@@ -2174,6 +2182,7 @@ export const fakeAppAfterpartyListItemResponse = (
     ...(!resolveCondition(options?.includeOptional ?? true, f)
       ? {}
       : { state: f.helpers.arrayElement(['OPEN', 'CLOSED', 'ENDED']) }),
+    settlementOpen: f.datatype.boolean(),
   };
 };
 
@@ -2216,6 +2225,8 @@ export const fakeAppAfterpartyDetailResponse = (options?: Options): AppAfterpart
       ? {}
       : { response: f.helpers.arrayElement(['UNANSWERED', 'ATTENDING', 'NOT_ATTENDING']) }),
     attendingCount: f.datatype.boolean() ? f.number.int() : null,
+    hyperlink: f.datatype.boolean() ? f.internet.url() : null,
+    settlementOpen: f.datatype.boolean(),
   };
 };
 

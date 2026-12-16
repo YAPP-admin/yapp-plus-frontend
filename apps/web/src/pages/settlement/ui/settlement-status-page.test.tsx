@@ -199,6 +199,8 @@ it('회식 종료 여부와 무관하게 서버 정산 집계로 배지를 표�
         content: '안내',
         startsAt: '2026-03-21T09:30:00Z',
         state: 'OPEN',
+        hyperlink: null,
+        settlementOpen: false,
         attendingCount: 7,
       }),
     ),

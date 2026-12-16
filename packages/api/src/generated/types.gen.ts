@@ -85,6 +85,7 @@ export type ErrorResponse = {
     | 'SETTLEMENT_FORBIDDEN'
     | 'SETTLEMENT_REVISION_CONFLICT'
     | 'SETTLEMENT_FINANCIAL_EDIT_LOCKED'
+    | 'SETTLEMENT_VOTING_OPEN'
     | 'SETTLEMENT_UNAVAILABLE'
     | 'INVALID_AFTERPARTY_REQUEST'
     | 'AFTERPARTY_NOT_FOUND'
@@ -891,6 +892,10 @@ export type AfterpartyCreateRequest = {
    */
   deadline: string;
   invitationRoles: Array<'PLAYER' | 'OB' | 'COMPLETED_MEMBER' | 'DEFERRED' | 'STAFF'>;
+  /**
+   * 앞뒤 공백 제거 후 최대 2048자의 절대 HTTP(S) URL. 생략 또는 null이면 링크 없음.
+   */
+  hyperlink?: string | null;
 };
 
 export type AdminAfterpartyResponse = {
@@ -906,6 +911,7 @@ export type AdminAfterpartyResponse = {
   invitationRoles?: Array<'PLAYER' | 'OB' | 'COMPLETED_MEMBER' | 'DEFERRED' | 'STAFF'>;
   state?: 'OPEN' | 'CLOSED' | 'ENDED';
   counts?: AfterpartyCountsResponse;
+  hyperlink: string | null;
 };
 
 export type AfterpartyCountsResponse = {
@@ -1030,6 +1036,10 @@ export type AfterpartyUpdateRequest = {
    * 미래 시각, startsAt보다 이전
    */
   deadline: string;
+  /**
+   * 앞뒤 공백 제거 후 최대 2048자의 절대 HTTP(S) URL. 생략하면 유지, null이면 삭제.
+   */
+  hyperlink?: string | null;
 };
 
 export type UserProfileResponse = {
@@ -1466,6 +1476,10 @@ export type AppAfterpartyListItemResponse = {
   deadlineDisplay?: string;
   respondedCount?: number;
   state?: 'OPEN' | 'CLOSED' | 'ENDED';
+  /**
+   * 투표 마감 시각부터 true. 초대 등 사용자 권한은 별도 적용.
+   */
+  settlementOpen: boolean;
 };
 
 export type AppAfterpartyPageResponse = {
@@ -1487,6 +1501,11 @@ export type AppAfterpartyDetailResponse = {
    * 미응답이면 null, 참석/불참 응답 후 참석 수 공개
    */
   attendingCount: number | null;
+  hyperlink: string | null;
+  /**
+   * 투표 마감 시각부터 true. 초대 등 사용자 권한은 별도 적용.
+   */
+  settlementOpen: boolean;
 };
 
 export type SettlementListItemResponse = {
@@ -2363,7 +2382,7 @@ export type DetailErrors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**
@@ -2411,7 +2430,7 @@ export type UpdateErrors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**
@@ -2459,7 +2478,7 @@ export type PaymentErrors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**
@@ -3419,7 +3438,7 @@ export type ListErrors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**
@@ -3466,7 +3485,7 @@ export type CreateErrors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**
@@ -3513,7 +3532,7 @@ export type Presign1Errors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**
@@ -5349,6 +5368,10 @@ export type List5Data = {
   query?: {
     filter?: 'ALL' | 'OPEN' | 'CLOSED';
     cursor?: string;
+    /**
+     * INVITED는 참석 조사 대상 뒤풀이를 조회한다. SETTLEMENT는 조사 대상 여부와 응답에 관계없이 본인이 유효한 정산의 생성자이거나 현재 납부 대상인 뒤풀이를 조회한다. 납부 완료도 포함하며 기존 정산 접근 권한을 적용한다.
+     */
+    scope?: 'INVITED' | 'SETTLEMENT';
   };
   url: '/api/afterparties';
 };
@@ -5458,7 +5481,7 @@ export type SummaryErrors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**
@@ -5509,7 +5532,7 @@ export type RecipientsErrors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**
@@ -5557,7 +5580,7 @@ export type EditErrors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**
@@ -5607,7 +5630,7 @@ export type ParticipantsErrors = {
    */
   404: ErrorResponse;
   /**
-   * SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
+   * SETTLEMENT_VOTING_OPEN(투표 마감 전 신규 정산 후보 조회·사진 예약·생성), SETTLEMENT_REVISION_CONFLICT 또는 SETTLEMENT_FINANCIAL_EDIT_LOCKED
    */
   409: ErrorResponse;
   /**

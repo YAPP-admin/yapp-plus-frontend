@@ -43,10 +43,15 @@ export function createMemberDiningHandlers(baseUrl: string) {
         startsAt: date(-3),
         deadline: date(-4),
       },
-    ] satisfies Omit<AppAfterpartyDetailResponse, 'attendingCount'>[]
+    ] satisfies Omit<
+      AppAfterpartyDetailResponse,
+      'attendingCount' | 'settlementOpen' | 'hyperlink'
+    >[]
   ).map((item) => ({
     ...item,
     content: '세션 종료 후 함께 식사해요. 자세한 장소는 공지를 확인해 주세요.',
+    hyperlink: null,
+    settlementOpen: Date.parse(item.deadline) <= now,
     attendingCount: 7,
   })) satisfies AppAfterpartyDetailResponse[];
   const factory = createMswHandlers({ baseUrl });
@@ -85,13 +90,14 @@ export function createMemberDiningHandlers(baseUrl: string) {
       const filter = new URL(request.url).searchParams.get('filter');
       const items = dinings
         .filter((item) => !filter || filter === 'ALL' || item.state === filter)
-        .map(({ afterpartyId, title, startsAt, deadline, state }) => ({
+        .map(({ afterpartyId, title, startsAt, deadline, state, settlementOpen }) => ({
           afterpartyId,
           title,
           startsAt,
           deadline,
           state,
           respondedCount: 9,
+          settlementOpen,
         }));
       return HttpResponse.json({ items, nextCursor: null });
     }),

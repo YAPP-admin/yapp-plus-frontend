@@ -56,8 +56,18 @@ function mockSettlementList() {
     http.get(`${apiBaseUrl}/api/afterparties`, () =>
       HttpResponse.json({
         items: [
-          { afterpartyId: 1, title: '33기 OT 뒤풀이', startsAt: '2026-03-21T09:30:00Z' },
-          { afterpartyId: 3, title: '32기 데모데이 회식', startsAt: '2025-08-30T10:00:00Z' },
+          {
+            afterpartyId: 1,
+            title: '33기 OT 뒤풀이',
+            startsAt: '2026-03-21T09:30:00Z',
+            settlementOpen: true,
+          },
+          {
+            afterpartyId: 3,
+            title: '32기 데모데이 회식',
+            startsAt: '2025-08-30T10:00:00Z',
+            settlementOpen: true,
+          },
         ],
         nextCursor: null,
       }),
@@ -1471,6 +1481,8 @@ it('회식 신청 직접 진입은 실제 상세를 조회하고 뒤로가면 �
         deadline: '2026-11-30T12:00:00Z',
         state: 'OPEN',
         response: 'UNANSWERED',
+        hyperlink: null,
+        settlementOpen: false,
         attendingCount: null,
       }),
     ),
@@ -1943,6 +1955,8 @@ it('응답 수정 직접 진입은 저장 후 부모 상세와 최신 응답·�
         deadline,
         state: 'OPEN',
         response,
+        hyperlink: null,
+        settlementOpen: false,
         attendingCount: 7,
       }),
     ),
@@ -1980,6 +1994,8 @@ it('응답 수정의 뒤로가기·브라우저 뒤로가기는 저장하지 않
         deadline,
         state: 'OPEN',
         response: 'ATTENDING',
+        hyperlink: null,
+        settlementOpen: false,
         attendingCount: 7,
       }),
     ),
