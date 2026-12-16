@@ -5,7 +5,7 @@ import { IconCalendarFill } from '@karrotmarket/react-monochrome-icon';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { ActionButton, Badge, Text } from '@yapp-plus/ui';
 import { HStack, Tabs } from '@seed-design/react';
-import { useContext, useState } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import type { CommunityTab } from '@/app/navigation/tab';
 import { getDiningDeadline } from '../model/dining-model';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
@@ -51,9 +51,12 @@ const LIST_FILTERS: readonly { value: ListFilter; label: string }[] = [
 export function DiningListPage({
   selectedTab,
   onTabChange,
+  moimContent,
 }: {
   selectedTab: CommunityTab;
   onTabChange: (tab: CommunityTab) => void;
+  /** 개발 검수 본문이 없으면 기존 준비 안내를 표시합니다. */
+  moimContent?: ReactNode;
 }) {
   const screenActive = useContext(ScreenActiveContext);
   return (
@@ -91,12 +94,21 @@ export function DiningListPage({
           </ScreenActiveContext>
         </Tabs.Content>
         <Tabs.Content value="moim" className={communityPanel} inert={selectedTab !== 'moim'}>
-          <div className={preparation}>
-            <img src="/images/community/graphic-construction.png" width="148" height="104" alt="" />
-            <Text textStyle="t5Regular" color="fg.neutralSubtle">
-              아직 준비 중이에요
-            </Text>
-          </div>
+          <ScreenActiveContext value={screenActive && selectedTab === 'moim'}>
+            {moimContent ?? (
+              <div className={preparation}>
+                <img
+                  src="/images/community/graphic-construction.png"
+                  width="148"
+                  height="104"
+                  alt=""
+                />
+                <Text textStyle="t5Regular" color="fg.neutralSubtle">
+                  아직 준비 중이에요
+                </Text>
+              </div>
+            )}
+          </ScreenActiveContext>
         </Tabs.Content>
       </main>
     </Tabs.Root>
