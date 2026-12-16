@@ -13,6 +13,7 @@ import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { NotFoundPage } from '@/pages/not-found';
 import { StudyDetailPage, studyDetailFixture } from '@/pages/study-detail';
 import { ActivityLink } from '@/app/navigation/activity-link';
+import { TabLink } from '@/app/navigation/tab-link';
 import { ActivityScreen } from '../activities/activity-screen';
 import { commentSnackbarRegionStyle } from './moim-post-reactions-preview';
 import { getPreviewItems } from './moim-list-preview';
@@ -37,18 +38,33 @@ export function useStudySession() {
   return session;
 }
 export function StudyProvider({ children }: { children: ReactNode }) {
-  const session = useSession();
+  const panelSession = useSession();
+  const communitySession = useSession();
   const { activities } = useStack();
+  const current = activities.filter((a) => !a.transitionState.startsWith('exit')).at(-1);
+  const isPanel =
+    activities.some((a) => a.name === 'MoimPreview' && !a.transitionState.startsWith('exit')) &&
+    current?.params.source !== 'community';
+  const session = isPanel ? panelSession : communitySession;
   const detail = activities.some((a) => a.isTop && a.name === 'StudyCertDetailPreview');
   const active = activities.some(
     (a) => a.name === 'MoimPreview' && !a.transitionState.startsWith('exit'),
   );
-  const clear = useEffectEvent(() => session.reset(DEFAULT_MOIM_SCENARIO));
+  const communityActive = activities.some(
+    (a) => a.name === 'Tabs' && !a.transitionState.startsWith('exit'),
+  );
+  const clear = useEffectEvent(() => panelSession.reset(DEFAULT_MOIM_SCENARIO));
+  const clearCommunity = useEffectEvent(() => communitySession.reset(DEFAULT_MOIM_SCENARIO));
   useEffect(() => {
     if (!active) {
       clear();
     }
   }, [active]);
+  useEffect(() => {
+    if (!communityActive) {
+      clearCommunity();
+    }
+  }, [communityActive]);
   return (
     <Session value={session}>
       <SnackbarProvider regionStyle={detail ? commentSnackbarRegionStyle : SNACKBAR_REGION_STYLE}>
@@ -57,18 +73,24 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     </Session>
   );
 }
-function Missing() {
+function Missing({ source }: { source?: 'community' }) {
   return (
     <ActivityScreen title="페이지를 찾을 수 없어요">
-      <ActivityLink activityName="MoimPreview" activityParams={{}}>
-        모임 목록으로
-      </ActivityLink>
+      {source === 'community' ? (
+        <TabLink tab="community" params={{ communityTab: 'moim' }}>
+          모임 목록으로
+        </TabLink>
+      ) : (
+        <ActivityLink activityName="MoimPreview" activityParams={{}}>
+          모임 목록으로
+        </ActivityLink>
+      )}
       <NotFoundPage />
     </ActivityScreen>
   );
 }
 export function StudyDetailPreview() {
-  const { studyId, tab: initialTab } = useActivityParams<'StudyDetailPreview'>();
+  const { studyId, tab: initialTab, source } = useActivityParams<'StudyDetailPreview'>();
   const { scenario } = useStudySession();
   const flow = useFlow();
   const activity = useActivity();
@@ -78,7 +100,7 @@ export function StudyDetailPreview() {
     (row) => row.type === 'study' && row.id === studyId,
   );
   if (!item) {
-    return <Missing />;
+    return <Missing source={source === 'community' ? source : undefined} />;
   }
   const participants = [
     ...studyDetailFixture.participants,
@@ -105,34 +127,48 @@ export function StudyDetailPreview() {
         selectedTab={selected === 'activity' ? 'activity' : 'participants'}
         onBack={() => flow.pop()}
         onTabChange={(tab) =>
-          steps.replaceStep({ studyId, tab }, { targetActivityId: activity.id })
+          steps.replaceStep(
+            { studyId, tab, ...(source === 'community' ? { source } : {}) },
+            { targetActivityId: activity.id },
+          )
         }
-        activityContent={<Connected studyId={studyId} target={{ kind: 'list' }} />}
+        activityContent={<Connected studyId={studyId} source={source} target={{ kind: 'list' }} />}
       />
     </ActivityScreen>
   );
 }
 export function StudyCertComposePreview() {
-  const { studyId, weekId = 'week-6' } = useActivityParams<'StudyCertComposePreview'>();
-  return <Connected studyId={studyId} target={{ kind: 'compose', studyId, weekId }} />;
+  const { studyId, weekId = 'week-6', source } = useActivityParams<'StudyCertComposePreview'>();
+  return (
+    <Connected studyId={studyId} source={source} target={{ kind: 'compose', studyId, weekId }} />
+  );
 }
 export function StudyCertDetailPreview() {
-  const { studyId, postId } = useActivityParams<'StudyCertDetailPreview'>();
-  return <Connected studyId={studyId} target={{ kind: 'detail', postId }} />;
+  const { studyId, postId, source } = useActivityParams<'StudyCertDetailPreview'>();
+  return <Connected studyId={studyId} source={source} target={{ kind: 'detail', postId }} />;
 }
 export function StudyCertEditPreview() {
-  const { studyId, postId } = useActivityParams<'StudyCertEditPreview'>();
+  const { studyId, postId, source } = useActivityParams<'StudyCertEditPreview'>();
   const parent = useStack()
     .activities.filter((a) => !a.transitionState.startsWith('exit'))
     .at(-2);
   return (
     <Connected
       studyId={studyId}
+      source={source}
       target={{ kind: 'edit', postId, fromDetail: parent?.name === 'StudyCertDetailPreview' }}
     />
   );
 }
-function Connected({ studyId, target }: { studyId: string; target: Screen }) {
+function Connected({
+  studyId,
+  target,
+  source,
+}: {
+  studyId: string;
+  target: Screen;
+  source?: 'community';
+}) {
   const { scenario, data } = useStudySession();
   const snackbar = useSnackbarAdapter();
   const flow = useFlow();
@@ -157,15 +193,27 @@ function Connected({ studyId, target }: { studyId: string; target: Screen }) {
     (target.kind === 'compose' &&
       (!study.canCreateCertification || !certificationWeeks.some((w) => w.id === target.weekId)))
   ) {
-    return <Missing />;
+    return <Missing source={source === 'community' ? source : undefined} />;
   }
   function navigate(next: Screen) {
     if (next.kind === 'compose') {
-      flow.push('StudyCertComposePreview', { studyId, weekId: next.weekId });
+      flow.push('StudyCertComposePreview', {
+        studyId,
+        weekId: next.weekId,
+        ...(source === 'community' ? { source } : {}),
+      });
     } else if (next.kind === 'edit') {
-      flow.push('StudyCertEditPreview', { studyId, postId: next.postId });
+      flow.push('StudyCertEditPreview', {
+        studyId,
+        postId: next.postId,
+        ...(source === 'community' ? { source } : {}),
+      });
     } else if (next.kind === 'detail') {
-      const params = { studyId, postId: next.postId };
+      const params = {
+        studyId,
+        postId: next.postId,
+        ...(source === 'community' ? { source } : {}),
+      };
       if (target.kind !== 'edit') {
         flow.push('StudyCertDetailPreview', params);
       } else if (target.fromDetail) {
