@@ -3,3 +3,8 @@ export type { StudyDetail, StudyDetailTab } from './model/study-detail';
 export type { StudyActivityWeek, StudyCertificationPost } from './model/study-activity';
 export { StudyDetailPage, type StudyDetailPageProps } from './ui/study-detail-page';
 export { StudyActivity, type StudyActivityProps } from './ui/study-activity';
+/** 개발 검수와 Storybook에서 동일한 초기 주차와 게시물을 사용합니다. */
+export {
+  studyActivityWeeksFixture,
+  studyActivityPostsFixture,
+} from './model/study-activity.fixture';
