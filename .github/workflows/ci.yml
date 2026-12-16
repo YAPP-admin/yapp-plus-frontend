@@ -116,13 +116,14 @@ jobs:
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: doppler run -- env VITE_SENTRY_ENABLED=false node --run build
+        run: doppler run -- env VITE_ENABLE_MOIM_PREVIEW=false VITE_SENTRY_ENABLED=false node --run build
 
       # 외부 fork에는 secret 없이 공개 개발 API 설정으로 빌드를 검증합니다.
       - name: Build fork
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         env:
           VITE_API_BASE_URL: https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com
+          VITE_ENABLE_MOIM_PREVIEW: 'false'
         run: node --run build
 
       # 판정 job 실패·출력 누락도 모바일 검사 실행 대상으로 처리합니다.

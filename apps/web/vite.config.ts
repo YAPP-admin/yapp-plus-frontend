@@ -3,6 +3,7 @@ import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
+import { moimPreviewEnabled } from './moim-preview-config';
 
 const webSourcePath = fileURLToPath(new URL('./src', import.meta.url));
 const stackflowRoot = fileURLToPath(new URL('./stackflow', import.meta.url));
@@ -21,6 +22,9 @@ export default defineConfig(({ mode }) => {
       // PostHog의 운영 WebView 수집 조건을 기존과 같이 유지합니다.
       'import.meta.env.VERCEL_ENV': JSON.stringify(process.env.VERCEL_ENV ?? 'development'),
       'import.meta.env.VITE_SENTRY_ENABLED': JSON.stringify(String(enabled)),
+      'import.meta.env.VITE_ENABLE_MOIM_PREVIEW': JSON.stringify(
+        String(moimPreviewEnabled(process.env.VITE_ENABLE_MOIM_PREVIEW, process.env.VERCEL_ENV)),
+      ),
     },
     root: stackflowRoot,
     envDir: fileURLToPath(new URL('.', import.meta.url)),

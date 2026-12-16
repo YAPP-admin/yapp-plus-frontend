@@ -51,7 +51,7 @@ runs:
         runtime_env=()
         # Production도 동일하게 Vercel preset으로 빌드한 뒤 prebuilt 산출물을 업로드합니다.
         if [ "$APP_ID" = web ]; then
-          VERCEL_ENV=production doppler run -- env -u SENTRY_AUTH_TOKEN VITE_SENTRY_ENABLED=true VITE_SENTRY_ENVIRONMENT=production VITE_SENTRY_RELEASE="web@$GITHUB_SHA" pnpm dlx --allow-build=esbuild "vercel@$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
+          VERCEL_ENV=production doppler run -- env -u SENTRY_AUTH_TOKEN VITE_ENABLE_MOIM_PREVIEW=false VITE_SENTRY_ENABLED=true VITE_SENTRY_ENVIRONMENT=production VITE_SENTRY_RELEASE="web@$GITHUB_SHA" pnpm dlx --allow-build=esbuild "vercel@$VERCEL_CLI_VERSION" build --prod --token="$VERCEL_TOKEN"
           pnpm dlx --allow-build=@sentry/cli@4.6.0 @sentry/cli@4.6.0 sourcemap inject .vercel/output/static
           doppler run -- env SENTRY_ORG=yapp-0k SENTRY_PROJECT=yapp-plus-web pnpm dlx --allow-build=@sentry/cli@4.6.0 @sentry/cli@4.6.0 sourcemap upload .vercel/output/static --release "web@$GITHUB_SHA" --no-rewrite --wait=300
           find .vercel/output/static -name '*.map' -delete
