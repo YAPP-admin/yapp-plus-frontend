@@ -1,7 +1,9 @@
+import type * as Bridge from '@yapp-plus/app-bridge/web';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Auth from '@/features/auth';
 import { SettingsPage } from './settings-page';
 
@@ -11,6 +13,12 @@ const navigation = vi.hoisted(() => ({
   replace: vi.fn<(activityName: string, params: object) => void>(),
   pop: vi.fn<() => void>(),
   isRoot: false,
+}));
+
+const signOut = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
+vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
+  ...(await importOriginal<typeof Bridge>()),
+  getAppBridge: () => ({ signOut }),
 }));
 
 const authSession = vi.hoisted(() => ({ isNative: false }));
@@ -25,19 +33,28 @@ vi.mock('@/features/auth', async (importOriginal) => ({
   useNativeAuthSession: () => authSession,
 }));
 
+afterEach(() => vi.restoreAllMocks());
 beforeEach(() => {
   vi.clearAllMocks();
   authSession.isNative = false;
 });
 
-function renderSettingsPage() {
+function renderSettingsPage(failCapture = false) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-  return render(
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(queryClient, (event) => {
+    events.push(event);
+    if (failCapture) {
+      throw new Error('전송 실패');
+    }
+  });
+  render(
     <QueryClientProvider client={queryClient}>
       <SettingsPage />
     </QueryClientProvider>,
   );
+  return events;
 }
 
 describe('SettingsPage', () => {
@@ -117,7 +134,7 @@ describe('SettingsPage', () => {
   });
 
   it('로그아웃 클릭 시 SEED 다이얼로그가 열리고 로그아웃 확인 클릭 시 로그인으로 이동한다', () => {
-    renderSettingsPage();
+    const events = renderSettingsPage();
 
     const logoutTrigger = screen.getByRole('button', { name: '로그아웃' });
     fireEvent.click(logoutTrigger);
@@ -133,7 +150,27 @@ describe('SettingsPage', () => {
     }
 
     expect(navigation.push).toHaveBeenCalledWith('Login', {});
+    expect(events).toEqual([]);
   });
+
+  it.each([{ status: 'SIGNED_OUT' }, { status: 'ERROR', code: 'NETWORK', retryable: true }])(
+    '앱에서 확인한 로그아웃만 기록하고 분석 실패에도 요청을 보낸다 ($status)',
+    async (result) => {
+      authSession.isNative = true;
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
+      signOut.mockResolvedValueOnce(result);
+      const events = renderSettingsPage(true);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: '로그아웃' }));
+      await user.click(screen.getByRole('button', { name: '취소' }));
+      await user.click(screen.getByRole('button', { name: '로그아웃' }));
+      expect(events).toEqual([]);
+      const dialog = screen.getByRole('alertdialog');
+      await user.click(within(dialog).getByRole('button', { name: '로그아웃' }));
+      expect(events).toEqual([{ name: 'logged_out' }]);
+      await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
+    },
+  );
 
   it('로그아웃 팝업을 취소하면 닫고 로그인으로 이동하지 않는다', () => {
     renderSettingsPage();

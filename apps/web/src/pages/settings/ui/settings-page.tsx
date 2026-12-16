@@ -1,14 +1,14 @@
 'use client';
 
+/** 회원 설정과 계정 작업 확인을 표시하고 실행 결과를 안내합니다. */
 import { BackButton } from '@/app/navigation/back-button';
 import { AlertDialog, Portal, ResponsivePair, VStack, HStack } from '@seed-design/react';
 import { Image } from '@/app/navigation/image';
 import { useFlow } from '@stackflow/react';
 import { NotificationSetting } from './notification-setting';
 import {
-  useAuthAnalytics,
   useNativeAuthSession,
-  useNativeSignOutMutation,
+  useSettingsSignOutMutation,
   useNativeWithdrawMutation,
 } from '@/features/auth';
 import { ActionButton, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
@@ -38,15 +38,15 @@ const SETTINGS_LINKS = [
   },
 ];
 
+/** 앱에서는 확인 후 계정 작업을 요청하고 일반 브라우저에서는 로그인 화면으로 이동합니다. */
 export function SettingsPage() {
   const flow = useFlow();
-  const capture = useAuthAnalytics();
   const { isNative } = useNativeAuthSession();
   const snackbar = useSnackbarAdapter();
   const withdrawMutation = useNativeWithdrawMutation({
     onFailure: () => showAccountError('탈퇴 처리 결과를 확인하지 못했어요. 다시 시도해 주세요.'),
   });
-  const signOutMutation = useNativeSignOutMutation({
+  const signOutMutation = useSettingsSignOutMutation({
     onFailure: () =>
       showAccountError('로그아웃 처리 결과를 확인하지 못했어요. 다시 시도해 주세요.'),
   });
@@ -76,8 +76,7 @@ export function SettingsPage() {
     if (isAccountActionPending) {
       return;
     }
-    capture({ name: 'logged_out' });
-    signOutMutation.mutate(undefined);
+    signOutMutation.confirm();
   };
 
   return (

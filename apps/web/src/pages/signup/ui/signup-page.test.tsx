@@ -1,4 +1,6 @@
-import type { NativeAuthCallbacks } from '@/features/auth';
+import type * as Auth from '@/features/auth';
+import userEvent from '@testing-library/user-event';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import type { CompleteSignupInput } from '@yapp-plus/app-bridge';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -16,7 +18,7 @@ const auth = vi.hoisted(() => {
     isNative: boolean;
     phase: 'BROWSER' | 'LOADING' | 'SIGNED_OUT' | 'SIGNED_IN' | 'UNAVAILABLE';
   };
-  const state: { callbacks: NativeAuthCallbacks; pending: boolean } = {
+  const state: { callbacks: Auth.NativeAuthCallbacks; pending: boolean } = {
     callbacks: {},
     pending: false,
   };
@@ -25,7 +27,7 @@ const auth = vi.hoisted(() => {
   return {
     state,
     signupMutate,
-    useNativeSignupMutation: vi.fn<(callbacks?: NativeAuthCallbacks) => TestMutation>(
+    useNativeSignupMutation: vi.fn<(callbacks?: Auth.NativeAuthCallbacks) => TestMutation>(
       (callbacks = {}) => {
         state.callbacks = callbacks;
         return { isPending: state.pending, mutate: signupMutate };
@@ -38,7 +40,10 @@ const auth = vi.hoisted(() => {
   };
 });
 vi.mock('@stackflow/react', () => ({ useFlow: () => flow }));
-vi.mock('@/features/auth', () => ({ ...auth, useAuthAnalytics: () => () => {} }));
+vi.mock('@/features/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof Auth>()),
+  ...auth,
+}));
 
 function SignupHarness() {
   const [step, setStep] = useState<'name' | 'phone'>('name');
@@ -61,11 +66,14 @@ beforeEach(() => {
 function renderSignupPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-  return render(
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(queryClient, (event) => events.push(event));
+  render(
     <QueryClientProvider client={queryClient}>
       <SignupHarness />
     </QueryClientProvider>,
   );
+  return events;
 }
 
 async function goToPhoneStep() {
@@ -87,12 +95,13 @@ describe('SignupPage', () => {
         fieldErrors: [{ field: 'phoneNumber', code: 'INVALID_FORMAT' }],
       }),
     );
-    renderSignupPage();
+    const events = renderSignupPage();
     const phone = await goToPhoneStep();
     fireEvent.change(phone, { target: { value: '010' } });
     fireEvent.click(screen.getByRole('button', { name: '다음' }));
     await waitFor(() => expect(phone).toHaveAttribute('aria-invalid', 'true'));
     expect(phone).toHaveAccessibleDescription('휴대폰 번호 형식을 확인해 주세요.');
+    expect(events).toEqual([{ name: 'signup_step_completed', properties: { step: 'name' } }]);
     fireEvent.change(phone, { target: { value: '010-1234-5678' } });
     expect(phone).not.toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByText('휴대폰 번호 형식을 확인해 주세요.')).not.toBeInTheDocument();
@@ -111,7 +120,7 @@ describe('SignupPage', () => {
         ],
       }),
     );
-    renderSignupPage();
+    const events = renderSignupPage();
     const phone = await goToPhoneStep();
     fireEvent.change(phone, { target: { value: '010-1234-5678' } });
     fireEvent.click(screen.getByRole('button', { name: '다음' }));
@@ -126,6 +135,10 @@ describe('SignupPage', () => {
       ).toHaveAccessibleDescription('이미 사용 중인 휴대폰 번호입니다.'),
     );
     expect(auth.signupMutate).toHaveBeenCalledTimes(1);
+    expect(events).toEqual([
+      { name: 'signup_step_completed', properties: { step: 'name' } },
+      { name: 'signup_step_completed', properties: { step: 'name' } },
+    ]);
   });
 
   it('제목으로 이름 입력창을 안내한다', () => {
@@ -140,8 +153,8 @@ describe('SignupPage', () => {
     );
   });
 
-  it('이름을 입력해야 다음 버튼을 누를 수 있다', () => {
-    renderSignupPage();
+  it('이름을 입력해야 다음 버튼을 누를 수 있다', async () => {
+    const events = renderSignupPage();
     const input = screen.getByRole('textbox', { name: '이름을 입력해 주세요' });
     const next = screen.getByRole('button', { name: '다음' });
 
@@ -150,6 +163,8 @@ describe('SignupPage', () => {
     fireEvent.change(input, { target: { value: '   ' } });
     expect(next).toBeDisabled();
 
+    await userEvent.type(input, '{Enter}');
+    expect(events).toEqual([]);
     fireEvent.change(input, { target: { value: '김야뿌' } });
     expect(next).toBeEnabled();
   });
@@ -181,13 +196,14 @@ describe('SignupPage', () => {
   });
 
   it('휴대폰 번호를 입력하고 다음을 누르면 승인 대기 화면으로 이동한다', async () => {
-    renderSignupPage();
+    const events = renderSignupPage();
     const phone = await goToPhoneStep();
     expect(flow.push).not.toHaveBeenCalled();
 
     fireEvent.change(phone, { target: { value: '010-1234-5678' } });
     fireEvent.click(screen.getByRole('button', { name: '다음' }));
     await waitFor(() => expect(flow.push).toHaveBeenCalledWith('SignupStatus', {}));
+    expect(events).toEqual([{ name: 'signup_step_completed', properties: { step: 'name' } }]);
   });
 
   it('native 가입 요청을 전달하고 성공하면 완료 화면으로 이동한다', async () => {

@@ -8,7 +8,11 @@ import { ActionButton, Text, TextField, TextFieldInput } from '@yapp-plus/ui';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
 import { useFlow } from '@stackflow/react';
 import { useId, useState, type FormEvent } from 'react';
-import { useAuthAnalytics, useNativeAuthSession, useNativeSignupMutation } from '@/features/auth';
+import {
+  useCompleteSignupName,
+  useNativeAuthSession,
+  useNativeSignupMutation,
+} from '@/features/auth';
 import { body, footer, form, screen } from '@/shared/ui/step-screen.css';
 import { signupFormSchema, signupNameSchema, signupPhoneNumberSchema } from '../model/signup-form';
 
@@ -32,7 +36,7 @@ export function SignupPage({
   onNameStep: () => void;
 }) {
   const flow = useFlow();
-  const capture = useAuthAnalytics();
+  const completeSignupName = useCompleteSignupName(onPhoneStep);
   const { isNative } = useNativeAuthSession();
   const titleId = useId();
   const [errorMessage, setErrorMessage] = useState('');
@@ -61,8 +65,7 @@ export function SignupPage({
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
     onSubmit: ({ value }) => {
       if (step === 'name') {
-        capture({ name: 'signup_step_completed', properties: { step: 'name' } });
-        onPhoneStep();
+        completeSignupName();
         return;
       }
 
