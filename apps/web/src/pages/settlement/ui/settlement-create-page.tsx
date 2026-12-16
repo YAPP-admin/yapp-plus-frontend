@@ -11,6 +11,7 @@ import { useNativeAuthSession } from '@/features/auth';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { usePhotoPicker } from '@/shared/lib/use-photo-picker';
+import { isSettlementVotingOpen } from '../model/settlement-voting-error';
 import { settlementCandidatesSchema } from '../model/settlement-candidates';
 import { SettlementRoster, type RosterFilter } from './settlement-roster';
 import { useSettlementSubmission } from '../model/use-settlement-submission';
@@ -293,11 +294,15 @@ function SettlementCreateView({
   );
 }
 
-function renderSettlementCreateError({ resetErrorBoundary }: FallbackProps) {
+function renderSettlementCreateError({ error, resetErrorBoundary }: FallbackProps) {
   return (
     <ErrorState
       variant="page"
-      title="정산 후보를 불러오지 못했어요."
+      title={
+        isSettlementVotingOpen(error)
+          ? '투표가 마감된 후 정산할 수 있어요.'
+          : '정산 후보를 불러오지 못했어요.'
+      }
       onRetry={resetErrorBoundary}
     />
   );

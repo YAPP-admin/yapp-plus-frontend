@@ -120,3 +120,13 @@ it('기수 칩을 키보드로 열고 닫을 수 있다', async () => {
   await userEvent.keyboard('{Escape}');
   expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
+
+it('투표 진행 중 후보 조회를 거절하면 마감 안내를 표시한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlement-participants`, () =>
+      HttpResponse.json({ code: 'SETTLEMENT_VOTING_OPEN', message: '마감 전' }, { status: 409 }),
+    ),
+  );
+  mount();
+  expect(await screen.findByText('투표가 마감된 후 정산할 수 있어요.')).toBeVisible();
+});
