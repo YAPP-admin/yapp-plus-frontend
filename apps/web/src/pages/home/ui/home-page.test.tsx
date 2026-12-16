@@ -175,8 +175,9 @@ function renderHome(props: React.ComponentProps<typeof HomePage> = {}, native = 
   return { ...result, client, renderTree, events };
 }
 function renderDemo() {
-  renderHome({ initialSession: 'team' });
+  const { events } = renderHome({ initialSession: 'team' });
   fireEvent.click(screen.getByRole('button', { name: '정기 세션 화면으로 전환' }));
+  return events;
 }
 
 function homeDining(overrides: Partial<AppAfterpartyListItemResponse> = {}) {
@@ -493,9 +494,10 @@ describe('HomePage', () => {
   });
 
   it('일반 브라우저의 출결 보고 버튼은 목업 설정과 무관하게 이동하지 않는다', () => {
-    renderDemo();
+    const events = renderDemo();
     const reportBtn = screen.getByRole('button', { name: '출결 보고 준비 중' });
     fireEvent.click(reportBtn);
+    expect(events.some(({ name }) => name === 'attendance_report_started')).toBe(false);
 
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -831,13 +833,29 @@ it('로그인 WebView는 실제 출석과 출결 보고 진입을 허용한다',
       return HttpResponse.json(response);
     }),
   );
-  renderHome({ initialSession: 'team', initialAttendance: 'attended' }, true);
+  const { events } = renderHome({ initialSession: 'team', initialAttendance: 'attended' }, true);
   expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
   expect(authorization).toBe('Bearer test-token');
   expect(screen.getByRole('button', { name: '출석하기' })).toBeEnabled();
   await userEvent.click(screen.getByRole('button', { name: '출결 보고하기' }));
+  expect(events.filter(({ name }) => name === 'attendance_report_started')).toEqual([
+    {
+      name: 'attendance_report_started',
+      properties: { entry: 'home', session_id: '42', days_before_session: 0 },
+    },
+  ]);
   expect(mockPush).toHaveBeenCalledWith('AttendanceReport', {});
   expect(screen.queryByText('출석했어요!')).not.toBeInTheDocument();
+});
+
+it('분석 전송에 실패해도 출결 보고 시트를 연다', async () => {
+  const { client } = renderHome({}, true);
+  await screen.findByRole('heading', { name: /설계 리뷰/ });
+  configureAnalyticsCapture(client, () => {
+    throw new Error('분석 전송 실패');
+  });
+  await userEvent.click(screen.getByRole('button', { name: '출결 보고하기' }));
+  expect(mockPush).toHaveBeenCalledExactlyOnceWith('AttendanceReport', {});
 });
 
 it('기간 내 출결 보고 안내는 홈이 비활성화되면 제거되고 복귀하면 다시 표시한다', async () => {
@@ -858,7 +876,7 @@ it('기간 내 출결 보고 안내는 홈이 비활성화되면 제거되고 �
 it('세션이 없으면 출결 보고 진입을 막고 세션 유무가 바뀌면 카드와 안내를 갱신한다', async () => {
   const user = userEvent.setup();
   server.use(http.get(url, () => HttpResponse.json({ ...response, session: null })));
-  const { client } = renderHome({}, true);
+  const { client, events } = renderHome({}, true);
 
   const button = await screen.findByRole('button', { name: '출결 보고 · 보고할 세션 없음' });
   expect(button).toBeDisabled();
@@ -870,6 +888,7 @@ it('세션이 없으면 출결 보고 진입을 막고 세션 유무가 바뀌�
   expect(button).not.toHaveFocus();
   await user.keyboard('{Enter} ');
   expect(mockPush).not.toHaveBeenCalled();
+  expect(events.some(({ name }) => name === 'attendance_report_started')).toBe(false);
 
   server.use(http.get(url, () => HttpResponse.json(response)));
   await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
@@ -899,13 +918,16 @@ it('세션 조회 중과 조회 실패를 보고할 세션 없음으로 표시�
       return HttpResponse.json({}, { status: 500 });
     }),
   );
-  renderHome({}, true);
+  const { events } = renderHome({}, true);
   expect(screen.getByRole('region', { name: '이번 주 세션을 불러오고 있어요' })).toBeVisible();
   expect(screen.getByRole('button', { name: '출결 보고하기' })).toBeEnabled();
   expect(screen.queryByText('보고할 세션 없음')).not.toBeInTheDocument();
   expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
   expect(screen.queryByText('보고할 세션 없음')).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: '출결 보고하기' }));
+  expect(events.filter(({ name }) => name === 'attendance_report_started')).toStrictEqual([
+    { name: 'attendance_report_started', properties: { entry: 'home' } },
+  ]);
   expect(mockPush).toHaveBeenCalledExactlyOnceWith('AttendanceReport', {});
 });
 

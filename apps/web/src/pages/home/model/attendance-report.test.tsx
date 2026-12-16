@@ -10,6 +10,8 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { currentWeekFixture } from '@/mocks/session-handlers';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { nativeSessionQueryKey } from '@/features/auth';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { currentWeekQueryOptions } from './current-week-query';
 import {
   attendanceReportInputSchema,
@@ -18,7 +20,7 @@ import {
 } from './attendance-report';
 
 const apiOptions = { auth: 'test-token', baseUrl: apiBaseUrl, retry: 0 };
-const auth = { apiOptions, isNative: true };
+const auth = { apiOptions, isNative: true, session: { userId: 1 } };
 const onComplete = vi.fn<() => void>();
 const session = {
   ...currentWeekFixture.session,
@@ -49,12 +51,15 @@ function setup(
   });
   client.setQueryData(currentWeekQueryOptions(apiOptions).queryKey, currentWeek);
   client.setQueryData(currentWeekOptions(apiOptions).queryKey, report);
+  client.setQueryData(nativeSessionQueryKey, { status: 'SIGNED_IN', session: auth.session });
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => events.push(event));
   const hook = renderHook(() => useAttendanceReport(onComplete), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
-  return { ...hook, client };
+  return { ...hook, client, events };
 }
 
 beforeEach(() => {
@@ -125,7 +130,7 @@ it.each([200, 404])(
         );
       }),
     );
-    const { result, client } = setup(undefined, {
+    const { result, client, events } = setup(undefined, {
       reportId: 42,
       types: ['LATE', 'EARLY_LEAVE'],
       type: 'LATE',
@@ -150,6 +155,7 @@ it.each([200, 404])(
     );
     await waitFor(() => expect(result.current.pending).toBe(false));
     expect(onComplete).toHaveBeenCalledTimes(status === 200 ? 1 : 0);
+    expect(events.map((event) => event.properties?.is_edit)).toEqual(status === 200 ? [true] : []);
     expect(result.current.error).toBe(
       status === 200 ? '' : '수정할 보고를 찾지 못했어요. 보고를 다시 열어 확인해 주세요.',
     );
@@ -289,6 +295,51 @@ it('제출 중에는 같은 보고를 다시 전송하지 않는다', async () =
   });
   await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
 });
+
+it.each([1, 2, null])(
+  '제출 후 현재 회원이 %s이면 동일 회원에게만 요청 당시 속성을 기록한다',
+  async (userId) => {
+    let respond!: () => void;
+    const response = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
+    server.use(
+      http.post(reportUrl, async () => {
+        await response;
+        return HttpResponse.json({
+          sessionId: 1,
+          submittedAt: '2026-11-07T00:00:00Z',
+          reportId: 1,
+        });
+      }),
+    );
+    const { result, client, events } = setup('2026-11-06T14:59:59Z');
+    act(() => {
+      result.current.submit({ types: ['LATE'], reason: ' 지각😀 ' });
+    });
+    await waitFor(() => expect(result.current.pending).toBe(true));
+    vi.setSystemTime(new Date('2026-11-06T15:00:00Z'));
+    act(() => {
+      client.setQueryData(
+        nativeSessionQueryKey,
+        userId === null ? { status: 'SIGNED_OUT' } : { status: 'SIGNED_IN', session: { userId } },
+      );
+      client.setQueryData(currentWeekQueryOptions(apiOptions).queryKey, {
+        ...currentWeek,
+        session: { ...session, sessionId: session.sessionId + 1 },
+      });
+    });
+    await waitFor(() => expect(result.current.target?.sessionId).toBe(session.sessionId + 1));
+    expect(events).toEqual([]);
+    respond();
+    await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+    const submitted = {
+      name: 'attendance_report_submitted',
+      properties: { session_id: String(session.sessionId), days_before_session: 1 },
+    };
+    expect(events).toMatchObject(userId === auth.session.userId ? [submitted] : []);
+  },
+);
 
 it('화면 이탈 뒤 늦게 도착한 성공은 완료 콜백을 실행하지 않는다', async () => {
   let respond!: () => void;
