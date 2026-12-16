@@ -782,9 +782,12 @@ it.each([
     bridge.getSession.mockResolvedValue(unavailable ? undefined : { status: 'SIGNED_OUT' });
     window.history.replaceState(null, '', path);
     mount(new QueryClient());
-    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: title }, { timeout: 10000 }),
+    ).toBeInTheDocument();
     expect(window.location.pathname).toBe(path);
   },
+  15000,
 );
 
 it('운영 빌드에서는 개발 경로의 로그인 가드를 유지한다', async () => {

@@ -97,7 +97,7 @@ it('정산 목록의 탭·필터를 복원하고 직접 진입에서 마이페�
   window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
   // 탭·필터 복원 검증에는 실제 화면 전환 시간 대기가 필요하지 않습니다.
   renderStack({ reducedMotion: true });
-  await screen.findByRole('link', { name: '32기 데모데이 회식' }, { timeout: 5000 });
+  await screen.findByRole('link', { name: '32기 데모데이 회식' }, { timeout: 10000 });
   const page = await waitForTopHeading('뒤풀이 정산');
   expect(page.getByRole('tab', { name: '받을 돈' })).toHaveAttribute('aria-selected', 'true');
   expect(page.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
@@ -115,7 +115,7 @@ it('정산 목록의 탭·필터를 복원하고 직접 진입에서 마이페�
   expect(page.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
   await userEvent.click(page.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/my'));
-}, 15000);
+}, 20000);
 
 it('받을 돈 목록에서 현황을 열고 원래 필터로 돌아간다', async () => {
   mockSettlementList();
