@@ -24,6 +24,8 @@ export type StudyActivityProps = {
   onOpenPost: (postId: string) => void;
   /** 제공한 경우 본인 인증 중 삭제 허용된 게시물의 최종 확인만 전달합니다. */
   onDeletePost?: (postId: string) => void;
+  /** 본인 인증 중 수정이 허용된 게시물의 ID만 전달합니다. */
+  onEditPost?: (postId: string) => void;
 };
 
 /** 주차와 게시물 순서는 입력을 따르며 다른 소모임이나 없는 주차의 게시물은 제외합니다. */
@@ -33,6 +35,7 @@ export function StudyActivity({
   posts,
   onOpenPost,
   onDeletePost,
+  onEditPost,
   canCreateCertification,
   onCreateCertification,
 }: StudyActivityProps) {
@@ -109,7 +112,12 @@ export function StudyActivity({
                 variant="list"
                 onOpenPost={onOpenPost}
                 management={
-                  <StudyCertManagement post={post} variant="list" onDeletePost={onDeletePost} />
+                  <StudyCertManagement
+                    post={post}
+                    variant="list"
+                    onDeletePost={onDeletePost}
+                    onEditPost={onEditPost}
+                  />
                 }
               />
             ))}

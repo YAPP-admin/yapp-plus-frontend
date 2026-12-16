@@ -14,7 +14,7 @@ export const removeButton = style({
   selectors: {
     '&&': {
       backgroundColor: vars.$color.bg.neutralSolid,
-      color: vars.$color.palette.staticWhite,
+      color: vars.$color.fg.onNeutralSolid,
       boxShadow: `0 0 0 2px ${vars.$color.bg.layerDefault}`,
     },
     '&&:hover': { backgroundColor: vars.$color.bg.neutralSolid },

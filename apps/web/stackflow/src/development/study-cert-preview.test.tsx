@@ -190,3 +190,90 @@ it('마지막 게시물을 삭제하면 주차 목록 대신 빈 상태를 한 �
   expect(activity().queryByRole('heading', { level: 3 })).toBeNull();
   expect(activity().getByRole('button', { name: '인증하기' })).toBeEnabled();
 });
+
+it('목록에서 수정 취소 후 상세에서 주차를 옮기면 원본 대신 변경한 인증만 남는다', async () => {
+  const { user } = setup();
+  const original = studyActivityPostsFixture[1];
+  async function edit() {
+    await user.click(activity().getByRole('button', { name: '내 활동 인증 관리' }));
+    await user.click(await screen.findByRole('menuitem', { name: '수정' }));
+    expect(activity().getByRole('textbox')).toHaveValue(original.body);
+    expect(activity().getByRole('combobox')).toHaveTextContent('5주차');
+    expect(activity().getByRole('img')).toHaveAttribute('src', original.photos[0]?.src);
+  }
+  await edit();
+  await user.clear(activity().getByRole('textbox'));
+  await user.click(activity().getByRole('button', { name: '사진 1 삭제' }));
+  expect(activity().getByRole('button', { name: '수정 완료' })).toBeDisabled();
+  await user.click(activity().getByRole('button', { name: '뒤로가기' }));
+  await user.click(activity().getByRole('button', { name: '정야뿌님의 활동 인증 상세 보기' }));
+  await edit();
+  await user.click(activity().getByRole('combobox'));
+  await user.click(await screen.findByRole('option', { name: '4주차' }));
+  await user.clear(activity().getByRole('textbox'));
+  await user.type(activity().getByRole('textbox'), '수정한 인증');
+  await user.click(activity().getByRole('button', { name: '수정 완료' }));
+  expect(await screen.findByText('인증 게시물을 수정했어요')).toBeVisible();
+  const article = activity().getByRole('article');
+  expect(article).toHaveTextContent('4주차');
+  expect(article).toHaveTextContent('수정한 인증');
+  expect(article).toHaveTextContent('좋아요 5');
+  expect(article).toHaveTextContent('댓글 2');
+  await user.click(activity().getByRole('button', { name: '뒤로가기' }));
+  expect(activity().getAllByRole('article')).toHaveLength(2);
+  expect(activity().queryByText(original.body)).toBeNull();
+  expect(activity().queryByText('5주차')).toBeNull();
+  expect(activity().getByText('수정한 인증')).toBeVisible();
+});
+
+it.each([
+  { canEdit: true, canDelete: false, action: '수정' },
+  { canEdit: false, canDelete: true, action: '삭제' },
+])('내 인증에서 허용된 관리 동작만 표시한다 $action', async ({ canEdit, canDelete, action }) => {
+  const user = userEvent.setup();
+  const post = { ...studyActivityPostsFixture[1], canEdit, canDelete };
+  render(<StudyCertPreview study={DEFAULT_MOIM_SCENARIO.data} initialPosts={[post]} />);
+  const name = '내 활동 인증 관리';
+  await user.click(activity().getByRole('button', { name }));
+  expect(await screen.findByRole('menuitem')).toHaveAccessibleName(action);
+});
+
+it('수정과 삭제가 모두 불가능한 내 인증에서는 메뉴를 숨긴다', () => {
+  const post = { ...studyActivityPostsFixture[1], canEdit: false, canDelete: false };
+  render(<StudyCertPreview study={DEFAULT_MOIM_SCENARIO.data} initialPosts={[post]} />);
+  expect(activity().queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull();
+});
+
+const image = (n: number) => new File(['a'], `${n}.png`, { type: 'image/png' });
+
+it('수정을 취소하면 원본 사진을 보존하고 완료하면 제거한 사진만 해제한다', async () => {
+  let id = 0;
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:${++id}`);
+  const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  const { user, start, submit } = setup();
+  await start();
+  await user.upload(activity().getByLabelText('사진 선택'), [image(1), image(2)]);
+  await user.type(activity().getByRole('textbox'), '등록한 글');
+  await submit();
+  await user.click(await screen.findByRole('button', { name: '확인' }));
+  await user.click(activity().getByRole('button', { name: /김야뿌님의 활동 인증 상세 보기/ }));
+  const sources = () =>
+    activity()
+      .getAllByRole('button', { name: /사진 크게 보기/ })
+      .map((button) => button.querySelector('img')?.src);
+  const [first, second] = sources();
+  expect(first).toMatch(/^blob:/);
+  expect(second).toMatch(/^blob:/);
+  for (const finish of ['뒤로가기', '수정 완료']) {
+    await user.click(activity().getByRole('button', { name: '내 활동 인증 관리' }));
+    await user.click(await screen.findByRole('menuitem', { name: '수정' }));
+    await user.click(activity().getByRole('button', { name: '사진 1 삭제' }));
+    await user.upload(activity().getByLabelText('사진 선택'), image(3));
+    expect(revoke).not.toHaveBeenCalledWith(first);
+    await user.click(activity().getByRole('button', { name: finish }));
+  }
+  expect(revoke).toHaveBeenCalledWith(first);
+  expect(revoke).not.toHaveBeenCalledWith(second);
+  expect(sources()).toEqual([second, expect.stringMatching(/^blob:/)]);
+  expect(activity().getByRole('button', { name: /활동 인증 사진 1,/ })).toBeVisible();
+});
