@@ -72,6 +72,7 @@ export const zErrorResponse = z.object({
     'SETTLEMENT_FORBIDDEN',
     'SETTLEMENT_REVISION_CONFLICT',
     'SETTLEMENT_FINANCIAL_EDIT_LOCKED',
+    'SETTLEMENT_VOTING_OPEN',
     'SETTLEMENT_UNAVAILABLE',
     'INVALID_AFTERPARTY_REQUEST',
     'AFTERPARTY_NOT_FOUND',
@@ -809,6 +810,7 @@ export const zAfterpartyCreateRequest = z.object({
   invitationRoles: z
     .array(z.enum(['PLAYER', 'OB', 'COMPLETED_MEMBER', 'DEFERRED', 'STAFF']))
     .min(1),
+  hyperlink: z.url().nullish(),
 });
 
 export const zAfterpartyCountsResponse = z.object({
@@ -858,6 +860,7 @@ export const zAdminAfterpartyResponse = z.object({
     .optional(),
   state: z.enum(['OPEN', 'CLOSED', 'ENDED']).optional(),
   counts: zAfterpartyCountsResponse.optional(),
+  hyperlink: z.url().max(2048).nullable(),
 });
 
 export const zStaffLoginRequest = z.object({
@@ -958,6 +961,7 @@ export const zAfterpartyUpdateRequest = z.object({
   content: z.string().min(1),
   startsAt: z.iso.datetime(),
   deadline: z.iso.datetime(),
+  hyperlink: z.url().nullish(),
 });
 
 export const zUserProfileTeamResponse = z.object({
@@ -1301,6 +1305,7 @@ export const zAppAfterpartyListItemResponse = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   state: z.enum(['OPEN', 'CLOSED', 'ENDED']).optional(),
+  settlementOpen: z.boolean(),
 });
 
 export const zAppAfterpartyPageResponse = z.object({
@@ -1323,6 +1328,8 @@ export const zAppAfterpartyDetailResponse = z.object({
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .nullable(),
+  hyperlink: z.url().max(2048).nullable(),
+  settlementOpen: z.boolean(),
 });
 
 export const zSettlementListItemResponse = z.object({
@@ -2959,6 +2966,7 @@ export const zMinimumResponse = zMinimumBuildVersionResponse;
 export const zList5Query = z.object({
   filter: z.enum(['ALL', 'OPEN', 'CLOSED']).optional().default('ALL'),
   cursor: z.string().optional(),
+  scope: z.enum(['INVITED', 'SETTLEMENT']).optional().default('INVITED'),
 });
 
 /**

@@ -62,6 +62,8 @@ function mount(
     deadline: new Date(Date.now() + (state === 'OPEN' ? 1 : -1) * 60_000).toISOString(),
     state,
     response,
+    hyperlink: null,
+    settlementOpen: false,
     attendingCount: response === 'UNANSWERED' ? null : 77,
   };
   server.use(http.get(`${apiBaseUrl}/api/afterparties/42`, () => HttpResponse.json(dining)));

@@ -45,6 +45,7 @@ vi.mock('@/app/navigation/activity-link', () => ({
 }));
 const item = {
   ...fakeAppAfterpartyListItemResponse(),
+  hyperlink: null,
   startsAtDisplay: undefined,
   afterpartyId: 42,
   title: '서버 회식',

@@ -32,6 +32,7 @@ export const adminGenerations = {
 
 export const adminAfterparties = [
   {
+    hyperlink: null,
     afterpartyId: 9001,
     generationId: 33,
     generationNumber: 33,
@@ -52,6 +53,7 @@ export const adminAfterparties = [
     },
   },
   {
+    hyperlink: null,
     afterpartyId: 9002,
     generationId: 33,
     generationNumber: 33,

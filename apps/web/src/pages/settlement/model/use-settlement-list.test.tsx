@@ -20,6 +20,7 @@ vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({ children }: { children: ReactNode }) => <a href="/my/settlements">{children}</a>,
 }));
 const party = (id: number) => ({
+  settlementOpen: true,
   afterpartyId: id,
   title: `회식${id}`,
   startsAt: '2026-12-01T10:00:00Z',

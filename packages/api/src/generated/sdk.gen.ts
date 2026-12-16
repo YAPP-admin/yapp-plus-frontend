@@ -1134,7 +1134,7 @@ export const list = <ThrowOnError extends boolean = false>(
 /**
  * 정산 생성
  *
- * 뒤풀이에 초대된 승인·미탈퇴 회원은 참석 응답과 관계없이 조사 마감 후에도 증빙 사진을 첨부해 정산을 생성할 수 있다. 뒤풀이 시작 전후 제한이 없으며 기존 참석 응답을 유지한다. 본인 제외 승인 회원 대상. recipientUserIds 또는 기존 recipientIds 중 하나 필수. totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
+ * 뒤풀이에 초대된 승인·미탈퇴 회원은 참석 응답과 관계없이 투표 마감 시각부터 증빙 사진을 첨부해 정산을 생성할 수 있다. 마감 전 생성 요청은 409 SETTLEMENT_VOTING_OPEN. 뒤풀이 시작 전에도 가능하며 기존 참석 응답을 유지한다. 본인 제외 승인 회원 대상. recipientUserIds 또는 기존 recipientIds 중 하나 필수. totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
  */
 export const create = <ThrowOnError extends boolean = false>(
   options: Options<CreateData, ThrowOnError>,
@@ -1159,7 +1159,7 @@ export const create = <ThrowOnError extends boolean = false>(
 /**
  * 정산 사진 업로드 URL
  *
- * 신규 정산용 사진 URL은 뒤풀이에 초대된 승인·미탈퇴 회원에게 참석 응답과 관계없이 조사 마감 후에도 발급한다. settlementId를 지정하면 기존 정산의 작성자만 발급받을 수 있다. JPEG/PNG 10MB, SHA-256 체크섬, 5분 PUT URL. 최대 5개 첨부는 정산 저장 시 검증한다.
+ * 신규 정산용 사진 URL은 뒤풀이에 초대된 승인·미탈퇴 회원에게 참석 응답과 관계없이 투표 마감 시각부터 발급한다. 마감 전 신규 정산용 예약은 409 SETTLEMENT_VOTING_OPEN. settlementId를 지정하면 기존 정산의 작성자만 발급받을 수 있다. JPEG/PNG 10MB, SHA-256 체크섬, 5분 PUT URL. 최대 5개 첨부는 정산 저장 시 검증한다.
  */
 export const presign1 = <ThrowOnError extends boolean = false>(
   options: Options<Presign1Data, ThrowOnError>,
@@ -1818,9 +1818,9 @@ export const detail3 = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Afterparty 제목·소개 글·일정 수정
+ * Afterparty 제목·소개 글·하이퍼링크·일정 수정
  *
- * title/content/startsAt/deadline을 모두 받아 교체하며 생성과 같은 규칙(미래 deadline < startsAt)을 적용한다. 저장된 시작 시각 전까지 가능하고 이후에는 409다. 마감 후 기한을 늦추면 다시 OPEN이 된다. 초대 범위·대상·응답은 바꾸지 않고 앱 알림을 보내지 않는다. 수정 이력은 저장하지 않는다.
+ * title/content/startsAt/deadline을 모두 받아 교체하며 생성과 같은 규칙(미래 deadline < startsAt)을 적용한다. hyperlink 생략 시 유지하고 null로 삭제한다. 저장된 시작 시각 전까지 가능하고 이후에는 409다. 마감 후 기한을 늦추면 다시 OPEN이 된다. 초대 범위·대상·응답은 바꾸지 않고 앱 알림을 보내지 않는다. 수정 이력은 저장하지 않는다.
  */
 export const update4 = <ThrowOnError extends boolean = false>(
   options: Options<Update4Data, ThrowOnError>,
@@ -2172,9 +2172,9 @@ export const minimum = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * 초대된 Afterparty 목록
+ * 앱 뒤풀이 목록
  *
- * ALL/OPEN/CLOSED 필터. CLOSED는 ENDED 포함. 뒤풀이 시각·ID 내림차순 20건 커서. 페이지 사이 상태/응답 변경에 따른 중복·누락 허용.
+ * ALL/OPEN/CLOSED 필터. CLOSED는 ENDED 포함. 뒤풀이 시각·ID 내림차순으로 최대 20건. 커서는 같은 사용자·범위·필터에서 사용한다. 페이지 사이 상태나 조회 권한 변경에 따른 중복·누락을 허용한다.
  */
 export const list5 = <ThrowOnError extends boolean = false>(
   options?: Options<List5Data, ThrowOnError>,
@@ -2279,7 +2279,7 @@ export const edit = <ThrowOnError extends boolean = false>(
 /**
  * 정산 대상 선택 후보
  *
- * 신규 정산 후보는 뒤풀이에 초대된 승인·미탈퇴 회원이 참석 응답과 관계없이 조사 마감 후에도 조회할 수 있다. 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
+ * 신규 정산 후보는 뒤풀이에 초대된 승인·미탈퇴 회원이 참석 응답과 관계없이 투표 마감 시각부터 조회할 수 있다. 마감 전 신규 후보 조회는 409 SETTLEMENT_VOTING_OPEN. 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
 export const participants = <ThrowOnError extends boolean = false>(
   options: Options<ParticipantsData, ThrowOnError>,
