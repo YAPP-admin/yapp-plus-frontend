@@ -74,11 +74,14 @@ const TAB_TITLES: Record<TabName, string> = {
   my: '마이페이지',
 };
 
-const CommunityMoim = import.meta.env.DEV
-  ? lazy(() =>
-      import('../development/community-moim').then((module) => ({ default: module.CommunityMoim })),
-    )
-  : null;
+const CommunityMoim =
+  import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+    ? lazy(() =>
+        import('../development/community-moim').then((module) => ({
+          default: module.CommunityMoim,
+        })),
+      )
+    : null;
 
 export function TabsActivity() {
   const flow = useFlow();

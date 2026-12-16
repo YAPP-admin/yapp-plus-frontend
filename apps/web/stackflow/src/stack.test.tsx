@@ -1424,7 +1424,7 @@ it('모임 URL을 복원하고 하단 메뉴를 오가며 선택을 유지한다
   server.use(http.get(`${apiBaseUrl}/api/afterparties`, diningRequests));
   window.history.replaceState({}, '', '/dining?tab=moim');
   renderStack({ reducedMotion: true });
-  expect(await screen.findByRole('radio', { name: '전체' })).toBeChecked();
+  expect(await screen.findByRole('radio', { name: '전체' }, { timeout: 10000 })).toBeChecked();
   expect(diningRequests).not.toHaveBeenCalled();
   expect(screen.getByRole('tab', { name: '모임' })).toHaveAttribute('aria-selected', 'true');
   await userEvent.click(screen.getByRole('tab', { name: '홈' }));

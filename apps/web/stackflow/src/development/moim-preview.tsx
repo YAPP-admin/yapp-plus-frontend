@@ -41,11 +41,13 @@ export function MoimPreview() {
               </>
             )}
           />
-          <Box px="x5">
-            <ActivityLink className={link} activityName="DevRoutes" activityParams={{}}>
-              개발용 화면 목록으로
-            </ActivityLink>
-          </Box>
+          {import.meta.env.DEV && (
+            <Box px="x5">
+              <ActivityLink className={link} activityName="DevRoutes" activityParams={{}}>
+                개발용 화면 목록으로
+              </ActivityLink>
+            </Box>
+          )}
         </VStack>
       </PageShell>
     </ActivityScreen>

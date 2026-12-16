@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  define: {
+    MOIM_PREVIEW_BUILD_ENABLED: JSON.stringify(process.env.VITE_ENABLE_MOIM_PREVIEW === 'true'),
+  },
   plugins: [
     vanillaExtractPlugin(),
     // 마이페이지 오류 화면은 운영과 같은 Compiler 변환으로 Hook 회귀를 검증합니다.
