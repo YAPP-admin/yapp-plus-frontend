@@ -59,10 +59,14 @@ declare module '@stackflow/config' {
     SignupUnregistered: EmptyActivityParams;
     DevRoutes: EmptyActivityParams;
     MoimPreview: EmptyActivityParams;
-    StudyDetailPreview: { studyId: string; tab?: 'participants' | 'activity' };
-    StudyCertComposePreview: { studyId: string; weekId?: string };
-    StudyCertDetailPreview: { studyId: string; postId: string };
-    StudyCertEditPreview: { studyId: string; postId: string };
+    StudyDetailPreview: {
+      studyId: string;
+      tab?: 'participants' | 'activity';
+      source?: 'community';
+    };
+    StudyCertComposePreview: { studyId: string; weekId?: string; source?: 'community' };
+    StudyCertDetailPreview: { studyId: string; postId: string; source?: 'community' };
+    StudyCertEditPreview: { studyId: string; postId: string; source?: 'community' };
 
     DiningDetail: { diningId: string };
   }
@@ -314,16 +318,30 @@ const teamPhotoRoute = {
   ]),
 } satisfies Route<typeof activityComponents.TeamAttendanceUpload>;
 
-const studyParents = [
-  { activityName: 'DevRoutes', activityParams: {} },
-  { activityName: 'MoimPreview', activityParams: {} },
-] as const;
-function activityParents(studyId = '') {
+function studyParents(source?: string) {
+  if (source === 'community') {
+    return [
+      {
+        activityName: 'Tabs' as const,
+        activityParams: { initialTab: 'community' as const, communityTab: 'moim' as const },
+      },
+    ];
+  }
   return [
-    ...studyParents,
+    ...(import.meta.env.DEV ? [{ activityName: 'DevRoutes' as const, activityParams: {} }] : []),
+    { activityName: 'MoimPreview' as const, activityParams: {} },
+  ];
+}
+function activityParents(studyId = '', source?: string) {
+  return [
+    ...studyParents(source),
     {
       activityName: 'StudyDetailPreview' as const,
-      activityParams: { studyId, tab: 'activity' as const },
+      activityParams: {
+        studyId,
+        tab: 'activity' as const,
+        ...(source === 'community' ? { source: 'community' as const } : {}),
+      },
     },
   ];
 }
@@ -476,30 +494,41 @@ export const stackflowConfig = defineConfig({
             name: 'StudyDetailPreview' as const,
             route: {
               path: '/dev/moim/studies/:studyId',
-              defaultHistory: initialHistory(() => [...studyParents]),
+              defaultHistory: initialHistory(({ source }) => studyParents(source)),
             },
           },
           {
             name: 'StudyCertComposePreview' as const,
             route: {
               path: '/dev/moim/studies/:studyId/certifications/new',
-              defaultHistory: initialHistory(({ studyId }) => activityParents(studyId)),
+              defaultHistory: initialHistory(({ studyId, source }) =>
+                activityParents(studyId, source),
+              ),
             },
           },
           {
             name: 'StudyCertDetailPreview' as const,
             route: {
               path: '/dev/moim/studies/:studyId/certifications/:postId',
-              defaultHistory: initialHistory(({ studyId }) => activityParents(studyId)),
+              defaultHistory: initialHistory(({ studyId, source }) =>
+                activityParents(studyId, source),
+              ),
             },
           },
           {
             name: 'StudyCertEditPreview' as const,
             route: {
               path: '/dev/moim/studies/:studyId/certifications/:postId/edit',
-              defaultHistory: initialHistory(({ studyId = '', postId = '' }) => [
-                ...activityParents(studyId),
-                { activityName: 'StudyCertDetailPreview', activityParams: { studyId, postId } },
+              defaultHistory: initialHistory(({ studyId = '', postId = '', source }) => [
+                ...activityParents(studyId, source),
+                {
+                  activityName: 'StudyCertDetailPreview',
+                  activityParams: {
+                    studyId,
+                    postId,
+                    ...(source === 'community' ? { source } : {}),
+                  },
+                },
               ]),
             },
           },

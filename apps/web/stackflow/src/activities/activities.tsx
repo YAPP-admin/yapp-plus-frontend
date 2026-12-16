@@ -74,7 +74,14 @@ const TAB_TITLES: Record<TabName, string> = {
   my: '마이페이지',
 };
 
+const CommunityMoim = import.meta.env.DEV
+  ? lazy(() =>
+      import('../development/community-moim').then((module) => ({ default: module.CommunityMoim })),
+    )
+  : null;
+
 export function TabsActivity() {
+  const flow = useFlow();
   const activityParams = useActivityParams<'Tabs'>();
   const activity = useActivity();
   const tabsStep = useStepFlow('Tabs');
@@ -135,6 +142,17 @@ export function TabsActivity() {
         <TabPanel tab="community" active={activeTab === 'community'}>
           <DiningListPage
             selectedTab={tabsState.communityTab}
+            moimContent={
+              CommunityMoim ? (
+                <Suspense fallback={null}>
+                  <CommunityMoim
+                    onSelectStudy={(studyId) =>
+                      flow.push('StudyDetailPreview', { studyId, source: 'community' })
+                    }
+                  />
+                </Suspense>
+              ) : undefined
+            }
             onTabChange={(communityTab: CommunityTab) => {
               tabsStep.replaceStep(
                 { ...tabsState, initialTab: 'community', communityTab },

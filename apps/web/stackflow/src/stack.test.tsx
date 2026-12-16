@@ -1418,20 +1418,19 @@ it('프로덕션 회원은 커뮤니티 탭과 기존 직접 진입 주소를 �
 });
 
 it('모임 URL을 복원하고 하단 메뉴를 오가며 선택을 유지한다', async () => {
-  vi.stubEnv('DEV', false);
   const diningRequests = vi.fn<() => Response>(() =>
     HttpResponse.json({ items: [], nextCursor: null }),
   );
   server.use(http.get(`${apiBaseUrl}/api/afterparties`, diningRequests));
   window.history.replaceState({}, '', '/dining?tab=moim');
   renderStack({ reducedMotion: true });
-  expect(await screen.findByText('아직 준비 중이에요')).toBeVisible();
+  expect(await screen.findByRole('radio', { name: '전체' })).toBeChecked();
   expect(diningRequests).not.toHaveBeenCalled();
   expect(screen.getByRole('tab', { name: '모임' })).toHaveAttribute('aria-selected', 'true');
   await userEvent.click(screen.getByRole('tab', { name: '홈' }));
   await userEvent.click(screen.getByRole('tab', { name: '커뮤니티' }));
   await waitFor(() => expect(window.location.search).toBe('?tab=moim'));
-  expect(screen.getByText('아직 준비 중이에요')).toBeVisible();
+  expect(screen.getByRole('radio', { name: '전체' })).toBeChecked();
   await userEvent.click(screen.getByRole('tab', { name: '뒤풀이' }));
   await waitFor(() => expect(window.location.search).toBe(''));
 });
@@ -2123,6 +2122,29 @@ it('인증 상세 직접 진입 후 반응을 활동 목록에 반영하고 모�
   await userEvent.click(list.getByRole('button', { name: /PM 주간 회고/ }));
   await waitForTopHeading('PM 주간 회고');
 });
+
+it('커뮤니티 출처의 인증 상세는 활동과 모임 탭으로 복귀하며 반응을 유지한다', async () => {
+  vi.stubEnv('DEV', true);
+  const study = '/dev/moim/studies/preview-study';
+  window.history.replaceState({}, '', `${study}/certifications/post-5?source=community`);
+  renderStack({ reducedMotion: true });
+  const like = await screen.findByRole('button', { name: '좋아요 5' }, { timeout: 10000 });
+  await userEvent.click(like);
+  act(() => window.history.back());
+  const activity = await waitForTopHeading('iOS 아키텍처 소모임');
+  expect(activity.getByRole('article', { name: /정야뿌님의 활동 인증/ })).toHaveTextContent(
+    /좋아요\s*6/,
+  );
+  act(() => window.history.back());
+  expect(await screen.findByRole('radio', { name: '전체' })).toBeChecked();
+  expect(window.location.pathname + window.location.search).toBe('/dining?tab=moim');
+  await userEvent.click(screen.getByRole('button', { name: /iOS 아키텍처 소모임/ }));
+  await waitForTopHeading('iOS 아키텍처 소모임');
+  await userEvent.click(screen.getByRole('tab', { name: '활동 인증' }));
+  expect(await screen.findByRole('article', { name: /정야뿌님의 활동 인증/ })).toHaveTextContent(
+    /좋아요\s*6/,
+  );
+}, 30000);
 
 it.each([
   'missing',
