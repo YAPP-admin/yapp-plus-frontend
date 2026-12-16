@@ -1,5 +1,13 @@
 /** React Query의 작업 문맥으로 인증 결과를 검증하고 현재 화면에만 알립니다. */
-import { captureAuthEvent, getCompletedAuthEvents } from './analytics';
+import {
+  accountDeletedEvent,
+  captureAuthEvent,
+  createLoginCancelledEvent,
+  createLoginFailedEvent,
+  createLoginStartedEvent,
+  getCompletedAuthEvents,
+  isLoginMethod,
+} from './analytics';
 import type { AuthResult } from '@yapp-plus/app-bridge';
 import {
   mutationOptions,
@@ -9,6 +17,7 @@ import {
 } from '@tanstack/react-query';
 import {
   completeNativeSignup,
+  isVerifiedLoginError,
   signInWithNative,
   signOutNative,
   withdrawNative,
@@ -86,8 +95,6 @@ const notifyOperation = (
 
 /** mutationFn에서도 RPC 시작 전 세대를 검사할 수 있도록 onMutate 문맥을 공유합니다. */
 type AuthInput<Input> = { input: Input; operation?: AuthOperation };
-const isLoginMethod = (input: unknown): input is 'apple' | 'google' =>
-  input === 'apple' || input === 'google';
 
 /** 인증 시작·결과 반영·작업 해제를 React Query lifecycle에 연결합니다. */
 const authMutationOptions = <Input>(
@@ -111,7 +118,7 @@ const authMutationOptions = <Input>(
       result?.status === 'CANCELLED' &&
       isCurrentAuthOperation(client, operation)
     ) {
-      captureAuthEvent(client, { name: 'login_cancelled', properties: { method: input } });
+      captureAuthEvent(client, createLoginCancelledEvent(input));
     }
 
     // 식별 초기화 전에 탈퇴 완료를 기록합니다. 늦은 계정 응답은 제외합니다.
@@ -120,7 +127,7 @@ const authMutationOptions = <Input>(
       result?.status === 'WITHDRAWN' &&
       isCurrentAuthOperation(client, operation, result)
     ) {
-      captureAuthEvent(client, { name: 'account_deleted' });
+      captureAuthEvent(client, accountDeletedEvent);
     }
     operation.result = applyAuthResult(client, operation, kind, result);
     for (const event of getCompletedAuthEvents(kind, operation.result, input)) {
@@ -143,7 +150,7 @@ const authMutationOptions = <Input>(
         return Promise.resolve({ status: 'CANCELLED' });
       }
       if (kind === 'authenticate' && isLoginMethod(input)) {
-        captureAuthEvent(client, { name: 'login_started', properties: { method: input } });
+        captureAuthEvent(client, createLoginStartedEvent(input));
       }
       return request(input);
     },
@@ -196,9 +203,24 @@ const useAuthMutation = <Input>(
     onSettled: (
       _result: AuthResult | undefined,
       error: Error | null,
-      _input: AuthInput<Input>,
+      { input }: AuthInput<Input>,
       operation: AuthOperation | undefined,
-    ) => notifyOperation(client, callbacks, operation, error),
+    ) => {
+      const { onFailure } = callbacks;
+      if (kind !== 'authenticate' || !isLoginMethod(input) || !onFailure) {
+        return notifyOperation(client, callbacks, operation, error);
+      }
+
+      // 세대 검사를 통과해 현재 화면에 안내할 실패만 해당 요청의 로그인 수단으로 기록합니다.
+      const notifyFailure = (result: AuthResult | undefined) => {
+        const event = createLoginFailedEvent(input, result, isVerifiedLoginError(result));
+        if (event) {
+          captureAuthEvent(client, event);
+        }
+        onFailure(result);
+      };
+      notifyOperation(client, { ...callbacks, onFailure: notifyFailure }, operation, error);
+    },
   };
 
   return {
@@ -207,7 +229,7 @@ const useAuthMutation = <Input>(
   };
 };
 
-/** 소셜 로그인 결과를 현재 화면에 전달합니다. */
+/** 소셜 로그인 결과를 현재 화면에 전달하며 실패는 유효한 화면 콜백이 있을 때만 기록합니다. */
 export const useNativeSignInMutation = (callbacks: NativeAuthCallbacks = {}) =>
   useAuthMutation('authenticate', signInWithNative, callbacks);
 

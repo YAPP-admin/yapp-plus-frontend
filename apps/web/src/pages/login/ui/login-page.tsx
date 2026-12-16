@@ -1,16 +1,12 @@
 'use client';
 
+/** 소셜 로그인 요청과 현재 화면의 오류 안내를 연결합니다. */
 import { AlertDialog, Portal, ResponsivePair } from '@seed-design/react';
+import type { AuthProvider } from '@yapp-plus/app-bridge';
 import { ActionButton, PrefixIcon, Text } from '@yapp-plus/ui';
 import { useFlow } from '@stackflow/react';
-import { useRef, useState } from 'react';
-import {
-  getLoginFailureType,
-  isVerifiedLoginError,
-  useAuthAnalytics,
-  useNativeAuthSession,
-  useNativeSignInMutation,
-} from '@/features/auth';
+import { useState } from 'react';
+import { useSupportContact, useNativeAuthSession, useNativeSignInMutation } from '@/features/auth';
 import {
   buttonGroup,
   container,
@@ -22,10 +18,10 @@ import {
 import { LoginIllustration } from './login-illustration';
 import { appleIcon, googleIcon } from './social-login-icons';
 
+/** 복구 실패로 진입한 경우 초기 안내만 열고 직접 로그인은 사용자 입력을 기다립니다. */
 export function LoginPage({ initialError = false }: { initialError?: boolean }) {
   const flow = useFlow();
-  const capture = useAuthAnalytics();
-  const loginMethod = useRef<'google' | 'apple' | undefined>(undefined);
+  const handleSupportContact = useSupportContact('login');
   const { isNative } = useNativeAuthSession();
   const [isErrorOpen, setIsErrorOpen] = useState(initialError);
   const [errorMessage, setErrorMessage] = useState(
@@ -34,18 +30,6 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
   const signInMutation = useNativeSignInMutation({
     onSignupRequired: () => flow.replace('Signup', {}),
     onFailure: (result) => {
-      if (loginMethod.current && !(result?.status === 'ERROR' && result.code === 'BUSY')) {
-        capture({
-          name: 'login_failed',
-          properties: {
-            method: loginMethod.current,
-            error_type: getLoginFailureType(result),
-            ...(result?.status === 'ERROR' && isVerifiedLoginError(result)
-              ? { error_code: result.code, retryable: result.retryable }
-              : {}),
-          },
-        });
-      }
       setErrorMessage(
         result
           ? '로그인 중 문제가 발생했어요. 잠시 후 다시 시도해 주세요.'
@@ -56,7 +40,7 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
   });
   const isAuthenticating = signInMutation.isPending;
 
-  function handleLogin(provider: 'apple' | 'google') {
+  function handleLogin(provider: AuthProvider) {
     if (isAuthenticating) {
       return;
     }
@@ -66,7 +50,6 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
       return;
     }
 
-    loginMethod.current = provider;
     signInMutation.mutate(provider);
   }
 
@@ -152,10 +135,7 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => {
-                          capture({
-                            name: 'support_contact_clicked',
-                            properties: { source_screen: 'login' },
-                          });
+                          handleSupportContact();
                           setIsErrorOpen(false);
                         }}
                       >

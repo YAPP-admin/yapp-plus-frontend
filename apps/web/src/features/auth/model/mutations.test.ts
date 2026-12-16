@@ -84,6 +84,8 @@ it.each([
   const request = kind === '로그인' ? bridge.signInWithNative : bridge.completeNativeSignup;
   request.mockReturnValueOnce(pending.promise);
   const callbacks = { onSignedIn: notify, onFailure: notify };
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(qc, (event) => events.push(event));
   const old = (
     kind === '로그인'
       ? login(qc, callbacks)
@@ -99,6 +101,9 @@ it.each([
     pending.reject(new Error('late'));
   }
   await old;
+  expect(events).toEqual(
+    kind === '로그인' ? [{ name: 'login_started', properties: { method: 'google' } }] : [],
+  );
   expect(notify).not.toHaveBeenCalled();
   expect(qc.getQueryData(nativeSessionQueryKey)).toEqual({ status: 'SIGNED_OUT' });
 });
@@ -345,4 +350,91 @@ it('로그아웃 후 연속 로그인은 최신 호출의 화면 callback만 실
   });
   expect(notify).toHaveBeenCalledTimes(1);
   expect(qc.getQueryData(nativeSessionQueryKey)).toEqual(signedIn());
+});
+
+it('신규 가입 승인 대기에서만 전화번호 완료 직후 가입 요청을 기록한다', async () => {
+  const qc = client();
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(qc, (event) => events.push(event));
+  const review = { status: 'REVIEW_REQUIRED', userId: 7, reviewStatus: 'PENDING' } as const;
+  const signup = () =>
+    new MutationObserver(qc, nativeSignupMutationOptions(qc)).mutate({
+      input: { name: '테스트', phoneNumber: '01012345678' },
+    });
+  bridge.completeNativeSignup
+    .mockResolvedValueOnce({ status: 'ERROR', code: 'INVALID_INPUT', retryable: false })
+    .mockResolvedValueOnce(review);
+  await signup();
+  expect(events).toEqual([]);
+  await signup();
+  await logout(qc);
+  bridge.signInWithNative.mockResolvedValueOnce(review);
+  await login(qc);
+  expect(events).toEqual([
+    { name: 'signup_step_completed', properties: { step: 'phone' } },
+    { name: 'signup_requested' },
+    { name: 'login_started', properties: { method: 'google' } },
+    { name: 'login_completed', properties: { method: 'google', is_new_user: false } },
+  ]);
+});
+
+it('가입 즉시 로그인되면 전화번호 완료만 기록한다', async () => {
+  const qc = client();
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(qc, (event) => events.push(event));
+  bridge.completeNativeSignup.mockResolvedValueOnce(signedIn());
+  await new MutationObserver(qc, nativeSignupMutationOptions(qc)).mutate({
+    input: { name: '테스트', phoneNumber: '01012345678' },
+  });
+  expect(events).toEqual([{ name: 'signup_step_completed', properties: { step: 'phone' } }]);
+});
+
+it('탈퇴 성공은 식별 초기화 전에 기록하고 전송 실패에도 세션을 정리한다', async () => {
+  const qc = client();
+  qc.setQueryData(nativeSessionQueryKey, signedIn());
+  const events: [AnalyticsEvent, string | undefined][] = [];
+  configureAnalyticsCapture(qc, (event) => {
+    events.push([event, qc.getQueryData<AuthResult>(nativeSessionQueryKey)?.status]);
+    throw new Error('전송 실패');
+  });
+  bridge.withdrawNative.mockResolvedValueOnce({ status: 'WITHDRAWN' });
+  await new MutationObserver(qc, nativeWithdrawMutationOptions(qc)).mutate({ input: undefined });
+  expect(events).toEqual([[{ name: 'account_deleted' }, 'SIGNED_IN']]);
+  expect(qc.getQueryData(nativeSessionQueryKey)).toEqual({ status: 'WITHDRAWN' });
+});
+
+it('로그아웃으로 무효화된 탈퇴 응답은 기록하지 않는다', async () => {
+  const qc = client();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(qc, capture);
+  const response = deferred<AuthResult>();
+  bridge.withdrawNative.mockReturnValueOnce(response.promise);
+  const pending = new MutationObserver(qc, nativeWithdrawMutationOptions(qc)).mutate({
+    input: undefined,
+  });
+  await vi.waitFor(() => expect(bridge.withdrawNative).toHaveBeenCalled());
+  await logout(qc);
+  response.resolve({ status: 'WITHDRAWN' });
+  await pending;
+  expect(capture).not.toHaveBeenCalled();
+});
+
+it('화면을 떠난 뒤 도착한 로그인 오류는 실패 안내와 실패 기록에서 제외한다', async () => {
+  const qc = client();
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(qc, (event) => events.push(event));
+  const response = deferred<AuthResult>();
+  bridge.signInWithNative.mockReturnValueOnce(response.promise);
+  const onFailure = vi.fn<() => void>();
+  const { result, unmount } = renderHook(() => useNativeSignInMutation({ onFailure }), {
+    wrapper: ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: qc }, children),
+  });
+  act(() => result.current.mutate('apple'));
+  await vi.waitFor(() => expect(bridge.signInWithNative).toHaveBeenCalled());
+  unmount();
+  response.reject(new Error('통신 실패'));
+  await vi.waitFor(() => expect(qc.isMutating()).toBe(0));
+  expect(onFailure).not.toHaveBeenCalled();
+  expect(events).toEqual([{ name: 'login_started', properties: { method: 'apple' } }]);
 });

@@ -1,9 +1,9 @@
 import type * as AuthFeature from '@/features/auth';
-import type { AuthAnalyticsEvent, NativeAuthCallbacks } from '@/features/auth';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LoginPage } from './login-page';
 
@@ -11,47 +11,36 @@ const flow = vi.hoisted(() => ({
   push: vi.fn<(activityName: string, params: object) => void>(),
   replace: vi.fn<(activityName: string, params: object) => void>(),
 }));
-const auth = vi.hoisted(() => {
-  type TestSession = {
-    isNative: boolean;
-    phase: 'BROWSER' | 'LOADING' | 'SIGNED_OUT' | 'SIGNED_IN' | 'UNAVAILABLE';
-  };
-  const state: { callbacks: NativeAuthCallbacks } = { callbacks: {} };
-  const signInMutate = vi.fn<(input: 'apple' | 'google') => void>();
-  type TestMutation = { isPending: boolean; mutate: typeof signInMutate };
-  return {
-    state,
-    signInMutate,
-    capture: vi.fn<(event: AuthAnalyticsEvent) => void>(),
-    isVerifiedLoginError: vi.fn<() => boolean>(() => false),
-    useNativeSignInMutation: vi.fn<(callbacks?: NativeAuthCallbacks) => TestMutation>(
-      (callbacks = {}) => {
-        state.callbacks = callbacks;
-        return { isPending: false, mutate: signInMutate };
-      },
-    ),
-    useNativeAuthSession: vi.fn<() => TestSession>(() => ({
-      isNative: false,
-      phase: 'BROWSER' as const,
-    })),
-  };
-});
+const signIn = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
+vi.mock('@yapp-plus/app-bridge/web', () => ({ getAppBridge: () => ({ signIn }) }));
 vi.mock('@stackflow/react', () => ({ useFlow: () => flow }));
-vi.mock('@/features/auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof AuthFeature>()),
-  ...auth,
-  useAuthAnalytics: () => auth.capture,
-}));
-beforeEach(() => vi.clearAllMocks());
+vi.mock('@/features/auth', async (importOriginal) => {
+  const auth = await importOriginal<typeof AuthFeature>();
+  return { ...auth, useNativeAuthSession: () => ({ isNative: auth.isNativeWebView() }) };
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
 
-function renderLoginPage() {
+function renderLoginPage({ native = false, initialError = false, failCapture = false } = {}) {
+  if (native) {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
+  }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-  return render(
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(queryClient, (event) => {
+    events.push(event);
+    if (failCapture) {
+      throw new Error('전송 실패');
+    }
+  });
+  render(
     <QueryClientProvider client={queryClient}>
-      <LoginPage />
+      <LoginPage initialError={initialError} />
     </QueryClientProvider>,
   );
+  return events;
 }
 
 describe('LoginPage', () => {
@@ -121,7 +110,7 @@ describe('LoginPage', () => {
     expect(screen.getByRole('alertdialog', { name: '앗, 오류가 발생했어요!' })).toBeVisible();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(auth.signInMutate).not.toHaveBeenCalled();
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it.each(['{Enter}', ' '])('오류 안내를 %s 키로 닫고 로그인 화면을 유지한다', async (key) => {
@@ -134,67 +123,102 @@ describe('LoginPage', () => {
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '구글로 계속하기' })).toBeInTheDocument();
-    expect(auth.signInMutate).not.toHaveBeenCalled();
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it('제보 링크의 새 창·보안 속성을 유지하고 활성화하면 오류 안내를 닫는다', async () => {
     const user = userEvent.setup();
-    renderLoginPage();
+    const events = renderLoginPage();
     await user.click(screen.getByRole('button', { name: '구글로 계속하기' }));
     const reportLink = screen.getByRole('link', { name: '제보하기' });
     expect(reportLink).toHaveAttribute('href', 'https://pf.kakao.com/_aGxofd');
     expect(reportLink).toHaveAttribute('target', '_blank');
     expect(reportLink).toHaveAttribute('rel', 'noopener noreferrer');
+    reportLink.addEventListener('click', (event) => event.preventDefault());
     reportLink.focus();
     await user.keyboard('{Enter}');
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(auth.signInMutate).not.toHaveBeenCalled();
+    expect(signIn).not.toHaveBeenCalled();
+    expect(events).toEqual([
+      { name: 'support_contact_clicked', properties: { source_screen: 'login' } },
+    ]);
   });
 
-  it('native 로그인 요청을 전달하고 성공해도 화면 이동은 인증 상태 경계에 맡긴다', () => {
-    auth.useNativeAuthSession.mockReturnValue({
-      isNative: true,
-      phase: 'SIGNED_OUT',
-    });
-    auth.signInMutate.mockImplementation(() => auth.state.callbacks.onSignedIn?.());
-    renderLoginPage();
-
-    fireEvent.click(screen.getByRole('button', { name: '구글로 계속하기' }));
-
-    expect(flow.replace).not.toHaveBeenCalled();
-    expect(auth.signInMutate).toHaveBeenCalledWith('google');
-  });
-
-  it.each([
-    [
-      true,
-      { status: 'ERROR', code: 'NETWORK', retryable: true } as const,
-      { method: 'google', error_type: 'error', error_code: 'NETWORK', retryable: true },
-    ],
-    [
-      false,
-      { status: 'ERROR', code: 'INVALID_RESPONSE', retryable: false } as const,
-      { method: 'google', error_type: 'error' },
-    ],
-    [
-      false,
-      { status: 'UNAVAILABLE', code: 'NETWORK', retryable: true } as const,
-      { method: 'google', error_type: 'unavailable' },
-    ],
-    [false, undefined, { method: 'google', error_type: 'unknown' }],
-  ])('로그인 실패의 검증 여부 %s에 맞는 속성만 전송한다', (verified, result, properties) => {
-    auth.useNativeAuthSession.mockReturnValue({ isNative: true, phase: 'SIGNED_OUT' });
-    auth.isVerifiedLoginError.mockReturnValue(verified);
-    auth.signInMutate.mockImplementation(() => auth.state.callbacks.onFailure?.(result));
-    renderLoginPage();
-    fireEvent.click(screen.getByRole('button', { name: '구글로 계속하기' }));
-    expect(auth.capture).toHaveBeenCalledWith({ name: 'login_failed', properties });
+  it('세션 복구 실패 안내는 직접 로그인 실패로 기록하지 않는다', () => {
+    const events = renderLoginPage({ native: true, initialError: true });
     expect(screen.getByRole('alertdialog')).toBeVisible();
-    fireEvent.click(screen.getByRole('link', { name: '제보하기' }));
-    expect(auth.capture).toHaveBeenLastCalledWith({
-      name: 'support_contact_clicked',
-      properties: { source_screen: 'login' },
+    expect(events).toEqual([]);
+  });
+
+  it('native 로그인 성공은 기록하고 이동은 인증 상태 경계에 맡긴다', async () => {
+    signIn.mockResolvedValueOnce({
+      status: 'SIGNED_IN',
+      reviewTransition: 'NONE',
+      session: {
+        userId: 1,
+        sessionId: 'session',
+        tokenVersion: 1,
+        accessToken: 'test',
+        expiresAt: 999999,
+      },
     });
+    const events = renderLoginPage({ native: true });
+    fireEvent.click(screen.getByRole('button', { name: '구글로 계속하기' }));
+    await waitFor(() => expect(events).toHaveLength(2));
+    expect(flow.replace).not.toHaveBeenCalled();
+    expect(signIn).toHaveBeenCalledWith({ provider: 'google' });
+    expect(events[1]).toEqual({
+      name: 'login_completed',
+      properties: { method: 'google', is_new_user: false },
+    });
+  });
+
+  it('전송이 실패해도 문의를 열고 다른 수단으로 재시도할 수 있다', async () => {
+    signIn
+      .mockResolvedValueOnce({ status: 'ERROR', code: 'NETWORK', retryable: true })
+      .mockResolvedValueOnce({ status: 'ERROR', code: 'invalid', retryable: false });
+    const events = renderLoginPage({ native: true, failCapture: true });
+    fireEvent.click(screen.getByRole('button', { name: '구글로 계속하기' }));
+    const reportLink = await screen.findByRole('link', { name: '제보하기' });
+    reportLink.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(reportLink);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '애플로 계속하기' }));
+    expect(await screen.findByRole('alertdialog')).toBeVisible();
+    expect(events).toEqual([
+      { name: 'login_started', properties: { method: 'google' } },
+      {
+        name: 'login_failed',
+        properties: {
+          method: 'google',
+          error_type: 'error',
+          error_code: 'NETWORK',
+          retryable: true,
+        },
+      },
+      { name: 'support_contact_clicked', properties: { source_screen: 'login' } },
+      { name: 'login_started', properties: { method: 'apple' } },
+      { name: 'login_failed', properties: { method: 'apple', error_type: 'error' } },
+    ]);
+  });
+
+  it('로그인 요청 예외는 오류 원문 없이 해당 수단의 일시 오류로 기록한다', async () => {
+    signIn.mockRejectedValueOnce(new Error('브리지 예외'));
+    const events = renderLoginPage({ native: true });
+    fireEvent.click(screen.getByRole('button', { name: '애플로 계속하기' }));
+    expect(await screen.findByRole('alertdialog')).toBeVisible();
+    expect(events).toStrictEqual([
+      { name: 'login_started', properties: { method: 'apple' } },
+      { name: 'login_failed', properties: { method: 'apple', error_type: 'unavailable' } },
+    ]);
+  });
+
+  it('브리지 BUSY 안내는 로그인 실패로 집계하지 않는다', async () => {
+    signIn.mockResolvedValueOnce({ status: 'ERROR', code: 'BUSY', retryable: true });
+    const events = renderLoginPage({ native: true });
+    fireEvent.click(screen.getByRole('button', { name: '구글로 계속하기' }));
+    expect(await screen.findByRole('alertdialog')).toBeVisible();
+    expect(events).toEqual([{ name: 'login_started', properties: { method: 'google' } }]);
   });
 });
