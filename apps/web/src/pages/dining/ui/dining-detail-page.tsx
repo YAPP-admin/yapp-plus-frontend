@@ -3,7 +3,6 @@
 
 import { useDiningExposure } from '../model/dining-analytics';
 import { BackButton } from '@/app/navigation/back-button';
-import { isSettlementOpen } from '@/features/settlement';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { DiningSettlementSection, type DiningSettlementSummary } from './dining-settlement-section';
 import { DiningLiveSettlements } from './dining-live-settlements';
@@ -61,11 +60,9 @@ function DiningDetailContent({
   const query = useDiningDetail(diningId);
   const dining = query.data;
   useDiningExposure(dining);
-  const open = isSettlementOpen(Date.parse(dining.startsAt), query.dataUpdatedAt);
-  const hasProvidedSettlements = settlements !== undefined;
-  const showSettlement = open;
+  const { settlementOpen } = dining;
   const canRespond = dining.state === 'OPEN' && Date.parse(dining.deadline) > query.dataUpdatedAt;
-  const showResponseForm = !showSettlement && canRespond && dining.response === 'UNANSWERED';
+  const showResponseForm = !settlementOpen && canRespond && dining.response === 'UNANSWERED';
   return (
     <DiningPageFrame
       dining={dining}
@@ -78,11 +75,11 @@ function DiningDetailContent({
       }
       now={query.dataUpdatedAt}
       navigationTitle="참석 여부"
-      showDeadlineBadge={canRespond || showSettlement}
-      deadlineLabel={showResponseForm || showSettlement ? '마감 기한' : '조사 기한'}
-      settlementOpen={showSettlement}
+      showDeadlineBadge={canRespond || settlementOpen}
+      deadlineLabel={showResponseForm || settlementOpen ? '마감 기한' : '조사 기한'}
+      settlementOpen={settlementOpen}
       action={
-        !showSettlement && canRespond && dining.response !== 'UNANSWERED' ? (
+        !settlementOpen && canRespond && dining.response !== 'UNANSWERED' ? (
           <ActivityLink
             className={editButton}
             activityName="DiningAttendance"
@@ -93,12 +90,8 @@ function DiningDetailContent({
         ) : undefined
       }
     >
-      {showSettlement && hasProvidedSettlements && (
-        <DiningSettlementSection items={settlements} diningId={diningId} />
-      )}
-      {showSettlement && !hasProvidedSettlements && <DiningLiveSettlements diningId={diningId} />}
       {showResponseForm && <DiningResponseForm diningId={diningId} deadline={dining.deadline} />}
-      {!showSettlement && !showResponseForm && dining.response === 'UNANSWERED' && (
+      {!settlementOpen && !showResponseForm && dining.response === 'UNANSWERED' && (
         <Box
           as="section"
           className={[surveySection, closedSurveySection].join(' ')}
@@ -108,11 +101,11 @@ function DiningDetailContent({
             뒤풀이 참여 여부
           </Text>
           <Text as="p" textStyle="t4Regular" className={closedNoticeBox}>
-            {'기한이 지났어요. 변경은 운영진에게 문의해 주세요.\n정산은 다음날부터 가능해요.'}
+            기한이 지났어요. 변경은 운영진에게 문의해 주세요.
           </Text>
         </Box>
       )}
-      {!showSettlement && dining.response !== 'UNANSWERED' && (
+      {!settlementOpen && dining.response !== 'UNANSWERED' && (
         <>
           <Box
             as="section"
@@ -142,11 +135,20 @@ function DiningDetailContent({
             <Text as="p" textStyle="t4Regular" className={canRespond ? noticeBox : closedNoticeBox}>
               {canRespond
                 ? '참석 여부가 바뀌면 꼭 수정해 주세요. 당일 변동 시 운영진과 식당이 어려움을 겪을 수 있어요.'
-                : '기한이 지났어요. 변경은 운영진에게 문의해 주세요.\n정산은 다음날부터 가능해요.'}
+                : '기한이 지났어요. 변경은 운영진에게 문의해 주세요.'}
             </Text>
           </Box>
           <DiningAttendeeList diningId={diningId} attendingCount={dining.attendingCount} />
         </>
+      )}
+      {settlements === undefined ? (
+        <DiningLiveSettlements diningId={diningId} settlementOpen={settlementOpen} />
+      ) : (
+        <DiningSettlementSection
+          items={settlements}
+          diningId={diningId}
+          settlementOpen={settlementOpen}
+        />
       )}
     </DiningPageFrame>
   );

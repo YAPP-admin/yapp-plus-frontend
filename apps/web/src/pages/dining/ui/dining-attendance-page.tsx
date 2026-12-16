@@ -101,7 +101,7 @@ function DiningAttendanceContent({
     />
   ) : (
     <Text as="p" textStyle="t4Regular" className={closedNoticeBox}>
-      {'기한이 지났어요. 변경은 운영진에게 문의해 주세요.\n정산은 다음날부터 가능해요.'}
+      기한이 지났어요. 변경은 운영진에게 문의해 주세요.
     </Text>
   );
 }

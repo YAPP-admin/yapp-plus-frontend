@@ -1,5 +1,4 @@
 /** 정산 UI의 읽기 전용 입력과 순수 계산입니다. API·저장·화면 상태 수명은 소유하지 않습니다. */
-import { koreanDateString, nextKoreanMidnight } from '@/shared/lib/korean-date-time';
 
 /**
  * 정산 한 건의 읽기 전용 화면 입력입니다. API DTO나 실제 송금 내역이 아닙니다.
@@ -45,25 +44,6 @@ export type Settlement = Readonly<{
 
 /** 금액 편집에 필요한 값만 전달합니다. 원본 명단·금액은 변경하지 않습니다. */
 export type SettlementAmounts = Pick<Settlement, 'totalAmount' | 'memberIds' | 'chargeAmount'>;
-
-/**
- * 회식 다음 날 00:00(Asia/Seoul)을 epoch 밀리초로 반환합니다.
- * startsAt은 검증된 회식 시작 시각입니다. 조사 마감 시각은 정산 개시 조건에 사용하지 않습니다.
- * 예: 3월 21일 18:30 회식 → 3월 22일 00:00 개시. 시작 시각에 24시간을 더하는 규칙이 아닙니다.
- */
-export function getSettlementOpensAt(startsAt: number): number {
-  // 기기 시간대가 아니라 한국 달력 날짜를 먼저 구한 뒤 그 날짜의 다음 자정을 계산합니다.
-  return nextKoreanMidnight(koreanDateString(startsAt));
-}
-
-/**
- * 개시 시각과 같거나 늦으면 정산 영역을 화면에 노출합니다. now도 epoch 밀리초입니다.
- * 서버의 정산 생성 권한·시각 제한을 판정하는 함수는 아닙니다.
- * 함수 내부에서 현재 시각을 읽지 않으므로 호출부가 상세 조회 완료 시각을 now로 전달해 판정합니다. 자정 자동 갱신은 하지 않습니다.
- */
-export function isSettlementOpen(startsAt: number, now: number): boolean {
-  return now >= getSettlementOpensAt(startsAt);
-}
 
 /**
  * 초기 정산 명단은 1차 또는 2차 참석자와 정산자의 합집합입니다.

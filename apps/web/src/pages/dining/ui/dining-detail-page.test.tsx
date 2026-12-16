@@ -45,6 +45,7 @@ vi.mock('@/app/navigation/activity-link', () => ({
 }));
 const item = {
   ...fakeAppAfterpartyListItemResponse(),
+  settlementOpen: false,
   hyperlink: null,
   startsAtDisplay: undefined,
   afterpartyId: 42,
@@ -261,10 +262,10 @@ it.each([0, 1, 2])('제공된 정산 %i건은 API 조회 없이 표시한다', a
   expect(listRequest).not.toHaveBeenCalled();
 });
 
-it('조사만 마감된 회식은 정산 입력이 있어도 정산 영역을 열지 않는다', async () => {
+it('조사 마감 직후 상세에서 정산 작성을 제공한다', async () => {
   mount(<DiningDetailPage diningId="2" settlements={[]} />);
   expect(await screen.findByRole('heading', { name: '팀 교류 뒤풀이' })).toBeVisible();
-  expect(screen.queryByRole('heading', { name: '정산' })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '정산 추가하기' })).toBeVisible();
 });
 
 it('정산자의 myAmount가 0이어도 요약의 인당 금액을 표시한다', async () => {
@@ -525,4 +526,74 @@ it('응답한 뒤풀이도 조사 중에는 상단 수정 링크와 D-day·뒤�
   expect(
     within(screen.getByRole('region', { name: '참석 응답' })).getByText('뒤풀이'),
   ).toBeVisible();
+});
+
+it.each(['UNANSWERED', 'ATTENDING', 'NOT_ATTENDING'] as const)(
+  '투표가 마감된 %s 회원은 뒤풀이 시작 전에 정산을 작성한다',
+  async (response) => {
+    server.use(
+      http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+        HttpResponse.json({
+          ...item,
+          content: '안내',
+          response,
+          attendingCount: response === 'UNANSWERED' ? null : 7,
+          startsAt: '2099-12-01T11:00:00Z',
+          deadline: '2099-11-30T12:00:00Z',
+          settlementOpen: true,
+        }),
+      ),
+    );
+    mount(<DiningDetailPage diningId="42" settlements={[]} />);
+    expect(await screen.findByRole('link', { name: '정산 추가하기' })).toBeVisible();
+  },
+);
+
+it('투표 중 정산이 없으면 참석 여부만 표시한다', async () => {
+  mount(<DiningDetailPage diningId="1" settlements={[]} />);
+  expect(await screen.findByRole('form', { name: '뒤풀이 참여 여부' })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: '정산' })).not.toBeInTheDocument();
+  expect(screen.queryByText('아직 정산이 없어요')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: '정산 추가하기' })).not.toBeInTheDocument();
+});
+
+it('투표 중 기존 정산 조회가 실패해도 참석 응답을 선택할 수 있다', async () => {
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/afterparties/1/settlements`,
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  );
+  mount(<DiningDetailPage diningId="1" />);
+  expect(await screen.findByText('정산 내역을 불러오지 못했어요.')).toBeVisible();
+  await userEvent.click(screen.getByRole('radio', { name: '참석' }));
+  expect(screen.getByRole('button', { name: '제출하기' })).toBeEnabled();
+});
+
+it('투표가 다시 열리면 참석 여부 아래에 기존 정산만 표시한다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+      HttpResponse.json({
+        ...item,
+        content: '안내',
+        response: 'UNANSWERED',
+        attendingCount: null,
+        settlementOpen: false,
+        deadline: '2099-11-30T12:00:00Z',
+      }),
+    ),
+  );
+  mount(
+    <DiningDetailPage
+      diningId="42"
+      settlements={[
+        { id: '1', payerName: '본인', isMine: true, memberCount: 2, chargeAmount: 500 },
+      ]}
+    />,
+  );
+  const settlement = await screen.findByRole('link', { name: '본인님 정산' });
+  expect(settlement).toBeVisible();
+  expect(screen.getByRole('form', { name: '뒤풀이 참여 여부' })).toAppearBefore(settlement);
+  expect(screen.queryByText('계산한 사람이 정산을 요청할 수 있어요.')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: '정산 추가하기' })).not.toBeInTheDocument();
 });

@@ -1,4 +1,4 @@
-/** 정산 개시 이후 표시하는 읽기 전용 요약입니다. 등록과 역할별 수금 현황·송금 상세로 연결합니다. */
+/** 기존 정산은 투표 기한이 연장되어도 표시합니다. 등록과 역할별 수금 현황·송금 상세로 연결합니다. */
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { Box, HStack, List, VStack } from '@seed-design/react';
 import { useId } from 'react';
@@ -29,14 +29,19 @@ export type DiningSettlementSummary = Readonly<{
   chargeAmount: number;
 }>;
 
-/** 입력이 빈 배열일 때만 빈 상태를 표시합니다. 미조회 상태를 빈 정산으로 취급하지 않습니다. */
+/** 빈 상태와 작성 안내는 신규 정산이 가능할 때만 표시합니다. */
 export function DiningSettlementSection({
   items,
   diningId,
+  settlementOpen,
 }: {
+  settlementOpen: boolean;
   items: readonly DiningSettlementSummary[];
   diningId: string;
 }) {
+  if (!settlementOpen && items.length === 0) {
+    return null;
+  }
   return (
     <>
       <Box as="section" className={[section, items.length === 0 ? emptySection : ''].join(' ')}>
@@ -44,9 +49,11 @@ export function DiningSettlementSection({
           <Text as="h2" textStyle="t5Bold">
             정산
           </Text>
-          <Text as="p" textStyle="t4Regular" color="fg.neutralMuted">
-            계산한 사람이 정산을 요청할 수 있어요.
-          </Text>
+          {settlementOpen && (
+            <Text as="p" textStyle="t4Regular" color="fg.neutralMuted">
+              계산한 사람이 정산을 요청할 수 있어요.
+            </Text>
+          )}
         </VStack>
         {items.length === 0 ? (
           <Text as="p" textStyle="t4Regular" color="fg.placeholder" className={empty}>
@@ -64,13 +71,15 @@ export function DiningSettlementSection({
           </Box>
         )}
       </Box>
-      <Box as="footer" className={footer}>
-        <ActionButton size="large" variant="brandSolid" asChild>
-          <ActivityLink activityName="SettlementCreate" activityParams={{ diningId }}>
-            정산 추가하기
-          </ActivityLink>
-        </ActionButton>
-      </Box>
+      {settlementOpen && (
+        <Box as="footer" className={footer}>
+          <ActionButton size="large" variant="brandSolid" asChild>
+            <ActivityLink activityName="SettlementCreate" activityParams={{ diningId }}>
+              정산 추가하기
+            </ActivityLink>
+          </ActionButton>
+        </Box>
+      )}
     </>
   );
 }

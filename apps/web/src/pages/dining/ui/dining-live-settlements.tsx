@@ -1,5 +1,7 @@
 /** 회식별 정산 목록과 요약을 조회합니다. 정산자에게 0으로 내려오는 myAmount를 청구액으로 사용하지 않습니다. */
 import { useSuspenseInfiniteQuery, useSuspenseQueries } from '@tanstack/react-query';
+import { Suspense } from 'react';
+import type { FallbackProps } from 'react-error-boundary';
 import { z } from 'zod';
 import {
   listInfiniteOptions,
@@ -10,6 +12,8 @@ import {
   zSettlementSummaryResponse,
 } from '@yapp-plus/api/generated';
 import { ActionButton } from '@yapp-plus/ui';
+import { ErrorState } from '@/shared/ui/error-state';
+import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { useDiningAccess } from '../model/dining-query';
 import { DiningSettlementSection } from './dining-settlement-section';
 
@@ -25,8 +29,36 @@ const SUMMARY_SCHEMA = zSettlementSummaryResponse.pick({ perPersonAmount: true }
   perPersonAmount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
 
-/** 화면 개시 이후에만 마운트합니다. 등록 성공으로 무효화한 목록을 다시 읽고 cursor로 더 조회합니다. */
-export function DiningLiveSettlements({ diningId }: { diningId: string }) {
+type DiningSettlementProps = {
+  diningId: string;
+  settlementOpen: boolean;
+};
+
+/** 투표 중에는 기존 정산 조회가 지연되거나 실패해도 참석 응답을 유지합니다. */
+export function DiningLiveSettlements(props: DiningSettlementProps) {
+  if (props.settlementOpen) {
+    return <SettlementList {...props} />;
+  }
+  return (
+    <LocalErrorBoundary key={props.diningId} fallbackRender={renderSettlementError}>
+      <Suspense fallback={null}>
+        <SettlementList {...props} />
+      </Suspense>
+    </LocalErrorBoundary>
+  );
+}
+
+function renderSettlementError({ resetErrorBoundary }: FallbackProps) {
+  return (
+    <ErrorState
+      variant="section"
+      title="정산 내역을 불러오지 못했어요."
+      onRetry={resetErrorBoundary}
+    />
+  );
+}
+
+function SettlementList({ diningId, settlementOpen }: DiningSettlementProps) {
   const { apiOptions } = useDiningAccess();
   const generated = listInfiniteOptions({
     ...apiOptions,
@@ -73,6 +105,7 @@ export function DiningLiveSettlements({ diningId }: { diningId: string }) {
     <>
       <DiningSettlementSection
         diningId={diningId}
+        settlementOpen={settlementOpen}
         items={items.map((item) => {
           const chargeAmount = amounts.get(item.settlementId);
           if (chargeAmount === undefined) {
