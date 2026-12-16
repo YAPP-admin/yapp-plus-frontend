@@ -93,6 +93,7 @@ export const field = style({
       backgroundColor: color.bg.neutralWeak,
       boxShadow: 'none',
     },
+    '&&[data-multiline]': { borderRadius: vars.$radius.r3 },
   },
 });
 const typography = { fontSize: vars.$fontSize.t4, lineHeight: vars.$lineHeight.t4 };

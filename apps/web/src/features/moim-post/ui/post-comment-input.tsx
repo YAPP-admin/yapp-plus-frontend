@@ -1,6 +1,7 @@
 /** 댓글 초안과 전송 가능 여부를 관리하고, 실제 목록 변경은 상위에 맡깁니다. */
 import { useCallback, useState } from 'react';
 import { ActionButton, Icon, TextField, TextFieldTextarea } from '@yapp-plus/ui';
+import { useCommentInputMultiline } from './use-comment-input-multiline';
 import send from './send.svg';
 import sendDisabled from './send-disabled.svg';
 import * as styles from './post-reactions.css';
@@ -69,15 +70,18 @@ function CommentForm({
   onSubmit: (body: string) => void;
 }) {
   const [draft, setDraft] = useState(initialValue);
-  const inputRef = useCallback(
+  const { inputRef, multiline } = useCommentInputMultiline();
+  const setInputRef = useCallback(
     (element: HTMLTextAreaElement | null) => {
+      inputRef.current = element;
       if (element && editing) {
         element.focus();
         element.setSelectionRange(element.value.length, element.value.length);
       }
     },
-    [editing],
+    [editing, inputRef],
   );
+
   const value = controlledValue ?? draft;
   const body = value.trim();
   const canSubmit = enabled && body.length > 0;
@@ -104,6 +108,7 @@ function CommentForm({
       >
         <TextField
           disabled={!enabled}
+          data-multiline={multiline || undefined}
           value={value}
           onValueChange={(next) =>
             onValueChange ? onValueChange(next.value) : setDraft(next.value)
@@ -111,11 +116,14 @@ function CommentForm({
           className={styles.field}
         >
           <TextFieldTextarea
-            ref={inputRef}
+            asChild
+            ref={setInputRef}
             aria-label={editing ? '댓글 수정' : '댓글 작성'}
             placeholder="댓글을 남겨 주세요"
             className={styles.input}
-          />
+          >
+            <textarea rows={1} />
+          </TextFieldTextarea>
         </TextField>
         <ActionButton
           type="submit"
