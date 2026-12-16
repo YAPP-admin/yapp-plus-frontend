@@ -12,18 +12,7 @@ import {
   TextFieldTextarea,
   type BottomSheetRootProps,
 } from '@yapp-plus/ui';
-import {
-  Suspense,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
-import { observeAppForeground } from '@/shared/lib/analytics/foreground';
+import { Suspense, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { useNativeAuthSession } from '@/features/auth';
 import { staticContentEnabled } from '@/features/static-content';
@@ -33,8 +22,13 @@ import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import {
   attendanceReportInputSchema,
   type AttendanceReportInput,
+  type AttendanceReportStep,
   useAttendanceReport,
 } from '../model/attendance-report';
+import {
+  useAttendanceReportActions,
+  useAttendanceReportSheetAnalytics,
+} from '../model/use-attendance-report-analytics';
 import {
   sheetContainer,
   sheetContent,
@@ -69,7 +63,7 @@ const REPORT_TYPES = [
   { value: 'ABSENT', label: '결석', example: '건강상의 이유로 결석합니다.' },
 ] as const;
 
-export type AttendanceReportStep = 'entry' | 'type' | 'reason';
+export type { AttendanceReportStep };
 
 type AttendanceReportSheetProps = BottomSheetRootProps & {
   step: AttendanceReportStep;
@@ -99,14 +93,7 @@ export function AttendanceReportSheet({
   ...props
 }: AttendanceReportSheetProps) {
   const { isNative } = useNativeAuthSession();
-  const recorded = useRef({ reviewed: false, formViewed: false, typeCompleted: false });
-  function recordOnce(key: keyof typeof recorded.current) {
-    if (recorded.current[key]) {
-      return false;
-    }
-    recorded.current[key] = true;
-    return true;
-  }
+  const recordOnce = useAttendanceReportSheetAnalytics();
 
   if (staticContentEnabled()) {
     return (
@@ -218,34 +205,18 @@ function AttendanceReportContent({
   onComplete,
   ...props
 }: AttendanceReportSheetProps & {
-  recordOnce: (key: 'reviewed' | 'formViewed' | 'typeCompleted') => boolean;
+  recordOnce: ReturnType<typeof useAttendanceReportSheetAnalytics>;
 }) {
   const titleId = useId();
   const report = useAttendanceReport(onComplete);
-  const client = useQueryClient();
-  const reviewing = report.editing && step === 'entry';
-  const sessionId = report.target?.sessionId;
-  useEffect(() => {
-    if (!props.open || !report.reportable || sessionId === undefined) {
-      return undefined;
-    }
-    return observeAppForeground((foreground) => {
-      if (!foreground) {
-        return;
-      }
-      const key = reviewing ? 'reviewed' : 'formViewed';
-      if (!recordOnce(key)) {
-        return;
-      }
-      captureAnalyticsEvent(client, {
-        name: reviewing ? 'attendance_report_reviewed' : 'attendance_report_form_viewed',
-        properties: {
-          session_id: String(sessionId),
-          ...(!reviewing && { is_edit: report.editing }),
-        },
-      });
-    });
-  }, [client, props.open, recordOnce, report.editing, report.reportable, reviewing, sessionId]);
+  const { reviewing, onTypeValidated, handleOpenChange } = useAttendanceReportActions({
+    report,
+    step,
+    open: props.open,
+    recordOnce,
+    onReasonStep,
+    onOpenChange: props.onOpenChange,
+  });
   const [submissionMessage, setSubmissionMessage] = useState('');
   const reasonCharacterCountId = useId();
   const typeErrorId = useId();
@@ -301,13 +272,7 @@ function AttendanceReportContent({
     }
     await form.validateField('types', 'submit');
     if (form.getFieldMeta('types')?.isValid) {
-      if (sessionId !== undefined && recordOnce('typeCompleted')) {
-        captureAnalyticsEvent(client, {
-          name: 'attendance_report_step_completed',
-          properties: { session_id: String(sessionId), is_edit: report.editing, step: 'type' },
-        });
-      }
-      onReasonStep();
+      onTypeValidated();
     } else {
       formRef.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
     }
@@ -510,17 +475,7 @@ function AttendanceReportContent({
       step={step}
       titleId={titleId}
       dismissible={!report.pending}
-      onOpenChange={(open) => {
-        if (!open) {
-          if (report.pending) {
-            return;
-          }
-          if (!reviewing) {
-            report.recordAbandon(form.state.values.types, step === 'reason' ? 'reason' : 'type');
-          }
-        }
-        props.onOpenChange?.(open);
-      }}
+      onOpenChange={(open) => handleOpenChange(open, form.state.values.types)}
     >
       {content}
     </ReportSheetShell>

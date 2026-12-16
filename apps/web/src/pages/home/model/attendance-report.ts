@@ -23,10 +23,7 @@ import { staticContentEnabled } from '@/features/static-content';
 import { koreanTimestamp } from '@/shared/lib/korean-date-time';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
-import {
-  getReportSubmittedProperties,
-  getReportAbandonedProperties,
-} from './attendance-report-analytics';
+import { createReportSubmittedEvent } from './attendance-report-analytics';
 import { currentWeekQueryOptions } from './current-week-query';
 
 const reportMessages: Record<string, string> = {
@@ -58,6 +55,9 @@ export const attendanceReportInputSchema = zSubmitAttendanceReportRequest.extend
     .refine((value) => Array.from(value).length >= 2, '사유는 2자 이상 입력해 주세요.')
     .refine((value) => Array.from(value).length <= 30, '사유는 30자 이내로 입력해 주세요.'),
 });
+
+/** entry는 기존 보고가 있으면 요약을, 없으면 신규 유형 선택을 표시합니다. */
+export type AttendanceReportStep = 'entry' | 'type' | 'reason';
 
 /** 폼과 생성·수정 요청이 함께 사용하는 원문 입력입니다. */
 export type AttendanceReportInput = z.input<typeof attendanceReportInputSchema>;
@@ -131,12 +131,13 @@ export function useAttendanceReport(onComplete: () => void) {
   };
   const session = week.data.session;
   const reportable = isAttendanceReportOpen(session);
+  const editing = initialReport.reportId !== null;
   const onMutate = (variables: { body: unknown }) => {
     const input = attendanceReportInputSchema.safeParse(variables.body);
-    return input.success
+    return input.success && session
       ? {
           userId: authSession?.userId,
-          properties: getReportSubmittedProperties(session, initialReport.reportId, input.data),
+          event: createReportSubmittedEvent(session, editing, input.data, Date.now()),
         }
       : undefined;
   };
@@ -147,38 +148,20 @@ export function useAttendanceReport(onComplete: () => void) {
   ) => {
     const current = queryClient.getQueryData<AuthResult>(nativeSessionQueryKey);
     if (context && current?.status === 'SIGNED_IN' && current.session.userId === context.userId) {
-      captureAnalyticsEvent(queryClient, {
-        name: 'attendance_report_submitted',
-        properties: context.properties,
-      });
+      captureAnalyticsEvent(queryClient, context.event);
     }
     void queryClient.invalidateQueries({ queryKey: options.queryKey });
     void queryClient.invalidateQueries({ queryKey: reportOptions.queryKey });
   };
   const create = useMutation({ ...submit1Mutation(apiOptions), onMutate, onSuccess });
   const update = useMutation({ ...replaceMutation(apiOptions), onMutate, onSuccess });
-  const mutation = initialReport.reportId === null ? create : update;
-
-  const recordAbandon = (types: AttendanceReportInput['types'], step: 'type' | 'reason') => {
-    if (mutation.isPending || mutation.isSuccess || !session) {
-      return;
-    }
-    captureAnalyticsEvent(queryClient, {
-      name: 'attendance_report_abandoned',
-      properties: getReportAbandonedProperties(
-        types,
-        step,
-        initialReport.reportId !== null,
-        session.sessionId,
-      ),
-    });
-  };
+  const mutation = editing ? update : create;
 
   return {
     initialValues,
     submittedAt: initialReport.submittedAt,
-    recordAbandon,
-    editing: initialReport.reportId !== null,
+    submissionSucceeded: mutation.isSuccess,
+    editing,
     target: session,
     reportable,
     pending: mutation.isPending,
