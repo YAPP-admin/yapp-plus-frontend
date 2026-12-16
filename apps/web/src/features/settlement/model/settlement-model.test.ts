@@ -1,9 +1,7 @@
 /** 정산 화면이 공유하는 금액·명단·한국 자정 정책을 모델 계층에서 검증합니다. */
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import {
   calculateSettlementShare,
-  getSettlementOpensAt,
-  isSettlementOpen,
   selectSettlementMemberIds,
   updateSettlementAmounts,
   summarizeSettlement,
@@ -24,21 +22,6 @@ const settlement: Settlement = {
     { memberId: 'b', completedAt: null },
   ],
 };
-
-describe('정산 개시', () => {
-  it.each([
-    ['2026-03-21T18:30:00+09:00', '2026-03-22T00:00:00+09:00'],
-    ['2026-03-31T23:59:00+09:00', '2026-04-01T00:00:00+09:00'],
-    ['2026-12-31T18:30:00+09:00', '2027-01-01T00:00:00+09:00'],
-    ['2028-02-29T14:00:00Z', '2028-03-01T00:00:00+09:00'],
-  ])('회식 %s의 다음 한국 자정부터 열린다', (start, next) => {
-    const startsAt = Date.parse(start);
-    const opensAt = Date.parse(next);
-    expect(getSettlementOpensAt(startsAt)).toBe(opensAt);
-    expect(isSettlementOpen(startsAt, opensAt - 1)).toBe(false);
-    expect(isSettlementOpen(startsAt, opensAt)).toBe(true);
-  });
-});
 
 it('차수별 참석자를 합치고 본인을 고정하며 중복을 제거한다', () => {
   expect(

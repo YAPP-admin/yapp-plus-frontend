@@ -1490,7 +1490,7 @@ it('회식 신청 직접 진입은 실제 상세를 조회하고 뒤로가면 �
   window.history.replaceState({}, '', '/dining/42/attendance');
   renderStack();
   const view = await waitForDiningSheet();
-  expect(await view.findByText(/정산은 다음날부터 가능해요/)).toBeVisible();
+  expect(await view.findByText(/기한이 지났어요/)).toBeVisible();
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
   const detail = await waitForTopHeading('참석 여부');

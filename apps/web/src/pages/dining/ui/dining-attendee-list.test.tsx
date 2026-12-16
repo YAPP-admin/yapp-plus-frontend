@@ -63,7 +63,7 @@ function mount(
     state,
     response,
     hyperlink: null,
-    settlementOpen: false,
+    settlementOpen: ended,
     attendingCount: response === 'UNANSWERED' ? null : 77,
   };
   server.use(http.get(`${apiBaseUrl}/api/afterparties/42`, () => HttpResponse.json(dining)));
@@ -125,11 +125,9 @@ it.each(['OPEN', 'CLOSED'] as const)('미응답·%s는 참석자 API를 요청�
   expect(screen.queryByRole('button', { name: '제출하기' }) !== null).toBe(state === 'OPEN');
   expect(read).not.toHaveBeenCalled();
   expect(screen.queryByRole('region', { name: '마감 안내' }) !== null).toBe(state === 'CLOSED');
-  expect(
-    screen.queryByText(
-      /기한이 지났어요. 변경은 운영진에게 문의해 주세요. 정산은 다음날부터 가능해요./,
-    ) !== null,
-  ).toBe(state === 'CLOSED');
+  expect(screen.queryByText(/기한이 지났어요. 변경은 운영진에게 문의해 주세요./) !== null).toBe(
+    state === 'CLOSED',
+  );
   expect(screen.queryByText('내 응답')).not.toBeInTheDocument();
 });
 
