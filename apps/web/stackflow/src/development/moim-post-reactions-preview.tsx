@@ -25,7 +25,7 @@ import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { PREVIEW_FLASH, PREVIEW_STUDY } from './moim-preview-scenarios';
 
 const commentSnackbarOffset = vars.$dimension.x16;
-const commentSnackbarRegionStyle = {
+export const commentSnackbarRegionStyle = {
   ...SNACKBAR_REGION_STYLE,
   bottom: `calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + ${commentSnackbarOffset})`,
   '--snackbar-region-offset': commentSnackbarOffset,
@@ -103,8 +103,10 @@ const examples = {
 } as const;
 type Example = keyof typeof examples;
 
-function initialComments(example: Example): MoimPostComment[] {
-  const { post } = examples[example];
+function initialComments(
+  example: Example,
+  post: MoimPostData = examples[example].post,
+): MoimPostComment[] {
   const flash = post.kind === 'memory';
   const rows = [
     [
@@ -163,28 +165,47 @@ export function MoimPostReactionsPreview() {
 }
 
 /** 예시를 바꾸면 이전 게시물의 스낵바도 함께 제거합니다. */
-export function ReactionExample({ example }: { example: Example }) {
+type DetailProps = { example: Example; connected?: Connection };
+export function ReactionExample({ example, connected }: DetailProps) {
   return (
     <SnackbarProvider key={example} regionStyle={commentSnackbarRegionStyle}>
-      <PostDetail example={example} />
+      <PostDetail example={example} connected={connected} />
     </SnackbarProvider>
   );
 }
 
-function PostDetail({ example }: { example: Example }) {
-  const { post, liked: initiallyLiked, canLike, canComment } = examples[example];
-  const [like, setLike] = useState({ liked: initiallyLiked, likeCount: post.likeCount });
-  const [comments, setComments] = useState(() => initialComments(example));
+export type Feedback = { liked: boolean; likeCount: number; comments: MoimPostComment[] };
+type Connection = {
+  post: MoimPostData;
+  canLike: boolean;
+  canComment: boolean;
+  feedback?: Feedback;
+  update: (next: Feedback) => void;
+  render: (reactions: React.ReactNode) => React.ReactNode;
+};
+/** 실제 검수 탐색에서는 게시물별 반응을 상위에 보존하고 입력 초안만 상세에서 관리합니다. */
+function PostDetail({ example, connected }: DetailProps) {
+  const { post, canLike, canComment } = connected ?? examples[example];
+  const [local, setLocal] = useState<Feedback>(() => ({
+    liked: examples[example].liked,
+    likeCount: post.likeCount,
+    comments: initialComments(example, post),
+  }));
+  const state = connected?.feedback ?? local;
+  const { comments, liked, likeCount } = state;
+  const update = connected?.update ?? setLocal;
+  function setComments(change: (rows: MoimPostComment[]) => MoimPostComment[]) {
+    update({ ...state, comments: change(comments) });
+  }
   const [highlighted, setHighlighted] = useState<string>();
   const [editingId, setEditingId] = useState<string>();
   const snackbar = useSnackbarAdapter();
-  const nextCommentId = useRef(0);
+
   const noticeSequence = useRef(0);
   const inputContainer = useRef<HTMLDivElement>(null);
 
   const createComment: MoimPostCommentInputProps['onCreateComment'] = ({ postId, body }) => {
-    nextCommentId.current += 1;
-    const id = `${postId}-local-${nextCommentId.current}`;
+    const id = crypto.randomUUID();
     const comment = {
       id,
       postId,
@@ -246,26 +267,31 @@ function PostDetail({ example }: { example: Example }) {
     requestAnimationFrame(() => inputContainer.current?.querySelector('textarea')?.focus());
   };
 
+  const reactions = (
+    <MoimPostReactions
+      postId={post.id}
+      liked={liked}
+      likeCount={likeCount}
+      commentCount={comments.length}
+      canLike={canLike}
+      onToggleLike={() => {
+        if (canLike) {
+          update({ ...state, liked: !liked, likeCount: likeCount + (liked ? -1 : 1) });
+        }
+      }}
+    />
+  );
   return (
     <VStack width="full" minHeight="100dvh">
-      <MoimPost
-        post={{ ...post, likeCount: like.likeCount, commentCount: comments.length }}
-        variant="detail"
-        reactions={
-          <MoimPostReactions
-            postId={post.id}
-            {...like}
-            commentCount={comments.length}
-            canLike={canLike}
-            onToggleLike={() =>
-              setLike(({ liked, likeCount }) => ({
-                liked: !liked,
-                likeCount: likeCount + (liked ? -1 : 1),
-              }))
-            }
-          />
-        }
-      />
+      {connected ? (
+        connected.render(reactions)
+      ) : (
+        <MoimPost
+          post={{ ...post, likeCount, commentCount: comments.length }}
+          variant="detail"
+          reactions={reactions}
+        />
+      )}
       <MoimPostComments
         comments={comments}
         highlightedCommentId={highlighted}

@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Box, Text } from '@seed-design/react';
 import { Snackbar, SnackbarProvider, useSnackbarAdapter } from '@yapp-plus/ui';
+import { ReactionExample, type Feedback } from './moim-post-reactions-preview';
 import type { MoimPostDraft } from '@/features/moim-post-editor';
 import { StudyCertEditPage, type StudyCertEditSubmission } from '@/pages/study-cert-edit';
 import { StudyCertComposePage, type StudyCertSubmission } from '@/pages/study-cert-compose';
@@ -32,7 +33,7 @@ export const certificationWeeks = [
   'week-1',
 ].flatMap((id) => studyActivityWeeksFixture.filter((week) => week.id === id));
 
-type Screen =
+export type Screen =
   | { kind: 'list' }
   | { kind: 'compose'; studyId: string; weekId: string }
   | { kind: 'detail'; postId: string }
@@ -65,34 +66,70 @@ export function StudyCertPreview({ study, initialPosts }: Props) {
   );
 }
 
-function StudyCertFlow({ study, initialPosts = studyActivityPostsFixture }: Props) {
+function StudyCertFlow({ study, initialPosts }: Props) {
   const [target, setTarget] = useState<Screen>({ kind: 'list' });
-  const [posts, setPosts] = useState(initialPosts);
-  const [weeks, setWeeks] = useState(studyActivityWeeksFixture);
-  const openedPost =
-    target.kind === 'detail' || target.kind === 'edit'
-      ? posts.find((post) => post.studyId === study.id && post.id === target.postId)
-      : undefined;
-  const snackbar = useSnackbarAdapter();
-  const nextId = useRef(0);
-  const localPhotos = useRef(new Map<string, StudyCertificationPost['photos']>());
+  const data = useCertData(initialPosts);
+  // 독립 검수에서는 삭제된 버튼 대신 새 패널로 키보드 포커스를 돌립니다.
   const panel = useRef<HTMLElement>(null);
   const previousTarget = useRef(target);
-
-  useEffect(() => {
-    const owned = localPhotos.current;
-    return () => owned.forEach(revokePhotos);
-  }, []);
 
   useLayoutEffect(() => {
     if (previousTarget.current === target) {
       return;
     }
     previousTarget.current = target;
-    panel.current?.focus({ preventScroll: true });
-    panel.current?.scrollIntoView({ block: 'start' });
+    panel.current?.focus();
   }, [target]);
 
+  return <CertScreen ref={panel} study={study} data={data} target={target} setTarget={setTarget} />;
+}
+
+/** 등록 사진과 반응은 검수 흐름을 벗어날 때 함께 폐기합니다. */
+export function useCertData(initialPosts: Props['initialPosts'] = studyActivityPostsFixture) {
+  const [posts, setPosts] = useState(initialPosts);
+  const [weeks, setWeeks] = useState(studyActivityWeeksFixture);
+  const [feedback, setFeedback] = useState<Record<string, Feedback>>({});
+  const nextId = useRef(0);
+  const localPhotos = useRef(new Map<string, StudyCertificationPost['photos']>());
+  useEffect(() => {
+    const owned = localPhotos.current;
+    return () => owned.forEach(revokePhotos);
+  }, []);
+
+  function clear() {
+    localPhotos.current.forEach(revokePhotos);
+    localPhotos.current.clear();
+    setFeedback({});
+    setPosts(initialPosts);
+    setWeeks(studyActivityWeeksFixture);
+  }
+  return { posts, setPosts, weeks, setWeeks, localPhotos, nextId, feedback, setFeedback, clear };
+}
+
+/** 독립 검수와 Stackflow에서 같은 등록·수정·삭제 처리를 사용합니다. */
+export function CertScreen({
+  ref,
+  study,
+  data,
+  target,
+  setTarget,
+  onCancel,
+  noticeAdapter,
+}: {
+  ref?: React.Ref<HTMLElement>;
+  study: Props['study'];
+  data: ReturnType<typeof useCertData>;
+  target: Screen;
+  setTarget: (target: Screen) => void;
+  onCancel?: () => void;
+  noticeAdapter?: ReturnType<typeof useSnackbarAdapter>;
+}) {
+  const { posts, setPosts, weeks, setWeeks, localPhotos, nextId, feedback, setFeedback } = data;
+  const openedPost =
+    target.kind === 'detail' || target.kind === 'edit'
+      ? posts.find((post) => post.studyId === study.id && post.id === target.postId)
+      : undefined;
+  const snackbar = useSnackbarAdapter();
   function changeScreen(next: Screen = { kind: 'list' }) {
     snackbar.dismiss();
     setTarget(next);
@@ -112,8 +149,9 @@ function StudyCertFlow({ study, initialPosts = studyActivityPostsFixture }: Prop
   }
 
   function notify(message: string) {
-    snackbar.create({
-      render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
+    const adapter = noticeAdapter ?? snackbar;
+    adapter.create({
+      render: () => <Snackbar message={message} actionLabel="확인" onAction={adapter.dismiss} />,
     });
   }
 
@@ -128,6 +166,9 @@ function StudyCertFlow({ study, initialPosts = studyActivityPostsFixture }: Prop
       revokePhotos(photos);
       localPhotos.current.delete(postId);
     }
+    setFeedback((current) => {
+      return Object.fromEntries(Object.entries(current).filter(([id]) => id !== postId));
+    });
     setPosts((current) => current.filter((item) => item !== post));
     complete(post.weekId, 'deleted', '인증 게시물을 삭제했어요');
   }
@@ -220,7 +261,7 @@ function StudyCertFlow({ study, initialPosts = studyActivityPostsFixture }: Prop
         weeks={certificationWeeks}
         requirements={study.requirements}
         canCreateCertification={study.canCreateCertification}
-        onCancel={() => changeScreen()}
+        onCancel={onCancel ?? (() => changeScreen())}
         onSubmit={register}
       />
     );
@@ -231,23 +272,51 @@ function StudyCertFlow({ study, initialPosts = studyActivityPostsFixture }: Prop
         post={openedPost}
         weeks={certificationWeeks}
         requirements={study.requirements}
-        onCancel={() =>
-          changeScreen(
-            target.fromDetail ? { kind: 'detail', postId: target.postId } : { kind: 'list' },
-          )
+        onCancel={
+          onCancel ??
+          (() =>
+            changeScreen(
+              target.fromDetail ? { kind: 'detail', postId: target.postId } : { kind: 'list' },
+            ))
         }
         onSubmit={edit}
       />
     );
   } else if (openedPost) {
     label = '활동 인증 상세';
-    content = (
+    const detail = (reactions?: React.ReactNode) => (
       <StudyCertDetail
+        reactions={reactions}
         post={openedPost}
         onBack={() => changeScreen()}
         onEditPost={openEdit}
         onDeletePost={deletePost}
       />
+    );
+    content = onCancel ? (
+      <ReactionExample
+        example="certification"
+        key={openedPost.id}
+        connected={{
+          post: openedPost,
+          render: detail,
+          feedback: feedback[openedPost.id],
+          canLike: study.canLike,
+          canComment: study.canComment,
+          update(next) {
+            setFeedback((current) => ({ ...current, [openedPost.id]: next }));
+            setPosts((current) =>
+              current.map((post) =>
+                post.id === openedPost.id
+                  ? { ...post, likeCount: next.likeCount, commentCount: next.comments.length }
+                  : post,
+              ),
+            );
+          },
+        }}
+      />
+    ) : (
+      detail()
     );
   } else {
     label = '소모임 활동 인증';
@@ -269,8 +338,8 @@ function StudyCertFlow({ study, initialPosts = studyActivityPostsFixture }: Prop
 
   return (
     <section
-      ref={panel}
-      tabIndex={-1}
+      ref={ref}
+      tabIndex={ref ? -1 : undefined}
       aria-label={label}
       className={target.kind === 'compose' || target.kind === 'edit' ? undefined : styles.panel}
     >
