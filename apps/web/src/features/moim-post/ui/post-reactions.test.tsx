@@ -20,6 +20,17 @@ it('좋아요는 허용된 게시물 ID만 전달하고 비허용 상태에서�
   expect(view.container).toHaveTextContent('댓글 3');
 });
 
+it('댓글 입력창은 한 줄에서 시작하고 줄바꿈 후에도 입력 위치를 유지한다', async () => {
+  const user = userEvent.setup();
+  render(<MoimPostCommentInput postId="p" canComment onCreateComment={vi.fn<() => void>()} />);
+  const input = screen.getByRole('textbox', { name: '댓글 작성' });
+  expect(input).toHaveAttribute('rows', '1');
+  await user.type(input, '첫째 줄둘째 줄{Home}{ArrowRight>4}{Enter}');
+  expect(input).toHaveValue('첫째 줄\n둘째 줄');
+  expect(input).toHaveFocus();
+  expect(input).toHaveProperty('selectionStart', 5);
+});
+
 it('공백만 있거나 작성 권한이 사라진 경우 직접 제출해도 등록하지 않는다', async () => {
   const user = userEvent.setup();
   const onCreateComment = vi.fn<() => void>();
