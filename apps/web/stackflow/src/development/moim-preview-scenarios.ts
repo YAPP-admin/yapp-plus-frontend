@@ -16,6 +16,8 @@ export type MoimPreviewScenario = {
         readonly id: string;
         readonly title: string;
         readonly role: 'participant';
+        readonly canLike: boolean;
+        readonly canComment: boolean;
         readonly canCreateCertification: boolean;
         readonly canEditNewCertification: boolean;
         readonly canDeleteNewCertification: boolean;
@@ -53,6 +55,8 @@ export const DEFAULT_MOIM_SCENARIO = {
     kind: 'study',
     ...PREVIEW_STUDY,
     role: 'participant',
+    canLike: true,
+    canComment: true,
     canCreateCertification: true,
     canEditNewCertification: true,
     canDeleteNewCertification: true,
@@ -128,7 +132,12 @@ export const MOIM_PREVIEW_SCENARIOS: readonly MoimPreviewScenario[] = [
     id: 'study-read-only',
     label: '소모임 인증 · 작성 불가',
     description: '활동 인증을 열람할 수 있지만 작성할 수 없습니다.',
-    data: { ...DEFAULT_MOIM_SCENARIO.data, canCreateCertification: false },
+    data: {
+      ...DEFAULT_MOIM_SCENARIO.data,
+      canLike: false,
+      canComment: false,
+      canCreateCertification: false,
+    },
   },
   {
     ...REVIEW_CONTEXT,

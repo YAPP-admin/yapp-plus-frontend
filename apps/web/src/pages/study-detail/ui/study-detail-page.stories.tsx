@@ -10,6 +10,8 @@ import {
 import type { StudyDetail, StudyDetailTab } from '../model/study-detail';
 import { studyDetailFixture } from '../model/study-detail.fixture';
 import { StudyDetailPage } from './study-detail-page';
+import { MoimPostReactions } from '@/features/moim-post';
+import { StudyCertDetail } from './study-cert-detail';
 import { StudyActivity } from './study-activity';
 
 function StudyExample({
@@ -159,5 +161,28 @@ export const ManyParticipants: Story = {
         })),
       ).flat(),
     },
+  },
+};
+
+export const CertificationWithReactions: Story = {
+  name: '인증 상세 · 좋아요 선택',
+  render: () => {
+    const post = studyActivityPostsFixture[1];
+    return (
+      <StudyCertDetail
+        post={post}
+        onBack={() => {}}
+        reactions={
+          <MoimPostReactions
+            postId={post.id}
+            liked
+            likeCount={post.likeCount}
+            commentCount={post.commentCount}
+            canLike={false}
+            onToggleLike={() => {}}
+          />
+        }
+      />
+    );
   },
 };

@@ -8,6 +8,8 @@ import { StudyCertManagement } from './study-cert-management';
 import * as styles from './study-detail-page.css';
 
 type Props = {
+  /** 개발 조합부에서 게시물별 반응을 공급합니다. */
+  reactions?: React.ReactNode;
   post: StudyCertificationPost;
   onBack: () => void;
   onDeletePost?: (postId: string) => void;
@@ -16,7 +18,7 @@ type Props = {
 };
 
 /** 삭제 확정과 단순 복귀를 구분하며 목록 상태는 상위가 유지합니다. */
-export function StudyCertDetail({ post, onBack, onDeletePost, onEditPost }: Props) {
+export function StudyCertDetail({ reactions, post, onBack, onDeletePost, onEditPost }: Props) {
   return (
     <>
       <Grid as="header" columns="44px 1fr 44px" align="center" className={styles.header}>
@@ -40,7 +42,7 @@ export function StudyCertDetail({ post, onBack, onDeletePost, onEditPost }: Prop
           onEditPost={onEditPost}
         />
       </Grid>
-      <MoimPost post={post} variant="detail" />
+      <MoimPost reactions={reactions} post={post} variant="detail" />
     </>
   );
 }
