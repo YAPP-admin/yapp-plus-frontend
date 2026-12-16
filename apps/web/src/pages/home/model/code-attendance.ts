@@ -2,7 +2,11 @@
 import { useCallback, useRef } from 'react';
 import { z } from 'zod';
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
-import { getAttendanceAnalyticsProperties } from './attendance-analytics';
+import {
+  createAttendanceSubmittedEvent,
+  getAttendanceAnalyticsProperties,
+  type AttendanceAnalyticsProperties,
+} from './attendance-analytics';
 import { ApiError } from '@yapp-plus/api';
 import {
   onlineManager,
@@ -183,7 +187,7 @@ type AttendanceSubmissionContext = {
   sessionId: number;
   userId: number | undefined;
   attemptCount: number;
-  properties: ReturnType<typeof getAttendanceAnalyticsProperties>;
+  properties: AttendanceAnalyticsProperties;
 };
 
 /** 위치 확인을 통과한 뒤 같은 세션과 코드로 서버 제출을 이어서 실행합니다. */
@@ -210,14 +214,10 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
     if (current?.status !== 'SIGNED_IN' || current.session.userId !== context.userId) {
       return;
     }
-    captureAnalyticsEvent(client, {
-      name: 'attendance_submitted',
-      properties: {
-        ...context.properties,
-        is_success: isSuccess,
-        attempt_count: context.attemptCount,
-      },
-    });
+    captureAnalyticsEvent(
+      client,
+      createAttendanceSubmittedEvent(context.properties, context.attemptCount, isSuccess),
+    );
   };
 
   const attendanceMutation = useMutation({
@@ -233,10 +233,7 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
       sessionId: body.sessionId,
       userId: authSession?.userId,
       attemptCount: ++attemptCount.current,
-      properties:
-        session?.sessionId === body.sessionId
-          ? getAttendanceAnalyticsProperties(session)
-          : { session_id: String(body.sessionId) },
+      properties: getAttendanceAnalyticsProperties(body.sessionId, session, Date.now()),
     }),
     onError: (error, _variables, context) => {
       if (error instanceof ApiError || error instanceof AttendanceVerificationRejectedError) {

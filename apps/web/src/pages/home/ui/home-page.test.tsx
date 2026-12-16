@@ -7,6 +7,7 @@ import {
   onlineManager,
 } from '@tanstack/react-query';
 import { createAppQueryClient } from '@/app/providers';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import {
   find1QueryKey,
   find6Options,
@@ -138,6 +139,8 @@ beforeEach(() => {
 });
 function renderHome(props: React.ComponentProps<typeof HomePage> = {}, native = false) {
   const client = createAppQueryClient();
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => events.push(event));
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
     client.setQueryData([...nativeSessionQueryOptions(true).queryKey], {
@@ -169,7 +172,7 @@ function renderHome(props: React.ComponentProps<typeof HomePage> = {}, native = 
     </QueryClientProvider>
   );
   const result = render(renderTree());
-  return { ...result, client, renderTree };
+  return { ...result, client, renderTree, events };
 }
 function renderDemo() {
   renderHome({ initialSession: 'team' });
@@ -651,10 +654,61 @@ it('오늘이 응답의 주간 범위 밖이면 어느 날짜도 원형으로 �
   expect(calendar.querySelector('[aria-current="date"]')).not.toBeInTheDocument();
 });
 
+it('홈은 활성·전면 구간마다 한 번만 기록하고 복귀 시 최신 세션과 한국 날짜를 사용한다', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get');
+  function changeVisibility(state: DocumentVisibilityState) {
+    visibility.mockReturnValue(state);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+
+  const { client, events, renderTree, rerender, unmount } = renderHome();
+  await screen.findByRole('heading', { name: /설계 리뷰/ });
+  expect(events).toHaveLength(1);
+  server.use(
+    http.get(url, () =>
+      HttpResponse.json({
+        ...response,
+        session: { ...response.session, attendanceStatus: 'CHECKED_IN' },
+      }),
+    ),
+  );
+  await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
+  await screen.findByLabelText('2026-11-07 출석 완료');
+  expect(events).toHaveLength(1);
+
+  changeVisibility('hidden');
+  vi.setSystemTime(new Date('2026-11-07T15:00:00Z'));
+  changeVisibility('visible');
+  expect(events).toHaveLength(2);
+  expect(events[1]).toMatchObject({
+    name: 'home_viewed',
+    properties: { session_state: 'CHECKED_IN', days_to_session: -1 },
+  });
+  rerender(renderTree(false));
+  changeVisibility('hidden');
+  changeVisibility('visible');
+  expect(events).toHaveLength(2);
+  rerender(renderTree(true));
+  expect(events).toHaveLength(3);
+  unmount();
+  changeVisibility('hidden');
+  changeVisibility('visible');
+  expect(events).toHaveLength(3);
+});
+
+it('개발 미리보기의 시연 카드는 홈 노출을 기록하지 않는다', () => {
+  const { events } = renderHome({ initialSession: 'team' });
+  expect(screen.getByText('이번 주는 팀 세션이에요')).toBeVisible();
+  expect(events).toEqual([]);
+});
+
 it('세션 없는 주에도 응답의 달력을 표시한다', async () => {
   server.use(http.get(url, () => HttpResponse.json({ ...response, session: null })));
-  renderHome();
+  const { events } = renderHome();
   expect(await screen.findByText('이번 주 예정된 세션이 없어요')).toBeVisible();
+  expect(events.map((event) => event.name)).toEqual(['home_viewed']);
   expect(screen.getByLabelText('2026-11-07')).toBeVisible();
   expect(screen.getByLabelText('2026-11-07')).toHaveClass(calendarDateBadgeActive);
   expect(
@@ -674,15 +728,18 @@ it('로딩과 오류를 카드에 한정하고 키보드 재시도로 복구한�
       return HttpResponse.json({}, { status: 500 });
     }),
   );
-  renderHome();
+  const { events } = renderHome();
   expect(screen.getByRole('region', { name: '이번 주 세션을 불러오고 있어요' })).toBeVisible();
+  expect(events).toEqual([]);
   expect(screen.getByRole('navigation', { name: '홈 바로가기' })).toBeVisible();
   expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
+  expect(events).toEqual([]);
   server.use(http.get(url, () => HttpResponse.json(response)));
   await user.tab();
   expect(screen.getByRole('button', { name: '다시 시도' })).toHaveFocus();
   await user.keyboard('{Enter}');
   expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
+  expect(events.map((event) => event.name)).toEqual(['home_viewed']);
 });
 
 it('공지 조회 오류가 세션 카드를 막지 않고 재시도로 복구된다', async () => {
@@ -755,8 +812,9 @@ it('일반 브라우저는 모의 URL 상태로 API나 성공 흐름을 실행�
       return HttpResponse.json(response);
     }),
   );
-  renderHome({ initialSession: 'team', initialAttendance: 'attended' });
+  const { events } = renderHome({ initialSession: 'team', initialAttendance: 'attended' });
   expect(await screen.findByText('세션은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.')).toBeVisible();
+  expect(events).toEqual([]);
   expect(screen.getByRole('button', { name: '출결 보고 준비 중' })).toBeDisabled();
   expect(screen.queryByText('이번 주는 팀 세션이에요')).not.toBeInTheDocument();
   expect(screen.queryByText('세션 시작 전에 미리 보고해 주세요')).not.toBeInTheDocument();

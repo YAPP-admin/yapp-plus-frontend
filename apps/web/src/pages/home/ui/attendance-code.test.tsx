@@ -11,6 +11,8 @@ import userEvent from '@testing-library/user-event';
 import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { createAppQueryClient } from '@/app/providers';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
@@ -75,6 +77,7 @@ beforeEach(() => {
   server.use(http.get(weekUrl, () => HttpResponse.json(week)));
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -84,14 +87,18 @@ afterEach(() => {
 function setup() {
   const onOpenChange = vi.fn<(open: boolean) => void>();
   const client = createAppQueryClient();
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => events.push(event));
   client.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
-  const tree = (open = true) => (
+  const tree = ({ open = true, active = true, home = false } = {}) => (
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
-        {open ? (
-          <AttendanceCodeSheet open onComplete={onComplete} onOpenChange={onOpenChange} />
-        ) : (
+        {home ? (
           <CurrentWeekCard />
+        ) : (
+          <ScreenActiveContext value={active}>
+            <AttendanceCodeSheet open={open} onComplete={onComplete} onOpenChange={onOpenChange} />
+          </ScreenActiveContext>
         )}
       </NativeAuthSessionProvider>
     </QueryClientProvider>
@@ -99,8 +106,10 @@ function setup() {
   const view = render(tree());
   return {
     client,
+    events,
     ...view,
-    close: () => view.rerender(tree(false)),
+    close: () => view.rerender(tree({ home: true })),
+    setSheet: (options: { open?: boolean; active?: boolean }) => view.rerender(tree(options)),
     onOpenChange,
   };
 }
@@ -115,6 +124,45 @@ async function enter(code = '0123') {
   await user.paste(code);
   return user;
 }
+
+it('코드 입력 폼은 전면에서 한 번만 기록하고 재조회와 화면 복귀를 중복 집계하지 않는다', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  function changeVisibility(state: DocumentVisibilityState) {
+    visibility.mockReturnValue(state);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  }
+  const { client, events, setSheet } = setup();
+  await screen.findByRole('textbox', { name: '출석 코드 1번째 자리' });
+  expect(events).toEqual([]);
+  changeVisibility('visible');
+  expect(events.map((event) => event.name)).toEqual(['attendance_code_opened']);
+  server.use(
+    http.get(weekUrl, () =>
+      HttpResponse.json({
+        ...week,
+        session: { ...week.session, name: '변경된 세션' },
+      }),
+    ),
+  );
+  await act(() => client.invalidateQueries({ queryKey: find6QueryKey() }));
+  setSheet({ active: false });
+  setSheet({ active: true });
+  changeVisibility('hidden');
+  changeVisibility('visible');
+  expect(events).toHaveLength(1);
+});
+
+it('전면에 오기 전에 입력 폼이 제거되면 뒤늦게 노출을 기록하지 않는다', async () => {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  const { events, unmount } = setup();
+  await screen.findByRole('textbox', { name: '출석 코드 1번째 자리' });
+  unmount();
+  visibility.mockReturnValue('visible');
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(events).toEqual([]);
+});
 
 it('앞자리 0을 붙여넣고 Enter로 실제 코드·인증을 전송한 뒤 홈 완료를 표시한다', async () => {
   const order: string[] = [];
@@ -205,7 +253,7 @@ it('범위 밖 표본은 차단하고 수동 재시도에서 새 표본으로 �
     .mockResolvedValueOnce(locationSuccess);
   const request = vi.fn<() => Response>(() => HttpResponse.json(success));
   server.use(http.post(verifyUrl, request));
-  setup();
+  const { events } = setup();
   const user = await enter();
   const submit = screen.getByRole('button', { name: '위치 확인 후 출석하기' });
 
@@ -221,6 +269,10 @@ it('범위 밖 표본은 차단하고 수동 재시도에서 새 표본으로 �
   await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
   expect(nativeLocation.request).toHaveBeenCalledTimes(2);
   expect(request).toHaveBeenCalledOnce();
+  expect(events).toMatchObject([
+    { name: 'attendance_code_opened' },
+    { name: 'attendance_submitted', properties: { attempt_count: 1, is_success: true } },
+  ]);
 });
 
 it('세션 좌표가 없으면 위치 요청 전 제출을 차단한다', async () => {
@@ -337,6 +389,8 @@ it('앱 설정 실행 실패를 안내하고 설정 열기 재시도를 유지�
 });
 
 it('위치 확인과 서버 출석 처리 진행 상태를 구분해 알린다', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-07T13:30:00+09:00'));
   let resolveLocation!: (result: LocationResult) => void;
   const location = new Promise<LocationResult>((resolve) => {
     resolveLocation = resolve;
@@ -352,13 +406,14 @@ it('위치 확인과 서버 출석 처리 진행 상태를 구분해 알린다',
       return HttpResponse.json(success);
     }),
   );
-  setup();
+  const { events } = setup();
   const user = await enter();
 
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
   expect(await screen.findByRole('status')).toHaveTextContent('위치를 확인하고 있어요.');
   expect(screen.getByRole('button', { name: /위치 확인 중/ })).toBeDisabled();
 
+  vi.setSystemTime(new Date('2026-11-07T13:31:00+09:00'));
   await act(async () => {
     resolveLocation(locationSuccess);
     await location;
@@ -366,17 +421,22 @@ it('위치 확인과 서버 출석 처리 진행 상태를 구분해 알린다',
   expect(await screen.findByRole('status')).toHaveTextContent('출석을 처리하고 있어요.');
   expect(screen.getByRole('button', { name: /출석 처리 중/ })).toBeDisabled();
 
+  vi.setSystemTime(new Date('2026-11-07T13:32:00+09:00'));
   await act(async () => {
     resolveAttendance();
     await attendance;
   });
   await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+  expect(events).toMatchObject([
+    { name: 'attendance_code_opened', properties: { minutes_from_start: 0 } },
+    { name: 'attendance_submitted', properties: { minutes_from_start: 1 } },
+  ]);
 });
 
 it('네 자리 입력 검증은 제출 후 시작하고 수정 즉시 해제한다', async () => {
   const request = vi.fn<() => Response>(() => HttpResponse.json(success));
   server.use(http.post(verifyUrl, request));
-  setup();
+  const { events } = setup();
   const user = await enter('123');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
@@ -389,6 +449,10 @@ it('네 자리 입력 검증은 제출 후 시작하고 수정 즉시 해제한�
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   await user.keyboard('{Enter}');
   await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+  expect(events).toMatchObject([
+    { name: 'attendance_code_opened' },
+    { name: 'attendance_submitted', properties: { attempt_count: 1 } },
+  ]);
 });
 
 it('최초 조회 대기와 오류를 시트 안에 표시하고 재시도로 입력을 연다', async () => {
@@ -402,8 +466,9 @@ it('최초 조회 대기와 오류를 시트 안에 표시하고 재시도로 �
       return HttpResponse.json({ code: 'UNAVAILABLE' }, { status: 400 });
     }),
   );
-  setup();
+  const { events } = setup();
   expect(await screen.findByRole('region', { name: '출석 코드를 준비하고 있어요' })).toBeVisible();
+  expect(events).toEqual([]);
   expect(screen.queryByRole('button', { name: '확인' })).not.toBeInTheDocument();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   await act(async () => {
@@ -411,21 +476,31 @@ it('최초 조회 대기와 오류를 시트 안에 표시하고 재시도로 �
     await response;
   });
   expect(await screen.findByRole('heading', { name: '세션을 불러오지 못했어요' })).toBeVisible();
+  expect(events).toEqual([]);
   server.use(http.get(weekUrl, () => HttpResponse.json(week)));
   await userEvent.click(screen.getByRole('button', { name: '세션 다시 확인' }));
   await enter();
   expect(screen.getAllByRole('textbox')).toHaveLength(4);
+  expect(events.map((event) => event.name)).toEqual(['attendance_code_opened']);
 });
 
-it('코드 오류 후 입력을 유지하고 수정하여 수동 재제출한다', async () => {
+it('입력·위치 오류는 제외하고 코드 오류 후 수정한 재제출까지 순서대로 기록한다', async () => {
+  nativeLocation.request.mockResolvedValueOnce({
+    ...locationSuccess,
+    location: { ...locationSuccess.location, latitude: 1 },
+  });
   server.use(
     http.post(verifyUrl, () =>
       HttpResponse.json({ code: 'INVALID_ATTENDANCE_CODE' }, { status: 400 }),
     ),
   );
-  setup();
-  const user = await enter();
+  const { events } = setup();
+  const user = await enter('012');
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('출석 코드 네 자리를 입력해 주세요.');
+  await user.type(screen.getByRole('textbox', { name: '출석 코드 4번째 자리' }), '3');
+  await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
+  await user.click(await screen.findByRole('button', { name: '위치 다시 확인' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('출석 코드가 올바르지 않아요.');
   expect(screen.getByRole('textbox', { name: '출석 코드 1번째 자리' })).toHaveAttribute(
     'aria-invalid',
@@ -438,6 +513,85 @@ it('코드 오류 후 입력을 유지하고 수정하여 수동 재제출한다
   });
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
   await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+  expect(events).toMatchObject([
+    { name: 'attendance_code_opened' },
+    { name: 'attendance_submitted', properties: { attempt_count: 1, is_success: false } },
+    { name: 'attendance_submitted', properties: { attempt_count: 2, is_success: true } },
+  ]);
+});
+
+it('새 시트는 노출과 시도 횟수를 초기화하고 응답이 유실된 시도는 횟수만 센다', async () => {
+  server.use(
+    http.post(verifyUrl, () =>
+      HttpResponse.json({ code: 'INVALID_ATTENDANCE_CODE' }, { status: 400 }),
+    ),
+  );
+  const { events, setSheet } = setup();
+  const user = await enter();
+  const submit = () => user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
+  await submit();
+  await screen.findByText('출석 코드가 올바르지 않아요.');
+  setSheet({ open: false });
+  setSheet({ open: true });
+  server.use(http.post(verifyUrl, () => HttpResponse.error()));
+  await enter('4567');
+  await submit();
+  expect(await screen.findByRole('alert')).toHaveTextContent('출석 결과를 확인하지 못했어요');
+  server.use(http.post(verifyUrl, () => HttpResponse.json(success)));
+  await submit();
+  await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+  expect(events).toMatchObject([
+    { name: 'attendance_code_opened' },
+    { name: 'attendance_submitted', properties: { attempt_count: 1, is_success: false } },
+    { name: 'attendance_code_opened' },
+    { name: 'attendance_submitted', properties: { attempt_count: 2, is_success: true } },
+  ]);
+});
+
+it.each(['회원 변경', '로그아웃'])(
+  '제출 후 %s 시 늦게 도착한 결과를 기록하지 않는다',
+  async (action) => {
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const received = vi.fn<() => void>();
+    server.use(
+      http.post(verifyUrl, async () => {
+        received();
+        await pending;
+        return HttpResponse.json(success);
+      }),
+    );
+    const { client, events } = setup();
+    const user = await enter();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(received).toHaveBeenCalledOnce());
+    act(() => {
+      client.setQueryData(
+        nativeSessionQueryOptions(true).queryKey,
+        action === '회원 변경'
+          ? { ...signedIn, session: { ...signedIn.session, userId: 2, sessionId: 'session-b' } }
+          : { status: 'SIGNED_OUT' },
+      );
+    });
+    finish();
+    await waitFor(() => expect(client.isMutating()).toBe(0));
+    expect(events.map((event) => event.name)).toEqual(['attendance_code_opened']);
+  },
+);
+
+it('분석 전송이 실패해도 출석을 완료한다', async () => {
+  server.use(http.post(verifyUrl, () => HttpResponse.json(success)));
+  const { client } = setup();
+  const user = await enter();
+  const capture = vi.fn<(event: AnalyticsEvent) => void>(() => {
+    throw new Error('분석 전송 실패');
+  });
+  configureAnalyticsCapture(client, capture);
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+  expect(capture).toHaveBeenCalledWith(expect.objectContaining({ name: 'attendance_submitted' }));
 });
 
 it.each([
@@ -445,23 +599,29 @@ it.each([
     '검증 실패',
     HttpResponse.json({ ...success, verified: false }),
     '출석 결과를 확인하지 못했어요',
+    [{ name: 'attendance_submitted', properties: { is_success: false } }],
   ],
   [
     '잘못된 시각',
     HttpResponse.json({ ...success, checkedInAt: 'invalid' }),
     '출석 결과를 확인하지 못했어요',
+    [],
   ],
-  ['응답 유실', HttpResponse.error(), '출석 결과를 확인하지 못했어요'],
-] as const)('%s에서는 완료·자동 재전송 없이 복구를 안내한다', async (_, response, message) => {
-  const request = vi.fn<() => typeof response>(() => response);
-  server.use(http.post(verifyUrl, request));
-  setup();
-  const user = await enter();
-  await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(message);
-  expect(onComplete).not.toHaveBeenCalled();
-  expect(request).toHaveBeenCalledOnce();
-});
+  ['응답 유실', HttpResponse.error(), '출석 결과를 확인하지 못했어요', []],
+] as const)(
+  '%s에서는 완료·자동 재전송 없이 복구를 안내한다',
+  async (_, response, message, submissions) => {
+    const request = vi.fn<() => typeof response>(() => response);
+    server.use(http.post(verifyUrl, request));
+    const { events } = setup();
+    const user = await enter();
+    await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledOnce();
+    expect(events).toMatchObject([{ name: 'attendance_code_opened' }, ...submissions]);
+  },
+);
 
 it.each(['NOT_OPEN', 'NOT_ELIGIBLE'])(
   '직접 진입해도 %s에서는 제출하지 않는다',
@@ -521,7 +681,7 @@ it('오프라인 제출은 연결 복구 후에도 자동으로 전송하지 않
       return HttpResponse.json(success);
     }),
   );
-  setup();
+  const { events } = setup();
   const user = await enter();
   act(() => onlineManager.setOnline(false));
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
@@ -534,18 +694,25 @@ it('오프라인 제출은 연결 복구 후에도 자동으로 전송하지 않
   expect(request).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
   await waitFor(() => expect(request).toHaveBeenCalledOnce());
+  await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+  expect(events).toMatchObject([
+    { name: 'attendance_code_opened' },
+    { name: 'attendance_submitted', properties: { attempt_count: 1 } },
+  ]);
 });
 
 it('세션이 없었다가 조회되면 현재 세션으로 제출할 수 있다', async () => {
   server.use(http.get(weekUrl, () => HttpResponse.json({ ...week, session: null })));
   const view = setup();
   expect(await screen.findByText('현재 출석할 수 있는 세션이 없어요.')).toBeVisible();
+  expect(view.events).toEqual([]);
   server.use(http.get(weekUrl, () => HttpResponse.json(week)));
   act(() => {
     view.client.setQueryData(find6QueryKey(), week);
   });
   await enter();
   expect(screen.getByRole('button', { name: '위치 확인 후 출석하기' })).toBeEnabled();
+  expect(view.events.map((event) => event.name)).toEqual(['attendance_code_opened']);
 });
 
 it.each(['오류 후 닫기', '화면 제거'])(
@@ -599,6 +766,7 @@ it.each(['오류 후 닫기', '화면 제거'])(
     });
     const result = removed ? '출석했어요!' : '출석 코드가 올바르지 않아요.';
     expect(await screen.findByText(result)).toBeVisible();
+    expect(view.events.filter((event) => event.name === 'attendance_submitted')).toHaveLength(1);
     await user.keyboard('{Escape}');
     expect(view.onOpenChange.mock.calls[0]?.[0]).toBe(removed ? undefined : false);
     expect(onComplete).not.toHaveBeenCalled();
