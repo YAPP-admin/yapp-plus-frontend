@@ -199,12 +199,19 @@ export function getTeamPartCounts(
   return counts;
 }
 
-/** PM과 Design이 모두 포함된 팀을 구성 완료로 분류한다. */
+/**
+ * PM과 Design이 모두 포함된 팀, 또는 AI Native로만 구성된 팀을 구성 완료로 분류한다.
+ * AI Native 팀은 PM·Design 없이 활동하므로 PM·Design 조건을 적용하지 않는다.
+ */
 export function isTeamCompositionComplete(counts: TeamPartCounts): boolean {
-  return counts.pm > 0 && counts.design > 0;
+  if (counts.pm > 0 && counts.design > 0) {
+    return true;
+  }
+  const memberCount = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  return counts['ai-native'] > 0 && counts['ai-native'] === memberCount;
 }
 
-/** 팀의 PM·Design 구성 여부로 목록 필터 상태를 계산한다. */
+/** 팀의 구성 완료 여부로 목록 필터 상태를 계산한다. */
 export function getTeamFilter(
   snapshot: TeamMappingSnapshot,
   team: TeamMappingTeam,

@@ -541,7 +541,7 @@ describe('관리자 라우팅', () => {
     act(() => router.history.back());
 
     expect(await screen.findByRole('heading', { name: 'Orbit', level: 2 })).toBeVisible();
-    expect(screen.getByRole('radio', { name: '전체 팀 · 8' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '전체 팀 · 9' })).toBeChecked();
   });
 
   it('미배정 배정 예정이 있으면 필터 이동 전에 이탈을 확인한다', async () => {
@@ -561,7 +561,7 @@ describe('관리자 라우팅', () => {
     }
     await user.click(orbitOption);
 
-    await user.click(screen.getByRole('radio', { name: '전체 팀 · 8' }));
+    await user.click(screen.getByRole('radio', { name: '전체 팀 · 9' }));
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('변경을 버리고 나갈까요?');
     expect(router.state.location.href).toBe('/members/teams?filter=unassigned');
 
@@ -569,7 +569,7 @@ describe('관리자 라우팅', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(router.state.location.href).toBe('/members/teams?filter=unassigned');
 
-    await user.click(screen.getByRole('radio', { name: '전체 팀 · 8' }));
+    await user.click(screen.getByRole('radio', { name: '전체 팀 · 9' }));
     await user.click(await screen.findByRole('button', { name: '변경 버리기' }));
     await waitFor(() => expect(router.state.location.href).toBe('/members/teams'));
     expect(await screen.findByRole('heading', { name: 'Orbit', level: 2 })).toBeVisible();
