@@ -1,5 +1,5 @@
 /** 주차별 도장 입력과 접근 가능한 표시를 검증합니다. */
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -154,7 +154,7 @@ it('유효한 게시물이 없을 때만 빈 상태를 표시하고 도장은 �
   expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(6);
 });
 
-it('목록의 사진을 열고 닫으면 사진 버튼으로 포커스가 돌아온다', async () => {
+it('사진이 있는 목록 카드는 상세 보기만 제공한다', async () => {
   const user = userEvent.setup();
   const onOpenPost = vi.fn<(id: string) => void>();
   render(
@@ -164,12 +164,10 @@ it('목록의 사진을 열고 닫으면 사진 버튼으로 포커스가 돌아
       onOpenPost={onOpenPost}
     />,
   );
-  const photo = screen.getByRole('button', { name: /사진 크게 보기/ });
-  await user.click(photo);
-  expect(screen.getByRole('dialog', { name: '이미지 전체보기' })).toBeVisible();
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(photo).toHaveFocus());
-  expect(onOpenPost).not.toHaveBeenCalled();
+  const card = within(screen.getByRole('article'));
+  expect(card.queryByRole('button', { name: /사진 크게 보기/ })).toBeNull();
+  await user.click(card.getByRole('button', { name: /상세 보기/ }));
+  expect(onOpenPost).toHaveBeenCalledExactlyOnceWith(studyActivityPostsFixture[0].id);
 });
 
 it('작성 불가여도 허용된 내 글만 관리하고 삭제 권한을 잃으면 확인을 중단한다', async () => {

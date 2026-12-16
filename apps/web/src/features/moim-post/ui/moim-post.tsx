@@ -33,7 +33,7 @@ export type MoimPostProps = {
   | { variant: 'detail'; onOpenPost?: never }
 );
 
-/** 목록은 게시물 열기와 사진 열기를 분리하고, 상세는 인증에만 주차를 표시합니다. */
+/** 목록은 사진을 포함한 카드 전체로 상세를 열고, 상세는 인증에만 주차를 표시합니다. */
 export function MoimPost({
   post,
   variant,
