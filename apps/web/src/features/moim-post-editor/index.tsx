@@ -87,12 +87,8 @@ export function MoimPostEditor({
             <AttachmentInput.ItemGroup>
               {value.photos.map((entry, index) => (
                 <AttachmentInput.Item key={entry.id} fileEntry={entry}>
-                  <AttachmentInput.ItemThumbnail>
-                    <AttachmentInput.ItemImage alt={`선택한 사진 ${index + 1}`} />
-                    {index === 0 && (
-                      <AttachmentInput.ItemBadge>대표 사진</AttachmentInput.ItemBadge>
-                    )}
-                  </AttachmentInput.ItemThumbnail>
+                  <AttachmentInput.ItemImage alt={`선택한 사진 ${index + 1}`} />
+                  {index === 0 && <AttachmentInput.ItemBadge>대표 사진</AttachmentInput.ItemBadge>}
                   <AttachmentInput.ItemRemoveButton
                     aria-label={`사진 ${index + 1} 삭제`}
                     className={styles.removeButton}

@@ -6,7 +6,8 @@ export const row = style({
   overflowX: 'auto',
   padding: `${vars.$dimension.x1} ${vars.$dimension.x1} ${vars.$dimension.x1} 0`,
 });
-export const textarea = style({ minHeight: 200 });
+// SEED의 textarea 크기별 기본 높이보다 모임 본문의 최소 높이를 우선합니다.
+export const textarea = style({ selectors: { '&&': { minHeight: 200 } } });
 
 // SEED의 삭제 버튼 크기와 포커스 표시는 유지하고 시안의 색상과 바깥 테두리를 적용합니다.
 export const removeButton = style({
