@@ -871,6 +871,10 @@ describe('Stackflow FSD 화면 연결', () => {
       'SignupUnregistered',
       'DevRoutes',
       'MoimPreview',
+      'StudyDetailPreview',
+      'StudyCertComposePreview',
+      'StudyCertDetailPreview',
+      'StudyCertEditPreview',
       'SettlementEdit',
       'SettlementStatus',
       'SettlementSend',
@@ -2088,18 +2092,16 @@ it('인증 상세 직접 진입 후 반응을 활동 목록에 반영하고 모�
   const study = '/dev/moim/studies/preview-study';
   window.history.replaceState({}, '', `${study}/certifications/post-5`);
   renderStack({ reducedMotion: true });
-  await userEvent.click(
-    await screen.findByRole('button', { name: '좋아요 5' }, { timeout: 10000 }),
-  );
+  const like = await screen.findByRole('button', { name: '좋아요 5' }, { timeout: 10000 });
+  await userEvent.click(like);
   expect(screen.getByRole('button', { name: '좋아요 6', pressed: true })).toBeVisible();
   act(() => window.history.back());
   const activity = await waitForTopHeading('iOS 아키텍처 소모임');
   await waitFor(() =>
     expect(window.location.pathname + window.location.search).toBe(`${study}?tab=activity`),
   );
-  expect(activity.getByRole('article', { name: /정야뿌님의 활동 인증/ })).toHaveTextContent(
-    /좋아요\s*6/,
-  );
+  const post = activity.getByRole('article', { name: /정야뿌님의 활동 인증/ });
+  expect(post).toHaveTextContent(/좋아요\s*6/);
   act(() => window.history.back());
   const list = await waitForTopHeading('모임 개발 검수');
   await userEvent.click(list.getByRole('button', { name: /PM 주간 회고/ }));
@@ -2114,7 +2116,6 @@ it.each([
 ])('유효하지 않은 소모임 경로 %s에서 목록 복귀를 제공한다', async (path) => {
   window.history.replaceState({}, '', `/dev/moim/studies/${path}`);
   renderStack({ reducedMotion: true });
-  expect(
-    await screen.findByRole('link', { name: '모임 목록으로' }, { timeout: 10000 }),
-  ).toHaveAttribute('href', expect.stringMatching(/^\/dev\/moim\/?$/));
+  const link = await screen.findByRole('link', { name: '모임 목록으로' }, { timeout: 10000 });
+  expect(link).toHaveAttribute('href', expect.stringMatching(/^\/dev\/moim\/?$/));
 });
