@@ -6,6 +6,7 @@ import { PageShell } from '@/app/layouts/page-shell';
 import { link } from '@/shared/ui/page-links.css';
 import { ActivityScreen } from '../activities/activity-screen';
 import { MoimListPreview } from './moim-list-preview';
+import { StudyCertPreview } from './study-cert-preview';
 import { MoimPreviewPanel } from './moim-preview-panel';
 import { MoimPostEditorPreview } from './moim-post-editor-preview';
 import { MoimPostReactionsPreview } from './moim-post-reactions-preview';
@@ -23,7 +24,7 @@ export function MoimPreview() {
   return (
     <ActivityScreen title="모임 개발 검수">
       <PageShell header={null} plain>
-        <VStack gap="x4" py="x6" width="full">
+        <VStack gap="x4" py="x6" width="full" minWidth="0">
           <MoimPreviewContent />
           <Box px="x5">
             <ActivityLink className={link} activityName="DevRoutes" activityParams={{}}>
@@ -42,12 +43,13 @@ export function MoimPreviewContent({
     <>
       <MoimListPreview scenario={scenario} />
       {renderScenarioSummary(scenario)}
+      {scenario.data.kind === 'study' && <StudyCertPreview study={scenario.data} />}
     </>
   ),
 }: {
   renderPreview?: (scenario: MoimPreviewScenario) => ReactNode;
 }) {
-  const [scenario, setScenario] = useState(DEFAULT_MOIM_SCENARIO);
+  const [scenario, setScenario] = useState<MoimPreviewScenario>(DEFAULT_MOIM_SCENARIO);
   const [revision, setRevision] = useState(0);
   return (
     <VStack as="main" gap="x6" width="full">

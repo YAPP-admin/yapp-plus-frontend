@@ -10,7 +10,7 @@ export const heading = style({ borderBottom: `1px solid ${vars.$color.stroke.neu
 
 export const footer = style({
   position: 'sticky',
-  bottom: 0,
+  bottom: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))',
   borderTop: `1px solid ${vars.$color.stroke.neutralSubtle}`,
   background: vars.$color.bg.layerDefault,
 });
