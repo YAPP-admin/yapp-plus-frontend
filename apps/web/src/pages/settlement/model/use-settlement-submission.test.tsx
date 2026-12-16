@@ -258,3 +258,56 @@ it('저장 응답의 계약 오류는 중복 요청을 막고 확인을 안내�
     },
   ]);
 });
+
+it.each(['presign', 'create'] as const)(
+  '투표 진행 중 %s 거절은 안내하고 후속 요청을 중단한다',
+  async (stage) => {
+    const create = vi.fn<() => Response>(() =>
+      HttpResponse.json({ code: 'SETTLEMENT_VOTING_OPEN', message: '마감 전' }, { status: 409 }),
+    );
+    const upload = vi.fn<() => Response>(() => new HttpResponse(null, { status: 200 }));
+    server.use(
+      http.post(`${apiBaseUrl}/api/afterparties/3/settlement-images/presign`, () =>
+        stage === 'presign'
+          ? HttpResponse.json(
+              { code: 'SETTLEMENT_VOTING_OPEN', message: '마감 전' },
+              { status: 409 },
+            )
+          : HttpResponse.json({
+              imageId: 7,
+              uploadUrl: 'https://upload.yapp.test/proof',
+              signedHeaders: {},
+              expiresAt: new Date().toISOString(),
+            }),
+      ),
+      http.put('https://upload.yapp.test/proof', upload),
+      http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, create),
+    );
+    const { result } = mount();
+    const file = new File(['photo'], 'receipt.png', { type: 'image/png' });
+    await act(async () =>
+      expect(await result.current.submit(body(), [{ id: 'proof', file, status: 'pending' }])).toBe(
+        false,
+      ),
+    );
+    expect(result.current.error).toBe('투표가 마감된 후 정산할 수 있어요.');
+    expect(upload).toHaveBeenCalledTimes(stage === 'presign' ? 0 : 1);
+    expect(create).toHaveBeenCalledTimes(stage === 'presign' ? 0 : 1);
+  },
+);
+
+it('기존 정산 사진 예약에는 정산 ID를 전달한다', async () => {
+  let requestBody: unknown;
+  server.use(
+    http.post(`${apiBaseUrl}/api/afterparties/3/settlement-images/presign`, async ({ request }) => {
+      requestBody = await request.json();
+      return new HttpResponse(null, { status: 503 });
+    }),
+  );
+  const { result } = mount({ settlementId: 9, expectedRevision: 1 });
+  const file = new File(['photo'], 'receipt.png', { type: 'image/png' });
+  await act(async () => {
+    await result.current.submit(body(), [{ id: 'proof', file, status: 'pending' }]);
+  });
+  expect(requestBody).toMatchObject({ settlementId: 9 });
+});

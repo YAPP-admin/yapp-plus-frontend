@@ -26,6 +26,7 @@ import {
   type SettlementWriteRequest,
 } from '@yapp-plus/api/generated';
 import type { SettlementProof } from './settlement-proofs';
+import { isSettlementVotingOpen } from './settlement-voting-error';
 
 const UPLOAD_DESTINATION = zSettlementPhotoUploadResponse.required().extend({
   imageId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
@@ -46,7 +47,10 @@ class UploadStepError extends Error {
 async function runUploadStep<T>(type: UploadFailureType, action: () => Promise<T>): Promise<T> {
   try {
     return await action();
-  } catch {
+  } catch (error) {
+    if (isSettlementVotingOpen(error)) {
+      throw error;
+    }
     throw new UploadStepError(type);
   }
 }
@@ -111,6 +115,7 @@ export function useSettlementSubmission(
                 contentType: file.type,
                 sizeBytes: file.size,
                 checksumSha256,
+                ...(editing ? { settlementId: editing.settlementId } : {}),
               },
             }),
           ),
@@ -120,6 +125,10 @@ export function useSettlementSubmission(
       }
     } catch (cause) {
       if (signal.aborted) {
+        return false;
+      }
+      if (!editing && isSettlementVotingOpen(cause)) {
+        setError('투표가 마감된 후 정산할 수 있어요.');
         return false;
       }
       captureAnalyticsEvent(queryClient, {
@@ -171,7 +180,9 @@ export function useSettlementSubmission(
         properties: { ...properties, error_type: getSettlementSubmitErrorType(cause) },
       });
       // 서버가 명시적으로 거절한 요청만 재시도합니다. 통신 실패는 생성 여부를 알 수 없습니다.
-      if (editing && cause instanceof ApiError && cause.status === 409) {
+      if (!editing && isSettlementVotingOpen(cause)) {
+        setError('투표가 마감된 후 정산할 수 있어요.');
+      } else if (editing && cause instanceof ApiError && cause.status === 409) {
         setUncertain(true);
         setError('정산 정보나 송금 상태가 변경됐어요. 현황으로 돌아가 다시 수정해 주세요.');
         void queryClient.invalidateQueries({
@@ -184,7 +195,7 @@ export function useSettlementSubmission(
         setError(
           editing
             ? '정산을 수정하지 못했어요. 입력 내용을 확인한 뒤 다시 시도해 주세요.'
-            : '정산을 등록하지 못했어요. 참석 상태와 입력 내용을 확인한 뒤 다시 시도해 주세요.',
+            : '정산을 등록하지 못했어요. 입력 내용을 확인한 뒤 다시 시도해 주세요.',
         );
       } else {
         setUncertain(true);
