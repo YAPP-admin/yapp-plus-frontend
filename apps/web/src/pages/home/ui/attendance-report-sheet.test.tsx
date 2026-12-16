@@ -1,6 +1,7 @@
 /** 사전 출결 보고 시트의 단계·입력·제출 UI를 검증합니다. */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { currentWeekQueryKey } from '@yapp-plus/api/generated';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { createAppQueryClient } from '@/app/providers';
@@ -64,6 +65,8 @@ function setup({
 }: { onOpenChange?: (open: boolean) => void; initialStep?: AttendanceReportStep } = {}) {
   const client = createAppQueryClient();
   client.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
+  const capture = vi.fn<(event: AnalyticsEvent) => void>();
+  configureAnalyticsCapture(client, capture);
   const view = render(
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
@@ -71,7 +74,12 @@ function setup({
       </NativeAuthSessionProvider>
     </QueryClientProvider>,
   );
-  return { ...view, client };
+  return {
+    ...view,
+    client,
+    capture,
+    eventNames: () => capture.mock.calls.map(([event]) => event.name),
+  };
 }
 
 async function openReasonStep(type = '지각') {
@@ -191,7 +199,10 @@ it('저장한 복수 유형과 사유로 다시 열고 수정한 결과도 재�
   await user.click(screen.getByRole('button', { name: '제출하기' }));
   await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
   first.unmount();
-  const second = setup();
+  expect(first.eventNames()).not.toContain('attendance_report_abandoned');
+  const second = setup({ initialStep: 'entry' });
+  (await screen.findByRole('dialog', { name: '보고한 출결 사유예요' })).style.transform = 'none';
+  await user.click(screen.getByRole('button', { name: '다시 보고하기' }));
   expect(await screen.findByRole('checkbox', { name: '지각' })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: '조퇴' })).toBeChecked();
   screen.getByRole('dialog').style.transform = 'none';
@@ -203,6 +214,12 @@ it('저장한 복수 유형과 사유로 다시 열고 수정한 결과도 재�
   expect(fireEvent.keyDown(reason, { key: 'Enter', isComposing: true })).toBe(false);
   await user.click(screen.getByRole('button', { name: '수정하기' }));
   await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(2));
+  expect(second.eventNames()).toEqual([
+    'attendance_report_reviewed',
+    'attendance_report_form_viewed',
+    'attendance_report_step_completed',
+    'attendance_report_submitted',
+  ]);
   second.unmount();
   setup();
   await screen.findByRole('checkbox', { name: '지각' });
@@ -253,9 +270,7 @@ it('보고 내용을 확인하고 닫으면 폼 이탈로 기록하지 않는다
       }),
     ),
   );
-  const { client } = setup({ initialStep: 'entry' });
-  const capture = vi.fn<(event: AnalyticsEvent) => void>();
-  configureAnalyticsCapture(client, capture);
+  const { capture } = setup({ initialStep: 'entry' });
   const dialog = await screen.findByRole('dialog', { name: '보고한 출결 사유예요' });
   dialog.style.transform = 'none';
   await userEvent.keyboard('{Escape}');
@@ -267,10 +282,20 @@ it('보고 내용을 확인하고 닫으면 폼 이탈로 기록하지 않는다
   ]);
 });
 
+it('신규 작성에서 유형 선택 전에 직접 닫으면 유형 단계 이탈만 추가한다', async () => {
+  const { capture } = setup({ initialStep: 'entry' });
+  await screen.findByRole('checkbox', { name: '지각' });
+  screen.getByRole('dialog').style.transform = 'none';
+  await userEvent.keyboard('{Escape}');
+  expect(capture).toHaveBeenCalledTimes(2);
+  expect(capture).toHaveBeenLastCalledWith({
+    name: 'attendance_report_abandoned',
+    properties: { session_id: String(week.session.sessionId), is_edit: false, step: 'type' },
+  });
+});
+
 it('신규 작성에서 단계 왕복은 중복 기록하지 않고 닫은 단계와 세션을 기록한다', async () => {
-  const { client } = setup({ initialStep: 'entry' });
-  const capture = vi.fn<(event: AnalyticsEvent) => void>();
-  configureAnalyticsCapture(client, capture);
+  const { capture } = setup({ initialStep: 'entry' });
   const user = await openReasonStep();
   await user.click(screen.getByRole('button', { name: '이전' }));
   await user.click(screen.getByRole('button', { name: '다음' }));
@@ -308,9 +333,7 @@ it('기존 보고의 재작성과 단계 왕복에서 각 이벤트를 한 번 �
       }),
     ),
   );
-  const { client } = setup({ initialStep: 'entry' });
-  const capture = vi.fn<(event: AnalyticsEvent) => void>();
-  configureAnalyticsCapture(client, capture);
+  const { capture } = setup({ initialStep: 'entry' });
   const dialog = await screen.findByRole('dialog', { name: '보고한 출결 사유예요' });
   dialog.style.transform = 'none';
   const user = userEvent.setup();
@@ -346,9 +369,7 @@ it('기존 보고의 재작성과 단계 왕복에서 각 이벤트를 한 번 �
 
 it('백그라운드에서 준비되면 전면 복귀 시 한 번만 폼 노출을 기록한다', async () => {
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-  const { client } = setup({ initialStep: 'entry' });
-  const capture = vi.fn<(event: AnalyticsEvent) => void>();
-  configureAnalyticsCapture(client, capture);
+  const { capture } = setup({ initialStep: 'entry' });
   await screen.findByRole('checkbox', { name: '지각' });
   expect(capture).not.toHaveBeenCalled();
   visibility.mockReturnValue('visible');
@@ -372,8 +393,8 @@ it('백그라운드에서 준비되면 전면 복귀 시 한 번만 폼 노출�
 });
 
 it('분석 전송 실패에도 작성과 제출이 완료된다', async () => {
-  const { client } = setup({ initialStep: 'entry' });
-  configureAnalyticsCapture(client, () => {
+  const { capture } = setup({ initialStep: 'entry' });
+  capture.mockImplementation(() => {
     throw new Error('분석 전송 실패');
   });
   const user = await openReasonStep();
@@ -392,9 +413,7 @@ it('유형 검증과 제출 실패 후 재시도 성공에 완료 이벤트를 �
         : HttpResponse.json({ sessionId: 1, submittedAt: '2026-11-07T04:00:00Z', reportId: 1 });
     }),
   );
-  const { client } = setup({ initialStep: 'entry' });
-  const capture = vi.fn<(event: AnalyticsEvent) => void>();
-  configureAnalyticsCapture(client, capture);
+  const { capture } = setup({ initialStep: 'entry' });
   const user = userEvent.setup();
   (await screen.findByRole('dialog')).style.transform = 'none';
   await user.click(await screen.findByRole('button', { name: '다음' }));
@@ -455,9 +474,10 @@ it('과거 보고에 사유나 시각이 없으면 안내만 표시한다', asyn
 
 it('보고 조회 실패를 빈 폼으로 처리하지 않고 재시도로 복구한다', async () => {
   server.use(http.get(`${reportUrl}/current-week`, () => HttpResponse.json({}, { status: 400 })));
-  setup();
+  const { capture, eventNames } = setup();
   expect(await screen.findByText('출결 보고 정보를 불러오지 못했어요')).toBeVisible();
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(capture).not.toHaveBeenCalled();
   server.use(
     http.get(`${reportUrl}/current-week`, () =>
       HttpResponse.json({
@@ -475,6 +495,28 @@ it('보고 조회 실패를 빈 폼으로 처리하지 않고 재시도로 복�
   await userEvent.click(screen.getByRole('button', { name: '다음' }));
   expect(screen.getByRole('textbox', { name: '사유' })).toHaveValue('');
   expect(screen.getByRole('button', { name: '수정하기' })).toBeVisible();
+  expect(eventNames()).toEqual([
+    'attendance_report_form_viewed',
+    'attendance_report_step_completed',
+  ]);
+});
+
+it('폼 노출 후 조회 오류를 복구해도 같은 시트의 폼과 유형 완료를 다시 기록하지 않는다', async () => {
+  const { client, eventNames } = setup();
+  const user = await openReasonStep();
+  await user.click(screen.getByRole('button', { name: '이전' }));
+  const url = `${reportUrl}/current-week`;
+  server.use(http.get(url, () => HttpResponse.json({}, { status: 400 }), { once: true }));
+  await act(() => client.resetQueries({ queryKey: currentWeekQueryKey() }));
+  const retry = await screen.findByRole('button', { name: '보고 다시 확인' });
+  screen.getByRole('dialog').style.transform = 'none';
+  await user.click(retry);
+  await openReasonStep();
+  expect(await screen.findByRole('textbox', { name: '사유' })).toBeVisible();
+  expect(eventNames()).toEqual([
+    'attendance_report_form_viewed',
+    'attendance_report_step_completed',
+  ]);
 });
 
 it('사유 단계에서 이전으로 돌아와도 유형과 사유를 보존한다', async () => {
@@ -544,6 +586,22 @@ it('서버 오류는 입력을 유지하고 수동 수정을 허용한다', asyn
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
+it('제출 실패 후 폼을 직접 닫으면 사유 단계 이탈을 기록한다', async () => {
+  server.use(http.post(reportUrl, () => HttpResponse.json({}, { status: 400 })));
+  const { eventNames, capture } = setup();
+  const user = await openReasonStep();
+  await user.type(screen.getByRole('textbox', { name: '사유' }), '교통 지연');
+  await user.click(screen.getByRole('button', { name: '제출하기' }));
+  await screen.findByRole('alert');
+  await user.keyboard('{Escape}');
+  expect(eventNames()).toEqual([
+    'attendance_report_form_viewed',
+    'attendance_report_step_completed',
+    'attendance_report_abandoned',
+  ]);
+  expect(capture.mock.calls.at(-1)?.[0].properties?.step).toBe('reason');
+});
+
 it('제출 중에는 시트를 닫지 않고 중복 제출을 막는다', async () => {
   let resolveRequest: (() => void) | undefined;
   const onOpenChange = vi.fn<(open: boolean) => void>();
@@ -565,7 +623,7 @@ it('제출 중에는 시트를 닫지 않고 중복 제출을 막는다', async 
         }),
     ),
   );
-  setup({ onOpenChange });
+  const { eventNames } = setup({ onOpenChange });
   const user = await openReasonStep();
   await user.type(screen.getByRole('textbox', { name: '사유' }), '교통 지연');
   fireEvent.click(screen.getByRole('button', { name: '제출하기' }));
@@ -579,15 +637,26 @@ it('제출 중에는 시트를 닫지 않고 중복 제출을 막는다', async 
 
   act(() => resolveRequest?.());
   await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+  await user.keyboard('{Escape}');
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+  expect(eventNames()).not.toContain('attendance_report_abandoned');
+});
+
+it('세션이 없으면 작성 폼 노출을 기록하지 않는다', async () => {
+  server.use(http.get(weekUrl, () => HttpResponse.json({ ...week, session: null })));
+  const { capture } = setup();
+  await screen.findByText('이번 주에는 보고할 세션이 없어요.');
+  expect(capture).not.toHaveBeenCalled();
 });
 
 it('세션 시작 정각부터는 보고 시트를 마감 상태로 표시한다', async () => {
   act(() => {
     vi.setSystemTime(new Date('2026-11-07T04:30:00Z'));
   });
-  setup();
+  const { capture } = setup();
 
   expect(await screen.findByText('사전 출결 보고가 마감됐어요')).toBeVisible();
+  expect(capture).not.toHaveBeenCalled();
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
 });
 
@@ -601,7 +670,7 @@ it.each(['type', 'reason'] as const)(
       }),
     );
     const onOpenChange = vi.fn<(open: boolean) => void>();
-    setup({ initialStep, onOpenChange });
+    const { capture } = setup({ initialStep, onOpenChange });
     expect(
       await screen.findByRole('region', { name: '출결 보고를 준비하고 있어요' }),
     ).toHaveAttribute('aria-busy', 'true');
@@ -615,5 +684,6 @@ it.each(['type', 'reason'] as const)(
     screen.getByRole('dialog').style.transform = 'none';
     await userEvent.keyboard('{Escape}');
     expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(false);
+    expect(capture).not.toHaveBeenCalled();
   },
 );
