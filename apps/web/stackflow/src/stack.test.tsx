@@ -1101,7 +1101,18 @@ it.each([
       }),
     );
     const user = userEvent.setup();
-    renderStack({ native: true, staleTime: Infinity });
+    const events: AnalyticsEvent[] = [];
+    renderStack({
+      native: true,
+      staleTime: Infinity,
+      capture(event) {
+        if (event.name.startsWith('team_cert_')) {
+          events.push(event);
+          // 전송 오류가 사진 선택이나 접수 완료 화면 전환을 막지 않아야 한다.
+          throw new Error('전송 실패');
+        }
+      },
+    });
     const result = await screen.findByRole(
       'dialog',
       { name: '팀 세션 인증이 반려됐어요' },
@@ -1118,8 +1129,11 @@ it.each([
     await user.click(await screen.findByRole('button', { name: label }));
     await waitFor(() => expect(photoBridge.pick).toHaveBeenCalledTimes(1));
     expect(window.location.pathname).toBe('/team-attendance/guide');
+    const started = { name: 'team_cert_started', properties: { session_id: '42' } };
+    expect(events).toStrictEqual([started]);
     await user.click(await screen.findByRole('button', { name: label }));
     await screen.findByRole('form', { name: '팀 인증 사진 제출' });
+    expect(events).toStrictEqual([started, started]);
     expect(photoBridge.pick).toHaveBeenNthCalledWith(2, { source });
     expect(requests).toEqual([]);
     expect(screen.getByRole('checkbox', { name: /김야뿌/ })).toBeChecked();
@@ -1143,6 +1157,21 @@ it.each([
     await user.click(screen.getByRole('link', { name: '확인' }));
     const returnedHome = await waitForTopHeading('홈');
     expect(await returnedHome.findByText('운영진이 확인하고 있어요')).toBeVisible();
+    expect(events).toStrictEqual([
+      started,
+      started,
+      {
+        name: 'team_cert_submitted',
+        properties: {
+          session_id: '42',
+          team_id: '1',
+          tagged_member_count: 2,
+          team_size: 2,
+          is_resubmission: true,
+          minutes_from_start: expect.any(Number),
+        },
+      },
+    ]);
     expect(
       screen.queryByRole('dialog', { name: '팀 세션 인증이 반려됐어요' }),
     ).not.toBeInTheDocument();
@@ -1316,13 +1345,26 @@ it('접수 정보 없는 완료 URL은 성공을 표시하지 않는다', async 
   expect(screen.queryByText('인증 사진을 올렸어요!')).not.toBeInTheDocument();
 });
 
-it('운영 로그인 사용자는 sessionId가 있는 팀 인증 안내에 진입한다', async () => {
+it('팀 인증 안내는 촬영 권한 거절 시 실패 안내와 분류만 기록한다', async () => {
   vi.stubEnv('DEV', false);
   vi.stubEnv('VITE_API_MOCKING', 'false');
   window.history.replaceState({}, '', '/team-attendance/guide?sessionId=42');
-  renderStack({ native: true });
+  photoBridge.pick.mockResolvedValue({
+    status: 'ERROR',
+    code: 'PERMISSION_DENIED',
+    canAskAgain: true,
+  });
+  const events: AnalyticsEvent[] = [];
+  renderStack({ native: true, capture: (event) => events.push(event) });
   expect(await screen.findByRole('button', { name: '앨범에서 선택하기' })).toBeEnabled();
   expect(screen.getByRole('button', { name: '직접 사진 찍기' })).toBeEnabled();
+  screen.getByRole('dialog').style.transform = 'none';
+  await userEvent.click(screen.getByRole('button', { name: '직접 사진 찍기' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('카메라 접근을 허용해 주세요');
+  expect(events.filter(({ name }) => name.startsWith('team_cert_'))).toStrictEqual([
+    { name: 'team_cert_started', properties: { session_id: '42' } },
+    { name: 'team_cert_upload_failed', properties: { error_type: 'permission_denied' } },
+  ]);
 });
 
 it.each([
