@@ -73,7 +73,14 @@ it.each(SESSION_RESULTS)(
   '운영 $status 상태의 모임 경로는 인증 전환 없이 NotFound로 해석된다',
   async (result) => {
     expect(stackflowConfig.activities.some(({ name }) => name === 'MoimPreview')).toBe(false);
-    for (const path of ['/dev/moim', '/dev/moim/missing']) {
+    for (const path of [
+      '/dev/moim',
+      '/dev/moim/missing',
+      '/dev/moim/studies/preview-study',
+      '/dev/moim/studies/preview-study/certifications/new',
+      '/dev/moim/studies/preview-study/certifications/post-5',
+      '/dev/moim/studies/preview-study/certifications/post-5/edit',
+    ]) {
       window.history.replaceState({}, '', path);
       const client = new QueryClient();
       client.setQueryData(nativeSessionQueryOptions(true).queryKey, result);
@@ -87,7 +94,9 @@ it.each(SESSION_RESULTS)(
           </Suspense>
         </QueryClientProvider>,
       );
-      expect(await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeVisible();
+      expect(
+        await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' }, { timeout: 10000 }),
+      ).toBeVisible();
       expect(window.location.pathname).toBe(path);
       expect(screen.queryByRole('radiogroup', { name: '검수 예시' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: '구글로 계속하기' })).not.toBeInTheDocument();

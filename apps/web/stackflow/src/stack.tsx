@@ -1,4 +1,5 @@
-import { defineConfig, type ActivityBaseParams } from '@stackflow/config';
+import { Fragment, lazy as reactLazy } from 'react';
+import { type Register, defineConfig, type ActivityBaseParams } from '@stackflow/config';
 import type { StackflowPlugin } from '@stackflow/core';
 import { LinkUrlResolverProvider } from '@stackflow/link';
 import { historySyncPlugin, type Route } from '@stackflow/plugin-history-sync';
@@ -58,13 +59,35 @@ declare module '@stackflow/config' {
     SignupUnregistered: EmptyActivityParams;
     DevRoutes: EmptyActivityParams;
     MoimPreview: EmptyActivityParams;
+    StudyDetailPreview: { studyId: string; tab?: 'participants' | 'activity' };
+    StudyCertComposePreview: { studyId: string; weekId?: string };
+    StudyCertDetailPreview: { studyId: string; postId: string };
+    StudyCertEditPreview: { studyId: string; postId: string };
+
     DiningDetail: { diningId: string };
   }
 }
 
 type EmptyActivityParams = ActivityBaseParams;
 
+const StudyProvider = import.meta.env.DEV
+  ? reactLazy(() =>
+      import('./development/study-navigation').then((m) => ({ default: m.StudyProvider })),
+    )
+  : Fragment;
+function studyActivity<Name extends Extract<keyof Register, `Study${string}Preview`>>(name: Name) {
+  return lazy<Register[Name]>(() =>
+    import.meta.env.DEV
+      ? import('./development/study-navigation').then((module) => ({ default: module[name] }))
+      : import('./activities/activities').then((module) => ({ default: module.NotFoundActivity })),
+  );
+}
+
 export const activityComponents = {
+  StudyDetailPreview: studyActivity('StudyDetailPreview'),
+  StudyCertComposePreview: studyActivity('StudyCertComposePreview'),
+  StudyCertDetailPreview: studyActivity('StudyCertDetailPreview'),
+  StudyCertEditPreview: studyActivity('StudyCertEditPreview'),
   MoimPreview: lazy<EmptyActivityParams>(() =>
     import.meta.env.DEV
       ? import('./development/moim-preview').then(({ MoimPreview }) => ({ default: MoimPreview }))
@@ -291,6 +314,19 @@ const teamPhotoRoute = {
   ]),
 } satisfies Route<typeof activityComponents.TeamAttendanceUpload>;
 
+const studyParents = [
+  { activityName: 'DevRoutes', activityParams: {} },
+  { activityName: 'MoimPreview', activityParams: {} },
+] as const;
+function activityParents(studyId = '') {
+  return [
+    ...studyParents,
+    {
+      activityName: 'StudyDetailPreview' as const,
+      activityParams: { studyId, tab: 'activity' as const },
+    },
+  ];
+}
 export const stackflowConfig = defineConfig({
   activities: [
     { name: 'Tabs', route: tabRoutes },
@@ -436,6 +472,37 @@ export const stackflowConfig = defineConfig({
               ]),
             },
           },
+          {
+            name: 'StudyDetailPreview' as const,
+            route: {
+              path: '/dev/moim/studies/:studyId',
+              defaultHistory: initialHistory(() => [...studyParents]),
+            },
+          },
+          {
+            name: 'StudyCertComposePreview' as const,
+            route: {
+              path: '/dev/moim/studies/:studyId/certifications/new',
+              defaultHistory: initialHistory(({ studyId }) => activityParents(studyId)),
+            },
+          },
+          {
+            name: 'StudyCertDetailPreview' as const,
+            route: {
+              path: '/dev/moim/studies/:studyId/certifications/:postId',
+              defaultHistory: initialHistory(({ studyId }) => activityParents(studyId)),
+            },
+          },
+          {
+            name: 'StudyCertEditPreview' as const,
+            route: {
+              path: '/dev/moim/studies/:studyId/certifications/:postId/edit',
+              defaultHistory: initialHistory(({ studyId = '', postId = '' }) => [
+                ...activityParents(studyId),
+                { activityName: 'StudyCertDetailPreview', activityParams: { studyId, postId } },
+              ]),
+            },
+          },
         ]
       : []),
     {
@@ -539,7 +606,7 @@ function reducedMotionPlugin() {
           data-reduced-motion={reducedMotion ? 'true' : 'false'}
         >
           {/* 제스처와 전환은 seedPlugin이 관리하므로 컨트롤러를 중복으로 감싸지 않습니다. */}
-          {stack.render()}
+          <StudyProvider>{stack.render()}</StudyProvider>
         </div>
       );
     },

@@ -23,6 +23,11 @@ const publicActivities = new Set([
 
 const developmentPublicActivities = new Set([
   'MoimPreview',
+  'StudyDetailPreview',
+  'StudyCertComposePreview',
+  'StudyCertDetailPreview',
+  'StudyCertEditPreview',
+
   'DevRoutes',
   'DiningSettlementPreview',
   'HomeDiningPreview',

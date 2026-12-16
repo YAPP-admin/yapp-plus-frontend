@@ -1,4 +1,4 @@
-/** 검수 예시별 목록과 콜백 결과를 조합합니다. 실제 뒤풀이 조회와 상세 탐색은 실행하지 않습니다. */
+/** 검수 예시별 목록과 콜백 결과를 조합합니다. 소모임 선택은 상위 탐색에 전달합니다. */
 import { useState } from 'react';
 import { Box, Tabs, Text, VStack } from '@seed-design/react';
 import { MoimListPage, type MoimFilter, type MoimListItem } from '@/pages/moim-list';
@@ -6,7 +6,7 @@ import { PREVIEW_FLASH, PREVIEW_STUDY, type MoimPreviewScenario } from './moim-p
 import * as styles from './moim-list-preview.css';
 import imageUrl from './moim-thumbnail.png';
 
-function getPreviewItems(data: MoimPreviewScenario['data']): readonly MoimListItem[] {
+export function getPreviewItems(data: MoimPreviewScenario['data']): readonly MoimListItem[] {
   if (data.kind === 'empty') {
     return [];
   }
@@ -94,9 +94,11 @@ function getPreviewItems(data: MoimPreviewScenario['data']): readonly MoimListIt
 export function MoimListPreview({
   scenario,
   initialFilter = 'all',
+  onSelectStudy,
 }: {
   scenario: MoimPreviewScenario;
   initialFilter?: MoimFilter;
+  onSelectStudy?: (studyId: string) => void;
 }) {
   const [filter, setFilter] = useState(initialFilter);
   const [result, setResult] = useState('');
@@ -126,7 +128,13 @@ export function MoimListPreview({
               setFilter(next);
               setResult('');
             }}
-            onSelect={({ type, id }) => setResult(`선택한 모임: ${type} · ${id}`)}
+            onSelect={({ type, id }) => {
+              if (type === 'study' && onSelectStudy) {
+                onSelectStudy(id);
+                return;
+              }
+              setResult(`선택한 모임: ${type} · ${id}`);
+            }}
             onCreateFlash={() => setResult('번개 만들기 선택')}
           />
         </Tabs.Content>
