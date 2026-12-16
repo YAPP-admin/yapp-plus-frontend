@@ -171,3 +171,33 @@ it('목록의 사진을 열고 닫으면 사진 버튼으로 포커스가 돌아
   await waitFor(() => expect(photo).toHaveFocus());
   expect(onOpenPost).not.toHaveBeenCalled();
 });
+
+it('작성 불가여도 허용된 내 글만 관리하고 삭제 권한을 잃으면 확인을 중단한다', async () => {
+  const user = userEvent.setup();
+  const [other, mine] = studyActivityPostsFixture;
+  const onDeletePost = vi.fn<(id: string) => void>();
+  const onOpenPost = vi.fn<(id: string) => void>();
+  const list = (canDelete: boolean) => (
+    <StudyActivity
+      {...props}
+      posts={[
+        { ...other, canDelete: true },
+        { ...mine, canDelete },
+      ]}
+      onOpenPost={onOpenPost}
+      onDeletePost={onDeletePost}
+    />
+  );
+  const view = render(list(true));
+  const trigger = screen.getByRole('button', { name: '내 활동 인증 관리' });
+  await user.click(trigger);
+  await user.click(await screen.findByRole('menuitem', { name: '삭제' }));
+  await screen.findByRole('alertdialog');
+  view.rerender(list(false));
+  expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull();
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  view.rerender(list(true));
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(onOpenPost).not.toHaveBeenCalled();
+  expect(onDeletePost).not.toHaveBeenCalled();
+});

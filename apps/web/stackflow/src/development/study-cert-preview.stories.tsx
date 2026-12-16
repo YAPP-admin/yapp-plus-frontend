@@ -1,6 +1,7 @@
-/** 주차와 필수 조건별 작성 상태 및 실제 목록 등록 흐름을 검수합니다. */
+/** 주차와 필수 조건별 작성 상태 및 목록 등록·삭제 흐름을 검수합니다. */
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { StudyCertComposePage } from '@/pages/study-cert-compose';
+import { studyActivityPostsFixture } from '@/pages/study-detail';
 import { DEFAULT_MOIM_SCENARIO } from './moim-preview-scenarios';
 import { certificationWeeks, StudyCertPreview } from './study-cert-preview';
 
@@ -32,10 +33,21 @@ export const BodyOptional: Story = {
   args: { requirements: { minPhotos: 1, bodyRequired: false } },
 };
 export const ReadOnly: Story = {
-  name: '작성 불가',
+  name: '작성 불가 · 기존 내 글 삭제 허용',
   render: () => <StudyCertPreview study={{ ...study, canCreateCertification: false }} />,
 };
 export const RegistrationFlow: Story = {
-  name: '활동 목록에서 인증 등록',
+  name: '인증 등록 · 목록과 상세에서 삭제',
   render: () => <StudyCertPreview study={study} />,
+};
+
+export const DeleteLast: Story = {
+  name: '마지막 인증 삭제 후 빈 목록',
+  render: () => <StudyCertPreview study={study} initialPosts={[studyActivityPostsFixture[1]]} />,
+};
+export const DeleteDisabled: Story = {
+  name: '새 인증 삭제 불가',
+  render: () => (
+    <StudyCertPreview study={{ ...study, canDeleteNewCertification: false }} initialPosts={[]} />
+  ),
 };

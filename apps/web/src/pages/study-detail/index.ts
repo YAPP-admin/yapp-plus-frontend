@@ -8,3 +8,4 @@ export {
   studyActivityWeeksFixture,
   studyActivityPostsFixture,
 } from './model/study-activity.fixture';
+export { StudyCertDetail } from './ui/study-cert-detail';

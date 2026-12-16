@@ -3,6 +3,7 @@ import { Box, Grid, VisuallyHidden, VStack } from '@seed-design/react';
 import { ActionButton, ResultSection, Text } from '@yapp-plus/ui';
 import { MoimPost } from '@/features/moim-post';
 import type { StudyActivityWeek, StudyCertificationPost } from '../model/study-activity';
+import { StudyCertManagement } from './study-cert-management';
 import doneStamp from './stamp-done.png';
 import noneStamp from './stamp-none.png';
 import * as styles from './study-activity.css';
@@ -21,6 +22,8 @@ export type StudyActivityProps = {
   canCreateCertification: boolean;
   onCreateCertification: (target: { studyId: string; weekId: string }) => void;
   onOpenPost: (postId: string) => void;
+  /** 제공한 경우 본인 인증 중 삭제 허용된 게시물의 최종 확인만 전달합니다. */
+  onDeletePost?: (postId: string) => void;
 };
 
 /** 주차와 게시물 순서는 입력을 따르며 다른 소모임이나 없는 주차의 게시물은 제외합니다. */
@@ -29,6 +32,7 @@ export function StudyActivity({
   weeks,
   posts,
   onOpenPost,
+  onDeletePost,
   canCreateCertification,
   onCreateCertification,
 }: StudyActivityProps) {
@@ -99,7 +103,15 @@ export function StudyActivity({
               </Text>
             </Box>
             {weekPosts.map((post) => (
-              <MoimPost key={post.id} post={post} variant="list" onOpenPost={onOpenPost} />
+              <MoimPost
+                key={post.id}
+                post={post}
+                variant="list"
+                onOpenPost={onOpenPost}
+                management={
+                  <StudyCertManagement post={post} variant="list" onDeletePost={onDeletePost} />
+                }
+              />
             ))}
           </Box>
         ))
