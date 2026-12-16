@@ -17,6 +17,7 @@ export type MoimPreviewScenario = {
         readonly title: string;
         readonly role: 'participant';
         readonly canCreateCertification: boolean;
+        readonly canEditNewCertification: boolean;
         readonly canDeleteNewCertification: boolean;
         readonly requirements: MoimPostRequirements;
       }
@@ -53,6 +54,7 @@ export const DEFAULT_MOIM_SCENARIO = {
     ...PREVIEW_STUDY,
     role: 'participant',
     canCreateCertification: true,
+    canEditNewCertification: true,
     canDeleteNewCertification: true,
     requirements: { minPhotos: 1, bodyRequired: true },
   },

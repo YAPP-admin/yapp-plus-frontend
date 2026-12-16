@@ -10,11 +10,13 @@ import * as styles from './study-detail-page.css';
 type Props = {
   post: StudyCertificationPost;
   onBack: () => void;
-  onDeletePost: (postId: string) => void;
+  onDeletePost?: (postId: string) => void;
+  /** 본인 인증 중 수정이 허용된 게시물의 ID만 전달합니다. */
+  onEditPost?: (postId: string) => void;
 };
 
 /** 삭제 확정과 단순 복귀를 구분하며 목록 상태는 상위가 유지합니다. */
-export function StudyCertDetail({ post, onBack, onDeletePost }: Props) {
+export function StudyCertDetail({ post, onBack, onDeletePost, onEditPost }: Props) {
   return (
     <>
       <Grid as="header" columns="44px 1fr 44px" align="center" className={styles.header}>
@@ -31,7 +33,12 @@ export function StudyCertDetail({ post, onBack, onDeletePost }: Props) {
         <Text as="h2" textStyle="t6Bold">
           활동 인증
         </Text>
-        <StudyCertManagement post={post} variant="detail" onDeletePost={onDeletePost} />
+        <StudyCertManagement
+          post={post}
+          variant="detail"
+          onDeletePost={onDeletePost}
+          onEditPost={onEditPost}
+        />
       </Grid>
       <MoimPost post={post} variant="detail" />
     </>

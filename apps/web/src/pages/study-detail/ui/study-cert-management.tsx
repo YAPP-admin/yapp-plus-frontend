@@ -1,4 +1,4 @@
-/** 목록과 상세에서 본인 인증의 삭제 권한을 확인하고 같은 관리 메뉴를 제공합니다. */
+/** 목록과 상세에서 본인 인증의 수정·삭제 권한을 확인하고 같은 관리 메뉴를 제공합니다. */
 import { useRef, useState } from 'react';
 import { IconDot3VerticalLine } from '@karrotmarket/react-monochrome-icon';
 import { Menu } from '@seed-design/react';
@@ -12,17 +12,29 @@ type Props = {
   post: StudyCertificationPost;
   variant: 'list' | 'detail';
   onDeletePost?: (postId: string) => void;
+  /** 본인 인증 중 수정이 허용된 게시물의 ID만 전달합니다. */
+  onEditPost?: (postId: string) => void;
 };
 
 /** 대상이 바뀌거나 권한이 사라지면 열려 있던 메뉴와 확인창도 폐기합니다. */
-export function StudyCertManagement({ post, variant, onDeletePost }: Props) {
-  if (!post.isMine || !post.canDelete || !onDeletePost) {
+export function StudyCertManagement({ post, variant, onDeletePost, onEditPost }: Props) {
+  const edit = post.canEdit ? onEditPost : undefined;
+  const remove = post.canDelete ? onDeletePost : undefined;
+  if (!post.isMine || (!edit && !remove)) {
     return null;
   }
-  return <DeleteMenu key={post.id} post={post} variant={variant} onDeletePost={onDeletePost} />;
+  return (
+    <ManagementMenu
+      key={`${post.id}:${post.canEdit}:${post.canDelete}`}
+      post={post}
+      variant={variant}
+      onDeletePost={remove}
+      onEditPost={edit}
+    />
+  );
 }
 
-function DeleteMenu({ post, variant, onDeletePost }: Required<Props>) {
+function ManagementMenu({ post, variant, onDeletePost, onEditPost }: Props) {
   const [confirming, setConfirming] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -44,30 +56,41 @@ function DeleteMenu({ post, variant, onDeletePost }: Required<Props>) {
           <Menu.Content aria-label="활동 인증 관리">
             <Menu.ScrollArea>
               <Menu.Group>
-                <Menu.Item
-                  tone="critical"
-                  onClick={() => {
-                    // 닫히는 메뉴 항목 대신 관리 버튼으로 포커스를 복구합니다.
-                    trigger.current?.focus({ preventScroll: true });
-                    setConfirming(true);
-                  }}
-                >
-                  <Menu.ItemBody>
-                    <Menu.ItemLabel>삭제</Menu.ItemLabel>
-                  </Menu.ItemBody>
-                </Menu.Item>
+                {onEditPost && (
+                  <Menu.Item onClick={() => onEditPost(post.id)}>
+                    <Menu.ItemBody>
+                      <Menu.ItemLabel>수정</Menu.ItemLabel>
+                    </Menu.ItemBody>
+                  </Menu.Item>
+                )}
+                {onDeletePost && (
+                  <Menu.Item
+                    tone="critical"
+                    onClick={() => {
+                      // 닫히는 메뉴 항목 대신 관리 버튼으로 포커스를 복구합니다.
+                      trigger.current?.focus({ preventScroll: true });
+                      setConfirming(true);
+                    }}
+                  >
+                    <Menu.ItemBody>
+                      <Menu.ItemLabel>삭제</Menu.ItemLabel>
+                    </Menu.ItemBody>
+                  </Menu.Item>
+                )}
               </Menu.Group>
             </Menu.ScrollArea>
           </Menu.Content>
         </Menu.Positioner>
       </Menu.Root>
-      <MoimPostDeleteDialog
-        postId={post.id}
-        title={variant === 'list' ? '인증 게시물을 삭제할까요?' : '활동 인증을 삭제할까요?'}
-        open={confirming}
-        onCancel={() => setConfirming(false)}
-        onDeletePost={onDeletePost}
-      />
+      {onDeletePost && (
+        <MoimPostDeleteDialog
+          postId={post.id}
+          title={variant === 'list' ? '인증 게시물을 삭제할까요?' : '활동 인증을 삭제할까요?'}
+          open={confirming}
+          onCancel={() => setConfirming(false)}
+          onDeletePost={onDeletePost}
+        />
+      )}
     </>
   );
 }

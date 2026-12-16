@@ -1,5 +1,6 @@
 /** 주차와 필수 조건별 작성 상태 및 목록 등록·삭제 흐름을 검수합니다. */
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { StudyCertEditPage } from '@/pages/study-cert-edit';
 import { StudyCertComposePage } from '@/pages/study-cert-compose';
 import { studyActivityPostsFixture } from '@/pages/study-detail';
 import { DEFAULT_MOIM_SCENARIO } from './moim-preview-scenarios';
@@ -33,11 +34,11 @@ export const BodyOptional: Story = {
   args: { requirements: { minPhotos: 1, bodyRequired: false } },
 };
 export const ReadOnly: Story = {
-  name: '작성 불가 · 기존 내 글 삭제 허용',
+  name: '작성 불가 · 기존 내 글 수정·삭제 허용',
   render: () => <StudyCertPreview study={{ ...study, canCreateCertification: false }} />,
 };
 export const RegistrationFlow: Story = {
-  name: '인증 등록 · 목록과 상세에서 삭제',
+  name: '인증 등록 · 목록과 상세에서 수정·삭제',
   render: () => <StudyCertPreview study={study} />,
 };
 
@@ -49,5 +50,28 @@ export const DeleteDisabled: Story = {
   name: '새 인증 삭제 불가',
   render: () => (
     <StudyCertPreview study={{ ...study, canDeleteNewCertification: false }} initialPosts={[]} />
+  ),
+};
+
+export const Edit: Story = {
+  name: '인증 수정 · 기존 사진과 주차 복원',
+  render: () => (
+    <StudyCertEditPage
+      post={studyActivityPostsFixture[1]}
+      weeks={certificationWeeks}
+      requirements={study.requirements}
+      onSubmit={() => {}}
+      onCancel={() => {}}
+    />
+  ),
+};
+
+export const EditDisabled: Story = {
+  name: '내 인증 · 삭제만 허용',
+  render: () => (
+    <StudyCertPreview
+      study={study}
+      initialPosts={[{ ...studyActivityPostsFixture[1], canEdit: false }]}
+    />
   ),
 };
