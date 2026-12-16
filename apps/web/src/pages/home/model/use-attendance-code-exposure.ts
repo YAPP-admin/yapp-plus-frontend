@@ -5,7 +5,7 @@ import type { CurrentWeekSessionDetailResponse } from '@yapp-plus/api/generated'
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { observeAppForeground } from '@/shared/lib/analytics/foreground';
 import { useScreenActiveContext } from '@/shared/lib/screen-activity';
-import { getAttendanceAnalyticsProperties } from './attendance-analytics';
+import { createAttendanceCodeOpenedEvent } from './attendance-analytics';
 
 /** 준비된 입력 폼의 ref로 사용합니다. 닫힐 때 제출 횟수를 초기화하고 detach 시 구독을 해제합니다. */
 export function useAttendanceCodeExposure(
@@ -31,10 +31,7 @@ export function useAttendanceCodeExposure(
           return;
         }
         recorded.current = true;
-        captureAnalyticsEvent(client, {
-          name: 'attendance_code_opened',
-          properties: getAttendanceAnalyticsProperties(session),
-        });
+        captureAnalyticsEvent(client, createAttendanceCodeOpenedEvent(session, Date.now()));
       });
     },
     [client, onClosed, open, screenActive, session],
