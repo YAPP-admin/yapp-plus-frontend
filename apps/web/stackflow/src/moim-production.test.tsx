@@ -80,6 +80,7 @@ it.each(SESSION_RESULTS)(
       '/dev/moim/studies/preview-study/certifications/new',
       '/dev/moim/studies/preview-study/certifications/post-5',
       '/dev/moim/studies/preview-study/certifications/post-5/edit',
+      '/dev/moim/studies/preview-study?source=community',
     ]) {
       window.history.replaceState({}, '', path);
       const client = new QueryClient();
@@ -97,7 +98,7 @@ it.each(SESSION_RESULTS)(
       expect(
         await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' }, { timeout: 10000 }),
       ).toBeVisible();
-      expect(window.location.pathname).toBe(path);
+      expect(window.location.pathname + window.location.search).toBe(path);
       expect(screen.queryByRole('radiogroup', { name: '검수 예시' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: '구글로 계속하기' })).not.toBeInTheDocument();
       view.unmount();

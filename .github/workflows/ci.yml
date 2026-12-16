@@ -399,7 +399,7 @@ jobs:
           WORKSPACE: '@yapp-plus/${{ matrix.app }}'
         run: |
           if [ "$WORKSPACE" = '@yapp-plus/web' ]; then
-            doppler run -- env -u SENTRY_AUTH_TOKEN VITE_SENTRY_ENABLED=true VITE_SENTRY_ENVIRONMENT=development VITE_SENTRY_RELEASE="web@$GITHUB_SHA" pnpm exec turbo run build --filter="$WORKSPACE"
+            doppler run -- env -u SENTRY_AUTH_TOKEN VITE_ENABLE_MOIM_PREVIEW=true VITE_SENTRY_ENABLED=true VITE_SENTRY_ENVIRONMENT=development VITE_SENTRY_RELEASE="web@$GITHUB_SHA" pnpm exec turbo run build --filter="$WORKSPACE"
           else
             doppler run -- env VITE_SENTRY_ENABLED=true VITE_SENTRY_ENVIRONMENT=development VITE_SENTRY_RELEASE="admin@$GITHUB_SHA" pnpm exec turbo run build --filter="$WORKSPACE"
           fi

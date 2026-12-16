@@ -22,8 +22,8 @@ export default defineConfig(({ mode }) => {
       // PostHog의 운영 WebView 수집 조건을 기존과 같이 유지합니다.
       'import.meta.env.VERCEL_ENV': JSON.stringify(process.env.VERCEL_ENV ?? 'development'),
       'import.meta.env.VITE_SENTRY_ENABLED': JSON.stringify(String(enabled)),
-      'import.meta.env.VITE_ENABLE_MOIM_PREVIEW': JSON.stringify(
-        String(moimPreviewEnabled(process.env.VITE_ENABLE_MOIM_PREVIEW, process.env.VERCEL_ENV)),
+      MOIM_PREVIEW_BUILD_ENABLED: JSON.stringify(
+        moimPreviewEnabled(process.env.VITE_ENABLE_MOIM_PREVIEW, process.env.VERCEL_ENV),
       ),
     },
     root: stackflowRoot,
