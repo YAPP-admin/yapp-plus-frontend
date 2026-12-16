@@ -86,6 +86,20 @@ const examples = {
   commentOnly: { ...base, label: '댓글만 허용', canLike: false },
   readOnly: { ...base, label: '모두 비허용', canLike: false, canComment: false },
   long: { ...base, label: '긴 댓글' },
+  own: { ...base, label: '내 댓글 여러 개', post: { ...certification, commentCount: 4 } },
+  editOnly: { ...base, label: '수정만 허용', post: { ...certification, commentCount: 4 } },
+  deleteOnly: { ...base, label: '삭제만 허용', post: { ...certification, commentCount: 4 } },
+  manageDisabled: {
+    ...base,
+    label: '댓글 관리 비허용',
+    post: { ...certification, commentCount: 4 },
+  },
+  manageWithoutCreate: {
+    ...base,
+    label: '작성 불가 · 관리 허용',
+    canComment: false,
+    post: { ...certification, commentCount: 4 },
+  },
 } as const;
 type Example = keyof typeof examples;
 
@@ -109,7 +123,9 @@ function initialComments(example: Example): MoimPostComment[] {
     author: { name, profileImageSrc: getPositionProfileImage(position) },
     createdAtLabel,
     body: example === 'long' && index === 0 ? body.repeat(40) : body,
-    isMine: index === 3,
+    isMine: index === 3 || (example === 'own' && index === 2),
+    canEdit: example !== 'deleteOnly' && example !== 'manageDisabled',
+    canDelete: example !== 'editOnly' && example !== 'manageDisabled',
   }));
 }
 
@@ -160,21 +176,74 @@ function PostDetail({ example }: { example: Example }) {
   const [like, setLike] = useState({ liked: initiallyLiked, likeCount: post.likeCount });
   const [comments, setComments] = useState(() => initialComments(example));
   const [highlighted, setHighlighted] = useState<string>();
+  const [editingId, setEditingId] = useState<string>();
   const snackbar = useSnackbarAdapter();
   const nextCommentId = useRef(0);
+  const noticeSequence = useRef(0);
+  const inputContainer = useRef<HTMLDivElement>(null);
 
   const createComment: MoimPostCommentInputProps['onCreateComment'] = ({ postId, body }) => {
     nextCommentId.current += 1;
     const id = `${postId}-local-${nextCommentId.current}`;
-    const comment = { id, postId, body, author: viewer, createdAtLabel: '방금 전', isMine: true };
+    const comment = {
+      id,
+      postId,
+      body,
+      author: viewer,
+      createdAtLabel: '방금 전',
+      isMine: true,
+      canEdit: example !== 'deleteOnly' && example !== 'manageDisabled',
+      canDelete: example !== 'editOnly' && example !== 'manageDisabled',
+    };
     setComments((current) => [comment, ...current]);
+    notify('댓글을 업로드했어요', id);
+  };
+
+  const editing = comments.find(
+    (comment) => comment.id === editingId && comment.isMine && comment.canEdit,
+  );
+  const notify = (message: string, id?: string) => {
+    noticeSequence.current += 1;
+    const sequence = noticeSequence.current;
+    snackbar.dismiss();
     setHighlighted(id);
     snackbar.create({
-      render: () => (
-        <Snackbar message="댓글을 업로드했어요" actionLabel="확인" onAction={snackbar.dismiss} />
-      ),
-      onClose: () => setHighlighted((current) => (current === id ? undefined : current)),
+      render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
+      onClose: () => {
+        if (noticeSequence.current === sequence) {
+          setHighlighted(undefined);
+        }
+      },
     });
+  };
+  const startEdit = (id: string) => {
+    const target = comments.find((comment) => comment.id === id);
+    if ((!editing || editingId === id) && target?.isMine && target.canEdit) {
+      setEditingId(id);
+    }
+  };
+  const editComment = ({ commentId, body }: { commentId: string; body: string }) => {
+    const target = comments.find((comment) => comment.id === commentId);
+    if (editingId !== commentId || !target?.isMine || !target.canEdit) {
+      return;
+    }
+    setComments((current) =>
+      current.map((comment) => (comment.id === commentId ? { ...comment, body } : comment)),
+    );
+    setEditingId(undefined);
+    notify('댓글을 수정했어요', commentId);
+  };
+  const deleteComment = (id: string) => {
+    const target = comments.find((comment) => comment.id === id);
+    if (!target?.isMine || !target.canDelete) {
+      return;
+    }
+    setComments((current) => current.filter((comment) => comment.id !== id));
+    if (editingId === id) {
+      setEditingId(undefined);
+    }
+    notify('댓글을 삭제했어요');
+    requestAnimationFrame(() => inputContainer.current?.querySelector('textarea')?.focus());
   };
 
   return (
@@ -197,8 +266,15 @@ function PostDetail({ example }: { example: Example }) {
           />
         }
       />
-      <MoimPostComments comments={comments} highlightedCommentId={highlighted} />
+      <MoimPostComments
+        comments={comments}
+        highlightedCommentId={highlighted}
+        editingCommentId={editing?.id}
+        onStartEdit={startEdit}
+        onDeleteComment={deleteComment}
+      />
       <Box
+        ref={inputContainer}
         position="sticky"
         bottom="var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))"
       >
@@ -207,6 +283,15 @@ function PostDetail({ example }: { example: Example }) {
           postId={post.id}
           canComment={canComment}
           onCreateComment={createComment}
+          edit={
+            editing
+              ? {
+                  comment: editing,
+                  onEditComment: editComment,
+                  onCancel: () => setEditingId(undefined),
+                }
+              : undefined
+          }
         />
       </Box>
     </VStack>

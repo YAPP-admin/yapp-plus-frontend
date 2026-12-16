@@ -48,6 +48,34 @@ export const avatar = style({
   selectors: { '&&': { width: space.x8, height: space.x8 } },
 });
 export const body = style({ whiteSpace: 'pre-wrap' });
+export const commentAction = style({
+  border: 0,
+  background: 'transparent',
+  color: color.fg.neutralSubtle,
+  fontSize: vars.$fontSize.t2,
+  lineHeight: vars.$lineHeight.t2,
+  padding: `${space.x1} ${space.x1}`,
+  cursor: 'pointer',
+  ':disabled': { opacity: 0.5, cursor: 'default' },
+  ':focus-visible': { outline: `2px solid ${color.fg.brand}` },
+});
+export const dialogPositioner = style({ zIndex: 101 });
+export const dialogContent = style({ width: '272px', maxWidth: 'calc(100vw - 32px)' });
+export const editHeader = style({
+  display: 'flex',
+  justifyContent: 'space-between',
+  padding: `${space.x2} ${space.x4} 0`,
+  background: color.bg.layerDefault,
+  color: color.fg.neutralSubtle,
+  fontSize: vars.$fontSize.t2,
+  lineHeight: vars.$lineHeight.t2,
+});
+export const editCancel = style({
+  border: 0,
+  background: 'transparent',
+  color: color.fg.neutral,
+  cursor: 'pointer',
+});
 
 export const form = style({
   display: 'flex',
