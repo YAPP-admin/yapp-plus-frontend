@@ -12,6 +12,8 @@ import {
 } from './admin-navigation';
 import * as styles from './admin-shell.css';
 
+const IS_DEV_DEPLOYMENT = import.meta.env.ADMIN_DEV_DEPLOYMENT;
+
 type AdminSidebarProps = {
   menu: keyof typeof navigationItems;
   memberSearch?: MemberSearch;
@@ -29,14 +31,19 @@ export function AdminSidebar({ menu, memberSearch, teamMapping, onNavigate }: Ad
     <SideNavigation.Root className={styles.sidebar} asChild>
       <aside aria-label="관리자">
         <SideNavigation.Header className={styles.sidebarHeader}>
-          <Link className={styles.brand} to="/" search={{}} aria-label="YAPP+ Admin">
+          <Link
+            className={styles.brand}
+            to="/"
+            search={{}}
+            aria-label={IS_DEV_DEPLOYMENT ? undefined : 'YAPP+ Admin'}
+          >
             <span className={styles.brandMark} aria-hidden="true">
               Y
             </span>
             <span className={styles.brandText}>
               <Text textStyle="t6Bold">YAPP+</Text>
               <Text textStyle="t2Regular" color="fg.neutralMuted">
-                Admin workspace
+                {IS_DEV_DEPLOYMENT ? '관리자 개발 환경' : 'Admin workspace'}
               </Text>
             </span>
           </Link>

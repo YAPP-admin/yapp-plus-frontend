@@ -7,7 +7,7 @@ import { defineConfig, loadEnv } from 'vite';
 
 const IS_CLOUDFLARE = process.env.NITRO_PRESET === 'cloudflare_module';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_SENTRY_');
   const enabled = process.env.VERCEL_ENV !== 'preview' && env.VITE_SENTRY_ENABLED === 'true';
   if (
@@ -24,6 +24,7 @@ export default defineConfig(({ mode }) => {
     },
     define: {
       SENTRY_CLOUDFLARE_BUILD: JSON.stringify(IS_CLOUDFLARE),
+      'import.meta.env.ADMIN_DEV_DEPLOYMENT': JSON.stringify(command === 'build' && IS_CLOUDFLARE),
       'import.meta.env.VITE_SENTRY_ENABLED': JSON.stringify(String(enabled)),
     },
     resolve: {
