@@ -527,3 +527,34 @@ it('검색 조건으로 출석 체크 명단만 좁히고 출결 상태·정렬 
   expect(screen.getByText('출석 체크 · 0명')).toBeVisible();
   expect(screen.getByText('검색 조건에 맞는 회원이 없습니다.')).toBeVisible();
 });
+
+it('출석 요약의 미정 도움말에서 미정 상태의 의미와 마감 시 처리를 안내한다', async () => {
+  const data = createSessionStore().getSessionAttendance('demo-regular-session');
+  vi.mocked(getSessionAttendance).mockResolvedValue(data);
+  vi.mocked(getAttendanceCode).mockResolvedValue({
+    state: 'notIssued',
+    code: null,
+    expiresAt: null,
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
+    </QueryClientProvider>,
+  );
+
+  const summary = await screen.findByRole('region', { name: '출석 요약' });
+  const trigger = within(summary).getByRole('button', { name: '미정 상태 안내' });
+  await userEvent.click(trigger);
+
+  const guide = await screen.findByRole('dialog', { name: '미정 상태' });
+  expect(guide).toHaveTextContent('출석 인증이나 운영진의 출결 변경으로 상태가 바뀌며');
+  expect(guide).toHaveTextContent('출석 마감 시 미정인 회원은 결석으로 처리돼요');
+
+  await userEvent.keyboard('{Escape}');
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect(trigger).toHaveFocus();
+});
