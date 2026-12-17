@@ -749,6 +749,23 @@ describe('출석 화면 탐색', () => {
     },
   );
 
+  it('세션별 출석부의 이름 검색은 URL을 교체하고 초기화하면 기본 조건으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    const router = await renderRoute('/attendance/session-1?part=web');
+    const historyLength = router.history.length;
+
+    await user.type(await screen.findByRole('searchbox', { name: '이름 검색' }), '민수');
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ part: 'web', q: '민수' }));
+    expect(router.history.length).toBe(historyLength);
+
+    await user.click(screen.getByRole('button', { name: '검색 조건 초기화' }));
+
+    await waitFor(() => expect(router.state.location.searchStr).toBe(''));
+    expect(screen.getByRole('searchbox', { name: '이름 검색' })).toHaveValue('');
+    expect(screen.queryByRole('button', { name: '검색 조건 초기화' })).not.toBeInTheDocument();
+  });
+
   it('typed 세션 탐색과 목록 복귀는 선택 경로를 사용하고 필터를 초기화한다', async () => {
     const user = userEvent.setup();
     const router = await renderRoute('/attendance?part=common');

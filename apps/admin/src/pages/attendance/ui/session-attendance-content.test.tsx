@@ -18,6 +18,10 @@ import {
   reissueAttendanceCode,
 } from '~/features/session-management';
 import { createSessionStore } from '~/features/session-management/testing';
+import {
+  sessionAttendanceSearchDefaults as DEFAULT_SEARCH,
+  type SessionAttendanceSearchChange,
+} from '../model/attendance-search';
 import { SessionAttendanceContent } from './session-attendance-content';
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
@@ -79,7 +83,11 @@ it('열린 정규 세션에서 출석 마감 요청을 보낸다', async () => {
   vi.mocked(closeAttendance).mockResolvedValue(data);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>,
   );
   await screen.findByRole('table', { name: /출석 체크/ });
@@ -101,7 +109,11 @@ it('마감된 정규 세션은 마감 안내를 표시하고 출결 변경을 �
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>,
   );
   await screen.findByRole('table', { name: /출석 체크/ });
@@ -143,7 +155,11 @@ it('출석 코드를 발급하고 재발급하면 코드 조회를 갱신한다'
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>,
   );
   await screen.findByRole('region', { name: '출석 코드' });
@@ -157,7 +173,11 @@ it('직군을 바꿔도 세션 전체 집계는 유지하고 사전 보고와 �
   const client = new QueryClient();
   const view = (part: 'all' | 'web') => (
     <QueryClientProvider client={client}>
-      <SessionAttendanceContent sessionId={data.session.id} part={part} />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={{ ...DEFAULT_SEARCH, part }}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>
   );
   const { rerender } = render(view('all'));
@@ -190,7 +210,11 @@ it('회원별 변경 이력을 열고 이력이 없는 상태를 구분한다', 
   vi.mocked(getAttendanceHistory).mockResolvedValue([]);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>,
   );
   await screen.findByRole('table', { name: /출석 체크/ });
@@ -216,7 +240,11 @@ it('변경 이력 조회 실패 후 다시 시도할 수 있다', async () => {
     .mockResolvedValueOnce([]);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>,
   );
   await screen.findByRole('table', { name: /출석 체크/ });
@@ -237,12 +265,16 @@ it('조회 실패 후 다시 시도하면 빈 목록을 표시한다', async () 
     .mockResolvedValueOnce({ ...data, members: [] });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>,
   );
   expect(await screen.findByRole('alert')).toHaveTextContent('출석 내역을 불러오지 못했습니다.');
   await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
-  expect(await screen.findByText('해당 직군의 출석 대상자가 없습니다.')).toBeVisible();
+  expect(await screen.findByText('출석 대상자가 없습니다.')).toBeVisible();
 });
 
 it('출결 상태와 명찰 확인은 서로 독립적으로 mock mutation을 호출한다', async () => {
@@ -261,7 +293,11 @@ it('출결 상태와 명찰 확인은 서로 독립적으로 mock mutation을 �
   vi.mocked(updateMemberBadge).mockResolvedValue(member);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>,
   );
   await screen.findByRole('table', { name: /출석 체크/ });
@@ -307,7 +343,11 @@ it('시간 상태는 여러 그룹을 선택해 함께 적용한다', async () =
   vi.mocked(updateMemberAttendance).mockClear().mockResolvedValue(member);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>,
   );
 
@@ -364,7 +404,11 @@ it('팀 세션의 검수 대기 사진은 출석 마감을 막고 승인 후 마
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionAttendanceContent sessionId={data.session.id} part="all" />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={DEFAULT_SEARCH}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>,
   );
   await screen.findByText('검수 대기');
@@ -410,7 +454,11 @@ it('팀 세션에서 탭을 전환해 사전 보고를 확인하고 직군으로
   const client = new QueryClient();
   const view = (part: 'all' | 'web' | 'design') => (
     <QueryClientProvider client={client}>
-      <SessionAttendanceContent sessionId={data.session.id} part={part} />
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={{ ...DEFAULT_SEARCH, part }}
+        onSearchChange={vi.fn<SessionAttendanceSearchChange>()}
+      />
     </QueryClientProvider>
   );
   const { rerender } = render(view('all'));
@@ -432,8 +480,50 @@ it('팀 세션에서 탭을 전환해 사전 보고를 확인하고 직군으로
   expect(screen.queryByText('보고한 PM 회원')).not.toBeInTheDocument();
 
   rerender(view('design'));
-  expect(screen.getByText('사전 보고 기록이 없습니다.')).toBeVisible();
+  expect(screen.getByText('검색 조건에 맞는 사전 보고 기록이 없습니다.')).toBeVisible();
 
   await userEvent.click(screen.getByRole('tab', { name: /팀 사진 검수/ }));
   expect(screen.getByRole('region', { name: '팀 사진 검수' })).toBeVisible();
+});
+
+it('검색 조건으로 출석 체크 명단만 좁히고 출결 상태·정렬 변경을 전달한다', async () => {
+  const data = createSessionStore().getSessionAttendance('demo-regular-session');
+  const [target] = data.members;
+  if (!target) {
+    throw new Error('정규 세션 fixture에 회원이 없습니다.');
+  }
+  vi.mocked(getSessionAttendance).mockResolvedValue(data);
+  vi.mocked(getAttendanceCode).mockResolvedValue({
+    state: 'notIssued',
+    code: null,
+    expiresAt: null,
+  });
+  const onSearchChange = vi.fn<SessionAttendanceSearchChange>();
+  const client = new QueryClient();
+  const view = (q: string) => (
+    <QueryClientProvider client={client}>
+      <SessionAttendanceContent
+        sessionId={data.session.id}
+        search={{ ...DEFAULT_SEARCH, q }}
+        onSearchChange={onSearchChange}
+      />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(view(target.name));
+
+  const matched = data.members.filter((member) => member.name.includes(target.name));
+  expect(await screen.findByText(`출석 체크 · ${matched.length}명`)).toBeVisible();
+  expect(screen.getByText(`출석 요약 · 전체 ${data.members.length}명`)).toBeVisible();
+
+  await userEvent.click(screen.getByRole('combobox', { name: '출결 상태' }));
+  await userEvent.click(await screen.findByRole('option', { name: '결석' }));
+  expect(onSearchChange).toHaveBeenLastCalledWith({ status: 'absent' });
+
+  await userEvent.click(screen.getByRole('combobox', { name: '정렬' }));
+  await userEvent.click(await screen.findByRole('option', { name: '이름 가나다순' }));
+  expect(onSearchChange).toHaveBeenLastCalledWith({ sort: 'name' });
+
+  rerender(view('없는 회원 이름'));
+  expect(screen.getByText('출석 체크 · 0명')).toBeVisible();
+  expect(screen.getByText('검색 조건에 맞는 회원이 없습니다.')).toBeVisible();
 });
