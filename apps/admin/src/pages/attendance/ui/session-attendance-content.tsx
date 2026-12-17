@@ -12,7 +12,7 @@ import {
   closeMutation as closeAttendanceMutation,
   cancel1Mutation as cancelAttendanceMutation,
 } from '@yapp-plus/api/generated';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, CircleHelp, X } from 'lucide-react';
 import {
   closeAttendance,
   cancelAttendance,
@@ -1502,7 +1502,10 @@ function RegularSessionContent({
         <dl className={styles.summary}>
           {summaryStatuses.map((status) => (
             <div className={styles.stat} key={status}>
-              <dt>{statusLabels[status]}</dt>
+              <dt className={styles.statLabel}>
+                {statusLabels[status]}
+                {status === 'undecided' && <UndecidedStatusHelp />}
+              </dt>
               <dd>{session.summary[status]}명</dd>
             </div>
           ))}
@@ -1669,6 +1672,29 @@ function AttendanceHistoryData({
 }
 
 // 마감 후에는 출결·명찰 변경을 잠그므로, 마감 취소로 편집을 다시 열 수 있음을 함께 안내한다.
+// 미정은 출결 판정 전 상태다. 인증·운영진 정정으로 바뀌고 출석 마감 시 결석으로 처리되는
+// 기존 판정 규칙을 운영진에게 안내만 하며, 판정 로직은 바꾸지 않는다.
+const UNDECIDED_STATUS_GUIDE =
+  '아직 출결이 확정되지 않은 상태예요. 출석 인증이나 운영진의 출결 변경으로 상태가 바뀌며, 출석 마감 시 미정인 회원은 결석으로 처리돼요.';
+
+function UndecidedStatusHelp() {
+  return (
+    <Popover.Root placement="bottom-start" gutter={6}>
+      <Popover.Trigger className={styles.statHelpTrigger} aria-label="미정 상태 안내">
+        <CircleHelp aria-hidden="true" size={16} />
+      </Popover.Trigger>
+      <Popover.Positioner>
+        <Popover.Content className={styles.statHelp}>
+          <Popover.Title className={styles.statHelpTitle}>미정 상태</Popover.Title>
+          <Popover.Description className={styles.statHelpDescription}>
+            {UNDECIDED_STATUS_GUIDE}
+          </Popover.Description>
+        </Popover.Content>
+      </Popover.Positioner>
+    </Popover.Root>
+  );
+}
+
 const CLOSED_SESSION_NOTICE =
   '출석이 마감되어 미확인 인원은 결석으로 처리됐어요. 출결을 수정하려면 마감을 취소해 주세요.';
 

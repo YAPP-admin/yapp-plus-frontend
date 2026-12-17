@@ -466,3 +466,53 @@ export const memberListControls = style({
   gap: vars.$dimension.x4,
   fontSize: vars.$fontSize.t4,
 });
+
+export const statLabel = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.$dimension.x1,
+});
+export const statHelpTrigger = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  // 작은 아이콘이어도 터치 영역을 확보한다.
+  minWidth: '2rem',
+  minHeight: '2rem',
+  margin: `calc(${vars.$dimension.x2} * -1) 0`,
+  padding: 0,
+  border: 0,
+  borderRadius: vars.$radius.full,
+  background: 'transparent',
+  color: vars.$color.fg.neutralMuted,
+  cursor: 'pointer',
+  touchAction: 'manipulation',
+  selectors: {
+    '&:hover': { color: vars.$color.fg.neutral },
+    '&:focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: '0.125rem',
+    },
+  },
+});
+export const statHelp = style({
+  display: 'grid',
+  gap: vars.$dimension.x1,
+  width: 'min(20rem, calc(100vw - 2rem))',
+  padding: vars.$dimension.x4,
+  border: `1px solid ${vars.$color.stroke.neutralMuted}`,
+  borderRadius: vars.$radius.r3,
+  background: vars.$color.bg.layerFloating,
+  boxShadow: vars.$shadow.s2,
+});
+export const statHelpTitle = style({
+  margin: 0,
+  fontSize: vars.$fontSize.t4,
+  fontWeight: vars.$fontWeight.bold,
+});
+export const statHelpDescription = style({
+  margin: 0,
+  color: vars.$color.fg.neutralMuted,
+  fontSize: vars.$fontSize.t3,
+  lineHeight: vars.$lineHeight.t3,
+});
