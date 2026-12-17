@@ -459,3 +459,10 @@ export const codeValue = style({
   letterSpacing: '0.16em',
   fontVariantNumeric: 'tabular-nums',
 });
+
+export const memberListControls = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12rem), 16rem))',
+  gap: vars.$dimension.x4,
+  fontSize: vars.$fontSize.t4,
+});

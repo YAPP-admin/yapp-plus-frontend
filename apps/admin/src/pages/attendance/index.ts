@@ -3,4 +3,9 @@ export {
   SessionAttendancePage,
   AttendanceScoresPage,
 } from './ui/attendance-page';
-export { attendanceSearchSchema, attendanceSessionSearchSchema } from './model/attendance-search';
+export {
+  attendanceSearchSchema,
+  attendanceSessionSearchSchema,
+  sessionAttendanceSearchDefaults,
+  sessionAttendanceSearchSchema,
+} from './model/attendance-search';

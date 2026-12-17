@@ -164,3 +164,16 @@ export const retry = style({
 });
 
 export const retryMessage = style({ margin: 0 });
+
+export const memberFilters = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))',
+  alignItems: 'end',
+  gap: vars.$dimension.x4,
+  marginBlock: vars.$dimension.x4,
+  fontSize: vars.$fontSize.t4,
+});
+
+export const resetButton = style({
+  justifySelf: 'start',
+});

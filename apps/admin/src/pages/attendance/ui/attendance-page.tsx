@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { Field, TextField } from '@seed-design/react';
+import { ActionButton } from '@yapp-plus/ui';
 import { FilterSelect } from '~/shared/ui/filter-select';
 import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode, type SyntheticEvent } from 'react';
@@ -14,9 +16,13 @@ import {
   attendancePartSchema,
   attendanceSessionPartSchema,
   partLabels,
+  sessionAttendanceSearchDefaults,
   type AttendancePart,
   type AttendanceSessionPart,
+  type SessionAttendanceSearch,
+  type SessionAttendanceSearchChange,
 } from '../model/attendance-search';
+import { hasSessionAttendanceSearch } from '../model/session-attendance-filter';
 import * as styles from './attendance-page.css';
 import { SessionAttendanceContent } from './session-attendance-content';
 
@@ -78,18 +84,60 @@ export function AttendanceSessionsPage(props: FilterProps<AttendanceSessionPart>
   );
 }
 
+/**
+ * 세션별 출석부 화면입니다. 검색 조건은 URL이 소유하며, 바뀐 항목만 `onSearchChange`로 전달합니다.
+ * 이름 입력처럼 연속으로 바뀌는 값은 `replace`로 브라우저 기록을 교체하도록 요청합니다.
+ */
 export function SessionAttendancePage({
   sessionId,
-  ...props
-}: FilterProps<AttendancePart> & { sessionId: string }) {
+  search,
+  onSearchChange,
+}: {
+  sessionId: string;
+  search: SessionAttendanceSearch;
+  onSearchChange: SessionAttendanceSearchChange;
+}) {
   return (
     <AttendanceLayout title="세션별 출석부" description="선택한 세션의 직군별 출석을 확인합니다.">
       <p className={styles.description}>세션 ID: {sessionId}</p>
       <Link className={styles.backLink} to="/attendance" search={{}}>
         세션 목록으로 돌아가기
       </Link>
-      <PartFilter {...props} options={attendancePartSchema.options} />
-      <SessionAttendanceContent sessionId={sessionId} part={props.part} />
+      <search className={styles.memberFilters} aria-label="회원 검색">
+        <Field.Root>
+          <Field.Header>
+            <Field.Label>이름 검색</Field.Label>
+          </Field.Header>
+          <TextField.Root
+            value={search.q}
+            onValueChange={(q) => onSearchChange({ q }, { replace: true })}
+          >
+            <TextField.Input type="search" name="q" autoComplete="off" />
+          </TextField.Root>
+        </Field.Root>
+        <FilterSelect
+          label="직군"
+          value={search.part}
+          options={attendancePartSchema.options}
+          labels={partLabels}
+          onChange={(part) => onSearchChange({ part })}
+        />
+        {hasSessionAttendanceSearch(search) && (
+          <ActionButton
+            className={styles.resetButton}
+            variant="neutralWeak"
+            type="button"
+            onClick={() => onSearchChange(sessionAttendanceSearchDefaults)}
+          >
+            검색 조건 초기화
+          </ActionButton>
+        )}
+      </search>
+      <SessionAttendanceContent
+        sessionId={sessionId}
+        search={search}
+        onSearchChange={onSearchChange}
+      />
     </AttendanceLayout>
   );
 }

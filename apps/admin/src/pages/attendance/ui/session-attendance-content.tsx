@@ -47,7 +47,21 @@ import {
   type TeamReviewViewModel,
 } from '~/features/session-management';
 import { useOptionalAdminGeneration } from '~/features/admin-generation';
-import { attendancePartSchema, partLabels, type AttendancePart } from '../model/attendance-search';
+import {
+  attendancePartSchema,
+  attendanceSortSchema,
+  attendanceStatusFilterSchema,
+  partLabels,
+  type AttendanceSort,
+  type AttendanceStatusFilter,
+  type SessionAttendanceSearch,
+  type SessionAttendanceSearchChange,
+} from '../model/attendance-search';
+import {
+  filterAttendanceMembersByNameAndPart,
+  selectAttendanceCheckMembers,
+} from '../model/session-attendance-filter';
+import { FilterSelect } from '~/shared/ui/filter-select';
 import * as styles from './session-attendance-content.css';
 
 const statusLabels = {
@@ -67,6 +81,18 @@ const reviewStateLabels = {
   unknown: '상태 확인 필요',
 };
 const summaryStatuses = ['present', 'late', 'earlyLeave', 'absent', 'undecided'] as const;
+const STATUS_FILTER_LABELS = {
+  all: '모든 출결',
+  present: statusLabels.present,
+  late: statusLabels.late,
+  earlyLeave: statusLabels.earlyLeave,
+  absent: statusLabels.absent,
+  undecided: statusLabels.undecided,
+} satisfies Record<AttendanceStatusFilter, string>;
+const SORT_LABELS = {
+  default: '기본 순서',
+  name: '이름 가나다순',
+} satisfies Record<AttendanceSort, string>;
 const timeFormatter = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   hour: '2-digit',
@@ -703,10 +729,12 @@ function ReportRow({ member }: { member: AttendanceMemberViewModel }) {
 
 function ReportsPanel({
   reportedMembers,
+  emptyMessage,
   attendanceLoading,
   attendanceError,
 }: {
   reportedMembers: AttendanceMemberViewModel[];
+  emptyMessage: string;
   attendanceLoading: boolean;
   attendanceError: boolean;
 }) {
@@ -739,7 +767,7 @@ function ReportsPanel({
       {attendanceLoading && <output>출석 명단을 불러오는 중입니다.</output>}
       {attendanceError && <span role="alert">출석 명단을 불러오지 못했습니다.</span>}
       {!attendanceLoading && !attendanceError && reportedMembers.length === 0 && (
-        <output>사전 보고 기록이 없습니다.</output>
+        <output>{emptyMessage}</output>
       )}
     </section>
   );
@@ -898,12 +926,18 @@ function AttendanceCodeCard({
   );
 }
 
+/**
+ * 세션별 출석부 본문입니다. `search`는 URL에서 검증한 조건이며 이미 조회한 전체 명단에만 적용합니다.
+ * 출결 상태·정렬 선택은 정규 세션의 출석 체크 탭에서 `onSearchChange`로 전달합니다.
+ */
 export function SessionAttendanceContent({
   sessionId,
-  part,
+  search,
+  onSearchChange,
 }: {
   sessionId: string;
-  part: AttendancePart;
+  search: SessionAttendanceSearch;
+  onSearchChange: SessionAttendanceSearchChange;
 }) {
   return (
     <AttendanceQueryBoundary
@@ -911,32 +945,41 @@ export function SessionAttendanceContent({
       errorMessage="출석 내역을 불러오지 못했습니다."
       resetKey={`session-attendance-${sessionId}`}
     >
-      <SessionAttendanceData sessionId={sessionId} part={part} />
+      <SessionAttendanceData
+        sessionId={sessionId}
+        search={search}
+        onSearchChange={onSearchChange}
+      />
     </AttendanceQueryBoundary>
   );
 }
 
-function SessionAttendanceData({ sessionId, part }: { sessionId: string; part: AttendancePart }) {
+type SessionAttendanceSearchProps = {
+  search: SessionAttendanceSearch;
+  onSearchChange: SessionAttendanceSearchChange;
+};
+
+function SessionAttendanceData({
+  sessionId,
+  ...searchProps
+}: { sessionId: string } & SessionAttendanceSearchProps) {
   const generation = useOptionalAdminGeneration();
   if (!generation) {
-    return <MockSessionAttendanceData sessionId={sessionId} part={part} />;
+    return <MockSessionAttendanceData sessionId={sessionId} {...searchProps} />;
   }
   return (
     <ApiSessionAttendanceData
       generationId={generation.currentGeneration.generationId}
       sessionId={sessionId}
-      part={part}
+      {...searchProps}
     />
   );
 }
 
 function MockSessionAttendanceData({
   sessionId,
-  part,
-}: {
-  sessionId: string;
-  part: AttendancePart;
-}) {
+  ...searchProps
+}: { sessionId: string } & SessionAttendanceSearchProps) {
   const [{ data: attendance }, { data: attendanceCode }] = useSuspenseQueries({
     queries: [
       {
@@ -950,7 +993,7 @@ function MockSessionAttendanceData({
   return (
     <SessionAttendanceView
       sessionId={sessionId}
-      part={part}
+      {...searchProps}
       attendance={attendance}
       attendanceCode={attendanceCode}
     />
@@ -960,12 +1003,8 @@ function MockSessionAttendanceData({
 function ApiSessionAttendanceData({
   generationId,
   sessionId,
-  part,
-}: {
-  generationId: number;
-  sessionId: string;
-  part: AttendancePart;
-}) {
+  ...searchProps
+}: { generationId: number; sessionId: string } & SessionAttendanceSearchProps) {
   // 각 query는 같은 렌더에서 시작하고, 결과는 독립적으로 처리해 allSettled와 같은 부분 성공을 보장한다.
   const sessionsQuery = useSessionsQueryState(generationId);
   const attendanceQuery = useSessionAttendanceQueryState(generationId, sessionId);
@@ -1012,7 +1051,7 @@ function ApiSessionAttendanceData({
   return (
     <SessionAttendanceView
       sessionId={sessionId}
-      part={part}
+      {...searchProps}
       attendance={attendance}
       attendanceLoading={attendanceQuery.isPending}
       attendanceError={attendanceQuery.isError}
@@ -1026,7 +1065,8 @@ function ApiSessionAttendanceData({
 
 function SessionAttendanceView({
   sessionId,
-  part,
+  search,
+  onSearchChange,
   attendance,
   attendanceLoading = false,
   attendanceError = false,
@@ -1036,7 +1076,8 @@ function SessionAttendanceView({
   generationId,
 }: {
   sessionId: string;
-  part: AttendancePart;
+  search: SessionAttendanceSearch;
+  onSearchChange: SessionAttendanceSearchChange;
   attendance: {
     session: AttendanceSessionViewModel;
     members: AttendanceMemberViewModel[];
@@ -1178,8 +1219,14 @@ function SessionAttendanceView({
       onReissue={() => reissueCodeMutation.mutate()}
     />
   );
-  const visibleMembers = members.filter((member) => part === 'all' || member.part === part);
-  const reportedMembers = visibleMembers.filter((member) => member.latestReport);
+  // 수정·마감은 전체 명단 기준이고, 검색 조건은 표시할 행만 좁힌다.
+  const visibleMembers = selectAttendanceCheckMembers(members, search);
+  const reportedMembers = filterAttendanceMembersByNameAndPart(members, search).filter(
+    (member) => member.latestReport,
+  );
+  const reportsEmptyMessage = members.some((member) => member.latestReport)
+    ? '검색 조건에 맞는 사전 보고 기록이 없습니다.'
+    : '사전 보고 기록이 없습니다.';
 
   if (session.type === 'team') {
     return (
@@ -1188,6 +1235,7 @@ function SessionAttendanceView({
         session={displayedSession}
         generationId={generationId}
         reportedMembers={reportedMembers}
+        reportsEmptyMessage={reportsEmptyMessage}
         attendanceLoading={attendanceLoading}
         attendanceError={attendanceError}
         closePending={closeMutation.isPending}
@@ -1207,7 +1255,13 @@ function SessionAttendanceView({
       sessionId={sessionId}
       session={displayedSession}
       visibleMembers={visibleMembers}
+      membersEmptyMessage={
+        members.length === 0 ? '출석 대상자가 없습니다.' : '검색 조건에 맞는 회원이 없습니다.'
+      }
       reportedMembers={reportedMembers}
+      reportsEmptyMessage={reportsEmptyMessage}
+      search={search}
+      onSearchChange={onSearchChange}
       attendanceLoading={attendanceLoading}
       attendanceError={attendanceError}
       attendanceCodeCard={attendanceCodeCard}
@@ -1238,6 +1292,7 @@ function TeamSessionContent({
   session,
   generationId,
   reportedMembers,
+  reportsEmptyMessage,
   attendanceLoading,
   attendanceError,
   closePending,
@@ -1254,6 +1309,7 @@ function TeamSessionContent({
   session: AttendanceSessionViewModel;
   generationId?: number;
   reportedMembers: AttendanceMemberViewModel[];
+  reportsEmptyMessage: string;
   attendanceLoading: boolean;
   attendanceError: boolean;
   closePending: boolean;
@@ -1332,6 +1388,7 @@ function TeamSessionContent({
       {tab === 'reports' ? (
         <ReportsPanel
           reportedMembers={reportedMembers}
+          emptyMessage={reportsEmptyMessage}
           attendanceLoading={attendanceLoading}
           attendanceError={attendanceError}
         />
@@ -1367,7 +1424,11 @@ function RegularSessionContent({
   sessionId,
   session,
   visibleMembers,
+  membersEmptyMessage,
   reportedMembers,
+  reportsEmptyMessage,
+  search,
+  onSearchChange,
   attendanceLoading,
   attendanceError,
   attendanceCodeCard,
@@ -1388,7 +1449,11 @@ function RegularSessionContent({
   sessionId: string;
   session: AttendanceSessionViewModel;
   visibleMembers: AttendanceMemberViewModel[];
+  membersEmptyMessage: string;
   reportedMembers: AttendanceMemberViewModel[];
+  reportsEmptyMessage: string;
+  search: SessionAttendanceSearch;
+  onSearchChange: SessionAttendanceSearchChange;
   attendanceLoading: boolean;
   attendanceError: boolean;
   attendanceCodeCard: ReactNode;
@@ -1470,63 +1535,82 @@ function RegularSessionContent({
       {tab === 'reports' ? (
         <ReportsPanel
           reportedMembers={reportedMembers}
+          emptyMessage={reportsEmptyMessage}
           attendanceLoading={attendanceLoading}
           attendanceError={attendanceError}
         />
       ) : (
-        <section
-          className={styles.scroll}
-          id="attendance-panel"
-          role="tabpanel"
-          aria-labelledby="attendance-tab"
-          aria-label="회원 출석 목록"
-          tabIndex={0}
-        >
-          <table className={styles.table}>
-            <caption className={styles.caption}>출석 체크 · {visibleMembers.length}명</caption>
-            <thead>
-              <tr>
-                {[
-                  '참가자',
-                  '사전 보고',
-                  '앱 출석',
-                  '현재 출결 · 점수',
-                  '명찰 확인',
-                  '변경 이력',
-                ].map((label) => (
-                  <th scope="col" key={label}>
-                    {label}
-                  </th>
+        <>
+          <div className={styles.memberListControls}>
+            <FilterSelect
+              label="출결 상태"
+              value={search.status}
+              options={attendanceStatusFilterSchema.options}
+              labels={STATUS_FILTER_LABELS}
+              onChange={(status) => onSearchChange({ status })}
+            />
+            <FilterSelect
+              label="정렬"
+              value={search.sort}
+              options={attendanceSortSchema.options}
+              labels={SORT_LABELS}
+              onChange={(sort) => onSearchChange({ sort })}
+            />
+          </div>
+          <section
+            className={styles.scroll}
+            id="attendance-panel"
+            role="tabpanel"
+            aria-labelledby="attendance-tab"
+            aria-label="회원 출석 목록"
+            tabIndex={0}
+          >
+            <table className={styles.table}>
+              <caption className={styles.caption}>출석 체크 · {visibleMembers.length}명</caption>
+              <thead>
+                <tr>
+                  {[
+                    '참가자',
+                    '사전 보고',
+                    '앱 출석',
+                    '현재 출결 · 점수',
+                    '명찰 확인',
+                    '변경 이력',
+                  ].map((label) => (
+                    <th scope="col" key={label}>
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleMembers.map((member) => (
+                  <MemberRow
+                    key={member.membershipId}
+                    member={member}
+                    disabled={attendancePending || badgePending || session.phase === 'closed'}
+                    onAttendanceChange={(nextMember, status) => {
+                      const edits = Array.isArray(status) ? status : [status];
+                      const inputs = edits.map((edit) => createAttendanceEdit(nextMember, edit));
+                      const [firstInput] = inputs;
+                      if (firstInput === undefined) {
+                        return;
+                      }
+                      onAttendanceChange(inputs.length === 1 ? firstInput : inputs);
+                    }}
+                    onBadgeChange={onBadgeChange}
+                    onHistoryOpen={onHistoryOpen}
+                  />
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visibleMembers.map((member) => (
-                <MemberRow
-                  key={member.membershipId}
-                  member={member}
-                  disabled={attendancePending || badgePending || session.phase === 'closed'}
-                  onAttendanceChange={(nextMember, status) => {
-                    const edits = Array.isArray(status) ? status : [status];
-                    const inputs = edits.map((edit) => createAttendanceEdit(nextMember, edit));
-                    const [firstInput] = inputs;
-                    if (firstInput === undefined) {
-                      return;
-                    }
-                    onAttendanceChange(inputs.length === 1 ? firstInput : inputs);
-                  }}
-                  onBadgeChange={onBadgeChange}
-                  onHistoryOpen={onHistoryOpen}
-                />
-              ))}
-            </tbody>
-          </table>
-          {attendanceLoading && <output>출석 명단을 불러오는 중입니다.</output>}
-          {attendanceError && <span role="alert">출석 명단을 불러오지 못했습니다.</span>}
-          {!attendanceLoading && !attendanceError && visibleMembers.length === 0 && (
-            <output>해당 직군의 출석 대상자가 없습니다.</output>
-          )}
-        </section>
+              </tbody>
+            </table>
+            {attendanceLoading && <output>출석 명단을 불러오는 중입니다.</output>}
+            {attendanceError && <span role="alert">출석 명단을 불러오지 못했습니다.</span>}
+            {!attendanceLoading && !attendanceError && visibleMembers.length === 0 && (
+              <output>{membersEmptyMessage}</output>
+            )}
+          </section>
+        </>
       )}
       {historyMember && (
         <section className={styles.historyPanel} aria-label="출결 변경 이력">
