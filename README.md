@@ -27,6 +27,25 @@ mise install
 mise exec -- pnpm install
 ```
 
+## 제품 정책
+
+회원·출석·알림·커뮤니티 같은 제품 정책은 서버·Android와 함께 쓰는
+[yapp-plus-policy](https://github.com/YAPP-admin/yapp-plus-policy)에서 관리합니다. 저장소 루트의 `.policy/`에
+한 번 받아 두며, 이 폴더는 Git에 포함하지 않습니다. 새 worktree에서는 다시 받습니다.
+
+```sh
+git clone https://github.com/YAPP-admin/yapp-plus-policy.git .policy
+```
+
+작업을 시작할 때 최신 정책으로 갱신합니다.
+
+```sh
+git -C .policy pull --ff-only
+```
+
+읽을 파일은 `.policy/README.md`의 키워드 표에서 찾습니다. 정책 내용은 이 저장소에 복사하지 않고 `ATT-03` 같은
+정책 ID로 참조합니다.
+
 ## 워크스페이스
 
 | 경로                  | 역할                                       |
