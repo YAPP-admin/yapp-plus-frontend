@@ -196,18 +196,20 @@ export const calendarDayItemWithStatus = style([
     selectors: {
       '&:first-child': { borderLeft: `1px dashed ${vars.$color.stroke.neutralSubtle}` },
       '&:last-child': { borderRight: `1px dashed ${vars.$color.stroke.neutralSubtle}` },
-      [`${calendarWeek}[data-attended="true"] &`]: { gap: vars.$dimension.x0_5, minHeight: '58px' },
+      [`${calendarWeek}[data-result] &`]: { gap: vars.$dimension.x0_5, minHeight: '58px' },
     },
   },
 ]);
 
-/** 20px 오늘 표시와 24px 완료 배지를 같은 영역 중앙에 정렬한다. */
+/** 지각·결석은 20px 원 바로 아래에 표식을 붙이고 출석 배지는 24px 공간을 유지한다. */
 export const calendarDateSlot = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
   width: '24px',
   height: '24px',
+  selectors: {
+    [`${calendarWeek}[data-result="late"] &, ${calendarWeek}[data-result="absent"] &`]: {
+      height: '20px',
+    },
+  },
 });
 
 /** 날짜 텍스트 뒤에 Figma 원본 배경을 배치하는 완료 표시다. */
@@ -916,6 +918,18 @@ export const regularSessionButton = style({
     },
   },
 });
+
+/** 지각 날짜는 오늘 강조와 별개로 중립색 원을 사용한다. */
+export const calendarDateBadgeLate = style([
+  calendarDateBadge,
+  { background: vars.$color.bg.neutralInverted, color: vars.$color.fg.neutralInverted },
+]);
+
+/** 날짜 아래의 지각 문구는 색에 의존하지 않고 결과를 구분한다. */
+export const calendarLateLabel = style([
+  calendarAttendanceLabel,
+  { background: vars.$color.bg.neutralWeak, color: vars.$color.fg.neutralSubtle },
+]);
 
 /** 결석 날짜는 서버 출결 결과에 따라 위험 색상으로 표시한다. */
 export const calendarDateBadgeAbsent = style([

@@ -11,6 +11,7 @@ const storybookConfig: StorybookConfig = {
     '../src/shared/ui/**/*.stories.tsx',
     '../src/features/moim-post-editor/*.stories.tsx',
     '../src/pages/home/ui/team-photo-thumbnail.stories.tsx',
+    '../src/pages/home/ui/weekly-attendance.stories.tsx',
     '../src/pages/home/ui/attendance-report-summary.stories.tsx',
     '../src/pages/dining/ui/dining-attendance-sheet.stories.tsx',
     '../src/pages/notice-detail/ui/notice-gallery.stories.tsx',

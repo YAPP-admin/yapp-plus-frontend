@@ -13,12 +13,13 @@ import {
   type UserTeamPhotoDetailResponse,
 } from '@yapp-plus/api/generated';
 import { ActionButton } from '@yapp-plus/ui';
-import { HStack, Skeleton, VStack, VisuallyHidden } from '@seed-design/react';
+import { HStack, Skeleton, VStack } from '@seed-design/react';
 import { Suspense } from 'react';
 import { useFlow } from '@stackflow/react';
 import { IconCameraFill, IconLocationpinFill } from '@karrotmarket/react-monochrome-icon';
 import type { FallbackProps } from 'react-error-boundary';
-import { Image } from '@/app/navigation/image';
+import { WeeklyAttendance } from './weekly-attendance';
+import { getWeeklyAttendanceSession } from '../model/weekly-attendance';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { useNativeAuthSession } from '@/features/auth';
@@ -32,23 +33,10 @@ import { getSessionMapUrl } from '../model/session-map';
 import { getSessionTitle, getSessionVenue } from '../model/session-label';
 import { currentWeekQueryOptions } from '../model/current-week-query';
 import {
-  calendarDateBadge,
-  calendarDateBadgeActive,
-  calendarDateBadgeCompleted,
-  calendarDateBadgeAbsent,
-  calendarAbsenceLabel,
-  calendarDateBadgeImage,
-  calendarDateSlot,
-  calendarDayItemWithStatus,
-  calendarDayLabel,
-  calendarAttendanceLabel,
-  calendarAttendanceSlot,
-  calendarWeek,
   locationText,
   sessionVenue,
   sessionVenueLink,
   locationPin,
-  calendarDateBadgeScheduled,
   regularSessionButton,
   sessionCard,
   sessionHeader,
@@ -60,31 +48,6 @@ import {
   teamPhotoText,
   teamPhotoTitle,
 } from './home-page.css';
-
-function getCalendarBadgeClassName({
-  isCompleted,
-  isToday,
-  isScheduled,
-}: {
-  isCompleted: boolean;
-  isToday: boolean;
-  isScheduled: boolean;
-}): string {
-  if (isCompleted) {
-    return calendarDateBadgeCompleted;
-  }
-  if (isToday) {
-    return calendarDateBadgeActive;
-  }
-  return isScheduled ? calendarDateBadgeScheduled : calendarDateBadge;
-}
-
-const CALENDAR_ATTENDANCE_LABEL: Partial<
-  Record<CurrentWeekSessionDetailResponse['attendanceStatus'], string>
-> = {
-  CHECKED_IN: '출석 완료',
-  ABSENT: '결석',
-};
 
 const ATTENDANCE_STATUS_LABEL = {
   AVAILABLE: '출석하기',
@@ -168,15 +131,6 @@ function CurrentWeekContent() {
   useThrowQueryError(query);
   const { data, dataUpdatedAt } = query;
   const today = koreanDateString(dataUpdatedAt);
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const timestamp = koreanTimestamp(data.weekStartDate) + index * 86_400_000;
-    return {
-      date: koreanDateString(timestamp),
-      label: new Intl.DateTimeFormat('ko-KR', { weekday: 'short', timeZone: 'Asia/Seoul' }).format(
-        timestamp,
-      ),
-    };
-  });
   const session = data.session;
   useHomeExposure(session);
   const venue = getSessionVenue(session);
@@ -203,57 +157,13 @@ function CurrentWeekContent() {
           <p>{formatKoreanTime(session.startTime)} 시작</p>
         ) : null}
       </div>
-      <div
-        className={calendarWeek}
-        aria-label="주간 일정"
-        data-attended={session?.attendanceStatus === 'CHECKED_IN'}
+      <WeeklyAttendance
+        weekStartDate={data.weekStartDate}
+        today={today}
+        session={getWeeklyAttendanceSession(session)}
       >
-        {days.map(({ date, label }) => {
-          const isCompleted = date === session?.date && session.attendanceStatus === 'CHECKED_IN';
-          const isAbsent = date === session?.date && session.attendanceStatus === 'ABSENT';
-          const dateLabel =
-            date === session?.date
-              ? `${date} ${CALENDAR_ATTENDANCE_LABEL[session.attendanceStatus] ?? '세션 예정'}`
-              : date;
-          const badgeClassName = getCalendarBadgeClassName({
-            isCompleted,
-            isToday: date === today,
-            isScheduled: date === session?.date,
-          });
-          return (
-            <div key={date} className={calendarDayItemWithStatus}>
-              <span className={calendarDayLabel}>{label}</span>
-              <div className={calendarDateSlot}>
-                <time
-                  dateTime={date}
-                  aria-current={date === today ? 'date' : undefined}
-                  aria-label={dateLabel}
-                  className={isAbsent ? calendarDateBadgeAbsent : badgeClassName}
-                >
-                  {isCompleted ? (
-                    <Image
-                      src="/images/home/calendar-attendance-complete.svg"
-                      alt=""
-                      className={calendarDateBadgeImage}
-                    />
-                  ) : null}
-                  <span aria-hidden={isCompleted || undefined}>{Number(date.slice(8))}</span>
-                  {isCompleted ? <VisuallyHidden>{dateLabel}</VisuallyHidden> : null}
-                </time>
-              </div>
-              <div className={calendarAttendanceSlot} aria-hidden="true">
-                {isCompleted ? (
-                  <span className={calendarAttendanceLabel} data-analytics-public>
-                    출석
-                  </span>
-                ) : null}
-                {isAbsent ? <span className={calendarAbsenceLabel}>결석</span> : null}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {session ? <SessionAttendanceAction session={session} now={dataUpdatedAt} /> : null}
+        {session ? <SessionAttendanceAction session={session} now={dataUpdatedAt} /> : null}
+      </WeeklyAttendance>
     </>
   );
 }
