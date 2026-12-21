@@ -13,6 +13,7 @@ const storybookConfig: StorybookConfig = {
     '../src/pages/home/ui/team-photo-thumbnail.stories.tsx',
     '../src/pages/home/ui/attendance-report-summary.stories.tsx',
     '../src/pages/dining/ui/dining-attendance-sheet.stories.tsx',
+    '../src/pages/settlement/ui/settlement-proofs.stories.tsx',
     '../src/pages/notice-detail/ui/notice-gallery.stories.tsx',
     '../src/pages/study-detail/ui/study-detail-page.stories.tsx',
   ],

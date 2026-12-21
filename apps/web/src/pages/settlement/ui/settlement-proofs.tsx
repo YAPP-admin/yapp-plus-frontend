@@ -1,6 +1,6 @@
 /** 증빙 선택·대표 표시·삭제·확대 보기를 SEED로 구성합니다. 서버 업로드는 등록 단계에서 연결합니다. */
 import type { SettlementSubmission } from '../model/settlement-form';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { isPhotoPickerSupported } from '@yapp-plus/app-bridge/web';
 import type { usePhotoPicker } from '@/shared/lib/use-photo-picker';
 import {
@@ -9,6 +9,7 @@ import {
   HStack,
   VStack,
   AttachmentInput,
+  Portal,
   DialogRoot,
   DialogTrigger,
   DialogPositioner,
@@ -107,8 +108,7 @@ export function SettlementProofs({
                     <ActionButton
                       variant="ghost"
                       type="button"
-                      className={styles.savedThumbnail}
-                      style={{ width: 80, height: 80, padding: 0 }}
+                      className={styles.thumbnail}
                       aria-label={`기존 증빙 사진 ${index + 1} 크게 보기`}
                     >
                       <img
@@ -124,29 +124,16 @@ export function SettlementProofs({
                       )}
                     </ActionButton>
                   </DialogTrigger>
-                  <DialogPositioner style={{ zIndex: 250 }}>
-                    <DialogBackdrop />
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>기존 증빙 사진 {index + 1}</DialogTitle>
-                      </DialogHeader>
-                      <img
-                        src={proof.readUrl}
-                        className={styles.preview}
-                        alt={`기존 증빙 사진 ${index + 1} 원본`}
-                      />
-                      <DialogFooter>
-                        <DialogAction asChild>
-                          <ActionButton variant="neutralWeak" data-analytics-public>
-                            닫기
-                          </ActionButton>
-                        </DialogAction>
-                      </DialogFooter>
-                    </DialogContent>
-                  </DialogPositioner>
+                  <ProofPreview title={`기존 증빙 사진 ${index + 1}`}>
+                    <img
+                      src={proof.readUrl}
+                      className={styles.preview}
+                      alt={`기존 증빙 사진 ${index + 1} 원본`}
+                    />
+                  </ProofPreview>
                 </DialogRoot>
               ) : (
-                <Text as="span" className={styles.savedThumbnail}>
+                <Text as="span" className={styles.thumbnail}>
                   사진 만료
                 </Text>
               )}
@@ -173,39 +160,24 @@ export function SettlementProofs({
               <AttachmentInput.Item key={entry.id} fileEntry={entry}>
                 <DialogRoot>
                   <DialogTrigger asChild>
-                    <AttachmentInput.ItemThumbnail asChild>
-                      <ActionButton
-                        variant="ghost"
-                        style={{ width: 80, height: 80, padding: 0 }}
-                        type="button"
-                        aria-label={`증빙 사진 ${index + 1} 크게 보기`}
-                      >
-                        <AttachmentInput.ItemImage alt={`증빙 사진 ${index + 1}`} />
-                        {index === 0 && savedProofs.length === 0 && (
-                          <AttachmentInput.ItemBadge>대표 사진</AttachmentInput.ItemBadge>
-                        )}
-                      </ActionButton>
-                    </AttachmentInput.ItemThumbnail>
+                    <ActionButton
+                      variant="ghost"
+                      className={styles.thumbnail}
+                      type="button"
+                      aria-label={`증빙 사진 ${index + 1} 크게 보기`}
+                    >
+                      <AttachmentInput.ItemImage alt={`증빙 사진 ${index + 1}`} />
+                      {index === 0 && savedProofs.length === 0 && (
+                        <AttachmentInput.ItemBadge>대표 사진</AttachmentInput.ItemBadge>
+                      )}
+                    </ActionButton>
                   </DialogTrigger>
-                  <DialogPositioner style={{ zIndex: 250 }}>
-                    <DialogBackdrop />
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>증빙 사진 {index + 1}</DialogTitle>
-                      </DialogHeader>
-                      <AttachmentInput.ItemImage
-                        className={styles.preview}
-                        alt={`증빙 사진 ${index + 1} 원본`}
-                      />
-                      <DialogFooter>
-                        <DialogAction asChild>
-                          <ActionButton variant="neutralWeak" data-analytics-public>
-                            닫기
-                          </ActionButton>
-                        </DialogAction>
-                      </DialogFooter>
-                    </DialogContent>
-                  </DialogPositioner>
+                  <ProofPreview title={`증빙 사진 ${index + 1}`}>
+                    <AttachmentInput.ItemImage
+                      className={styles.preview}
+                      alt={`증빙 사진 ${index + 1} 원본`}
+                    />
+                  </ProofPreview>
                 </DialogRoot>
                 <AttachmentInput.ItemRemoveButton aria-label={`증빙 사진 ${index + 1} 삭제`}>
                   <Icon svg={<IconXmarkLine />} size="x2_5" aria-hidden="true" />
@@ -230,5 +202,29 @@ export function SettlementProofs({
         </Text>
       )}
     </VStack>
+  );
+}
+
+/** 가로 스크롤 영역과 썸네일의 변환 효과에 확대 화면이 잘리지 않도록 폼 밖에 표시합니다. */
+function ProofPreview({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Portal>
+      <DialogPositioner style={{ zIndex: 250 }}>
+        <DialogBackdrop />
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          {children}
+          <DialogFooter>
+            <DialogAction asChild>
+              <ActionButton variant="neutralWeak" type="button" data-analytics-public>
+                닫기
+              </ActionButton>
+            </DialogAction>
+          </DialogFooter>
+        </DialogContent>
+      </DialogPositioner>
+    </Portal>
   );
 }
