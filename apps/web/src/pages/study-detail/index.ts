@@ -4,6 +4,7 @@ export type { StudyDetail, StudyDetailTab } from './model/study-detail';
 export {
   toStudyActivity,
   toCertificationPost,
+  toCertificationComments,
   type StudyActivityWeek,
   type StudyCertificationPost,
 } from './model/study-activity';

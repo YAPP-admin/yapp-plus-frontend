@@ -1,11 +1,12 @@
-/** 소모임 활동 탭에 필요한 주차 정보와 공통 게시물의 인증 유형을 정의합니다. */
+/** 소모임 활동 탭과 인증 상세의 게시물·댓글을 표시용 데이터로 변환합니다. */
 import type {
   GatheringActivityPostResponse,
   GatheringActivityPostDetailResponse,
   GatheringActivityResponse,
+  GatheringCommentPageResponse,
 } from '@yapp-plus/api/generated';
 import { z } from 'zod';
-import type { MoimPostData } from '@/features/moim-post';
+import type { MoimPostComment, MoimPostData } from '@/features/moim-post';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 
 /** label은 도장 아래의 짧은 문구, weekLabel은 목록 제목입니다. 이번 주 여부와 도장 상태는 독립적입니다. */
@@ -32,30 +33,83 @@ const POST_DATE_TIME = new Intl.DateTimeFormat('ko-KR', {
 
 const httpsImage = z.url({ protocol: /^https$/ });
 
+function authorAndTime(
+  item: Pick<
+    GatheringActivityPostResponse | GatheringActivityPostDetailResponse,
+    'authorId' | 'authorName' | 'createdAt'
+  >,
+  profileUrl?: string | null,
+) {
+  const profile =
+    item.authorId !== null && profileUrl ? httpsImage.safeParse(profileUrl).data : undefined;
+  const parts = POST_DATE_TIME.formatToParts(new Date(item.createdAt));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((value) => value.type === type)?.value;
+  return {
+    author: {
+      name: item.authorId === null ? '탈퇴 사용자' : (item.authorName ?? '탈퇴 사용자'),
+      profileImageSrc: profile ?? getPositionProfileImage(null),
+    },
+    createdAtLabel: `${part('month')}.${part('day')} (${part('weekday')}) ${part('hour')}:${part('minute')}`,
+  };
+}
+
+function formatCommentTime(value: string): string {
+  const elapsed = Math.max(0, Date.now() - Date.parse(value));
+  if (elapsed < 60_000) {
+    return '방금';
+  }
+  if (elapsed < 3_600_000) {
+    return `${Math.floor(elapsed / 60_000)}분 전`;
+  }
+  if (elapsed < 86_400_000) {
+    return `${Math.floor(elapsed / 3_600_000)}시간 전`;
+  }
+  return `${Math.floor(elapsed / 86_400_000)}일 전`;
+}
+
+/** 서버 순서와 최초 작성 시각을 유지하며 페이지 경계에서 중복된 댓글은 한 번만 표시합니다. */
+export function toCertificationComments(
+  postId: string,
+  userId: number | undefined,
+  pages: readonly GatheringCommentPageResponse[],
+): MoimPostComment[] {
+  const seen = new Set<number>();
+  return pages
+    .flatMap(({ items }) => items)
+    .filter(({ id }) => {
+      if (seen.has(id)) {
+        return false;
+      }
+      seen.add(id);
+      return true;
+    })
+    .map((item) => ({
+      id: String(item.id),
+      postId,
+      ...authorAndTime(item, item.authorProfileImageUrl),
+      createdAtLabel: formatCommentTime(item.createdAt),
+      body: item.body,
+      edited: item.edited,
+      isMine: item.authorId !== null && item.authorId === userId,
+      canEdit: item.canEdit,
+      canDelete: item.canDelete,
+    }));
+}
+
 /** 목록과 상세에서 같은 시각과 주차 형식을 쓰고 상세의 읽기 주소만 사진으로 표시합니다. */
 export function toCertificationPost(
   studyId: string,
   item: GatheringActivityPostResponse | GatheringActivityPostDetailResponse,
 ): StudyCertificationPost {
   const detail = 'photoUrls' in item ? item : undefined;
-  const profile =
-    detail?.authorProfileImageUrl && detail.authorId !== null
-      ? httpsImage.safeParse(detail.authorProfileImageUrl).data
-      : undefined;
-  const parts = POST_DATE_TIME.formatToParts(new Date(item.createdAt));
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((value) => value.type === type)?.value;
   return {
     id: String(item.id),
     kind: 'certification',
     studyId,
     weekId: String(item.week),
     weekLabel: `${item.week}주차`,
-    author: {
-      name: item.authorId === null ? '탈퇴 사용자' : (item.authorName ?? '탈퇴 사용자'),
-      profileImageSrc: profile ?? getPositionProfileImage(null),
-    },
-    createdAtLabel: `${part('month')}.${part('day')} (${part('weekday')}) ${part('hour')}:${part('minute')}`,
+    ...authorAndTime(item, detail?.authorProfileImageUrl),
     body: item.body ?? '',
     photos:
       detail?.photoUrls.map((url, index) => ({

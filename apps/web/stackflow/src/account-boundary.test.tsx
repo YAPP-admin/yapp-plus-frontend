@@ -1,4 +1,7 @@
-import { fakeGatheringActivityPostDetailResponse } from '@yapp-plus/api/generated/faker';
+import {
+  fakeGatheringActivityPostDetailResponse,
+  fakeGatheringCommentResponse,
+} from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { createAppQueryClient } from '@/app/providers';
 import { currentWeekFixture } from '@/mocks/session-handlers';
@@ -938,6 +941,7 @@ it.each(
       http.get(participantsUrl, request),
       http.get(`${apiBaseUrl}/api/gatherings/7/activity`, request),
       http.get(`${apiBaseUrl}/api/gatherings/7/posts/3`, request),
+      http.get(`${apiBaseUrl}/api/gatherings/7/posts/3/comments`, request),
     );
     bridge.getSession.mockResolvedValue(result);
     window.history.replaceState(null, '', path);
@@ -954,11 +958,18 @@ it.each(
   15000,
 );
 
-it.each(['participants', 'activity', 'posts/3'] as const)(
+it.each(['participants', 'activity', 'posts/3', 'posts/3/comments'] as const)(
   '소모임 %s 조회가 인증 갱신 후에도 401이면 로그인으로 이동한다',
   async (endpoint) => {
     bridge.getSession.mockResolvedValue(session(1));
     bridge.refreshSession.mockResolvedValue(session(1, 2));
+    if (endpoint === 'posts/3/comments') {
+      server.use(
+        http.get(`${apiBaseUrl}/api/gatherings/7/posts/3`, () =>
+          HttpResponse.json({ ...fakeGatheringActivityPostDetailResponse(), id: 3, photoUrls: [] }),
+        ),
+      );
+    }
     server.use(
       http.get(
         `${apiBaseUrl}/api/gatherings/7/${endpoint}`,
@@ -979,7 +990,7 @@ it.each(['participants', 'activity', 'posts/3'] as const)(
     window.history.replaceState(
       null,
       '',
-      endpoint === 'posts/3' ? '/gatherings/7/posts/3' : `/gatherings/7?tab=${endpoint}`,
+      endpoint.startsWith('posts/') ? '/gatherings/7/posts/3' : `/gatherings/7?tab=${endpoint}`,
     );
     mount(createAppQueryClient());
     await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
@@ -1018,11 +1029,23 @@ it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', 
   expect(screen.queryByText('가상 참여자')).toBeNull();
 });
 
-it('인증 상세를 보는 중 계정이 바뀌면 기존 본문과 사진을 제거하고 권한을 다시 확인한다', async () => {
+it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 제거하고 권한을 다시 확인한다', async () => {
   const client = createAppQueryClient();
   await apply(client, session(1));
   const url = `${apiBaseUrl}/api/gatherings/7/posts/3`;
   server.use(
+    http.get(`${url}/comments`, () =>
+      HttpResponse.json({
+        items: [
+          {
+            ...fakeGatheringCommentResponse(),
+            body: '첫 계정의 댓글',
+            authorProfileImageUrl: null,
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
     http.get(
       url,
       () =>
@@ -1041,10 +1064,12 @@ it('인증 상세를 보는 중 계정이 바뀌면 기존 본문과 사진을 �
   window.history.replaceState(null, '', '/gatherings/7/posts/3');
   mount(client);
   await screen.findByText('첫 계정의 인증 글');
+  await screen.findByText('첫 계정의 댓글');
   await userEvent.click(screen.getByRole('button', { name: /사진 크게 보기/ }));
   expect(screen.getByRole('dialog')).toBeVisible();
   await act(() => apply(client, session(2)));
   expect(await screen.findByText('활동 인증을 볼 권한이 없어요')).toBeVisible();
   expect(screen.queryByText('첫 계정의 인증 글')).toBeNull();
+  expect(screen.queryByText('첫 계정의 댓글')).toBeNull();
   expect(screen.queryByRole('dialog')).toBeNull();
 });

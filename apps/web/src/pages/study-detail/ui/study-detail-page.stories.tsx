@@ -10,7 +10,8 @@ import {
 import type { StudyDetail, StudyDetailTab } from '../model/study-detail';
 import { studyDetailFixture } from '../model/study-detail.fixture';
 import { StudyDetailPage } from './study-detail-page';
-import { MoimPostReactions } from '@/features/moim-post';
+import { MoimPostComments, MoimPostReactions } from '@/features/moim-post';
+import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import { StudyCertDetail } from './study-cert-detail';
 import { StudyActivity, StudyActivityLoading } from './study-activity';
 
@@ -248,6 +249,54 @@ export const CertificationReadOnly: Story = {
         onBack={() => {}}
         post={{ ...post, photos: [...post.photos, ...post.photos] }}
       />
+    );
+  },
+};
+
+export const CertificationComments: Story = {
+  name: '인증 상세 · 수정된 댓글과 탈퇴 작성자',
+  render: () => {
+    const post = studyActivityPostsFixture[0];
+    const mine = {
+      id: '3',
+      postId: post.id,
+      author: { name: '김야뿌', profileImageSrc: getPositionProfileImage('DESIGN') },
+      body: '다음 주에도 같이 읽어요!',
+      createdAtLabel: '1분 전',
+      isMine: true,
+      canEdit: true,
+      canDelete: true,
+    };
+    return (
+      <>
+        <StudyCertDetail post={post} onBack={() => {}} />
+        <MoimPostComments
+          totalCount={post.commentCount}
+          comments={[
+            { ...mine, edited: true },
+            {
+              ...mine,
+              id: '2',
+              isMine: false,
+              canEdit: false,
+              canDelete: false,
+              author: post.author,
+              createdAtLabel: '2시간 전',
+              body: '오늘 리뷰한 내용도 정리해서 공유할게요.',
+            },
+            {
+              ...mine,
+              id: '1',
+              isMine: false,
+              canEdit: false,
+              canDelete: false,
+              author: { name: '탈퇴 사용자', profileImageSrc: getPositionProfileImage(null) },
+              createdAtLabel: '1일 전',
+              body: '다들 수고하셨어요!',
+            },
+          ]}
+        />
+      </>
     );
   },
 };
