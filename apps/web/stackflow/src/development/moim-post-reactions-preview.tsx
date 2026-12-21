@@ -1,7 +1,5 @@
 /** 개발 검수와 Storybook에서만 사용할 가상 게시물과 반응 결과를 조합합니다. */
-import { useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
-import { vars } from '@seed-design/css/vars';
+import { useEffect, useRef, useState } from 'react';
 import { Box, VStack } from '@seed-design/react';
 import {
   RadioGroup,
@@ -21,15 +19,9 @@ import {
   type MoimPostCommentInputProps,
 } from '@/features/moim-post';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
+import { useScreenActiveContext } from '@/shared/lib/screen-activity';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { PREVIEW_FLASH, PREVIEW_STUDY } from './moim-preview-scenarios';
-
-const commentSnackbarOffset = vars.$dimension.x16;
-export const commentSnackbarRegionStyle = {
-  ...SNACKBAR_REGION_STYLE,
-  bottom: `calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + ${commentSnackbarOffset})`,
-  '--snackbar-region-offset': commentSnackbarOffset,
-} as CSSProperties;
 
 const author = { name: '최야뿌', profileImageSrc: getPositionProfileImage('MOBILE') };
 const viewer = { name: '김야뿌', profileImageSrc: getPositionProfileImage('DESIGN') };
@@ -164,12 +156,14 @@ export function MoimPostReactionsPreview() {
   );
 }
 
-/** 예시를 바꾸면 이전 게시물의 스낵바도 함께 제거합니다. */
 type DetailProps = { example: Example; connected?: Connection };
+
+/** 예시를 바꾸면 이전 게시물의 스낵바도 함께 제거합니다. */
 export function ReactionExample({ example, connected }: DetailProps) {
+  const [bottom, setBottom] = useState<number>();
   return (
-    <SnackbarProvider key={example} regionStyle={commentSnackbarRegionStyle}>
-      <PostDetail example={example} connected={connected} />
+    <SnackbarProvider key={example} regionStyle={{ ...SNACKBAR_REGION_STYLE, bottom }}>
+      <PostDetail example={example} connected={connected} onHeightChange={setBottom} />
     </SnackbarProvider>
   );
 }
@@ -184,7 +178,13 @@ type Connection = {
   render: (reactions: React.ReactNode) => React.ReactNode;
 };
 /** 실제 검수 탐색에서는 게시물별 반응을 상위에 보존하고 입력 초안만 상세에서 관리합니다. */
-function PostDetail({ example, connected }: DetailProps) {
+function PostDetail({
+  example,
+  connected,
+  onHeightChange,
+}: DetailProps & {
+  onHeightChange: (height: number) => void;
+}) {
   const { post, canLike, canComment } = connected ?? examples[example];
   const [local, setLocal] = useState<Feedback>(() => ({
     liked: examples[example].liked,
@@ -202,7 +202,7 @@ function PostDetail({ example, connected }: DetailProps) {
   const snackbar = useSnackbarAdapter();
 
   const noticeSequence = useRef(0);
-  const inputContainer = useRef<HTMLDivElement>(null);
+  const inputContainer = useCommentInputContainer(onHeightChange);
 
   const createComment: MoimPostCommentInputProps['onCreateComment'] = ({ postId, body }) => {
     const id = crypto.randomUUID();
@@ -282,7 +282,7 @@ function PostDetail({ example, connected }: DetailProps) {
     />
   );
   return (
-    <VStack width="full" minHeight="100dvh">
+    <VStack width="full" minHeight="calc(100dvh - var(--seed-safe-area-top, 0px))">
       {connected ? (
         connected.render(reactions)
       ) : (
@@ -302,7 +302,9 @@ function PostDetail({ example, connected }: DetailProps) {
       <Box
         ref={inputContainer}
         position="sticky"
-        bottom="var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))"
+        bottom="0"
+        bg="bg.layerDefault"
+        pb="max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), 100dvh - var(--comment-visible-bottom, 100dvh))"
       >
         <MoimPostCommentInput
           key={post.id}
@@ -322,4 +324,49 @@ function PostDetail({ example, connected }: DetailProps) {
       </Box>
     </VStack>
   );
+}
+
+function useCommentInputContainer(onHeightChange: (height: number) => void) {
+  const active = useScreenActiveContext();
+  const inputContainer = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const input = inputContainer.current;
+    if (!active || !input) {
+      return undefined;
+    }
+    // iOS WebView가 키보드를 따라 이미 이동한 거리만큼은 다시 보정하지 않습니다.
+    const viewport = window.visualViewport;
+    let frame: number | undefined;
+    const syncViewport = () => {
+      const visibleBottom =
+        viewport?.scale === 1 ? `${viewport.offsetTop + viewport.height}px` : '100dvh';
+      input.style.setProperty('--comment-visible-bottom', visibleBottom);
+    };
+    const scheduleViewportSync = () => {
+      if (frame !== undefined) {
+        return;
+      }
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        syncViewport();
+      });
+    };
+    syncViewport();
+    viewport?.addEventListener('resize', scheduleViewportSync);
+    viewport?.addEventListener('scroll', scheduleViewportSync);
+    // 여러 줄 초안과 수정 안내, 하단 여백을 포함한 입력 영역 위에 스낵바를 띄웁니다.
+    const observer = new ResizeObserver(() => onHeightChange(input.offsetHeight));
+    observer.observe(input, { box: 'border-box' });
+    return () => {
+      observer.disconnect();
+      viewport?.removeEventListener('resize', scheduleViewportSync);
+      viewport?.removeEventListener('scroll', scheduleViewportSync);
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame);
+      }
+    };
+  }, [active, onHeightChange]);
+
+  return inputContainer;
 }

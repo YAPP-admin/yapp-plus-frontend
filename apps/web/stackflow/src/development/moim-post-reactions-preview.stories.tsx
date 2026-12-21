@@ -13,20 +13,62 @@ type Story = StoryObj<typeof meta>;
 export const Certification: Story = { args: { example: 'certification' } };
 export const Liked: Story = { args: { example: 'liked' } };
 export const EmptyComments: Story = { args: { example: 'empty' } };
+export const ShortPost: Story = {
+  name: '짧은 게시물과 상하 안전 영역',
+  args: { example: 'empty' },
+  render: (args) => {
+    const frame = {
+      '--seed-safe-area-top': '59px',
+      '--safe-area-inset-bottom': '34px',
+      paddingTop: 'var(--seed-safe-area-top)',
+    };
+    return (
+      <div style={frame}>
+        <ReactionExample {...args} />
+      </div>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvas.getByRole('textbox', { name: '댓글 작성' });
+    const height = window.innerHeight;
+    await expect(height - input.getBoundingClientRect().bottom).toBe(42);
+    // 본문이 한 화면에 들어갈 때 안전 영역만큼 더 스크롤되지 않아야 합니다.
+    if (height >= 800) {
+      await expect(canvasElement.scrollHeight).toBe(height);
+    }
+  },
+};
 export const Memory: Story = { args: { example: 'memory' } };
 export const LikeOnly: Story = { args: { example: 'likeOnly' } };
 export const CommentOnly: Story = { args: { example: 'commentOnly' } };
 export const ReadOnly: Story = { args: { example: 'readOnly' } };
 export const LongComment: Story = { args: { example: 'long' } };
+export const SingleLineInput: Story = {
+  name: '댓글 입력창 한 줄',
+  args: { example: 'certification' },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('textbox', { name: '댓글 작성' });
+    const send = canvas.getByRole('button', { name: '댓글 등록' });
+    await expect(input).toHaveStyle({ fontSize: '16px', lineHeight: '22px', height: '48px' });
+    await expect(send).toHaveStyle({ width: '48px', height: '48px' });
+    await expect(send).toBeDisabled();
+    await userEvent.type(input, '함께 해요!');
+    await expect(send).toBeEnabled();
+    await expect(canvas.getByText('오늘 코드 리뷰 진짜 도움 됐어요!')).toHaveStyle({
+      fontSize: '14px',
+    });
+  },
+};
 export const MultilineInput: Story = {
   name: '댓글 입력창 줄바꿈',
   args: { example: 'certification' },
   play: async ({ canvas, userEvent }) => {
     const input = canvas.getByRole('textbox', { name: '댓글 작성' });
-    await userEvent.type(input, '오늘 코드 리뷰 정말 좋았어요!{Enter}다음 주에도 같이 공부해요.');
+    await userEvent.type(input, '첫째 줄{Enter}둘째 줄');
     await waitFor(() =>
-      expect(input.closest('[data-multiline]')).toHaveStyle({ borderRadius: '12px' }),
+      expect(input.closest('[data-multiline]')).toHaveStyle({ borderRadius: '16px' }),
     );
+    await expect(input).toHaveStyle({ height: '68px' });
   },
 };
 export const OwnComments: Story = { args: { example: 'own' } };
