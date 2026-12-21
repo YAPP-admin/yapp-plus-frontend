@@ -51,7 +51,7 @@ export function StudyDetailActivity() {
     }
   }
   return (
-    <ActivityScreen title="소모임">
+    <ActivityScreen title="소모임" snackbarPosition="safeArea">
       <StudyDetailBody gatheringId={gatheringId} signedIn={phase === 'SIGNED_IN'} onBack={back} />
     </ActivityScreen>
   );
