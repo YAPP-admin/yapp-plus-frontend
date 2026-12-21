@@ -1,4 +1,5 @@
-/** 증빙 정책과 폼 왕복 보존을 검증합니다. 업로드 API는 다음 단계의 대상입니다. */
+/** 증빙 사진의 선택·미리보기와 폼 단계 전환 시 보존을 검증합니다. */
+import { readFileSync } from 'node:fs';
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -95,11 +96,23 @@ it('지원 앱에서 남은 장수만 요청하고 일부 실패와 취소에도
 
 it('선택·확대·단계 왕복 후에도 사진을 유지하고 삭제 시 대표와 URL 수명을 정리한다', async () => {
   const { view, revoke } = mount();
+  // 배포 빌드처럼 첨부 항목 스타일이 나중에 적용돼도 사진과 확대 버튼이 보여야 합니다.
+  const css = new URL(import.meta.resolve('@seed-design/css/recipes/attachment-input-item.css'));
+  render(<style>{readFileSync(css, 'utf8')}</style>);
   const user = userEvent.setup();
   await user.upload(screen.getByLabelText('증빙 사진 선택'), [photo('1.png'), photo('2.png')]);
+  const thumbnail = screen.getByAltText('증빙 사진 1');
+  expect(thumbnail).toBeVisible();
+  expect(thumbnail).toHaveAttribute('src', expect.stringMatching(/^blob:/));
   expect(screen.getByText('대표 사진')).toBeVisible();
   await user.click(screen.getByRole('button', { name: '증빙 사진 1 크게 보기' }));
-  expect(await screen.findByRole('dialog', { name: '증빙 사진 1' })).toBeVisible();
+  const dialog = await screen.findByRole('dialog', { name: '증빙 사진 1' });
+  expect(dialog).toBeVisible();
+  expect(screen.getByLabelText('증빙 사진')).not.toContainElement(dialog);
+  expect(screen.getByAltText('증빙 사진 1 원본')).toHaveAttribute(
+    'src',
+    thumbnail.getAttribute('src'),
+  );
   await user.click(screen.getByRole('button', { name: '닫기' }));
   await user.click(screen.getByRole('button', { name: '단계 전환' }));
   await user.click(screen.getByRole('button', { name: '단계 전환' }));
