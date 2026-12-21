@@ -1,5 +1,5 @@
 /** 목록에 공급한 표시 순서와 유형별 사용자 의도를 검증합니다. */
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -92,4 +92,30 @@ it('필터에 맞는 항목이 없어도 유형을 변경하거나 번개를 만
   expect(screen.getByRole('button', { name: '번개 만들기' })).toBeEnabled();
   await user.click(screen.getByRole('radio', { name: '전체' }));
   expect(actions.onFilterChange).toHaveBeenCalledExactlyOnceWith('all');
+});
+
+it('이미지가 실패하면 자리 크기를 유지하고 이미지가 바뀌면 다시 표시한다', async () => {
+  const { rerender } = setup([STUDY]);
+  const image = screen.getByRole('button', { name: /논문 읽기/ }).querySelector('img');
+  expect(image).not.toBeNull();
+  if (!image) {
+    throw new Error('이미지가 없습니다.');
+  }
+  image.dispatchEvent(new Event('error'));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /논문 읽기/ }).querySelector('img')).toBeNull(),
+  );
+  rerender(
+    <MoimListPage
+      items={[{ ...STUDY, imageUrl: '/new.png' }]}
+      filter="all"
+      onFilterChange={() => {}}
+      onSelect={() => {}}
+      onCreateFlash={() => {}}
+    />,
+  );
+  expect(screen.getByRole('button', { name: /논문 읽기/ }).querySelector('img')).toHaveAttribute(
+    'src',
+    '/new.png',
+  );
 });

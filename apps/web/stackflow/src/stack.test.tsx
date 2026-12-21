@@ -2138,12 +2138,7 @@ it('커뮤니티 출처의 인증 상세는 활동과 모임 탭으로 복귀하
   act(() => window.history.back());
   expect(await screen.findByRole('radio', { name: '전체' })).toBeChecked();
   expect(window.location.pathname + window.location.search).toBe('/dining?tab=moim');
-  await userEvent.click(screen.getByRole('button', { name: /iOS 아키텍처 소모임/ }));
-  await waitForTopHeading('iOS 아키텍처 소모임');
-  await userEvent.click(screen.getByRole('tab', { name: '활동 인증' }));
-  expect(await screen.findByRole('article', { name: /정야뿌님의 활동 인증/ })).toHaveTextContent(
-    /좋아요\s*6/,
-  );
+  expect(screen.getByText('YAPP+ 앱에 로그인한 후 모임을 확인할 수 있어요.')).toBeVisible();
 }, 30000);
 
 it.each([

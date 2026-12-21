@@ -6,8 +6,8 @@ export type MoimListItem = {
   readonly id: string;
   readonly title: string;
   readonly description: string;
-  readonly imageUrl: string;
-  readonly generation: number;
+  readonly imageUrl?: string;
+  readonly generation?: number;
   readonly dateLabel: string;
   readonly time: string | null;
   readonly recruitment: 'open' | 'closed';

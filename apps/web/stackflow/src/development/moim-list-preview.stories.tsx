@@ -2,8 +2,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MoimListPreview } from './moim-list-preview';
 import { DEFAULT_MOIM_SCENARIO } from './moim-preview-scenarios';
-import { CommunityMoim } from './community-moim';
-import { SnackbarProvider } from '@yapp-plus/ui';
+import { MoimListPage } from '@/pages/moim-list';
 
 const meta = {
   title: '웹/모임 목록',
@@ -20,10 +19,26 @@ export const Empty: Story = {
   args: { scenario: { ...DEFAULT_MOIM_SCENARIO, data: { kind: 'empty' } } },
 };
 
-export const Community: Story = {
+export const MissingImage: Story = {
   render: () => (
-    <SnackbarProvider>
-      <CommunityMoim onSelectStudy={() => {}} />
-    </SnackbarProvider>
+    <MoimListPage
+      items={[
+        {
+          type: 'study',
+          id: '1',
+          title: '소모임',
+          description: '대표 이미지가 없는 모임',
+          dateLabel: '12.21 (월)',
+          time: '00:00',
+          recruitment: 'closed',
+          participantCount: 2,
+          capacity: 5,
+        },
+      ]}
+      filter="all"
+      onFilterChange={() => {}}
+      onSelect={() => {}}
+      onCreateFlash={() => {}}
+    />
   ),
 };

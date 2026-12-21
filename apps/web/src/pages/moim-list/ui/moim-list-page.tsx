@@ -1,7 +1,8 @@
 /** 모임 목록을 유형으로만 걸러 표시하고 탐색과 생성은 호출자에게 위임합니다. */
-import { Chip, FloatingActionButton, HStack, RadioGroup, VStack } from '@seed-design/react';
+import { Box, Chip, FloatingActionButton, HStack, RadioGroup, VStack } from '@seed-design/react';
 import { Badge, ResultSection, Text } from '@yapp-plus/ui';
 import { createPortal } from 'react-dom';
+import { useState, type ReactNode } from 'react';
 import { useScreenActiveContext } from '@/shared/lib/screen-activity';
 import type { MoimFilter, MoimListItem } from '../model/moim-list';
 import * as styles from './moim-list-page.css';
@@ -20,6 +21,8 @@ type MoimListProps = {
   onCreateFlash: () => void;
   /** 하단 메뉴가 있는 화면에서 버튼 위치를 조정합니다. */
   hasBottomNavigation?: boolean;
+  content?: ReactNode;
+  footer?: ReactNode;
 };
 
 /** 필터는 상위가 제어합니다. 서로 다른 유형의 ID가 같을 수 있어 선택 시 둘 다 전달합니다. */
@@ -30,6 +33,8 @@ export function MoimListPage({
   onSelect,
   onCreateFlash,
   hasBottomNavigation = false,
+  content,
+  footer,
 }: MoimListProps) {
   const active = useScreenActiveContext();
   const visibleItems = filter === 'all' ? items : items.filter((item) => item.type === filter);
@@ -54,9 +59,11 @@ export function MoimListPage({
           ))}
         </HStack>
       </Chip.RadioRoot>
-      {visibleItems.length === 0 ? (
+      {content}
+      {content === undefined && visibleItems.length === 0 && (
         <ResultSection aria-live="polite" size="medium" title="아직 모임이 없어요." />
-      ) : (
+      )}
+      {content === undefined && visibleItems.length > 0 && (
         <ul className={styles.list} aria-label="모임 목록">
           {visibleItems.map((item) => (
             <li key={`${item.type}:${item.id}`}>
@@ -65,19 +72,14 @@ export function MoimListPage({
                 className={styles.card}
                 onClick={() => onSelect({ type: item.type, id: item.id })}
               >
-                <img
-                  className={styles.thumbnail}
-                  src={item.imageUrl}
-                  width="72"
-                  height="72"
-                  alt=""
-                />
+                <MoimThumbnail key={item.imageUrl} url={item.imageUrl} />
                 <MoimSummary item={item} showType={filter === 'all'} />
               </button>
             </li>
           ))}
         </ul>
       )}
+      {footer}
       {filter === 'flash' &&
         active &&
         createPortal(
@@ -101,6 +103,22 @@ export function MoimListPage({
   );
 }
 
+function MoimThumbnail({ url }: { url?: string }) {
+  const [failed, setFailed] = useState(false);
+  return url && !failed ? (
+    <img
+      className={styles.thumbnail}
+      src={url}
+      width="72"
+      height="72"
+      alt=""
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <Box as="span" className={styles.thumbnail} aria-hidden="true" />
+  );
+}
+
 function MoimSummary({ item, showType }: { item: MoimListItem; showType: boolean }) {
   const isStudy = item.type === 'study';
   const isOpen = item.recruitment === 'open';
@@ -115,9 +133,11 @@ function MoimSummary({ item, showType }: { item: MoimListItem; showType: boolean
         <Badge variant="weak" tone={isOpen ? 'positive' : 'neutral'}>
           {isOpen ? '모집 중' : '마감'}
         </Badge>
-        <Text textStyle="t2Medium" color="fg.neutralMuted">
-          {item.generation}기
-        </Text>
+        {item.generation !== undefined && (
+          <Text textStyle="t2Medium" color="fg.neutralMuted">
+            {item.generation}기
+          </Text>
+        )}
       </HStack>
       <Text textStyle="t5Bold" color="fg.neutral">
         {item.title}
