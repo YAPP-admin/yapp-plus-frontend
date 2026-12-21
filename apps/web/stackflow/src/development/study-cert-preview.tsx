@@ -252,6 +252,7 @@ export function CertScreen({
 
   let label;
   let content;
+  let panelClassName;
   if (target.kind === 'compose') {
     label = '인증하기';
     content = (
@@ -284,6 +285,8 @@ export function CertScreen({
     );
   } else if (openedPost) {
     label = '활동 인증 상세';
+    // 댓글 입력창이 있는 상세에서는 게시물 영역이 화면 높이와 하단 안전 영역을 맡습니다.
+    panelClassName = onCancel ? undefined : styles.panel;
     const detail = (reactions?: React.ReactNode) => (
       <StudyCertDetail
         reactions={reactions}
@@ -320,6 +323,7 @@ export function CertScreen({
     );
   } else {
     label = '소모임 활동 인증';
+    panelClassName = styles.panel;
     content = (
       <StudyActivity
         studyId={study.id}
@@ -341,7 +345,7 @@ export function CertScreen({
       ref={ref}
       tabIndex={ref ? -1 : undefined}
       aria-label={label}
-      className={target.kind === 'compose' || target.kind === 'edit' ? undefined : styles.panel}
+      className={panelClassName}
     >
       {content}
     </section>

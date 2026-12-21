@@ -15,7 +15,6 @@ import { StudyDetailPage, studyDetailFixture } from '@/pages/study-detail';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { TabLink } from '@/app/navigation/tab-link';
 import { ActivityScreen } from '../activities/activity-screen';
-import { commentSnackbarRegionStyle } from './moim-post-reactions-preview';
 import { getPreviewItems } from './moim-list-preview';
 import { DEFAULT_MOIM_SCENARIO, type MoimPreviewScenario } from './moim-preview-scenarios';
 import { CertScreen, certificationWeeks, useCertData, type Screen } from './study-cert-preview';
@@ -46,7 +45,6 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     activities.some((a) => a.name === 'MoimPreview' && !a.transitionState.startsWith('exit')) &&
     current?.params.source !== 'community';
   const session = isPanel ? panelSession : communitySession;
-  const detail = activities.some((a) => a.isTop && a.name === 'StudyCertDetailPreview');
   const active = activities.some(
     (a) => a.name === 'MoimPreview' && !a.transitionState.startsWith('exit'),
   );
@@ -67,9 +65,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   }, [communityActive]);
   return (
     <Session value={session}>
-      <SnackbarProvider regionStyle={detail ? commentSnackbarRegionStyle : SNACKBAR_REGION_STYLE}>
-        {children}
-      </SnackbarProvider>
+      <SnackbarProvider regionStyle={SNACKBAR_REGION_STYLE}>{children}</SnackbarProvider>
     </Session>
   );
 }
