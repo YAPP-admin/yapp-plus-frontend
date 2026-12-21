@@ -88,22 +88,22 @@ export const form = style({
 export const field = style({
   selectors: {
     '&&': {
-      minHeight: space.x10,
-      borderRadius: vars.$radius.full,
+      minHeight: space.x12,
+      borderRadius: vars.$radius.r6,
       backgroundColor: color.bg.neutralWeak,
       boxShadow: 'none',
     },
-    '&&[data-multiline]': { borderRadius: vars.$radius.r3 },
+    '&&[data-multiline]': { borderRadius: vars.$radius.r4 },
   },
 });
-const typography = { fontSize: vars.$fontSize.t4, lineHeight: vars.$lineHeight.t4 };
+const typography = { fontSize: vars.$fontSize.t5, lineHeight: vars.$lineHeight.t5 };
 export const input = style({
   selectors: {
     '&&&': {
       ...typography,
-      minHeight: space.x10,
+      minHeight: space.x12,
       maxHeight: '120px',
-      paddingBlock: space.x2_5,
+      paddingBlock: space.x3,
       overflowY: 'auto',
     },
     '&&&::placeholder': typography,
@@ -111,7 +111,7 @@ export const input = style({
 });
 export const send = style({
   selectors: {
-    '&&': { padding: 0, borderRadius: vars.$radius.full, flexShrink: 0 },
+    '&&': { height: space.x12, padding: 0, borderRadius: vars.$radius.full, flexShrink: 0 },
     '&&:disabled': {
       '@media': {
         '(prefers-color-scheme: dark)': { filter: 'grayscale(1) invert(1) brightness(3)' },

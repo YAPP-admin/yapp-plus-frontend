@@ -133,7 +133,7 @@ function CommentForm({
           disabled={!canSubmit}
           className={styles.send}
         >
-          <Icon size="x10" svg={<img src={canSubmit ? send : sendDisabled} alt="" />} />
+          <Icon size="x12" svg={<img src={canSubmit ? send : sendDisabled} alt="" />} />
         </ActionButton>
       </form>
     </div>
