@@ -2,12 +2,13 @@
 import { useState, type ReactNode } from 'react';
 import { ApiError } from '@yapp-plus/api';
 import { fakeSettlementDetailResponse } from '@yapp-plus/api/generated/faker';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { SettlementStatusPage } from './settlement-status-page';
 
 vi.mock('@/app/navigation/activity-link', () => ({
@@ -30,16 +31,19 @@ function mount(
   settlementId = '5',
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) {
+  const events: AnalyticsEvent[] = [];
+  configureAnalyticsCapture(client, (event) => events.push(event));
   render(
     <QueryClientProvider client={client}>
       <SettlementStatusPage diningId={diningId} settlementId={settlementId} />
     </QueryClientProvider>,
   );
-  return userEvent.setup();
+  return { user: userEvent.setup(), events };
 }
 
 it('서버 전체 요약과 미송금·완료 명단을 표시하고 키보드로 탭을 전환한다', async () => {
-  const user = mount();
+  const { user, events } = mount();
+  expect(events).toEqual([]);
   expect(screen.getByRole('status')).toHaveTextContent('정산 현황을 불러오고 있어요.');
   const summary = within(await screen.findByRole('region', { name: '수금 요약' }));
   expect(summary.getByText('120,000원 남았어요')).toBeVisible();
@@ -59,6 +63,9 @@ it('서버 전체 요약과 미송금·완료 명단을 표시하고 키보드�
   );
   expect(await screen.findByText('회원 19')).toBeVisible();
   expect(screen.queryByText(/송금 요청 알림을 자동으로 보내요/)).toBeNull();
+  expect(events).toEqual([
+    { name: 'settlement_status_viewed', properties: { settlement_id: '5', paid_ratio: 19 / 31 } },
+  ]);
 });
 
 it.each([
@@ -68,11 +75,11 @@ it.each([
   '/api/afterparties/4/settlements/5/recipients',
 ])('%s 재조회 실패는 숨기고 마지막 성공 현황과 선택 탭을 유지한다', async (path) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const user = mount('4', '5', client);
+  const { user, events } = mount('4', '5', client);
   await screen.findByText('120,000원 남았어요');
   await user.click(screen.getByRole('tab', { name: '송금 완료 19' }));
   server.use(http.get(`${apiBaseUrl}${path}`, () => new HttpResponse(null, { status: 500 })));
-  await client.invalidateQueries();
+  await act(() => client.invalidateQueries());
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.getByText('120,000원 남았어요')).toBeVisible();
   expect(screen.getByRole('button', { name: '증빙 사진 1 크게 보기' })).toBeVisible();
@@ -80,8 +87,11 @@ it.each([
     'aria-selected',
     'true',
   );
+  await user.click(screen.getByRole('tab', { name: '미송금 12' }));
   server.resetHandlers();
-  await client.invalidateQueries();
+  await act(() => client.invalidateQueries());
+  await user.click(screen.getByRole('tab', { name: '송금 완료 19' }));
+  expect(events).toHaveLength(1);
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.getByText('120,000원 남았어요')).toBeVisible();
 });
@@ -127,8 +137,9 @@ it('더 보기 요청에 상태와 커서를 유지하며 집계를 부분 명�
       });
     }),
   );
-  const user = mount();
+  const { user, events } = mount();
   await user.click(await screen.findByRole('button', { name: '명단 더 보기' }));
+  expect(events).toHaveLength(1);
   expect(requests).toEqual(['paymentStatus=UNPAID', 'paymentStatus=UNPAID&cursor=next']);
   expect(screen.getByText('120,000원 남았어요')).toBeVisible();
 });
@@ -140,8 +151,9 @@ it('명단 오류는 요약을 유지하고 다시 시도할 수 있다', async 
       () => new HttpResponse(null, { status: 500 }),
     ),
   );
-  const user = mount();
+  const { user, events } = mount();
   expect(await screen.findByRole('heading', { name: '명단을 불러오지 못했어요.' })).toBeVisible();
+  expect(events).toHaveLength(1);
   expect(screen.getByText('120,000원 남았어요')).toBeVisible();
   server.resetHandlers();
   await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
@@ -237,10 +249,12 @@ it('증빙 상세 조회 실패를 빈 사진으로 처리하지 않고 재시�
       () => new HttpResponse(null, { status: 500 }),
     ),
   );
-  const user = mount();
+  const { user, events } = mount();
   expect(await screen.findByRole('alert')).toHaveTextContent('정산 현황을 불러오지 못했어요.');
+  expect(events).toEqual([]);
   expect(screen.queryByRole('link', { name: '수정' })).toBeNull();
   server.resetHandlers();
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('button', { name: '증빙 사진 1 크게 보기' })).toBeVisible();
+  expect(events).toHaveLength(1);
 });

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Grid, HStack, Tabs, VStack } from '@seed-design/react';
 import { Badge, Text } from '@yapp-plus/ui';
 import { koreanDateString } from '@/shared/lib/korean-date-time';
-import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
+import { useSettlementStatusExposure } from '../model/use-settlement-exposure';
 import { useSettlementStatusPhotoViewer } from '../model/use-settlement-status-photo-viewer';
 import { SettlementStatusPhotos } from './settlement-status-photos';
 import { SettlementStatusHeader } from './settlement-status-header';
@@ -30,22 +30,13 @@ export function SettlementStatusContent({
   diningId: number;
   settlementId: number;
 }) {
-  const { summaryQuery, diningQuery, detailQuery } = useSettlementStatus(diningId, settlementId);
+  const queries = useSettlementStatus(diningId, settlementId);
+  useSettlementStatusExposure(settlementId, queries);
   const viewer = useSettlementStatusPhotoViewer();
-  const summary = summaryQuery.data;
-  const dining = diningQuery.data;
+  const summary = queries.summaryQuery.data;
+  const dining = queries.diningQuery.data;
+  const photos = queries.detailQuery.data.photos;
   const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'UNPAID'>('UNPAID');
-  useScreenExposure(
-    summaryQuery.isError || diningQuery.isError || detailQuery.isError
-      ? null
-      : {
-          name: 'settlement_status_viewed',
-          properties: {
-            settlement_id: String(settlementId),
-            ...(summary.debtorCount > 0 && { paid_ratio: summary.paidCount / summary.debtorCount }),
-          },
-        },
-  );
   const completed = summary.paidCount === summary.debtorCount;
   const remainingAmount =
     summary.expectedReceivableAmount - summary.paidCount * summary.perPersonAmount;
@@ -91,16 +82,12 @@ export function SettlementStatusContent({
             {WEEKDAY_FORMAT.format(new Date(dining.startsAt))}){' '}
             {TIME_FORMAT.format(new Date(dining.startsAt))}
           </Text>
-          {detailQuery.data.photos.length > 0 && (
+          {photos.length > 0 && (
             <Text textStyle="t4Medium" color="fg.neutralSubtle">
               증빙
             </Text>
           )}
-          <SettlementStatusPhotos
-            settlementId={settlementId}
-            photos={detailQuery.data.photos}
-            navigation={viewer}
-          />
+          <SettlementStatusPhotos settlementId={settlementId} photos={photos} navigation={viewer} />
         </Grid>
       </VStack>
       <VStack
