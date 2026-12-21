@@ -2475,12 +2475,12 @@ const postDetail = {
   likedByMe: true,
 };
 
-function mockActivity() {
+function mockActivity(reaction?: () => { likedByMe: boolean; likeCount: number }) {
   const activity = vi.fn<() => Response>(() =>
     HttpResponse.json({
       ...fakeGatheringActivityResponse(),
       weeks: [{ week: 2, completed: true }],
-      items: [certification(3, 2, '김야뿌', '목록 본문')],
+      items: [{ ...certification(3, 2, '김야뿌', '목록 본문'), ...reaction?.() }],
       canWrite: false,
       nextCursor: null,
     }),
@@ -2640,8 +2640,8 @@ it('작성할 수 없는 활동 목록에서도 인증 상세를 열고 돌아�
   expect(await screen.findByText('인증 본문')).toBeVisible();
   expect(await screen.findByText('인증 댓글')).toBeVisible();
   expect(window.location.pathname).toBe(postPath);
-  expect(screen.getByText('인증 본문').closest('article')).toHaveTextContent('좋아요 4');
-  expect(screen.queryByRole('button', { name: /좋아요|내 활동 인증 관리/ })).toBeNull();
+  expect(screen.getByRole('button', { name: '좋아요 4', pressed: true })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: /내 활동 인증 관리/ })).toBeNull();
   act(() => window.history.back());
   await waitFor(() =>
     expect(window.location.pathname + window.location.search).toBe('/gatherings/7?tab=activity'),
@@ -2651,6 +2651,174 @@ it('작성할 수 없는 활동 목록에서도 인증 상세를 열고 돌아�
   );
   await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
 }, 15000);
+
+const likeUrl = `${postUrl}/likes/me`;
+
+it('비멤버의 연속 탭을 막고 좋아요 추가·취소 결과를 목록과 재진입한 상세에 반영한다', async () => {
+  let result = { likedByMe: false, likeCount: 2 };
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const add = vi.fn<() => Promise<Response>>(async () => {
+    await gate;
+    result = { likedByMe: true, likeCount: 8 };
+    return HttpResponse.json(result);
+  });
+  const remove = vi.fn<() => Response>(() => {
+    // 다른 기기에서 먼저 취소한 경우도 응답의 현재 집계를 그대로 쓴다.
+    result = { likedByMe: false, likeCount: 8 };
+    return HttpResponse.json(result);
+  });
+  const activity = mockActivity(() => result);
+  server.use(
+    http.get(postUrl, () => HttpResponse.json({ ...postDetail, ...result })),
+    http.put(likeUrl, add),
+    http.delete(likeUrl, remove),
+  );
+  window.history.replaceState({}, '', '/gatherings/7?tab=activity');
+  renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  const user = userEvent.setup();
+  const open = async () =>
+    user.click(
+      await screen.findByRole(
+        'button',
+        { name: /김야뿌님의 활동 인증 상세 보기/ },
+        { timeout: 10000 },
+      ),
+    );
+  await open();
+  const button = await screen.findByRole('button', { name: '좋아요 2', pressed: false });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  await waitFor(() => expect(button).toBeDisabled());
+  expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(button).toHaveAccessibleName('좋아요 3');
+  expect(add).not.toHaveBeenCalled();
+  release?.();
+  await waitFor(() => expect(button).toHaveAccessibleName('좋아요 8'));
+  expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(add).toHaveBeenCalledTimes(1);
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(screen.getByText('목록 본문').closest('article')).toHaveTextContent(/좋아요\s*8/),
+  );
+  expect(activity).toHaveBeenCalled();
+  await open();
+  await user.click(await screen.findByRole('button', { name: '좋아요 8', pressed: true }));
+  expect(await screen.findByRole('button', { name: '좋아요 8', pressed: false })).toBeEnabled();
+  expect(remove).toHaveBeenCalledTimes(1);
+});
+
+it('상세를 닫은 뒤 받은 좋아요 결과도 활동 목록의 해당 페이지와 글에만 반영한다', async () => {
+  let count = 2;
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
+  server.use(
+    http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
+    http.get(activityUrl, ({ request }) => {
+      const next = new URL(request.url).searchParams.has('cursor');
+      return HttpResponse.json({
+        weeks: [{ week: 2, completed: true }],
+        items: [
+          next
+            ? { ...certification(3, 2, '김야뿌', '대상 글'), likeCount: count }
+            : certification(4, 2, '이야뿌', '다른 글'),
+        ],
+        canWrite: false,
+        nextCursor: next ? null : 'second',
+      });
+    }),
+    http.get(postUrl, read),
+    http.delete(likeUrl, async () => {
+      await gate;
+      count = 9;
+      return HttpResponse.json({ likedByMe: false, likeCount: 9 });
+    }),
+  );
+  window.history.replaceState({}, '', '/gatherings/7?tab=activity');
+  renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  await userEvent.click(await screen.findByRole('button', { name: '활동 인증 더 보기' }));
+  await userEvent.click(
+    await screen.findByRole('button', { name: /김야뿌님의 활동 인증 상세 보기/ }),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: '좋아요 4' }));
+  act(() => window.history.back());
+  await waitFor(() => expect(screen.queryByText('인증 본문')).toBeNull());
+  release?.();
+  await waitFor(() =>
+    expect(screen.getByText('대상 글').closest('article')).toHaveTextContent(/좋아요\s*9/),
+  );
+  expect(screen.getByText('다른 글').closest('article')).toHaveTextContent(/좋아요\s*2/);
+  expect(read).toHaveBeenCalledOnce();
+});
+
+it('좋아요 변경이 마감되면 상세와 선택을 유지하고 스낵바로 안내한다', async () => {
+  mockActivity();
+  server.use(
+    http.get(postUrl, () => HttpResponse.json(postDetail)),
+    http.delete(likeUrl, () => new HttpResponse(null, { status: 409 })),
+  );
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  await userEvent.click(await screen.findByRole('button', { name: '좋아요 4', pressed: true }));
+  expect(await screen.findByText('현재 좋아요를 변경할 수 없는 소모임이에요.')).toBeVisible();
+  expect(screen.getByText('인증 본문')).toBeVisible();
+  expect(screen.getByRole('button', { name: '좋아요 4', pressed: true })).toBeEnabled();
+});
+
+it.each([403, 404])('좋아요 %i이면 권한을 다시 확인하거나 삭제된 글을 숨긴다', async (status) => {
+  mockActivity();
+  const read = vi.fn<() => Response>(() => new HttpResponse(null, { status }));
+  server.use(
+    http.get(postUrl, () => HttpResponse.json(postDetail), { once: true }),
+    http.get(postUrl, read),
+    http.delete(likeUrl, () => new HttpResponse(null, { status })),
+  );
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  await userEvent.click(await screen.findByRole('button', { name: '좋아요 4' }));
+  expect(
+    await screen.findByText(
+      status === 403 ? '활동 인증을 볼 권한이 없어요' : '인증 글을 찾을 수 없어요',
+    ),
+  ).toBeVisible();
+  expect(screen.queryByText('인증 본문')).toBeNull();
+  expect(read).toHaveBeenCalledTimes(status === 403 ? 1 : 0);
+  if (status === 404) {
+    await userEvent.click(screen.getByRole('button', { name: '활동 목록으로' }));
+  } else {
+    act(() => window.history.back());
+  }
+  expect(await screen.findByText('목록 본문')).toBeVisible();
+});
+
+it.each(['통신 오류', '503'])(
+  '좋아요 %s 후 결과를 확인할 때까지 변경을 막고 조회만 재시도한다',
+  async (failure) => {
+    mockActivity();
+    const remove = vi.fn<() => Response>(() =>
+      failure === '503' ? new HttpResponse(null, { status: 503 }) : HttpResponse.error(),
+    );
+    server.use(
+      http.get(postUrl, () => HttpResponse.json(postDetail), { once: true }),
+      http.get(postUrl, () => new HttpResponse(null, { status: 503 }), { once: true }),
+      http.get(postUrl, () => HttpResponse.json({ ...postDetail, likedByMe: false, likeCount: 3 })),
+      http.delete(likeUrl, remove),
+    );
+    window.history.replaceState({}, '', postPath);
+    renderStack({ native: true, reducedMotion: true });
+    await userEvent.click(await screen.findByRole('button', { name: '좋아요 4' }));
+    const retry = await screen.findByRole('button', { name: '좋아요 상태 다시 확인' });
+    expect(screen.getByRole('button', { name: '좋아요 4', pressed: true })).toBeDisabled();
+    await userEvent.click(retry);
+    expect(await screen.findByRole('button', { name: '좋아요 3', pressed: false })).toBeEnabled();
+    expect(remove).toHaveBeenCalledTimes(1);
+  },
+);
 
 it('사진 실패 시 상세를 한 번 다시 조회하고 반복 실패를 안내한다', async () => {
   mockActivity();
