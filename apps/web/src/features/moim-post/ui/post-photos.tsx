@@ -1,7 +1,8 @@
 /** 목록은 사진을 미리 보여주고 상세 캐러셀에서만 전체보기를 제공합니다. */
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
+import { IconPictureLine } from '@karrotmarket/react-monochrome-icon';
 import { Box, Grid, HStack } from '@seed-design/react';
-import { Text } from '@yapp-plus/ui';
+import { Icon, Text } from '@yapp-plus/ui';
 import { ImageViewer, ImageViewerGroup } from '@/shared/ui/image-viewer';
 import type { MoimPostProps } from './moim-post';
 import * as styles from './moim-post.css';
@@ -11,7 +12,9 @@ export function PostPhotos({
   post,
   variant,
   onSelectPhoto,
-}: Pick<MoimPostProps, 'post' | 'variant' | 'onSelectPhoto'>) {
+  onPhotoError,
+  onPhotoLoad,
+}: Pick<MoimPostProps, 'post' | 'variant' | 'onSelectPhoto' | 'onPhotoError' | 'onPhotoLoad'>) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [position, setPosition] = useState(0);
   const count = post.photos.length;
@@ -38,7 +41,11 @@ export function PostPhotos({
       </Grid>
     );
   }
-  const items = post.photos.map((photo, index) => ({ ...photo, id: String(index) }));
+  const items = post.photos.map((photo, index) => ({
+    ...photo,
+    id: String(index),
+    onError: () => onPhotoError?.(index),
+  }));
   const select = (id: string) => {
     setSelectedId(id);
     onSelectPhoto?.({ postId: post.id, index: Number(id) });
@@ -72,7 +79,12 @@ export function PostPhotos({
               }}
               onKeyDown={focusAdjacentPhoto}
             >
-              <img src={item.src} alt="" className={styles.image} />
+              <CarouselImage
+                key={item.src}
+                src={item.src}
+                onError={() => onPhotoError?.(index)}
+                onLoad={() => onPhotoLoad?.(index)}
+              />
             </button>
           ))}
         </HStack>
@@ -89,6 +101,38 @@ export function PostPhotos({
         navigation={{ imageId: selectedId, onSelect: select, onClose: () => setSelectedId(null) }}
       />
     </ImageViewerGroup>
+  );
+}
+
+function CarouselImage({
+  src,
+  onError,
+  onLoad,
+}: {
+  src: string;
+  onError?: () => void;
+  onLoad?: () => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!src) {
+      onError?.();
+    }
+  }, [src, onError]);
+  if (failed || !src) {
+    return <Icon svg={<IconPictureLine />} size="x8" color="fg.neutralSubtle" />;
+  }
+  return (
+    <img
+      src={src}
+      alt=""
+      className={styles.image}
+      onLoad={onLoad}
+      onError={() => {
+        setFailed(true);
+        onError?.();
+      }}
+    />
   );
 }
 

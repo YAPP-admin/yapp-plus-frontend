@@ -1,8 +1,10 @@
 /** 소모임 활동 탭에 필요한 주차 정보와 공통 게시물의 인증 유형을 정의합니다. */
 import type {
   GatheringActivityPostResponse,
+  GatheringActivityPostDetailResponse,
   GatheringActivityResponse,
 } from '@yapp-plus/api/generated';
+import { z } from 'zod';
 import type { MoimPostData } from '@/features/moim-post';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 
@@ -28,10 +30,18 @@ const POST_DATE_TIME = new Intl.DateTimeFormat('ko-KR', {
   hourCycle: 'h23',
 });
 
-function toCertificationPost(
+const httpsImage = z.url({ protocol: /^https$/ });
+
+/** 목록과 상세에서 같은 시각과 주차 형식을 쓰고 상세의 읽기 주소만 사진으로 표시합니다. */
+export function toCertificationPost(
   studyId: string,
-  item: GatheringActivityPostResponse,
+  item: GatheringActivityPostResponse | GatheringActivityPostDetailResponse,
 ): StudyCertificationPost {
+  const detail = 'photoUrls' in item ? item : undefined;
+  const profile =
+    detail?.authorProfileImageUrl && detail.authorId !== null
+      ? httpsImage.safeParse(detail.authorProfileImageUrl).data
+      : undefined;
   const parts = POST_DATE_TIME.formatToParts(new Date(item.createdAt));
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((value) => value.type === type)?.value;
@@ -42,14 +52,17 @@ function toCertificationPost(
     weekId: String(item.week),
     weekLabel: `${item.week}주차`,
     author: {
-      name: item.authorName ?? '탈퇴 사용자',
-      profileImageSrc: getPositionProfileImage(null),
+      name: item.authorId === null ? '탈퇴 사용자' : (item.authorName ?? '탈퇴 사용자'),
+      profileImageSrc: profile ?? getPositionProfileImage(null),
     },
     createdAtLabel: `${part('month')}.${part('day')} (${part('weekday')}) ${part('hour')}:${part('minute')}`,
     body: item.body ?? '',
-    // 목록 응답의 저장 참조는 사진 읽기 주소가 아닙니다.
-    photos: [],
-    photoCount: item.photoCount,
+    photos:
+      detail?.photoUrls.map((url, index) => ({
+        src: httpsImage.safeParse(url).data ?? '',
+        alt: `활동 인증 사진 ${index + 1}`,
+      })) ?? [],
+    photoCount: 'photoCount' in item ? item.photoCount : item.photoUrls.length,
     likeCount: item.likeCount,
     commentCount: item.commentCount,
     isMine: false,

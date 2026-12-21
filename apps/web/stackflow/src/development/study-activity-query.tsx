@@ -6,6 +6,7 @@ import {
   useQueryErrorResetBoundary,
   useSuspenseInfiniteQuery,
 } from '@tanstack/react-query';
+import { useFlow } from '@stackflow/react';
 import { ApiError } from '@yapp-plus/api';
 import { read1InfiniteOptions, zErrorResponse } from '@yapp-plus/api/generated';
 import { ActionButton, ResultSection, Text } from '@yapp-plus/ui';
@@ -80,6 +81,7 @@ function renderActivityError(onBack: () => void, { error, resetErrorBoundary }: 
 }
 
 function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
+  const flow = useFlow();
   const { apiOptions } = useNativeAuthSession();
   const client = useQueryClient();
   const { isReset } = useQueryErrorResetBoundary();
@@ -115,6 +117,7 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
   return (
     <StudyActivity
       studyId={gatheringId}
+      onOpenPost={(postId) => flow.push('StudyCertDetail', { gatheringId, postId })}
       {...toStudyActivity(gatheringId, query.data.pages)}
       pagination={
         query.hasNextPage && (

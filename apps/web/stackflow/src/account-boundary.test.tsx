@@ -1,3 +1,4 @@
+import { fakeGatheringActivityPostDetailResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { createAppQueryClient } from '@/app/providers';
 import { currentWeekFixture } from '@/mocks/session-handlers';
@@ -922,19 +923,24 @@ it('정산 수정 직접 진입에서 앱 세션 조회 실패는 폼 대신 복
 
 const participantsUrl = `${apiBaseUrl}/api/gatherings/7/participants`;
 
-it.each([
-  { status: 'SIGNED_OUT' },
-  { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus: 'PENDING' },
-] as const)(
-  '소모임 활동 직접 진입 시 $status 상태에서 보호된 데이터를 요청하지 않는다',
-  async (result) => {
+it.each(
+  [
+    { status: 'SIGNED_OUT' },
+    { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus: 'PENDING' },
+  ].flatMap((result) =>
+    ['/gatherings/7?tab=activity', '/gatherings/7/posts/3'].map((path) => ({ result, path })),
+  ),
+)(
+  '소모임 $path 직접 진입 시 $result.status 상태에서 보호된 데이터를 요청하지 않는다',
+  async ({ result, path }) => {
     const request = vi.fn<() => Response>(() => new HttpResponse(null, { status: 403 }));
     server.use(
       http.get(participantsUrl, request),
       http.get(`${apiBaseUrl}/api/gatherings/7/activity`, request),
+      http.get(`${apiBaseUrl}/api/gatherings/7/posts/3`, request),
     );
     bridge.getSession.mockResolvedValue(result);
-    window.history.replaceState(null, '', '/gatherings/7?tab=activity');
+    window.history.replaceState(null, '', path);
     mount(new QueryClient());
     await waitFor(
       () =>
@@ -948,7 +954,7 @@ it.each([
   15000,
 );
 
-it.each(['participants', 'activity'] as const)(
+it.each(['participants', 'activity', 'posts/3'] as const)(
   '소모임 %s 조회가 인증 갱신 후에도 401이면 로그인으로 이동한다',
   async (endpoint) => {
     bridge.getSession.mockResolvedValue(session(1));
@@ -970,7 +976,11 @@ it.each(['participants', 'activity'] as const)(
         }),
       ),
     );
-    window.history.replaceState(null, '', `/gatherings/7?tab=${endpoint}`);
+    window.history.replaceState(
+      null,
+      '',
+      endpoint === 'posts/3' ? '/gatherings/7/posts/3' : `/gatherings/7?tab=${endpoint}`,
+    );
     mount(createAppQueryClient());
     await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
     expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
@@ -1006,4 +1016,35 @@ it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', 
   await act(() => apply(client, session(2)));
   expect(await screen.findByText('참여자 0 / 4명')).toBeVisible();
   expect(screen.queryByText('가상 참여자')).toBeNull();
+});
+
+it('인증 상세를 보는 중 계정이 바뀌면 기존 본문과 사진을 제거하고 권한을 다시 확인한다', async () => {
+  const client = createAppQueryClient();
+  await apply(client, session(1));
+  const url = `${apiBaseUrl}/api/gatherings/7/posts/3`;
+  server.use(
+    http.get(
+      url,
+      () =>
+        HttpResponse.json({
+          ...fakeGatheringActivityPostDetailResponse(),
+          id: 3,
+          body: '첫 계정의 인증 글',
+          authorProfileImageUrl: null,
+          photoUrls: ['https://example.org/one'],
+          photoReferences: ['private/one'],
+        }),
+      { once: true },
+    ),
+    http.get(url, () => new HttpResponse(null, { status: 403 })),
+  );
+  window.history.replaceState(null, '', '/gatherings/7/posts/3');
+  mount(client);
+  await screen.findByText('첫 계정의 인증 글');
+  await userEvent.click(screen.getByRole('button', { name: /사진 크게 보기/ }));
+  expect(screen.getByRole('dialog')).toBeVisible();
+  await act(() => apply(client, session(2)));
+  expect(await screen.findByText('활동 인증을 볼 권한이 없어요')).toBeVisible();
+  expect(screen.queryByText('첫 계정의 인증 글')).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

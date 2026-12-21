@@ -3,6 +3,7 @@ export { studyDetailFixture } from './model/study-detail.fixture';
 export type { StudyDetail, StudyDetailTab } from './model/study-detail';
 export {
   toStudyActivity,
+  toCertificationPost,
   type StudyActivityWeek,
   type StudyCertificationPost,
 } from './model/study-activity';
@@ -17,4 +18,4 @@ export {
   studyActivityWeeksFixture,
   studyActivityPostsFixture,
 } from './model/study-activity.fixture';
-export { StudyCertDetail } from './ui/study-cert-detail';
+export { StudyCertDetail, StudyCertHeader } from './ui/study-cert-detail';
