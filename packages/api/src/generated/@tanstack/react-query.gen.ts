@@ -31,11 +31,14 @@ import {
   create3,
   create4,
   create5,
+  create6,
   currentWeek,
   decide,
   delete_,
   delete1,
   delete2,
+  delete3,
+  delete4,
   detail,
   detail1,
   detail2,
@@ -43,7 +46,10 @@ import {
   detail4,
   detail5,
   detail6,
+  detail7,
   edit,
+  edit1,
+  edit2,
   find,
   find1,
   find2,
@@ -62,10 +68,12 @@ import {
   get1,
   groups,
   history_,
+  like,
   list,
   list1,
   list10,
   list11,
+  list12,
   list2,
   list3,
   list4,
@@ -81,11 +89,16 @@ import {
   type Options,
   override,
   participants,
+  participants1,
   payment,
   presign,
   presign1,
   presign2,
   preview,
+  read,
+  read1,
+  read2,
+  readPost,
   receive,
   recipients,
   recipients1,
@@ -99,6 +112,7 @@ import {
   renew,
   replace,
   replaceMembers,
+  reservePhoto,
   respond,
   respond1,
   revoke,
@@ -110,6 +124,7 @@ import {
   submit1,
   summary,
   teamOptions,
+  unlike,
   update,
   update1,
   update2,
@@ -176,6 +191,9 @@ import type {
   Create5Data,
   Create5Error,
   Create5Response,
+  Create6Data,
+  Create6Error,
+  Create6Response,
   CreateData,
   CreateError,
   CreateResponse,
@@ -191,6 +209,12 @@ import type {
   Delete2Data,
   Delete2Error,
   Delete2Response,
+  Delete3Data,
+  Delete3Error,
+  Delete3Response,
+  Delete4Data,
+  Delete4Error,
+  Delete4Response,
   DeleteData,
   DeleteError,
   DeleteResponse,
@@ -212,9 +236,18 @@ import type {
   Detail6Data,
   Detail6Error,
   Detail6Response,
+  Detail7Data,
+  Detail7Error,
+  Detail7Response,
   DetailData,
   DetailError,
   DetailResponse,
+  Edit1Data,
+  Edit1Error,
+  Edit1Response,
+  Edit2Data,
+  Edit2Error,
+  Edit2Response,
   EditData,
   EditError,
   EditResponse,
@@ -272,12 +305,18 @@ import type {
   HistoryData,
   HistoryError,
   HistoryResponse,
+  LikeData,
+  LikeError,
+  LikeResponse,
   List10Data,
   List10Error,
   List10Response,
   List11Data,
   List11Error,
   List11Response,
+  List12Data,
+  List12Error,
+  List12Response,
   List1Data,
   List1Error,
   List1Response,
@@ -322,6 +361,9 @@ import type {
   MinimumResponse,
   OverrideData,
   OverrideError,
+  Participants1Data,
+  Participants1Error,
+  Participants1Response,
   ParticipantsData,
   ParticipantsError,
   ParticipantsResponse,
@@ -340,6 +382,18 @@ import type {
   PreviewData,
   PreviewError,
   PreviewResponse,
+  Read1Data,
+  Read1Error,
+  Read1Response,
+  Read2Data,
+  Read2Error,
+  Read2Response,
+  ReadData,
+  ReadError,
+  ReadPostData,
+  ReadPostError,
+  ReadPostResponse,
+  ReadResponse,
   ReceiveData,
   ReceiveError,
   Recipients1Data,
@@ -378,6 +432,9 @@ import type {
   ReplaceMembersError,
   ReplaceMembersResponse,
   ReplaceResponse,
+  ReservePhotoData,
+  ReservePhotoError,
+  ReservePhotoResponse,
   Respond1Data,
   Respond1Error,
   Respond1Response,
@@ -408,6 +465,9 @@ import type {
   TeamOptionsData,
   TeamOptionsError,
   TeamOptionsResponse,
+  UnlikeData,
+  UnlikeError,
+  UnlikeResponse,
   Update1Data,
   Update1Error,
   Update1Response,
@@ -548,27 +608,27 @@ export const acknowledgeMutation = (
   return mutationOptions;
 };
 
-export const replaceMutationKey = (options?: Partial<Options<ReplaceData>>) =>
-  createMutationKey('replace', options);
+export const deleteMutationKey = (options?: Partial<Options<DeleteData>>) =>
+  createMutationKey('delete', options);
 
 /**
- * 본인 사전 출결 보고 전체 수정
+ * 소모임 활동 인증 글 삭제
  *
- * 보고 ID에 연결된 원래 세션에서 본인 PLAYER의 현재 보고를 교체한다. 세션 시작 전이고 출석 미마감이어야 한다. 지각·조퇴만 복수 선택할 수 있고 사유 하나를 공유한다. 실제 변경 시 최종 보고 시각을 갱신하며, 같은 내용은 기존 시각을 유지한다. 감점은 현재 보고의 최종 시각으로 판정하며 결석의 48시간 기준을 유지한다.
+ * COM-03·MEM-05. 활동 중인 소모임의 현재 참가자가 본인이 작성한 인증 글을 삭제한다. 그 주차의 마지막 글을 삭제하면 미인증으로 돌아간다.
  */
-export const replaceMutation = (
-  options?: Partial<Options<ReplaceData>>,
-): UseMutationOptions<ReplaceResponse, ReplaceError, Options<ReplaceData>> => {
-  const mutationOptions: UseMutationOptions<ReplaceResponse, ReplaceError, Options<ReplaceData>> = {
+export const deleteMutation = (
+  options?: Partial<Options<DeleteData>>,
+): UseMutationOptions<DeleteResponse, DeleteError, Options<DeleteData>> => {
+  const mutationOptions: UseMutationOptions<DeleteResponse, DeleteError, Options<DeleteData>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await replace({
+      const { data } = await delete_({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: replaceMutationKey(options),
+    mutationKey: deleteMutationKey(options),
   };
   return mutationOptions;
 };
@@ -610,6 +670,133 @@ const createQueryKey = <TOptions extends Options>(
     params.query = options.query;
   }
   return [params];
+};
+
+export const readPostQueryKey = (options: Options<ReadPostData>) =>
+  createQueryKey('readPost', options);
+
+/**
+ * 소모임 활동 인증 글 상세 조회
+ *
+ * COM-03·MEM-04·MEM-05. 비멤버를 포함한 승인·미탈퇴 사용자가 활동 중이거나 종료된 소모임의 인증 글을 읽는다. 댓글 목록은 별도 요청한다.
+ */
+export const readPostOptions = (options: Options<ReadPostData>) =>
+  queryOptions<
+    ReadPostResponse,
+    ReadPostError,
+    ReadPostResponse,
+    ReturnType<typeof readPostQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readPost({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readPostQueryKey(options),
+  });
+
+export const editMutationKey = (options?: Partial<Options<EditData>>) =>
+  createMutationKey('edit', options);
+
+/**
+ * 소모임 활동 인증 글 수정
+ *
+ * COM-03·MEM-05. 활동 중인 소모임에 현재 참여하는 작성자가 글의 주차·본문·사진 순서를 수정한다.
+ */
+export const editMutation = (
+  options?: Partial<Options<EditData>>,
+): UseMutationOptions<EditResponse, EditError, Options<EditData>> => {
+  const mutationOptions: UseMutationOptions<EditResponse, EditError, Options<EditData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await edit({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: editMutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const unlikeMutationKey = (options?: Partial<Options<UnlikeData>>) =>
+  createMutationKey('unlike', options);
+
+/**
+ * 소모임 인증 글 좋아요 취소
+ *
+ * COM-03·MEM-05. 활동 중인 소모임에서 본인 좋아요를 취소한다. 이미 취소된 상태에서도 현재 집계를 반환한다.
+ */
+export const unlikeMutation = (
+  options?: Partial<Options<UnlikeData>>,
+): UseMutationOptions<UnlikeResponse, UnlikeError, Options<UnlikeData>> => {
+  const mutationOptions: UseMutationOptions<UnlikeResponse, UnlikeError, Options<UnlikeData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await unlike({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: unlikeMutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const likeMutationKey = (options?: Partial<Options<LikeData>>) =>
+  createMutationKey('like', options);
+
+/**
+ * 소모임 인증 글 좋아요
+ *
+ * COM-03·MEM-05. 활동 중인 소모임에서 승인·미탈퇴 사용자의 좋아요를 추가한다. 이미 추가된 상태에서도 현재 집계를 반환한다.
+ */
+export const likeMutation = (
+  options?: Partial<Options<LikeData>>,
+): UseMutationOptions<LikeResponse, LikeError, Options<LikeData>> => {
+  const mutationOptions: UseMutationOptions<LikeResponse, LikeError, Options<LikeData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await like({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: likeMutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const replaceMutationKey = (options?: Partial<Options<ReplaceData>>) =>
+  createMutationKey('replace', options);
+
+/**
+ * 본인 사전 출결 보고 전체 수정
+ *
+ * 보고 ID에 연결된 원래 세션에서 본인 PLAYER의 현재 보고를 교체한다. 세션 시작 전이고 출석 미마감이어야 한다. 지각·조퇴만 복수 선택할 수 있고 사유 하나를 공유한다. 실제 변경 시 최종 보고 시각을 갱신하며, 같은 내용은 기존 시각을 유지한다. 감점은 현재 보고의 최종 시각으로 판정하며 결석의 48시간 기준을 유지한다.
+ */
+export const replaceMutation = (
+  options?: Partial<Options<ReplaceData>>,
+): UseMutationOptions<ReplaceResponse, ReplaceError, Options<ReplaceData>> => {
+  const mutationOptions: UseMutationOptions<ReplaceResponse, ReplaceError, Options<ReplaceData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await replace({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: replaceMutationKey(options),
+  };
+  return mutationOptions;
 };
 
 export const detailQueryKey = (options: Options<DetailData>) => createQueryKey('detail', options);
@@ -708,27 +895,27 @@ export const respondMutation = (
   return mutationOptions;
 };
 
-export const deleteMutationKey = (options?: Partial<Options<DeleteData>>) =>
-  createMutationKey('delete', options);
+export const delete1MutationKey = (options?: Partial<Options<Delete1Data>>) =>
+  createMutationKey('delete1', options);
 
 /**
  * Team 삭제
  *
  * version 없이 Team을 soft delete한다. 탈퇴하지 않은 팀원은 미배정으로 만들고 탈퇴 회원의 연결 이력은 보존한다.
  */
-export const deleteMutation = (
-  options?: Partial<Options<DeleteData>>,
-): UseMutationOptions<DeleteResponse, DeleteError, Options<DeleteData>> => {
-  const mutationOptions: UseMutationOptions<DeleteResponse, DeleteError, Options<DeleteData>> = {
+export const delete1Mutation = (
+  options?: Partial<Options<Delete1Data>>,
+): UseMutationOptions<Delete1Response, Delete1Error, Options<Delete1Data>> => {
+  const mutationOptions: UseMutationOptions<Delete1Response, Delete1Error, Options<Delete1Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await delete_({
+      const { data } = await delete1({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: deleteMutationKey(options),
+    mutationKey: delete1MutationKey(options),
   };
   return mutationOptions;
 };
@@ -804,27 +991,27 @@ export const replaceMembersMutation = (
   return mutationOptions;
 };
 
-export const delete1MutationKey = (options?: Partial<Options<Delete1Data>>) =>
-  createMutationKey('delete1', options);
+export const delete2MutationKey = (options?: Partial<Options<Delete2Data>>) =>
+  createMutationKey('delete2', options);
 
 /**
  * 기수 세션 삭제
  *
  * 출석 코드·출석 레코드·현행 사전보고가 없는 세션 한 건을 soft delete한다. 현행 사전보고만 있어도 SESSION_DELETE_CONFLICT다.
  */
-export const delete1Mutation = (
-  options?: Partial<Options<Delete1Data>>,
-): UseMutationOptions<Delete1Response, Delete1Error, Options<Delete1Data>> => {
-  const mutationOptions: UseMutationOptions<Delete1Response, Delete1Error, Options<Delete1Data>> = {
+export const delete2Mutation = (
+  options?: Partial<Options<Delete2Data>>,
+): UseMutationOptions<Delete2Response, Delete2Error, Options<Delete2Data>> => {
+  const mutationOptions: UseMutationOptions<Delete2Response, Delete2Error, Options<Delete2Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await delete1({
+      const { data } = await delete2({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: delete1MutationKey(options),
+    mutationKey: delete2MutationKey(options),
   };
   return mutationOptions;
 };
@@ -1026,6 +1213,158 @@ export const presignMutation = (
       return data;
     },
     mutationKey: presignMutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const reservePhotoMutationKey = (options?: Partial<Options<ReservePhotoData>>) =>
+  createMutationKey('reservePhoto', options);
+
+/**
+ * 소모임 인증 글 수정 사진 업로드 예약
+ *
+ * COM-03·MEM-05. 수정 대상 글에서 사용할 JPEG·PNG 한 장의 업로드를 예약한다. 파일 PUT 뒤 인증 글 수정 요청에서 업로드를 검증한다.
+ */
+export const reservePhotoMutation = (
+  options?: Partial<Options<ReservePhotoData>>,
+): UseMutationOptions<ReservePhotoResponse, ReservePhotoError, Options<ReservePhotoData>> => {
+  const mutationOptions: UseMutationOptions<
+    ReservePhotoResponse,
+    ReservePhotoError,
+    Options<ReservePhotoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reservePhoto({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: reservePhotoMutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const readQueryKey = (options: Options<ReadData>) => createQueryKey('read', options);
+
+/**
+ * 소모임 활동 인증 글의 댓글 목록 조회
+ *
+ * COM-03·MEM-04·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 열람할 수 있다. 삭제된 댓글은 제외하고 종료된 소모임은 읽기 전용이다.
+ */
+export const readOptions = (options: Options<ReadData>) =>
+  queryOptions<ReadResponse, ReadError, ReadResponse, ReturnType<typeof readQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await read({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readQueryKey(options),
+  });
+
+const createInfiniteParams = <
+  K extends Pick<QueryKey<Options>[0], 'body' | 'headers' | 'path' | 'query'>,
+>(
+  queryKey: QueryKey<Options>,
+  page: K,
+) => {
+  const params = { ...queryKey[0] };
+  if (page.body) {
+    params.body = {
+      ...(queryKey[0].body as any),
+      ...(page.body as any),
+    };
+  }
+  if (page.headers) {
+    params.headers = {
+      ...queryKey[0].headers,
+      ...page.headers,
+    };
+  }
+  if (page.path) {
+    params.path = {
+      ...(queryKey[0].path as any),
+      ...(page.path as any),
+    };
+  }
+  if (page.query) {
+    params.query = {
+      ...(queryKey[0].query as any),
+      ...(page.query as any),
+    };
+  }
+  return params as unknown as typeof page;
+};
+
+export const readInfiniteQueryKey = (options: Options<ReadData>): QueryKey<Options<ReadData>> =>
+  createQueryKey('read', options, true);
+
+/**
+ * 소모임 활동 인증 글의 댓글 목록 조회
+ *
+ * COM-03·MEM-04·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 열람할 수 있다. 삭제된 댓글은 제외하고 종료된 소모임은 읽기 전용이다.
+ */
+export const readInfiniteOptions = (options: Options<ReadData>) => {
+  const opts = infiniteQueryOptions<
+    ReadResponse,
+    ReadError,
+    InfiniteData<ReadResponse>,
+    QueryKey<Options<ReadData>>,
+    string | Pick<QueryKey<Options<ReadData>>[0], 'body' | 'headers' | 'path' | 'query'>
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<QueryKey<Options<ReadData>>[0], 'body' | 'headers' | 'path' | 'query'> =
+          typeof pageParam === 'object'
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await read({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: readInfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const createMutationKey2 = (options?: Partial<Options<CreateData>>) =>
+  createMutationKey('create', options);
+
+/**
+ * 소모임 활동 인증 글에 댓글 작성
+ *
+ * COM-03·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 활동 중인 소모임의 열람 가능한 글에 댓글을 쓸 수 있다. 같은 작성자가 같은 본문으로 여러 댓글을 쓸 수 있다.
+ */
+export const createMutation = (
+  options?: Partial<Options<CreateData>>,
+): UseMutationOptions<CreateResponse, CreateError, Options<CreateData>> => {
+  const mutationOptions: UseMutationOptions<CreateResponse, CreateError, Options<CreateData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await create({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: createMutationKey2(options),
   };
   return mutationOptions;
 };
@@ -1311,40 +1650,6 @@ export const listOptions = (options: Options<ListData>) =>
     queryKey: listQueryKey(options),
   });
 
-const createInfiniteParams = <
-  K extends Pick<QueryKey<Options>[0], 'body' | 'headers' | 'path' | 'query'>,
->(
-  queryKey: QueryKey<Options>,
-  page: K,
-) => {
-  const params = { ...queryKey[0] };
-  if (page.body) {
-    params.body = {
-      ...(queryKey[0].body as any),
-      ...(page.body as any),
-    };
-  }
-  if (page.headers) {
-    params.headers = {
-      ...queryKey[0].headers,
-      ...page.headers,
-    };
-  }
-  if (page.path) {
-    params.path = {
-      ...(queryKey[0].path as any),
-      ...(page.path as any),
-    };
-  }
-  if (page.query) {
-    params.query = {
-      ...(queryKey[0].query as any),
-      ...(page.query as any),
-    };
-  }
-  return params as unknown as typeof page;
-};
-
 export const listInfiniteQueryKey = (options: Options<ListData>): QueryKey<Options<ListData>> =>
   createQueryKey('list', options, true);
 
@@ -1388,27 +1693,27 @@ export const listInfiniteOptions = (options: Options<ListData>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const createMutationKey2 = (options?: Partial<Options<CreateData>>) =>
-  createMutationKey('create', options);
+export const create1MutationKey = (options?: Partial<Options<Create1Data>>) =>
+  createMutationKey('create1', options);
 
 /**
  * 정산 생성
  *
  * 뒤풀이에 초대된 승인·미탈퇴 회원은 참석 응답과 관계없이 투표 마감 시각부터 증빙 사진을 첨부해 정산을 생성할 수 있다. 마감 전 생성 요청은 409 SETTLEMENT_VOTING_OPEN. 뒤풀이 시작 전에도 가능하며 기존 참석 응답을 유지한다. 본인 제외 승인 회원 대상. recipientUserIds 또는 기존 recipientIds 중 하나 필수. totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
  */
-export const createMutation = (
-  options?: Partial<Options<CreateData>>,
-): UseMutationOptions<CreateResponse, CreateError, Options<CreateData>> => {
-  const mutationOptions: UseMutationOptions<CreateResponse, CreateError, Options<CreateData>> = {
+export const create1Mutation = (
+  options?: Partial<Options<Create1Data>>,
+): UseMutationOptions<Create1Response, Create1Error, Options<Create1Data>> => {
+  const mutationOptions: UseMutationOptions<Create1Response, Create1Error, Options<Create1Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create({
+      const { data } = await create1({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: createMutationKey2(options),
+    mutationKey: create1MutationKey(options),
   };
   return mutationOptions;
 };
@@ -1508,27 +1813,27 @@ export const historyInfiniteOptions = (options?: Options<HistoryData>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const create1MutationKey = (options?: Partial<Options<Create1Data>>) =>
-  createMutationKey('create1', options);
+export const create2MutationKey = (options?: Partial<Options<Create2Data>>) =>
+  createMutationKey('create2', options);
 
 /**
  * 알림 즉시·예약 발송 접수
  *
  * Idempotency-Key가 필수다. 발송 기능이 비활성화된 환경에서는 503을 반환한다. position은 모든 targetRole에서 ALL 또는 개별 직군 8개를 받는 필수 non-null 문자열 enum이다. 숫자 ordinal 및 문자열 외 타입은 허용하지 않는다.
  */
-export const create1Mutation = (
-  options?: Partial<Options<Create1Data>>,
-): UseMutationOptions<Create1Response, Create1Error, Options<Create1Data>> => {
-  const mutationOptions: UseMutationOptions<Create1Response, Create1Error, Options<Create1Data>> = {
+export const create2Mutation = (
+  options?: Partial<Options<Create2Data>>,
+): UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> => {
+  const mutationOptions: UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create1({
+      const { data } = await create2({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create1MutationKey(options),
+    mutationKey: create2MutationKey(options),
   };
   return mutationOptions;
 };
@@ -1626,27 +1931,27 @@ export const findAllOptions = (options: Options<FindAllData>) =>
     queryKey: findAllQueryKey(options),
   });
 
-export const create2MutationKey = (options?: Partial<Options<Create2Data>>) =>
-  createMutationKey('create2', options);
+export const create3MutationKey = (options?: Partial<Options<Create3Data>>) =>
+  createMutationKey('create3', options);
 
 /**
  * Team 생성
  *
  * 같은 기수의 탈퇴하지 않은 Membership 하나 이상으로 Team을 생성한다.
  */
-export const create2Mutation = (
-  options?: Partial<Options<Create2Data>>,
-): UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> => {
-  const mutationOptions: UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> = {
+export const create3Mutation = (
+  options?: Partial<Options<Create3Data>>,
+): UseMutationOptions<Create3Response, Create3Error, Options<Create3Data>> => {
+  const mutationOptions: UseMutationOptions<Create3Response, Create3Error, Options<Create3Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create2({
+      const { data } = await create3({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create2MutationKey(options),
+    mutationKey: create3MutationKey(options),
   };
   return mutationOptions;
 };
@@ -1672,27 +1977,27 @@ export const find2Options = (options: Options<Find2Data>) =>
     queryKey: find2QueryKey(options),
   });
 
-export const create3MutationKey = (options?: Partial<Options<Create3Data>>) =>
-  createMutationKey('create3', options);
+export const create4MutationKey = (options?: Partial<Options<Create4Data>>) =>
+  createMutationKey('create4', options);
 
 /**
  * 기수 세션 등록
  *
  * KST startDate와 endDate를 함께 받는다. 기존 date만 보내면 같은 날짜로 처리한다. 종료 일시는 시작 일시보다 늦어야 한다.
  */
-export const create3Mutation = (
-  options?: Partial<Options<Create3Data>>,
-): UseMutationOptions<Create3Response, Create3Error, Options<Create3Data>> => {
-  const mutationOptions: UseMutationOptions<Create3Response, Create3Error, Options<Create3Data>> = {
+export const create4Mutation = (
+  options?: Partial<Options<Create4Data>>,
+): UseMutationOptions<Create4Response, Create4Error, Options<Create4Data>> => {
+  const mutationOptions: UseMutationOptions<Create4Response, Create4Error, Options<Create4Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create3({
+      const { data } = await create4({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create3MutationKey(options),
+    mutationKey: create4MutationKey(options),
   };
   return mutationOptions;
 };
@@ -1927,27 +2232,27 @@ export const list1InfiniteOptions = (options: Options<List1Data>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const create4MutationKey = (options?: Partial<Options<Create4Data>>) =>
-  createMutationKey('create4', options);
+export const create5MutationKey = (options?: Partial<Options<Create5Data>>) =>
+  createMutationKey('create5', options);
 
 /**
  * 공지 작성
  *
  * Idempotency-Key로 즉시 게시하고 발행 당시 열람자의 공지 앱 푸시 작업을 원자적으로 저장한다. 일반 공지의 PLAYER 대상과 과제 공지에는 같은 기수의 승인된 앱 STAFF도 포함한다. 201은 FCM 수락·단말 표시를 뜻하지 않는다. 푸시 data의 postId로 사용자 상세로 이동하며 일반 알림 목록에는 포함되지 않는다.
  */
-export const create4Mutation = (
-  options?: Partial<Options<Create4Data>>,
-): UseMutationOptions<Create4Response, Create4Error, Options<Create4Data>> => {
-  const mutationOptions: UseMutationOptions<Create4Response, Create4Error, Options<Create4Data>> = {
+export const create5Mutation = (
+  options?: Partial<Options<Create5Data>>,
+): UseMutationOptions<Create5Response, Create5Error, Options<Create5Data>> => {
+  const mutationOptions: UseMutationOptions<Create5Response, Create5Error, Options<Create5Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create4({
+      const { data } = await create5({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create4MutationKey(options),
+    mutationKey: create5MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2045,27 +2350,27 @@ export const list2InfiniteOptions = (options: Options<List2Data>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const create5MutationKey = (options?: Partial<Options<Create5Data>>) =>
-  createMutationKey('create5', options);
+export const create6MutationKey = (options?: Partial<Options<Create6Data>>) =>
+  createMutationKey('create6', options);
 
 /**
  * Afterparty 생성
  *
  * 초대 대상·팀명·역할을 생성 시 확정한다. title/content trim, 미래 deadline < startsAt. 날짜 입력은 offset 포함 ISO8601, display는 KST다.
  */
-export const create5Mutation = (
-  options?: Partial<Options<Create5Data>>,
-): UseMutationOptions<Create5Response, Create5Error, Options<Create5Data>> => {
-  const mutationOptions: UseMutationOptions<Create5Response, Create5Error, Options<Create5Data>> = {
+export const create6Mutation = (
+  options?: Partial<Options<Create6Data>>,
+): UseMutationOptions<Create6Response, Create6Error, Options<Create6Data>> => {
+  const mutationOptions: UseMutationOptions<Create6Response, Create6Error, Options<Create6Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create5({
+      const { data } = await create6({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create5MutationKey(options),
+    mutationKey: create6MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2091,6 +2396,56 @@ export const loginMutation = (
       return data;
     },
     mutationKey: loginMutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const delete3MutationKey = (options?: Partial<Options<Delete3Data>>) =>
+  createMutationKey('delete3', options);
+
+/**
+ * 소모임 활동 인증 글의 본인 댓글 삭제
+ *
+ * COM-03·MEM-05. 활동 중인 소모임에서 승인·미탈퇴한 작성자가 본인 댓글을 삭제한다. 같은 권한과 상태에서 이미 삭제한 댓글을 다시 요청해도 204를 반환한다.
+ */
+export const delete3Mutation = (
+  options?: Partial<Options<Delete3Data>>,
+): UseMutationOptions<Delete3Response, Delete3Error, Options<Delete3Data>> => {
+  const mutationOptions: UseMutationOptions<Delete3Response, Delete3Error, Options<Delete3Data>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await delete3({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: delete3MutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const edit1MutationKey = (options?: Partial<Options<Edit1Data>>) =>
+  createMutationKey('edit1', options);
+
+/**
+ * 소모임 활동 인증 글의 본인 댓글 수정
+ *
+ * COM-03·MEM-05. 활동 중인 소모임에서 승인·미탈퇴한 댓글 작성자가 본문을 수정한다. 최초 작성 시각과 목록 순서는 유지한다.
+ */
+export const edit1Mutation = (
+  options?: Partial<Options<Edit1Data>>,
+): UseMutationOptions<Edit1Response, Edit1Error, Options<Edit1Data>> => {
+  const mutationOptions: UseMutationOptions<Edit1Response, Edit1Error, Options<Edit1Data>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await edit1({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: edit1MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2204,27 +2559,27 @@ export const badgeMutation = (
   return mutationOptions;
 };
 
-export const delete2MutationKey = (options?: Partial<Options<Delete2Data>>) =>
-  createMutationKey('delete2', options);
+export const delete4MutationKey = (options?: Partial<Options<Delete4Data>>) =>
+  createMutationKey('delete4', options);
 
 /**
  * 공지 삭제
  *
  * 공지 열람과 아직 시작하지 않은 앱 푸시·실패 재시도를 중단한다. 이미 수락된 푸시는 유지하며 외부 호출과 삭제가 경합하면 삭제 후 수락될 수 있다. 204는 논리 삭제 완료를 뜻하며 S3 버전 정리는 재시도될 수 있다.
  */
-export const delete2Mutation = (
-  options?: Partial<Options<Delete2Data>>,
-): UseMutationOptions<Delete2Response, Delete2Error, Options<Delete2Data>> => {
-  const mutationOptions: UseMutationOptions<Delete2Response, Delete2Error, Options<Delete2Data>> = {
+export const delete4Mutation = (
+  options?: Partial<Options<Delete4Data>>,
+): UseMutationOptions<Delete4Response, Delete4Error, Options<Delete4Data>> => {
+  const mutationOptions: UseMutationOptions<Delete4Response, Delete4Error, Options<Delete4Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await delete2({
+      const { data } = await delete4({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: delete2MutationKey(options),
+    mutationKey: delete4MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2607,6 +2962,161 @@ export const find7Options = (options?: Options<Find7Data>) =>
     queryKey: find7QueryKey(options),
   });
 
+export const list5QueryKey = (options?: Options<List5Data>) => createQueryKey('list5', options);
+
+/**
+ * 앱 모임 목록 조회
+ *
+ * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에는 모집 중·진행 중만 포함하며 진행 중은 CLOSED(마감)로 표시한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
+ */
+export const list5Options = (options?: Options<List5Data>) =>
+  queryOptions<List5Response, List5Error, List5Response, ReturnType<typeof list5QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await list5({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: list5QueryKey(options),
+  });
+
+export const list5InfiniteQueryKey = (options?: Options<List5Data>): QueryKey<Options<List5Data>> =>
+  createQueryKey('list5', options, true);
+
+/**
+ * 앱 모임 목록 조회
+ *
+ * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에는 모집 중·진행 중만 포함하며 진행 중은 CLOSED(마감)로 표시한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
+ */
+export const list5InfiniteOptions = (options?: Options<List5Data>) => {
+  const opts = infiniteQueryOptions<
+    List5Response,
+    List5Error,
+    InfiniteData<List5Response>,
+    QueryKey<Options<List5Data>>,
+    string | Pick<QueryKey<Options<List5Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<QueryKey<Options<List5Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+          typeof pageParam === 'object'
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await list5({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: list5InfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const participantsQueryKey = (options: Options<ParticipantsData>) =>
+  createQueryKey('participants', options);
+
+/**
+ * 앱 소모임 참여자 조회
+ *
+ * 승인·미탈퇴 사용자가 참여자 전원을 조회한다. 모임장 우선, 합류 시각과 사용자 ID 오름차순이다.
+ */
+export const participantsOptions = (options: Options<ParticipantsData>) =>
+  queryOptions<
+    ParticipantsResponse,
+    ParticipantsError,
+    ParticipantsResponse,
+    ReturnType<typeof participantsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await participants({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: participantsQueryKey(options),
+  });
+
+export const read1QueryKey = (options: Options<Read1Data>) => createQueryKey('read1', options);
+
+/**
+ * 소모임 활동 기록과 인증 글 조회
+ *
+ * COM-03·MEM-05. 승인·미탈퇴 사용자가 활동 중이거나 종료된 소모임을 열람한다. 주차 기준은 한국 시간이다. 주차 요약은 매 페이지 제공되며 삭제된 글·댓글은 집계에서 제외한다.
+ */
+export const read1Options = (options: Options<Read1Data>) =>
+  queryOptions<Read1Response, Read1Error, Read1Response, ReturnType<typeof read1QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await read1({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: read1QueryKey(options),
+  });
+
+export const read1InfiniteQueryKey = (options: Options<Read1Data>): QueryKey<Options<Read1Data>> =>
+  createQueryKey('read1', options, true);
+
+/**
+ * 소모임 활동 기록과 인증 글 조회
+ *
+ * COM-03·MEM-05. 승인·미탈퇴 사용자가 활동 중이거나 종료된 소모임을 열람한다. 주차 기준은 한국 시간이다. 주차 요약은 매 페이지 제공되며 삭제된 글·댓글은 집계에서 제외한다.
+ */
+export const read1InfiniteOptions = (options: Options<Read1Data>) => {
+  const opts = infiniteQueryOptions<
+    Read1Response,
+    Read1Error,
+    InfiniteData<Read1Response>,
+    QueryKey<Options<Read1Data>>,
+    string | Pick<QueryKey<Options<Read1Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<QueryKey<Options<Read1Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+          typeof pageParam === 'object'
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await read1({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: read1InfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, 'initialData'>;
+};
+
 export const completeKakaoAuthorizationQueryKey = (
   options: Options<CompleteKakaoAuthorizationData>,
 ) => createQueryKey('completeKakaoAuthorization', options);
@@ -2880,17 +3390,17 @@ export const minimumOptions = (options: Options<MinimumData>) =>
     queryKey: minimumQueryKey(options),
   });
 
-export const list5QueryKey = (options?: Options<List5Data>) => createQueryKey('list5', options);
+export const list6QueryKey = (options?: Options<List6Data>) => createQueryKey('list6', options);
 
 /**
  * 앱 뒤풀이 목록
  *
  * ALL/OPEN/CLOSED 필터. CLOSED는 ENDED 포함. 뒤풀이 시각·ID 내림차순으로 최대 20건. 커서는 같은 사용자·범위·필터에서 사용한다. 페이지 사이 상태나 조회 권한 변경에 따른 중복·누락을 허용한다.
  */
-export const list5Options = (options?: Options<List5Data>) =>
-  queryOptions<List5Response, List5Error, List5Response, ReturnType<typeof list5QueryKey>>({
+export const list6Options = (options?: Options<List6Data>) =>
+  queryOptions<List6Response, List6Error, List6Response, ReturnType<typeof list6QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list5({
+      const { data } = await list6({
         ...options,
         ...queryKey[0],
         signal,
@@ -2898,30 +3408,30 @@ export const list5Options = (options?: Options<List5Data>) =>
       });
       return data;
     },
-    queryKey: list5QueryKey(options),
+    queryKey: list6QueryKey(options),
   });
 
-export const list5InfiniteQueryKey = (options?: Options<List5Data>): QueryKey<Options<List5Data>> =>
-  createQueryKey('list5', options, true);
+export const list6InfiniteQueryKey = (options?: Options<List6Data>): QueryKey<Options<List6Data>> =>
+  createQueryKey('list6', options, true);
 
 /**
  * 앱 뒤풀이 목록
  *
  * ALL/OPEN/CLOSED 필터. CLOSED는 ENDED 포함. 뒤풀이 시각·ID 내림차순으로 최대 20건. 커서는 같은 사용자·범위·필터에서 사용한다. 페이지 사이 상태나 조회 권한 변경에 따른 중복·누락을 허용한다.
  */
-export const list5InfiniteOptions = (options?: Options<List5Data>) => {
+export const list6InfiniteOptions = (options?: Options<List6Data>) => {
   const opts = infiniteQueryOptions<
-    List5Response,
-    List5Error,
-    InfiniteData<List5Response>,
-    QueryKey<Options<List5Data>>,
-    string | Pick<QueryKey<Options<List5Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    List6Response,
+    List6Error,
+    InfiniteData<List6Response>,
+    QueryKey<Options<List6Data>>,
+    string | Pick<QueryKey<Options<List6Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
-        const page: Pick<QueryKey<Options<List5Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+        const page: Pick<QueryKey<Options<List6Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
           typeof pageParam === 'object'
             ? pageParam
             : {
@@ -2930,7 +3440,7 @@ export const list5InfiniteOptions = (options?: Options<List5Data>) => {
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await list5({
+        const { data } = await list6({
           ...options,
           ...params,
           signal,
@@ -2938,7 +3448,7 @@ export const list5InfiniteOptions = (options?: Options<List5Data>) => {
         });
         return data;
       },
-      queryKey: list5InfiniteQueryKey(options),
+      queryKey: list6InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -3062,17 +3572,17 @@ export const recipientsInfiniteOptions = (options: Options<RecipientsData>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const editQueryKey = (options: Options<EditData>) => createQueryKey('edit', options);
+export const edit2QueryKey = (options: Options<Edit2Data>) => createQueryKey('edit2', options);
 
 /**
  * 정산자 수정 원본
  *
  * creator전용 원래금액/계좌/대상/사진/revision. 유효대상만ID반환,사진이만료삭제됐으면새로고침후현재사진목록으로PUT.
  */
-export const editOptions = (options: Options<EditData>) =>
-  queryOptions<EditResponse, EditError, EditResponse, ReturnType<typeof editQueryKey>>({
+export const edit2Options = (options: Options<Edit2Data>) =>
+  queryOptions<Edit2Response, Edit2Error, Edit2Response, ReturnType<typeof edit2QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await edit({
+      const { data } = await edit2({
         ...options,
         ...queryKey[0],
         signal,
@@ -3080,26 +3590,26 @@ export const editOptions = (options: Options<EditData>) =>
       });
       return data;
     },
-    queryKey: editQueryKey(options),
+    queryKey: edit2QueryKey(options),
   });
 
-export const participantsQueryKey = (options: Options<ParticipantsData>) =>
-  createQueryKey('participants', options);
+export const participants1QueryKey = (options: Options<Participants1Data>) =>
+  createQueryKey('participants1', options);
 
 /**
  * 정산 대상 선택 후보
  *
  * 신규 정산 후보는 뒤풀이에 초대된 승인·미탈퇴 회원이 참석 응답과 관계없이 투표 마감 시각부터 조회할 수 있다. 마감 전 신규 후보 조회는 409 SETTLEMENT_VOTING_OPEN. 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
-export const participantsOptions = (options: Options<ParticipantsData>) =>
+export const participants1Options = (options: Options<Participants1Data>) =>
   queryOptions<
-    ParticipantsResponse,
-    ParticipantsError,
-    ParticipantsResponse,
-    ReturnType<typeof participantsQueryKey>
+    Participants1Response,
+    Participants1Error,
+    Participants1Response,
+    ReturnType<typeof participants1QueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await participants({
+      const { data } = await participants1({
         ...options,
         ...queryKey[0],
         signal,
@@ -3107,32 +3617,32 @@ export const participantsOptions = (options: Options<ParticipantsData>) =>
       });
       return data;
     },
-    queryKey: participantsQueryKey(options),
+    queryKey: participants1QueryKey(options),
   });
 
-export const participantsInfiniteQueryKey = (
-  options: Options<ParticipantsData>,
-): QueryKey<Options<ParticipantsData>> => createQueryKey('participants', options, true);
+export const participants1InfiniteQueryKey = (
+  options: Options<Participants1Data>,
+): QueryKey<Options<Participants1Data>> => createQueryKey('participants1', options, true);
 
 /**
  * 정산 대상 선택 후보
  *
  * 신규 정산 후보는 뒤풀이에 초대된 승인·미탈퇴 회원이 참석 응답과 관계없이 투표 마감 시각부터 조회할 수 있다. 마감 전 신규 후보 조회는 409 SETTLEMENT_VOTING_OPEN. 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
-export const participantsInfiniteOptions = (options: Options<ParticipantsData>) => {
+export const participants1InfiniteOptions = (options: Options<Participants1Data>) => {
   const opts = infiniteQueryOptions<
-    ParticipantsResponse,
-    ParticipantsError,
-    InfiniteData<ParticipantsResponse>,
-    QueryKey<Options<ParticipantsData>>,
-    string | Pick<QueryKey<Options<ParticipantsData>>[0], 'body' | 'headers' | 'path' | 'query'>
+    Participants1Response,
+    Participants1Error,
+    InfiniteData<Participants1Response>,
+    QueryKey<Options<Participants1Data>>,
+    string | Pick<QueryKey<Options<Participants1Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
         const page: Pick<
-          QueryKey<Options<ParticipantsData>>[0],
+          QueryKey<Options<Participants1Data>>[0],
           'body' | 'headers' | 'path' | 'query'
         > =
           typeof pageParam === 'object'
@@ -3143,7 +3653,7 @@ export const participantsInfiniteOptions = (options: Options<ParticipantsData>) 
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await participants({
+        const { data } = await participants1({
           ...options,
           ...params,
           signal,
@@ -3151,7 +3661,7 @@ export const participantsInfiniteOptions = (options: Options<ParticipantsData>) 
         });
         return data;
       },
-      queryKey: participantsInfiniteQueryKey(options),
+      queryKey: participants1InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -3421,17 +3931,17 @@ export const findCandidatesOptions = (options: Options<FindCandidatesData>) =>
     queryKey: findCandidatesQueryKey(options),
   });
 
-export const list6QueryKey = (options?: Options<List6Data>) => createQueryKey('list6', options);
+export const list7QueryKey = (options?: Options<List7Data>) => createQueryKey('list7', options);
 
 /**
  * 관리 가능한 전체 기수 목록 조회
  *
  * STAFF는 별도 기수 소속 제한 없이 과거·현재·미래 전체 기수를 조회한다. 기수 번호·ID 내림차순이며 생성일 및 활동 여부로 제한하지 않는다. 페이지네이션 없이 반환하고, 등록된 기수가 없으면 빈 배열을 반환한다. 클라이언트는 첫 항목을 기본 기수로 선택할 수 있다.
  */
-export const list6Options = (options?: Options<List6Data>) =>
-  queryOptions<List6Response, List6Error, List6Response, ReturnType<typeof list6QueryKey>>({
+export const list7Options = (options?: Options<List7Data>) =>
+  queryOptions<List7Response, List7Error, List7Response, ReturnType<typeof list7QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list6({
+      const { data } = await list7({
         ...options,
         ...queryKey[0],
         signal,
@@ -3439,7 +3949,7 @@ export const list6Options = (options?: Options<List6Data>) =>
       });
       return data;
     },
-    queryKey: list6QueryKey(options),
+    queryKey: list7QueryKey(options),
   });
 
 export const candidatesQueryKey = (options: Options<CandidatesData>) =>
@@ -3469,33 +3979,12 @@ export const candidatesOptions = (options: Options<CandidatesData>) =>
     queryKey: candidatesQueryKey(options),
   });
 
-export const list7QueryKey = (options: Options<List7Data>) => createQueryKey('list7', options);
+export const list8QueryKey = (options: Options<List8Data>) => createQueryKey('list8', options);
 
 /**
  * 팀 출석 사진 및 전체 팀원 보고 조회
  *
  * 모든 Staff가 기수·세션의 전체 사진과 제출 당시 팀원·최신 종류별 보고를 조회한다. 사진은 제출 시각·ID 내림차순, 팀원은 membershipId 오름차순이다. 사진이 없으면 items는 빈 배열이며 6개월이 지난 사진의 readUrl은 null이다.
- */
-export const list7Options = (options: Options<List7Data>) =>
-  queryOptions<List7Response, List7Error, List7Response, ReturnType<typeof list7QueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list7({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: list7QueryKey(options),
-  });
-
-export const list8QueryKey = (options: Options<List8Data>) => createQueryKey('list8', options);
-
-/**
- * 세션 출석 현황 조회
- *
- * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. attendanceRegistered는 출결 행 존재 여부이며, status는 기존 형식과 호환된다. scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
  */
 export const list8Options = (options: Options<List8Data>) =>
   queryOptions<List8Response, List8Error, List8Response, ReturnType<typeof list8QueryKey>>({
@@ -3511,55 +4000,12 @@ export const list8Options = (options: Options<List8Data>) =>
     queryKey: list8QueryKey(options),
   });
 
-export const list8InfiniteQueryKey = (options: Options<List8Data>): QueryKey<Options<List8Data>> =>
-  createQueryKey('list8', options, true);
+export const list9QueryKey = (options: Options<List9Data>) => createQueryKey('list9', options);
 
 /**
  * 세션 출석 현황 조회
  *
  * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. attendanceRegistered는 출결 행 존재 여부이며, status는 기존 형식과 호환된다. scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
- */
-export const list8InfiniteOptions = (options: Options<List8Data>) => {
-  const opts = infiniteQueryOptions<
-    List8Response,
-    List8Error,
-    InfiniteData<List8Response>,
-    QueryKey<Options<List8Data>>,
-    number | Pick<QueryKey<Options<List8Data>>[0], 'body' | 'headers' | 'path' | 'query'>
-  >(
-    // @ts-ignore
-    {
-      queryFn: async ({ pageParam, queryKey, signal }) => {
-        // @ts-ignore
-        const page: Pick<QueryKey<Options<List8Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
-          typeof pageParam === 'object'
-            ? pageParam
-            : {
-                query: {
-                  cursor: pageParam,
-                },
-              };
-        const params = createInfiniteParams(queryKey, page);
-        const { data } = await list8({
-          ...options,
-          ...params,
-          signal,
-          throwOnError: true,
-        });
-        return data;
-      },
-      queryKey: list8InfiniteQueryKey(options),
-    },
-  );
-  return opts as Omit<typeof opts, 'initialData'>;
-};
-
-export const list9QueryKey = (options: Options<List9Data>) => createQueryKey('list9', options);
-
-/**
- * 기수의 사용 가능한 사전 명단 조회
- *
- * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
  */
 export const list9Options = (options: Options<List9Data>) =>
   queryOptions<List9Response, List9Error, List9Response, ReturnType<typeof list9QueryKey>>({
@@ -3579,9 +4025,9 @@ export const list9InfiniteQueryKey = (options: Options<List9Data>): QueryKey<Opt
   createQueryKey('list9', options, true);
 
 /**
- * 기수의 사용 가능한 사전 명단 조회
+ * 세션 출석 현황 조회
  *
- * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
+ * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. attendanceRegistered는 출결 행 존재 여부이며, status는 기존 형식과 호환된다. scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
  */
 export const list9InfiniteOptions = (options: Options<List9Data>) => {
   const opts = infiniteQueryOptions<
@@ -3589,7 +4035,7 @@ export const list9InfiniteOptions = (options: Options<List9Data>) => {
     List9Error,
     InfiniteData<List9Response>,
     QueryKey<Options<List9Data>>,
-    string | Pick<QueryKey<Options<List9Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    number | Pick<QueryKey<Options<List9Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
@@ -3613,6 +4059,71 @@ export const list9InfiniteOptions = (options: Options<List9Data>) => {
         return data;
       },
       queryKey: list9InfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const list10QueryKey = (options: Options<List10Data>) => createQueryKey('list10', options);
+
+/**
+ * 기수의 사용 가능한 사전 명단 조회
+ *
+ * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
+ */
+export const list10Options = (options: Options<List10Data>) =>
+  queryOptions<List10Response, List10Error, List10Response, ReturnType<typeof list10QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await list10({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: list10QueryKey(options),
+  });
+
+export const list10InfiniteQueryKey = (
+  options: Options<List10Data>,
+): QueryKey<Options<List10Data>> => createQueryKey('list10', options, true);
+
+/**
+ * 기수의 사용 가능한 사전 명단 조회
+ *
+ * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
+ */
+export const list10InfiniteOptions = (options: Options<List10Data>) => {
+  const opts = infiniteQueryOptions<
+    List10Response,
+    List10Error,
+    InfiniteData<List10Response>,
+    QueryKey<Options<List10Data>>,
+    string | Pick<QueryKey<Options<List10Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<QueryKey<Options<List10Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+          typeof pageParam === 'object'
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await list10({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: list10InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -3714,17 +4225,17 @@ export const detail6Options = (options: Options<Detail6Data>) =>
     queryKey: detail6QueryKey(options),
   });
 
-export const list10QueryKey = (options: Options<List10Data>) => createQueryKey('list10', options);
+export const list11QueryKey = (options: Options<List11Data>) => createQueryKey('list11', options);
 
 /**
  * 기수 회원 목록
  *
  * 승인되고 탈퇴하지 않은 회원. 이름은 완전 일치, 필터는 AND. 가입 시각·회원 ID 역순, 20개 커서 페이지. 출석 점수는 해당 기수 PLAYER 이력이 없으면 null.
  */
-export const list10Options = (options: Options<List10Data>) =>
-  queryOptions<List10Response, List10Error, List10Response, ReturnType<typeof list10QueryKey>>({
+export const list11Options = (options: Options<List11Data>) =>
+  queryOptions<List11Response, List11Error, List11Response, ReturnType<typeof list11QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list10({
+      const { data } = await list11({
         ...options,
         ...queryKey[0],
         signal,
@@ -3732,31 +4243,31 @@ export const list10Options = (options: Options<List10Data>) =>
       });
       return data;
     },
-    queryKey: list10QueryKey(options),
+    queryKey: list11QueryKey(options),
   });
 
-export const list10InfiniteQueryKey = (
-  options: Options<List10Data>,
-): QueryKey<Options<List10Data>> => createQueryKey('list10', options, true);
+export const list11InfiniteQueryKey = (
+  options: Options<List11Data>,
+): QueryKey<Options<List11Data>> => createQueryKey('list11', options, true);
 
 /**
  * 기수 회원 목록
  *
  * 승인되고 탈퇴하지 않은 회원. 이름은 완전 일치, 필터는 AND. 가입 시각·회원 ID 역순, 20개 커서 페이지. 출석 점수는 해당 기수 PLAYER 이력이 없으면 null.
  */
-export const list10InfiniteOptions = (options: Options<List10Data>) => {
+export const list11InfiniteOptions = (options: Options<List11Data>) => {
   const opts = infiniteQueryOptions<
-    List10Response,
-    List10Error,
-    InfiniteData<List10Response>,
-    QueryKey<Options<List10Data>>,
-    string | Pick<QueryKey<Options<List10Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    List11Response,
+    List11Error,
+    InfiniteData<List11Response>,
+    QueryKey<Options<List11Data>>,
+    string | Pick<QueryKey<Options<List11Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
-        const page: Pick<QueryKey<Options<List10Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+        const page: Pick<QueryKey<Options<List11Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
           typeof pageParam === 'object'
             ? pageParam
             : {
@@ -3765,7 +4276,7 @@ export const list10InfiniteOptions = (options: Options<List10Data>) => {
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await list10({
+        const { data } = await list11({
           ...options,
           ...params,
           signal,
@@ -3773,7 +4284,7 @@ export const list10InfiniteOptions = (options: Options<List10Data>) => {
         });
         return data;
       },
-      queryKey: list10InfiniteQueryKey(options),
+      queryKey: list11InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -3806,17 +4317,17 @@ export const teamOptionsOptions = (options: Options<TeamOptionsData>) =>
     queryKey: teamOptionsQueryKey(options),
   });
 
-export const list11QueryKey = (options: Options<List11Data>) => createQueryKey('list11', options);
+export const list12QueryKey = (options: Options<List12Data>) => createQueryKey('list12', options);
 
 /**
  * 기수별 출석 통계 조회
  *
  * 승인된 비탈퇴 회원 전체 또는 일치 Position을 페이지 없이 조회한다. 현재 저장된 마감 감점만 반영한다.
  */
-export const list11Options = (options: Options<List11Data>) =>
-  queryOptions<List11Response, List11Error, List11Response, ReturnType<typeof list11QueryKey>>({
+export const list12Options = (options: Options<List12Data>) =>
+  queryOptions<List12Response, List12Error, List12Response, ReturnType<typeof list12QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list11({
+      const { data } = await list12({
         ...options,
         ...queryKey[0],
         signal,
@@ -3824,7 +4335,7 @@ export const list11Options = (options: Options<List11Data>) =>
       });
       return data;
     },
-    queryKey: list11QueryKey(options),
+    queryKey: list12QueryKey(options),
   });
 
 export const previewQueryKey = (options: Options<PreviewData>) =>
@@ -3847,6 +4358,49 @@ export const previewOptions = (options: Options<PreviewData>) =>
       return data;
     },
     queryKey: previewQueryKey(options),
+  });
+
+export const read2QueryKey = (options: Options<Read2Data>) => createQueryKey('read2', options);
+
+/**
+ * 진행 중인 소모임의 주차별 인증 현황 조회
+ *
+ * COM-03·MEM-05·ADM-01. 모든 백오피스 Staff가 선택 기수와 관계없이 활동 중인 소모임 한 곳을 조회한다.
+ */
+export const read2Options = (options: Options<Read2Data>) =>
+  queryOptions<Read2Response, Read2Error, Read2Response, ReturnType<typeof read2QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await read2({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: read2QueryKey(options),
+  });
+
+export const detail7QueryKey = (options: Options<Detail7Data>) =>
+  createQueryKey('detail7', options);
+
+/**
+ * 진행 중인 소모임의 지정 주차 인증 상세 조회
+ *
+ * 모든 백오피스 Staff가 선택 기수와 관계없이 이번 주부터 1주차까지 조회한다.
+ */
+export const detail7Options = (options: Options<Detail7Data>) =>
+  queryOptions<Detail7Response, Detail7Error, Detail7Response, ReturnType<typeof detail7QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await detail7({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: detail7QueryKey(options),
   });
 
 export const groupsQueryKey = (options: Options<GroupsData>) => createQueryKey('groups', options);

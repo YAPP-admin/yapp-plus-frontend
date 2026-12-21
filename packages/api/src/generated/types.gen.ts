@@ -4,9 +4,194 @@ export type ClientOptions = {
   baseUrl: 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com' | (string & {});
 };
 
+export type GatheringPostLikeResponse = {
+  /**
+   * 호출자의 좋아요 여부
+   */
+  likedByMe: boolean;
+  /**
+   * 변경 직후 해당 글의 전체 좋아요 수
+   */
+  likeCount: number;
+};
+
+export type ErrorResponse = {
+  /**
+   * 기계 판독용 오류 코드
+   */
+  code:
+    | 'ATTENDANCE_DETAIL_NOT_FOUND'
+    | 'INVALID_SETTLEMENT_REQUEST'
+    | 'SETTLEMENT_NOT_FOUND'
+    | 'SETTLEMENT_FORBIDDEN'
+    | 'SETTLEMENT_REVISION_CONFLICT'
+    | 'SETTLEMENT_FINANCIAL_EDIT_LOCKED'
+    | 'SETTLEMENT_VOTING_OPEN'
+    | 'SETTLEMENT_UNAVAILABLE'
+    | 'INVALID_AFTERPARTY_REQUEST'
+    | 'AFTERPARTY_NOT_FOUND'
+    | 'AFTERPARTY_RESPONSE_REQUIRED'
+    | 'AFTERPARTY_VOTING_CLOSED'
+    | 'AFTERPARTY_EDIT_CLOSED'
+    | 'AFTERPARTY_UNAVAILABLE'
+    | 'APPLE_REVOKE_PENDING'
+    | 'APPLE_UNAVAILABLE'
+    | 'APPLE_NOTIFICATION_INVALID'
+    | 'APPLE_NOTIFICATION_UNAVAILABLE'
+    | 'APPLE_NOTIFICATION_FAILED'
+    | 'ACTIVE_GENERATION_CONFLICT'
+    | 'ATTENDANCE_CODE_CONFLICT'
+    | 'ATTENDANCE_CODE_NOT_ISSUED'
+    | 'ATTENDANCE_CODE_UPDATE_FAILED'
+    | 'ATTENDANCE_REPORT_NOT_ELIGIBLE'
+    | 'ATTENDANCE_REPORT_NOT_FOUND'
+    | 'ATTENDANCE_REPORT_SESSION_CONFLICT'
+    | 'ATTENDANCE_REPORT_SESSION_CHANGED'
+    | 'ATTENDANCE_REPORT_ALREADY_EXISTS'
+    | 'ATTENDANCE_REPORT_UNAVAILABLE'
+    | 'ATTENDANCE_SCORE_NOT_ELIGIBLE'
+    | 'ATTENDANCE_SCORE_INCONSISTENT'
+    | 'ATTENDANCE_SESSION_NOT_FOUND'
+    | 'ATTENDANCE_UNAVAILABLE'
+    | 'TEAM_ATTENDANCE_PENDING'
+    | 'TEAM_ATTENDANCE_CLOSE_TOO_EARLY'
+    | 'AUTHENTICATION_FAILED'
+    | 'MEMBER_APPROVAL_REQUIRED'
+    | 'MEMBER_APPROVAL_CHECK_UNAVAILABLE'
+    | 'AUTHENTICATION_STATE_INVALID'
+    | 'CURRENT_GENERATION_NOT_FOUND'
+    | 'CURRENT_WEEK_SESSION_CONFLICT'
+    | 'EMPTY_POST_AUDIENCE'
+    | 'GENERATION_NOT_FOUND'
+    | 'GENERATION_QUERY_FAILED'
+    | 'GATHERING_ACTIVITY_NOT_STARTED'
+    | 'GATHERING_NOT_ACTIVE'
+    | 'GATHERING_COMMENT_AUTHOR_REQUIRED'
+    | 'GATHERING_COMMENT_CREATE_CLOSED'
+    | 'GATHERING_COMMENT_DELETE_CLOSED'
+    | 'GATHERING_COMMENT_NOT_FOUND'
+    | 'GATHERING_POST_LIKES_CLOSED'
+    | 'GATHERING_POST_DELETE_FORBIDDEN'
+    | 'GATHERING_POST_DELETE_CLOSED'
+    | 'GATHERING_UNAVAILABLE'
+    | 'GATHERING_NOT_FOUND'
+    | 'GATHERING_POST_NOT_FOUND'
+    | 'GATHERING_PHOTO_UNAVAILABLE'
+    | 'GATHERING_POST_EDIT_CLOSED'
+    | 'GATHERING_POST_EDIT_FORBIDDEN'
+    | 'GATHERING_POST_FUTURE_WEEK'
+    | 'INVALID_GATHERING_PHOTO_UPLOAD'
+    | 'INVALID_APP_PLATFORM'
+    | 'APP_VERSION_POLICY_UNAVAILABLE'
+    | 'INVALID_ATTENDANCE_CODE'
+    | 'INVALID_ATTENDANCE_DETAIL_CURSOR'
+    | 'INVALID_ATTENDANCE_HISTORY_CURSOR'
+    | 'INVALID_ATTENDANCE_REPORT'
+    | 'INVALID_ATTENDANCE_REQUEST'
+    | 'ATTENDANCE_CORRECTION_CLOSED'
+    | 'INVALID_HISTORY_REQUEST'
+    | 'INVALID_GATHERING_REQUEST'
+    | 'INVALID_MEMBER_REQUEST'
+    | 'MEMBER_APPROVAL_UNAVAILABLE'
+    | 'INVALID_MEMBER_CURSOR'
+    | 'INVALID_POST_CURSOR'
+    | 'INVALID_POST_IMAGE'
+    | 'INVALID_POST_REQUEST'
+    | 'INVALID_REQUEST'
+    | 'INVALID_ROSTER_LIST_REQUEST'
+    | 'INVALID_SESSION_REQUEST'
+    | 'INVALID_STAFF_AUTHENTICATION_REQUEST'
+    | 'INVALID_TEAM_REQUEST'
+    | 'MEMBER_CONFLICT'
+    | 'MEMBER_NOT_FOUND'
+    | 'MEMBER_DATA_UNAVAILABLE'
+    | 'MEMBER_UPDATE_CONFLICT'
+    | 'MEMBER_UPDATE_INELIGIBLE'
+    | 'INVALID_NOTIFICATION_REQUEST'
+    | 'INVALID_NOTIFICATION_HISTORY_CURSOR'
+    | 'INVALID_NOTIFICATION_DEVICE_REQUEST'
+    | 'INVALID_USER_NOTIFICATION_CURSOR'
+    | 'NOTIFICATION_CONFLICT'
+    | 'NOTIFICATION_DEVICE_CONFLICT'
+    | 'NOTIFICATION_NOT_FOUND'
+    | 'NOTIFICATION_UNAVAILABLE'
+    | 'POST_IDEMPOTENCY_CONFLICT'
+    | 'POST_IMAGE_CONFLICT'
+    | 'POST_IMAGE_STORAGE_FAILED'
+    | 'POST_NOT_FOUND'
+    | 'POST_QUERY_UNAVAILABLE'
+    | 'POST_QUERY_FAILED'
+    | 'RETAINED_HISTORY_UNAVAILABLE'
+    | 'ROSTER_CONFLICT'
+    | 'ROSTER_PERSISTENCE_FAILED'
+    | 'ROSTER_QUERY_FAILED'
+    | 'ROSTER_VALIDATION_FAILED'
+    | 'SESSION_DATE_CONFLICT'
+    | 'SESSION_DELETE_CONFLICT'
+    | 'SESSION_NOT_FOUND'
+    | 'SESSION_UPDATE_CONFLICT'
+    | 'STAFF_AUTHENTICATION_FAILED'
+    | 'TEAM_ASSIGNMENT_STALE'
+    | 'TEAM_CONFLICT'
+    | 'TEAM_MEMBER_INELIGIBLE'
+    | 'TEAM_MEMBER_NOT_FOUND'
+    | 'TEAM_NAME_CONFLICT'
+    | 'TEAM_NOT_FOUND'
+    | 'TEAM_PHOTO_INVALID'
+    | 'TEAM_PHOTO_NOT_ELIGIBLE'
+    | 'TEAM_PHOTO_NOT_FOUND'
+    | 'TEAM_PHOTO_STORAGE_FAILED'
+    | 'TEAM_PHOTO_UNAVAILABLE'
+    | 'TEAM_VERSION_CONFLICT'
+    | 'USER_ALREADY_EXISTS'
+    | 'USER_PROFILE_UNAVAILABLE'
+    | 'USER_NOT_FOUND'
+    | 'USER_REGISTRATION_FAILED'
+    | 'USER_WITHDRAWAL_FAILED'
+    | 'GATHERING_COMMENT_EDIT_CLOSED';
+  /**
+   * 오류 설명. 클라이언트 분기는 code를 사용한다.
+   */
+  message: string | null;
+  /**
+   * 회원가입 요청의 필드별 오류. 값이 없으면 응답 JSON에서 생략된다.
+   */
+  fieldErrors?: Array<RegistrationFieldError>;
+};
+
+export type RegistrationFieldError = {
+  /**
+   * 가입 요청 필드
+   */
+  field: 'name' | 'phoneNumber';
+  /**
+   * 필드별 기계 판독 오류 코드
+   */
+  code: 'REQUIRED' | 'INVALID_FORMAT' | 'TOO_LONG' | 'ALREADY_EXISTS';
+  /**
+   * 사용자에게 표시할 수 있는 오류 설명
+   */
+  message: string;
+};
+
 export type RegisterNotificationDeviceRequest = {
   platform: 'ANDROID' | 'IOS';
   registrationToken: string;
+};
+
+export type GatheringPostEditRequest = {
+  /**
+   * 현재 또는 지난 활동 주차
+   */
+  weekNumber: number;
+  /**
+   * 최종 본문. 확장 자소 클러스터 기준 500자 이하. null 또는 생략하면 본문을 지운다.
+   */
+  body: string | null;
+  /**
+   * 최종 사진 순서. 첫 참조가 대표 사진이다.
+   */
+  photoReferences: Array<string>;
 };
 
 export type SubmitAttendanceReportRequest = {
@@ -72,146 +257,6 @@ export type SettlementUpdateRequest = {
    */
   recipientUserIds?: Array<number> | null;
   expectedRevision: number;
-};
-
-export type ErrorResponse = {
-  /**
-   * 기계 판독용 오류 코드
-   */
-  code:
-    | 'ATTENDANCE_DETAIL_NOT_FOUND'
-    | 'INVALID_SETTLEMENT_REQUEST'
-    | 'SETTLEMENT_NOT_FOUND'
-    | 'SETTLEMENT_FORBIDDEN'
-    | 'SETTLEMENT_REVISION_CONFLICT'
-    | 'SETTLEMENT_FINANCIAL_EDIT_LOCKED'
-    | 'SETTLEMENT_VOTING_OPEN'
-    | 'SETTLEMENT_UNAVAILABLE'
-    | 'INVALID_AFTERPARTY_REQUEST'
-    | 'AFTERPARTY_NOT_FOUND'
-    | 'AFTERPARTY_RESPONSE_REQUIRED'
-    | 'AFTERPARTY_VOTING_CLOSED'
-    | 'AFTERPARTY_EDIT_CLOSED'
-    | 'AFTERPARTY_UNAVAILABLE'
-    | 'APPLE_REVOKE_PENDING'
-    | 'APPLE_UNAVAILABLE'
-    | 'APPLE_NOTIFICATION_INVALID'
-    | 'APPLE_NOTIFICATION_UNAVAILABLE'
-    | 'APPLE_NOTIFICATION_FAILED'
-    | 'ACTIVE_GENERATION_CONFLICT'
-    | 'ATTENDANCE_CODE_CONFLICT'
-    | 'ATTENDANCE_CODE_NOT_ISSUED'
-    | 'ATTENDANCE_CODE_UPDATE_FAILED'
-    | 'ATTENDANCE_REPORT_NOT_ELIGIBLE'
-    | 'ATTENDANCE_REPORT_NOT_FOUND'
-    | 'ATTENDANCE_REPORT_SESSION_CONFLICT'
-    | 'ATTENDANCE_REPORT_SESSION_CHANGED'
-    | 'ATTENDANCE_REPORT_ALREADY_EXISTS'
-    | 'ATTENDANCE_REPORT_UNAVAILABLE'
-    | 'ATTENDANCE_SCORE_NOT_ELIGIBLE'
-    | 'ATTENDANCE_SCORE_INCONSISTENT'
-    | 'ATTENDANCE_SESSION_NOT_FOUND'
-    | 'ATTENDANCE_UNAVAILABLE'
-    | 'TEAM_ATTENDANCE_PENDING'
-    | 'TEAM_ATTENDANCE_CLOSE_TOO_EARLY'
-    | 'AUTHENTICATION_FAILED'
-    | 'MEMBER_APPROVAL_REQUIRED'
-    | 'MEMBER_APPROVAL_CHECK_UNAVAILABLE'
-    | 'AUTHENTICATION_STATE_INVALID'
-    | 'CURRENT_GENERATION_NOT_FOUND'
-    | 'CURRENT_WEEK_SESSION_CONFLICT'
-    | 'EMPTY_POST_AUDIENCE'
-    | 'GENERATION_NOT_FOUND'
-    | 'GENERATION_QUERY_FAILED'
-    | 'INVALID_APP_PLATFORM'
-    | 'APP_VERSION_POLICY_UNAVAILABLE'
-    | 'INVALID_ATTENDANCE_CODE'
-    | 'INVALID_ATTENDANCE_DETAIL_CURSOR'
-    | 'INVALID_ATTENDANCE_HISTORY_CURSOR'
-    | 'INVALID_ATTENDANCE_REPORT'
-    | 'INVALID_ATTENDANCE_REQUEST'
-    | 'ATTENDANCE_CORRECTION_CLOSED'
-    | 'INVALID_HISTORY_REQUEST'
-    | 'INVALID_MEMBER_REQUEST'
-    | 'MEMBER_APPROVAL_UNAVAILABLE'
-    | 'INVALID_MEMBER_CURSOR'
-    | 'INVALID_POST_CURSOR'
-    | 'INVALID_POST_IMAGE'
-    | 'INVALID_POST_REQUEST'
-    | 'INVALID_REQUEST'
-    | 'INVALID_ROSTER_LIST_REQUEST'
-    | 'INVALID_SESSION_REQUEST'
-    | 'INVALID_STAFF_AUTHENTICATION_REQUEST'
-    | 'INVALID_TEAM_REQUEST'
-    | 'MEMBER_CONFLICT'
-    | 'MEMBER_NOT_FOUND'
-    | 'MEMBER_DATA_UNAVAILABLE'
-    | 'MEMBER_UPDATE_CONFLICT'
-    | 'MEMBER_UPDATE_INELIGIBLE'
-    | 'INVALID_NOTIFICATION_REQUEST'
-    | 'INVALID_NOTIFICATION_HISTORY_CURSOR'
-    | 'INVALID_NOTIFICATION_DEVICE_REQUEST'
-    | 'INVALID_USER_NOTIFICATION_CURSOR'
-    | 'NOTIFICATION_CONFLICT'
-    | 'NOTIFICATION_DEVICE_CONFLICT'
-    | 'NOTIFICATION_NOT_FOUND'
-    | 'NOTIFICATION_UNAVAILABLE'
-    | 'POST_IDEMPOTENCY_CONFLICT'
-    | 'POST_IMAGE_CONFLICT'
-    | 'POST_IMAGE_STORAGE_FAILED'
-    | 'POST_NOT_FOUND'
-    | 'POST_QUERY_UNAVAILABLE'
-    | 'POST_QUERY_FAILED'
-    | 'RETAINED_HISTORY_UNAVAILABLE'
-    | 'ROSTER_CONFLICT'
-    | 'ROSTER_PERSISTENCE_FAILED'
-    | 'ROSTER_QUERY_FAILED'
-    | 'ROSTER_VALIDATION_FAILED'
-    | 'SESSION_DATE_CONFLICT'
-    | 'SESSION_DELETE_CONFLICT'
-    | 'SESSION_NOT_FOUND'
-    | 'SESSION_UPDATE_CONFLICT'
-    | 'STAFF_AUTHENTICATION_FAILED'
-    | 'TEAM_ASSIGNMENT_STALE'
-    | 'TEAM_CONFLICT'
-    | 'TEAM_MEMBER_INELIGIBLE'
-    | 'TEAM_MEMBER_NOT_FOUND'
-    | 'TEAM_NAME_CONFLICT'
-    | 'TEAM_NOT_FOUND'
-    | 'TEAM_PHOTO_INVALID'
-    | 'TEAM_PHOTO_NOT_ELIGIBLE'
-    | 'TEAM_PHOTO_NOT_FOUND'
-    | 'TEAM_PHOTO_STORAGE_FAILED'
-    | 'TEAM_PHOTO_UNAVAILABLE'
-    | 'TEAM_VERSION_CONFLICT'
-    | 'USER_ALREADY_EXISTS'
-    | 'USER_PROFILE_UNAVAILABLE'
-    | 'USER_NOT_FOUND'
-    | 'USER_REGISTRATION_FAILED'
-    | 'USER_WITHDRAWAL_FAILED';
-  /**
-   * 오류 설명. 클라이언트 분기는 code를 사용한다.
-   */
-  message: string | null;
-  /**
-   * 회원가입 요청의 필드별 오류. 값이 없으면 응답 JSON에서 생략된다.
-   */
-  fieldErrors?: Array<RegistrationFieldError>;
-};
-
-export type RegistrationFieldError = {
-  /**
-   * 가입 요청 필드
-   */
-  field: 'name' | 'phoneNumber';
-  /**
-   * 필드별 기계 판독 오류 코드
-   */
-  code: 'REQUIRED' | 'INVALID_FORMAT' | 'TOO_LONG' | 'ALREADY_EXISTS';
-  /**
-   * 사용자에게 표시할 수 있는 오류 설명
-   */
-  message: string;
 };
 
 export type SettlementDetailResponse = {
@@ -517,6 +562,86 @@ export type TeamPhotoUploadUrl = {
     [key: string]: string;
   };
   expiresAt: string;
+};
+
+export type GatheringPhotoReservationRequest = {
+  contentType: 'image/jpeg' | 'image/png';
+  sizeBytes: number;
+  /**
+   * 파일의 SHA-256 다이제스트를 표준 Base64로 인코딩한 값
+   */
+  checksumSha256: string;
+};
+
+export type GatheringPhotoReservationResponse = {
+  /**
+   * 수정 요청에 사용하는 사진 참조
+   */
+  reference: string;
+  /**
+   * 파일을 PUT할 서명 URL
+   */
+  uploadUrl: string;
+  /**
+   * 파일 PUT에 필요한 서명된 헤더
+   */
+  uploadHeaders: {
+    [key: string]: string;
+  };
+  uploadExpiresAt: string;
+  reservationExpiresAt: string;
+};
+
+export type GatheringCommentCreateRequest = {
+  /**
+   * 비어 있지 않은 일반 텍스트. 화면에 보이는 글자 기준 최대 200자
+   */
+  body: string;
+};
+
+export type GatheringCommentCreateResponse = {
+  comment: GatheringCommentResponse;
+  /**
+   * 작성 직후 글에 남아 있는 댓글 수
+   */
+  commentCount: number;
+};
+
+export type GatheringCommentResponse = {
+  id: number;
+  /**
+   * 탈퇴 작성자는 null
+   */
+  authorId: number | null;
+  /**
+   * 작성자 표시 이름. 탈퇴 작성자는 '탈퇴 사용자'
+   */
+  authorName: string;
+  /**
+   * null이면 앱 기본 프로필 이미지 사용
+   */
+  authorProfileImageUrl: string | null;
+  body: string;
+  /**
+   * 최초 작성 시각(UTC)
+   */
+  createdAt: string;
+  /**
+   * 댓글을 한 번 이상 수정했으면 true
+   */
+  edited: boolean;
+  /**
+   * 마지막 수정 시각(UTC). 미수정 댓글은 null
+   */
+  editedAt: string | null;
+  /**
+   * 활동 중인 소모임에서 본인 댓글을 수정할 수 있으면 true
+   */
+  canEdit: boolean;
+  /**
+   * 활동 중인 소모임에서 본인 댓글을 삭제할 수 있으면 true
+   */
+  canDelete: boolean;
 };
 
 export type RenewSessionRequest = {
@@ -935,6 +1060,30 @@ export type StaffLoginResponse = {
 export type StaffSummaryResponse = {
   id: number;
   displayName: string;
+};
+
+export type GatheringCommentEditRequest = {
+  /**
+   * 비어 있지 않은 댓글 본문. 화면에 보이는 글자 기준 최대 200자
+   */
+  body: string;
+};
+
+export type GatheringCommentEditResponse = {
+  id: number;
+  body: string;
+  /**
+   * 최초 작성 시각(UTC)
+   */
+  createdAt: string;
+  /**
+   * 수정 여부. 수정 성공 시 true
+   */
+  edited: boolean;
+  /**
+   * 마지막 수정 시각(UTC)
+   */
+  editedAt: string;
 };
 
 export type OverrideAttendanceRequest = {
@@ -1369,6 +1518,176 @@ export type CurrentGenerationSessionsResponse = {
   generationId: number;
   generationNumber: number;
   sessions: Array<CurrentGenerationSessionItemResponse>;
+};
+
+export type GatheringCardResponse = {
+  type: 'GATHERING';
+  /**
+   * type과 함께 카드를 식별하는 모임 ID
+   */
+  id: number;
+  title: string;
+  subtitle: string;
+  /**
+   * 대표 이미지 참조
+   */
+  thumbnailReference: string;
+  recruitmentStatus: 'RECRUITING' | 'CLOSED';
+  /**
+   * 카드 날짜의 기준이 되는 모집 마감 시각(UTC)
+   */
+  recruitmentClosesAt: string;
+  /**
+   * 모임장을 포함한 현재 인원
+   */
+  participantCount: number;
+  /**
+   * 모임장을 포함한 정원
+   */
+  capacity: number;
+};
+
+export type GatheringListResponse = {
+  /**
+   * 모임 카드 목록
+   */
+  items: Array<GatheringCardResponse>;
+  /**
+   * 다음 페이지 커서. 마지막 페이지는 null
+   */
+  nextCursor: string | null;
+};
+
+export type GatheringActivityPostDetailResponse = {
+  id: number;
+  week: number;
+  createdAt: string;
+  /**
+   * 탈퇴 작성자의 ID는 null
+   */
+  authorId: number | null;
+  /**
+   * 탈퇴 작성자는 '탈퇴 사용자'
+   */
+  authorName: string;
+  /**
+   * null이면 앱에서 기본 프로필 이미지를 표시
+   */
+  authorProfileImageUrl: string | null;
+  /**
+   * 본문을 생략하면 null
+   */
+  body: string | null;
+  /**
+   * 등록 순서대로 제공되는 5분 유효 사진 읽기 URL
+   */
+  photoUrls: Array<string>;
+  /**
+   * 사진 URL과 같은 순서의 수정 요청용 참조
+   */
+  photoReferences: Array<string>;
+  likeCount: number;
+  commentCount: number;
+  likedByMe: boolean;
+};
+
+export type GatheringCommentPageResponse = {
+  /**
+   * 최초 작성 시각·댓글 ID 내림차순, 최대 20건
+   */
+  items: Array<GatheringCommentResponse>;
+  /**
+   * 다음 페이지 커서. 마지막 페이지 또는 빈 목록은 null
+   */
+  nextCursor: string | null;
+};
+
+export type GatheringParticipantResponse = {
+  name: string;
+  role: 'LEADER' | 'MEMBER';
+  /**
+   * 최신 유효 기수 번호
+   */
+  generationNumber: number | null;
+  position: 'PM' | 'DESIGN' | 'ANDROID' | 'IOS' | 'WEB' | 'MOBILE' | 'SERVER' | 'AI_NATIVE' | null;
+};
+
+export type GatheringParticipantsResponse = {
+  id: number;
+  title: string;
+  subtitle: string;
+  thumbnailReference: string;
+  /**
+   * 목록에 표시되는 현재 인원
+   */
+  participantCount: number;
+  /**
+   * 모임장을 포함한 정원
+   */
+  capacity: number;
+  participants: Array<GatheringParticipantResponse>;
+};
+
+export type GatheringActivityPostResponse = {
+  id: number;
+  /**
+   * 작성자가 선택한 인증 주차
+   */
+  week: number;
+  /**
+   * 실제 작성 시각(UTC)
+   */
+  createdAt: string;
+  authorId: number;
+  /**
+   * 작성자 이름. 이름이 삭제된 계정은 null
+   */
+  authorName: string | null;
+  /**
+   * 작성자가 본문을 생략하면 null
+   */
+  body: string | null;
+  /**
+   * 등록 순서대로 앞의 최대 3장에 대한 사진 참조
+   */
+  photoPreviewReferences: Array<string>;
+  /**
+   * 등록한 사진 전체 개수
+   */
+  photoCount: number;
+  likeCount: number;
+  /**
+   * 삭제되지 않은 댓글 개수
+   */
+  commentCount: number;
+  likedByMe: boolean;
+};
+
+export type GatheringActivityResponse = {
+  /**
+   * 1주차부터 현재 또는 실제 마지막 활동 주차까지의 인증 요약
+   */
+  weeks: Array<GatheringActivityWeekResponse>;
+  /**
+   * 활동 중인 소모임의 모임장 또는 모임멤버이면 true
+   */
+  canWrite: boolean;
+  /**
+   * 인증 주차·작성 시각·글 ID 내림차순, 최대 20건
+   */
+  items: Array<GatheringActivityPostResponse>;
+  /**
+   * 다음 페이지 요청용 커서. 마지막 페이지는 null
+   */
+  nextCursor: string | null;
+};
+
+export type GatheringActivityWeekResponse = {
+  week: number;
+  /**
+   * 삭제되지 않은 인증 글이 하나 이상이면 true
+   */
+  completed: boolean;
 };
 
 export type MyAttendanceScoreResponse = {
@@ -2146,6 +2465,105 @@ export type AfterpartyRecipientCountResponse = {
   recipientCount?: number;
 };
 
+export type AdminGatheringCertificationPostResponse = {
+  id: number;
+  /**
+   * 작성자 이름. 계정의 이름이 삭제된 경우 null
+   */
+  authorName: string | null;
+  createdAt: string;
+};
+
+export type AdminGatheringCertificationResponse = {
+  gatheringId: number;
+  title: string;
+  activityStartedAt: string;
+  /**
+   * 활동 종료 예정 시각. 종료 시각 자체는 활동 기간에서 제외한다.
+   */
+  activityEndsAt: string;
+  /**
+   * 모임장 이름. 계정의 이름이 삭제된 경우 null
+   */
+  leaderName: string | null;
+  /**
+   * 모임장을 포함한 현재 멤버 수
+   */
+  participantCount: number;
+  /**
+   * 인증이 완료된 주차 수. 인증을 완료한 이번 주도 포함한다.
+   */
+  completedWeekCount: number;
+  /**
+   * 완료 주차 집계의 분모. 지난 주차 수에 인증이 완료된 이번 주를 더한다.
+   */
+  countedWeekCount: number;
+  currentWeekStatus: 'COMPLETED' | 'IN_PROGRESS' | 'NOT_CERTIFIED';
+  /**
+   * 이번 주부터 1주차까지 최신순
+   */
+  weeks: Array<AdminGatheringCertificationWeekResponse>;
+};
+
+export type AdminGatheringCertificationWeekResponse = {
+  week: number;
+  /**
+   * 1주차는 모집 마감 시각, 이후는 한국 시간 월요일 0시
+   */
+  startsAt: string;
+  /**
+   * 해당 주차의 배타적 종료 시각
+   */
+  endsAt: string;
+  status: 'COMPLETED' | 'IN_PROGRESS' | 'NOT_CERTIFIED';
+  /**
+   * 삭제되지 않은 글 중 가장 먼저 작성된 글. 글이 없으면 null
+   */
+  post: AdminGatheringCertificationPostResponse | null;
+};
+
+export type AdminGatheringCertificationCommentResponse = {
+  id: number;
+  authorName: string | null;
+  body: string;
+};
+
+export type AdminGatheringCertificationDetailResponse = {
+  gatheringId: number;
+  title: string;
+  weekNumber: number;
+  startsAt: string;
+  /**
+   * 주차 종료 시각(미포함)
+   */
+  endsAt: string;
+  status: 'COMPLETED' | 'IN_PROGRESS' | 'NOT_CERTIFIED';
+  /**
+   * 삭제되지 않은 최초 등록 글. 인증 글이 없으면 null
+   */
+  representativePost: AdminGatheringCertificationRepresentativePostResponse | null;
+};
+
+export type AdminGatheringCertificationRepresentativePostResponse = {
+  id: number;
+  authorName: string | null;
+  createdAt: string;
+  body: string | null;
+  /**
+   * 등록 순서의 읽기 URL. 첫 사진은 대표 사진
+   */
+  photoUrls: Array<string>;
+  likeCount: number;
+  /**
+   * 삭제되지 않은 전체 댓글 수
+   */
+  commentCount: number;
+  /**
+   * 삭제되지 않은 최신 댓글 최대 20개
+   */
+  comments: Array<AdminGatheringCertificationCommentResponse>;
+};
+
 export type AfterpartyGroupResponse = {
   groupId?: string;
   kind?: 'TEAM' | 'STAFF' | 'UNASSIGNED';
@@ -2306,6 +2724,270 @@ export type AcknowledgeResponses = {
 };
 
 export type AcknowledgeResponse = AcknowledgeResponses[keyof AcknowledgeResponses];
+
+export type DeleteData = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+    /**
+     * 인증 글 ID
+     */
+    postId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts/{postId}';
+};
+
+export type DeleteErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED 또는 GATHERING_POST_DELETE_FORBIDDEN; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_POST_NOT_FOUND (모임 또는 해당 모임의 글이 없거나 이미 삭제됨)
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_POST_DELETE_CLOSED (소모임이 활동 중이 아님)
+   */
+  409: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE 또는 MEMBER_APPROVAL_CHECK_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type DeleteError = DeleteErrors[keyof DeleteErrors];
+
+export type DeleteResponses = {
+  /**
+   * 삭제 성공
+   */
+  204: void;
+};
+
+export type DeleteResponse = DeleteResponses[keyof DeleteResponses];
+
+export type ReadPostData = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+    /**
+     * 인증 글 ID
+     */
+    postId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts/{postId}';
+};
+
+export type ReadPostErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_POST_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE, MEMBER_APPROVAL_CHECK_UNAVAILABLE 또는 GATHERING_PHOTO_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type ReadPostError = ReadPostErrors[keyof ReadPostErrors];
+
+export type ReadPostResponses = {
+  /**
+   * 조회 성공
+   */
+  200: GatheringActivityPostDetailResponse;
+};
+
+export type ReadPostResponse = ReadPostResponses[keyof ReadPostResponses];
+
+export type EditData = {
+  body: GatheringPostEditRequest;
+  path: {
+    gatheringId: string;
+    postId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts/{postId}';
+};
+
+export type EditErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST 또는 INVALID_GATHERING_PHOTO_UPLOAD
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED 또는 GATHERING_POST_EDIT_FORBIDDEN; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_POST_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_POST_EDIT_CLOSED 또는 GATHERING_POST_FUTURE_WEEK
+   */
+  409: ErrorResponse;
+  /**
+   * 지원하지 않는 요청 Content-Type
+   */
+  415: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE, MEMBER_APPROVAL_CHECK_UNAVAILABLE 또는 GATHERING_PHOTO_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type EditError = EditErrors[keyof EditErrors];
+
+export type EditResponses = {
+  /**
+   * 수정 완료
+   */
+  204: void;
+};
+
+export type EditResponse = EditResponses[keyof EditResponses];
+
+export type UnlikeData = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+    /**
+     * 인증 글 ID
+     */
+    postId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts/{postId}/likes/me';
+};
+
+export type UnlikeErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_NOT_FOUND (열람 가능한 모임 또는 해당 모임의 글이 없음)
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_POST_LIKES_CLOSED (소모임이 활동 중이 아님)
+   */
+  409: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE 또는 MEMBER_APPROVAL_CHECK_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type UnlikeError = UnlikeErrors[keyof UnlikeErrors];
+
+export type UnlikeResponses = {
+  /**
+   * OK
+   */
+  200: GatheringPostLikeResponse;
+};
+
+export type UnlikeResponse = UnlikeResponses[keyof UnlikeResponses];
+
+export type LikeData = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+    /**
+     * 인증 글 ID
+     */
+    postId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts/{postId}/likes/me';
+};
+
+export type LikeErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_NOT_FOUND (열람 가능한 모임 또는 해당 모임의 글이 없음)
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_POST_LIKES_CLOSED (소모임이 활동 중이 아님)
+   */
+  409: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE 또는 MEMBER_APPROVAL_CHECK_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type LikeError = LikeErrors[keyof LikeErrors];
+
+export type LikeResponses = {
+  /**
+   * OK
+   */
+  200: GatheringPostLikeResponse;
+};
+
+export type LikeResponse = LikeResponses[keyof LikeResponses];
 
 export type ReplaceData = {
   body: SubmitAttendanceReportRequest;
@@ -2545,7 +3227,7 @@ export type RespondResponses = {
 
 export type RespondResponse = RespondResponses[keyof RespondResponses];
 
-export type DeleteData = {
+export type Delete1Data = {
   body?: never;
   path: {
     generationId: number;
@@ -2555,7 +3237,7 @@ export type DeleteData = {
   url: '/api/admin/generations/{generationId}/teams/{teamId}';
 };
 
-export type DeleteErrors = {
+export type Delete1Errors = {
   /**
    * STAFF_AUTHENTICATION_FAILED
    */
@@ -2566,16 +3248,16 @@ export type DeleteErrors = {
   404: ErrorResponse;
 };
 
-export type DeleteError = DeleteErrors[keyof DeleteErrors];
+export type Delete1Error = Delete1Errors[keyof Delete1Errors];
 
-export type DeleteResponses = {
+export type Delete1Responses = {
   /**
    * 삭제 성공
    */
   204: void;
 };
 
-export type DeleteResponse = DeleteResponses[keyof DeleteResponses];
+export type Delete1Response = Delete1Responses[keyof Delete1Responses];
 
 export type FindData = {
   body?: never;
@@ -2689,7 +3371,7 @@ export type ReplaceMembersResponses = {
 
 export type ReplaceMembersResponse = ReplaceMembersResponses[keyof ReplaceMembersResponses];
 
-export type Delete1Data = {
+export type Delete2Data = {
   body?: never;
   path: {
     generationId: number;
@@ -2699,7 +3381,7 @@ export type Delete1Data = {
   url: '/api/admin/generations/{generationId}/sessions/{sessionId}';
 };
 
-export type Delete1Errors = {
+export type Delete2Errors = {
   /**
    * STAFF_AUTHENTICATION_FAILED
    */
@@ -2714,16 +3396,16 @@ export type Delete1Errors = {
   409: ErrorResponse;
 };
 
-export type Delete1Error = Delete1Errors[keyof Delete1Errors];
+export type Delete2Error = Delete2Errors[keyof Delete2Errors];
 
-export type Delete1Responses = {
+export type Delete2Responses = {
   /**
    * 삭제 성공
    */
   204: void;
 };
 
-export type Delete1Response = Delete1Responses[keyof Delete1Responses];
+export type Delete2Response = Delete2Responses[keyof Delete2Responses];
 
 export type Update2Data = {
   body: CreateSessionRequest;
@@ -3073,6 +3755,171 @@ export type PresignResponses = {
 };
 
 export type PresignResponse = PresignResponses[keyof PresignResponses];
+
+export type ReservePhotoData = {
+  body: GatheringPhotoReservationRequest;
+  path: {
+    gatheringId: string;
+    postId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts/{postId}/photo-uploads';
+};
+
+export type ReservePhotoErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED 또는 GATHERING_POST_EDIT_FORBIDDEN; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_POST_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_POST_EDIT_CLOSED
+   */
+  409: ErrorResponse;
+  /**
+   * 지원하지 않는 요청 Content-Type
+   */
+  415: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE, MEMBER_APPROVAL_CHECK_UNAVAILABLE 또는 GATHERING_PHOTO_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type ReservePhotoError = ReservePhotoErrors[keyof ReservePhotoErrors];
+
+export type ReservePhotoResponses = {
+  /**
+   * 예약 완료
+   */
+  201: GatheringPhotoReservationResponse;
+};
+
+export type ReservePhotoResponse = ReservePhotoResponses[keyof ReservePhotoResponses];
+
+export type ReadData = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+    /**
+     * 활동 인증 글 ID
+     */
+    postId: string;
+  };
+  query?: {
+    /**
+     * 같은 글에 대한 이전 응답의 nextCursor
+     */
+    cursor?: string;
+  };
+  url: '/api/gatherings/{gatheringId}/posts/{postId}/comments';
+};
+
+export type ReadErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_POST_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE 또는 MEMBER_APPROVAL_CHECK_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type ReadError = ReadErrors[keyof ReadErrors];
+
+export type ReadResponses = {
+  /**
+   * 조회 성공
+   */
+  200: GatheringCommentPageResponse;
+};
+
+export type ReadResponse = ReadResponses[keyof ReadResponses];
+
+export type CreateData = {
+  body: GatheringCommentCreateRequest;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+    /**
+     * 활동 인증 글 ID
+     */
+    postId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts/{postId}/comments';
+};
+
+export type CreateErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_POST_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_COMMENT_CREATE_CLOSED
+   */
+  409: ErrorResponse;
+  /**
+   * application/json 이외의 요청 Content-Type
+   */
+  415: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE 또는 MEMBER_APPROVAL_CHECK_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type CreateError = CreateErrors[keyof CreateErrors];
+
+export type CreateResponses = {
+  /**
+   * 작성 성공
+   */
+  201: GatheringCommentCreateResponse;
+};
+
+export type CreateResponse = CreateResponses[keyof CreateResponses];
 
 export type RenewData = {
   /**
@@ -3458,7 +4305,7 @@ export type ListResponses = {
 
 export type ListResponse = ListResponses[keyof ListResponses];
 
-export type CreateData = {
+export type Create1Data = {
   body: SettlementWriteRequest;
   path: {
     afterpartyId: number;
@@ -3467,7 +4314,7 @@ export type CreateData = {
   url: '/api/afterparties/{afterpartyId}/settlements';
 };
 
-export type CreateErrors = {
+export type Create1Errors = {
   /**
    * INVALID_SETTLEMENT_REQUEST
    */
@@ -3494,16 +4341,16 @@ export type CreateErrors = {
   503: ErrorResponse;
 };
 
-export type CreateError = CreateErrors[keyof CreateErrors];
+export type Create1Error = Create1Errors[keyof Create1Errors];
 
-export type CreateResponses = {
+export type Create1Responses = {
   /**
    * 생성
    */
   201: SettlementDetailResponse;
 };
 
-export type CreateResponse = CreateResponses[keyof CreateResponses];
+export type Create1Response = Create1Responses[keyof Create1Responses];
 
 export type Presign1Data = {
   body: SettlementPresignRequest;
@@ -3590,7 +4437,7 @@ export type HistoryResponses = {
 
 export type HistoryResponse = HistoryResponses[keyof HistoryResponses];
 
-export type Create1Data = {
+export type Create2Data = {
   body: CreateNotificationRequest;
   headers: {
     'Idempotency-Key': string;
@@ -3600,7 +4447,7 @@ export type Create1Data = {
   url: '/api/admin/notifications';
 };
 
-export type Create1Errors = {
+export type Create2Errors = {
   /**
    * INVALID_NOTIFICATION_REQUEST
    */
@@ -3619,16 +4466,16 @@ export type Create1Errors = {
   503: ErrorResponse;
 };
 
-export type Create1Error = Create1Errors[keyof Create1Errors];
+export type Create2Error = Create2Errors[keyof Create2Errors];
 
-export type Create1Responses = {
+export type Create2Responses = {
   /**
    * Accepted
    */
   202: CreatedNotificationResponse;
 };
 
-export type Create1Response = Create1Responses[keyof Create1Responses];
+export type Create2Response = Create2Responses[keyof Create2Responses];
 
 export type CancelData = {
   body?: never;
@@ -3782,7 +4629,7 @@ export type FindAllResponses = {
 
 export type FindAllResponse = FindAllResponses[keyof FindAllResponses];
 
-export type Create2Data = {
+export type Create3Data = {
   body: CreateTeamRequest;
   path: {
     generationId: number;
@@ -3791,7 +4638,7 @@ export type Create2Data = {
   url: '/api/admin/generations/{generationId}/teams';
 };
 
-export type Create2Errors = {
+export type Create3Errors = {
   /**
    * INVALID_TEAM_REQUEST
    */
@@ -3810,16 +4657,16 @@ export type Create2Errors = {
   409: ErrorResponse;
 };
 
-export type Create2Error = Create2Errors[keyof Create2Errors];
+export type Create3Error = Create3Errors[keyof Create3Errors];
 
-export type Create2Responses = {
+export type Create3Responses = {
   /**
    * 생성 성공
    */
   201: TeamResponse;
 };
 
-export type Create2Response = Create2Responses[keyof Create2Responses];
+export type Create3Response = Create3Responses[keyof Create3Responses];
 
 export type Find2Data = {
   body?: never;
@@ -3861,7 +4708,7 @@ export type Find2Responses = {
 
 export type Find2Response = Find2Responses[keyof Find2Responses];
 
-export type Create3Data = {
+export type Create4Data = {
   body: CreateSessionRequest;
   path: {
     generationId: number;
@@ -3870,7 +4717,7 @@ export type Create3Data = {
   url: '/api/admin/generations/{generationId}/sessions';
 };
 
-export type Create3Errors = {
+export type Create4Errors = {
   /**
    * INVALID_SESSION_REQUEST
    */
@@ -3889,16 +4736,16 @@ export type Create3Errors = {
   409: ErrorResponse;
 };
 
-export type Create3Error = Create3Errors[keyof Create3Errors];
+export type Create4Error = Create4Errors[keyof Create4Errors];
 
-export type Create3Responses = {
+export type Create4Responses = {
   /**
    * 등록 성공
    */
   201: CreateSessionResponse;
 };
 
-export type Create3Response = Create3Responses[keyof Create3Responses];
+export type Create4Response = Create4Responses[keyof Create4Responses];
 
 export type DecideData = {
   body: DecideTeamPhotoRequest;
@@ -4210,7 +5057,7 @@ export type List1Responses = {
 
 export type List1Response = List1Responses[keyof List1Responses];
 
-export type Create4Data = {
+export type Create5Data = {
   body: CreateAdminPostRequest;
   headers: {
     'Idempotency-Key': string;
@@ -4222,7 +5069,7 @@ export type Create4Data = {
   url: '/api/admin/generations/{generationId}/posts';
 };
 
-export type Create4Errors = {
+export type Create5Errors = {
   /**
    * INVALID_POST_REQUEST|EMPTY_POST_AUDIENCE|INVALID_POST_IMAGE
    */
@@ -4245,16 +5092,16 @@ export type Create4Errors = {
   503: ErrorResponse;
 };
 
-export type Create4Error = Create4Errors[keyof Create4Errors];
+export type Create5Error = Create5Errors[keyof Create5Errors];
 
-export type Create4Responses = {
+export type Create5Responses = {
   /**
    * Created
    */
   201: CreatedPostResponse;
 };
 
-export type Create4Response = Create4Responses[keyof Create4Responses];
+export type Create5Response = Create5Responses[keyof Create5Responses];
 
 export type Presign2Data = {
   body: PresignPostImageRequest;
@@ -4337,7 +5184,7 @@ export type List2Responses = {
 
 export type List2Response = List2Responses[keyof List2Responses];
 
-export type Create5Data = {
+export type Create6Data = {
   body: AfterpartyCreateRequest;
   path: {
     generationId: number;
@@ -4346,7 +5193,7 @@ export type Create5Data = {
   url: '/api/admin/generations/{generationId}/afterparties';
 };
 
-export type Create5Errors = {
+export type Create6Errors = {
   /**
    * INVALID_AFTERPARTY_REQUEST
    */
@@ -4365,16 +5212,16 @@ export type Create5Errors = {
   503: ErrorResponse;
 };
 
-export type Create5Error = Create5Errors[keyof Create5Errors];
+export type Create6Error = Create6Errors[keyof Create6Errors];
 
-export type Create5Responses = {
+export type Create6Responses = {
   /**
    * 생성 성공
    */
   201: AdminAfterpartyResponse;
 };
 
-export type Create5Response = Create5Responses[keyof Create5Responses];
+export type Create6Response = Create6Responses[keyof Create6Responses];
 
 export type LoginData = {
   body: StaffLoginRequest;
@@ -4404,6 +5251,126 @@ export type LoginResponses = {
 };
 
 export type LoginResponse = LoginResponses[keyof LoginResponses];
+
+export type Delete3Data = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+    /**
+     * 활동 인증 글 ID
+     */
+    postId: string;
+    /**
+     * 댓글 ID
+     */
+    commentId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts/{postId}/comments/{commentId}';
+};
+
+export type Delete3Errors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED 또는 GATHERING_COMMENT_AUTHOR_REQUIRED; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_COMMENT_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_COMMENT_DELETE_CLOSED
+   */
+  409: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE 또는 MEMBER_APPROVAL_CHECK_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Delete3Error = Delete3Errors[keyof Delete3Errors];
+
+export type Delete3Responses = {
+  /**
+   * 댓글 삭제 완료
+   */
+  204: void;
+};
+
+export type Delete3Response = Delete3Responses[keyof Delete3Responses];
+
+export type Edit1Data = {
+  body: GatheringCommentEditRequest;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+    /**
+     * 활동 인증 글 ID
+     */
+    postId: string;
+    /**
+     * 댓글 ID
+     */
+    commentId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts/{postId}/comments/{commentId}';
+};
+
+export type Edit1Errors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED 또는 GATHERING_COMMENT_AUTHOR_REQUIRED; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_COMMENT_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_COMMENT_EDIT_CLOSED
+   */
+  409: ErrorResponse;
+  /**
+   * application/json 이외의 요청 Content-Type
+   */
+  415: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE 또는 MEMBER_APPROVAL_CHECK_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Edit1Error = Edit1Errors[keyof Edit1Errors];
+
+export type Edit1Responses = {
+  /**
+   * 수정 성공
+   */
+  200: GatheringCommentEditResponse;
+};
+
+export type Edit1Response = Edit1Responses[keyof Edit1Responses];
 
 export type Get1Data = {
   body?: never;
@@ -4529,7 +5496,7 @@ export type BadgeResponses = {
   200: unknown;
 };
 
-export type Delete2Data = {
+export type Delete4Data = {
   body?: never;
   path: {
     generationId: number;
@@ -4539,7 +5506,7 @@ export type Delete2Data = {
   url: '/api/admin/generations/{generationId}/posts/{postId}';
 };
 
-export type Delete2Errors = {
+export type Delete4Errors = {
   /**
    * INVALID_POST_REQUEST
    */
@@ -4554,16 +5521,16 @@ export type Delete2Errors = {
   404: ErrorResponse;
 };
 
-export type Delete2Error = Delete2Errors[keyof Delete2Errors];
+export type Delete4Error = Delete4Errors[keyof Delete4Errors];
 
-export type Delete2Responses = {
+export type Delete4Responses = {
   /**
    * No Content
    */
   204: void;
 };
 
-export type Delete2Response = Delete2Responses[keyof Delete2Responses];
+export type Delete4Response = Delete4Responses[keyof Delete4Responses];
 
 export type Detail2Data = {
   body?: never;
@@ -5062,6 +6029,153 @@ export type Find7Responses = {
 
 export type Find7Response = Find7Responses[keyof Find7Responses];
 
+export type List5Data = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * 전체(ALL, 기본값) 또는 모집 중·진행 중 소모임(GATHERING)
+     */
+    filter?: 'ALL' | 'GATHERING';
+    /**
+     * 같은 사용자·필터의 이전 응답 nextCursor
+     */
+    cursor?: string;
+  };
+  url: '/api/gatherings';
+};
+
+export type List5Errors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_CHECK_UNAVAILABLE / GATHERING_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type List5Error = List5Errors[keyof List5Errors];
+
+export type List5Responses = {
+  /**
+   * 조회 성공
+   */
+  200: GatheringListResponse;
+};
+
+export type List5Response = List5Responses[keyof List5Responses];
+
+export type ParticipantsData = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/participants';
+};
+
+export type ParticipantsErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_CHECK_UNAVAILABLE 또는 GATHERING_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type ParticipantsError = ParticipantsErrors[keyof ParticipantsErrors];
+
+export type ParticipantsResponses = {
+  /**
+   * 조회 성공
+   */
+  200: GatheringParticipantsResponse;
+};
+
+export type ParticipantsResponse = ParticipantsResponses[keyof ParticipantsResponses];
+
+export type Read1Data = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+  };
+  query?: {
+    /**
+     * 같은 사용자·소모임의 이전 응답 nextCursor
+     */
+    cursor?: string;
+  };
+  url: '/api/gatherings/{gatheringId}/activity';
+};
+
+export type Read1Errors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_ACTIVITY_NOT_STARTED (모집 중 또는 반려)
+   */
+  409: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE 또는 MEMBER_APPROVAL_CHECK_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Read1Error = Read1Errors[keyof Read1Errors];
+
+export type Read1Responses = {
+  /**
+   * 조회 성공
+   */
+  200: GatheringActivityResponse;
+};
+
+export type Read1Response = Read1Responses[keyof Read1Responses];
+
 export type CompleteKakaoAuthorizationData = {
   body?: never;
   path?: never;
@@ -5362,7 +6476,7 @@ export type MinimumResponses = {
 
 export type MinimumResponse = MinimumResponses[keyof MinimumResponses];
 
-export type List5Data = {
+export type List6Data = {
   body?: never;
   path?: never;
   query?: {
@@ -5376,7 +6490,7 @@ export type List5Data = {
   url: '/api/afterparties';
 };
 
-export type List5Errors = {
+export type List6Errors = {
   /**
    * INVALID_AFTERPARTY_REQUEST
    */
@@ -5399,16 +6513,16 @@ export type List5Errors = {
   503: ErrorResponse;
 };
 
-export type List5Error = List5Errors[keyof List5Errors];
+export type List6Error = List6Errors[keyof List6Errors];
 
-export type List5Responses = {
+export type List6Responses = {
   /**
    * 성공
    */
   200: AppAfterpartyPageResponse;
 };
 
-export type List5Response = List5Responses[keyof List5Responses];
+export type List6Response = List6Responses[keyof List6Responses];
 
 export type Detail5Data = {
   body?: never;
@@ -5552,7 +6666,7 @@ export type RecipientsResponses = {
 
 export type RecipientsResponse = RecipientsResponses[keyof RecipientsResponses];
 
-export type EditData = {
+export type Edit2Data = {
   body?: never;
   path: {
     afterpartyId: number;
@@ -5562,7 +6676,7 @@ export type EditData = {
   url: '/api/afterparties/{afterpartyId}/settlements/{settlementId}/edit';
 };
 
-export type EditErrors = {
+export type Edit2Errors = {
   /**
    * INVALID_SETTLEMENT_REQUEST
    */
@@ -5589,18 +6703,18 @@ export type EditErrors = {
   503: ErrorResponse;
 };
 
-export type EditError = EditErrors[keyof EditErrors];
+export type Edit2Error = Edit2Errors[keyof Edit2Errors];
 
-export type EditResponses = {
+export type Edit2Responses = {
   /**
    * 성공
    */
   200: SettlementDetailResponse;
 };
 
-export type EditResponse = EditResponses[keyof EditResponses];
+export type Edit2Response = Edit2Responses[keyof Edit2Responses];
 
-export type ParticipantsData = {
+export type Participants1Data = {
   body?: never;
   path: {
     afterpartyId: number;
@@ -5612,7 +6726,7 @@ export type ParticipantsData = {
   url: '/api/afterparties/{afterpartyId}/settlement-participants';
 };
 
-export type ParticipantsErrors = {
+export type Participants1Errors = {
   /**
    * INVALID_SETTLEMENT_REQUEST
    */
@@ -5639,16 +6753,16 @@ export type ParticipantsErrors = {
   503: ErrorResponse;
 };
 
-export type ParticipantsError = ParticipantsErrors[keyof ParticipantsErrors];
+export type Participants1Error = Participants1Errors[keyof Participants1Errors];
 
-export type ParticipantsResponses = {
+export type Participants1Responses = {
   /**
    * 성공
    */
   200: SettlementCandidatesResponse;
 };
 
-export type ParticipantsResponse = ParticipantsResponses[keyof ParticipantsResponses];
+export type Participants1Response = Participants1Responses[keyof Participants1Responses];
 
 export type AttendeesData = {
   body?: never;
@@ -5851,14 +6965,14 @@ export type FindCandidatesResponses = {
 
 export type FindCandidatesResponse = FindCandidatesResponses[keyof FindCandidatesResponses];
 
-export type List6Data = {
+export type List7Data = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/admin/generations';
 };
 
-export type List6Errors = {
+export type List7Errors = {
   /**
    * STAFF_AUTHENTICATION_FAILED
    */
@@ -5869,16 +6983,16 @@ export type List6Errors = {
   500: ErrorResponse;
 };
 
-export type List6Error = List6Errors[keyof List6Errors];
+export type List7Error = List7Errors[keyof List7Errors];
 
-export type List6Responses = {
+export type List7Responses = {
   /**
    * 전체 기수 목록 조회 성공
    */
   200: AdminGenerationListResponse;
 };
 
-export type List6Response = List6Responses[keyof List6Responses];
+export type List7Response = List7Responses[keyof List7Responses];
 
 export type CandidatesData = {
   body?: never;
@@ -5916,7 +7030,7 @@ export type CandidatesResponses = {
 
 export type CandidatesResponse = CandidatesResponses[keyof CandidatesResponses];
 
-export type List7Data = {
+export type List8Data = {
   body?: never;
   path: {
     generationId: number;
@@ -5926,7 +7040,7 @@ export type List7Data = {
   url: '/api/admin/generations/{generationId}/sessions/{sessionId}/team-attendance-photos';
 };
 
-export type List7Errors = {
+export type List8Errors = {
   /**
    * STAFF_AUTHENTICATION_FAILED
    */
@@ -5941,18 +7055,18 @@ export type List7Errors = {
   503: ErrorResponse;
 };
 
-export type List7Error = List7Errors[keyof List7Errors];
+export type List8Error = List8Errors[keyof List8Errors];
 
-export type List7Responses = {
+export type List8Responses = {
   /**
    * 팀 사진 목록
    */
   200: TeamPhotoListResponse;
 };
 
-export type List7Response = List7Responses[keyof List7Responses];
+export type List8Response = List8Responses[keyof List8Responses];
 
-export type List8Data = {
+export type List9Data = {
   body?: never;
   path: {
     generationId: number;
@@ -5971,7 +7085,7 @@ export type List8Data = {
   url: '/api/admin/generations/{generationId}/sessions/{sessionId}/attendance';
 };
 
-export type List8Errors = {
+export type List9Errors = {
   /**
    * INVALID_ATTENDANCE_REQUEST. size는 양수여야 한다.
    */
@@ -5990,18 +7104,18 @@ export type List8Errors = {
   503: ErrorResponse;
 };
 
-export type List8Error = List8Errors[keyof List8Errors];
+export type List9Error = List9Errors[keyof List9Errors];
 
-export type List8Responses = {
+export type List9Responses = {
   /**
    * PLAYER 출석 목록. nextCursor는 추가 페이지가 있을 때 마지막 반환 membershipId이며 마지막 페이지에서는 null이다.
    */
   200: AdminAttendanceListResponse;
 };
 
-export type List8Response = List8Responses[keyof List8Responses];
+export type List9Response = List9Responses[keyof List9Responses];
 
-export type List9Data = {
+export type List10Data = {
   body?: never;
   path: {
     generationId: number;
@@ -6015,7 +7129,7 @@ export type List9Data = {
   url: '/api/admin/generations/{generationId}/roster-entries';
 };
 
-export type List9Errors = {
+export type List10Errors = {
   /**
    * INVALID_ROSTER_LIST_REQUEST
    */
@@ -6034,16 +7148,16 @@ export type List9Errors = {
   500: ErrorResponse;
 };
 
-export type List9Error = List9Errors[keyof List9Errors];
+export type List10Error = List10Errors[keyof List10Errors];
 
-export type List9Responses = {
+export type List10Responses = {
   /**
    * 조회 성공
    */
   200: GenerationRosterListResponse;
 };
 
-export type List9Response = List9Responses[keyof List9Responses];
+export type List10Response = List10Responses[keyof List10Responses];
 
 export type Recipients1Data = {
   body?: never;
@@ -6123,7 +7237,7 @@ export type Detail6Responses = {
 
 export type Detail6Response = Detail6Responses[keyof Detail6Responses];
 
-export type List10Data = {
+export type List11Data = {
   body?: never;
   path: {
     generationId: number;
@@ -6137,7 +7251,7 @@ export type List10Data = {
   url: '/api/admin/generations/{generationId}/members';
 };
 
-export type List10Errors = {
+export type List11Errors = {
   /**
    * INVALID_MEMBER_REQUEST|INVALID_MEMBER_CURSOR
    */
@@ -6160,16 +7274,16 @@ export type List10Errors = {
   503: ErrorResponse;
 };
 
-export type List10Error = List10Errors[keyof List10Errors];
+export type List11Error = List11Errors[keyof List11Errors];
 
-export type List10Responses = {
+export type List11Responses = {
   /**
    * 조회 성공
    */
   200: AdminMemberListResponse;
 };
 
-export type List10Response = List10Responses[keyof List10Responses];
+export type List11Response = List11Responses[keyof List11Responses];
 
 export type TeamOptionsData = {
   body?: never;
@@ -6206,7 +7320,7 @@ export type TeamOptionsResponses = {
 
 export type TeamOptionsResponse = TeamOptionsResponses[keyof TeamOptionsResponses];
 
-export type List11Data = {
+export type List12Data = {
   body?: never;
   path: {
     generationId: number;
@@ -6220,7 +7334,7 @@ export type List11Data = {
   url: '/api/admin/generations/{generationId}/attendance-statistics';
 };
 
-export type List11Errors = {
+export type List12Errors = {
   /**
    * INVALID_REQUEST
    */
@@ -6243,16 +7357,16 @@ export type List11Errors = {
   503: ErrorResponse;
 };
 
-export type List11Error = List11Errors[keyof List11Errors];
+export type List12Error = List12Errors[keyof List12Errors];
 
-export type List11Responses = {
+export type List12Responses = {
   /**
    * 조회 성공. 승인 회원이 없으면 items는 빈 배열
    */
   200: AdminAttendanceStatisticsListResponse;
 };
 
-export type List11Response = List11Responses[keyof List11Responses];
+export type List12Response = List12Responses[keyof List12Responses];
 
 export type PreviewData = {
   body?: never;
@@ -6294,6 +7408,102 @@ export type PreviewResponses = {
 };
 
 export type PreviewResponse = PreviewResponses[keyof PreviewResponses];
+
+export type Read2Data = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+  };
+  query?: never;
+  url: '/api/admin/gatherings/{gatheringId}/certification-status';
+};
+
+export type Read2Errors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * STAFF_AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * GATHERING_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_NOT_ACTIVE (모집 중, 반려 또는 종료)
+   */
+  409: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Read2Error = Read2Errors[keyof Read2Errors];
+
+export type Read2Responses = {
+  /**
+   * 조회 성공
+   */
+  200: AdminGatheringCertificationResponse;
+};
+
+export type Read2Response = Read2Responses[keyof Read2Responses];
+
+export type Detail7Data = {
+  body?: never;
+  path: {
+    /**
+     * 소모임 ID
+     */
+    gatheringId: string;
+    /**
+     * 해당 소모임의 활동 주차
+     */
+    weekNumber: string;
+  };
+  query?: never;
+  url: '/api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}';
+};
+
+export type Detail7Errors = {
+  /**
+   * INVALID_GATHERING_REQUEST (잘못된 ID, 주차 또는 미래 주차)
+   */
+  400: ErrorResponse;
+  /**
+   * STAFF_AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * GATHERING_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_NOT_ACTIVE
+   */
+  409: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE 또는 GATHERING_PHOTO_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Detail7Error = Detail7Errors[keyof Detail7Errors];
+
+export type Detail7Responses = {
+  /**
+   * 주차 상태와 대표 인증 글
+   */
+  200: AdminGatheringCertificationDetailResponse;
+};
+
+export type Detail7Response = Detail7Responses[keyof Detail7Responses];
 
 export type GroupsData = {
   body?: never;

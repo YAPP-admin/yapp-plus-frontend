@@ -1,15 +1,15 @@
 /** 생성 SDK Mutation 옵션을 사용하고 변경 뒤 전체 목록 재조회를 예약합니다. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  create3Mutation,
-  delete1Mutation,
+  create4Mutation,
+  delete2Mutation,
   find2Options,
   update2Mutation,
 } from '@yapp-plus/api/generated';
 
-export const createSessionMutationOptions = create3Mutation();
+export const createSessionMutationOptions = create4Mutation();
 export const updateSessionMutationOptions = update2Mutation();
-export const deleteSessionMutationOptions = delete1Mutation();
+export const deleteSessionMutationOptions = delete2Mutation();
 
 export function useCreateSessionMutation(generationId: number) {
   const queryClient = useQueryClient();

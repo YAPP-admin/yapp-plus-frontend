@@ -6,7 +6,7 @@ import { ApiError } from '@yapp-plus/api';
 import {
   attendeesInfiniteQueryKey,
   detail5QueryKey,
-  list5InfiniteQueryKey,
+  list6InfiniteQueryKey,
   respondMutation,
   type AfterpartyVoteRequest,
 } from '@yapp-plus/api/generated';
@@ -62,7 +62,7 @@ export function DiningResponseForm({
     onSuccess: () => {
       // 저장 결과와 갱신 결과를 묶지 않아 재조회 실패 때 응답을 다시 전송하지 않습니다.
       void queryClient.invalidateQueries({ queryKey: detail5QueryKey(options) });
-      void queryClient.invalidateQueries({ queryKey: list5InfiniteQueryKey(apiOptions) });
+      void queryClient.invalidateQueries({ queryKey: list6InfiniteQueryKey(apiOptions) });
       void queryClient.invalidateQueries({ queryKey: attendeesInfiniteQueryKey(options) });
     },
   });

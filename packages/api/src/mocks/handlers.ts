@@ -178,7 +178,7 @@ export function createApiMockHandlers(
 
     const attendance = empty
       ? { items: [], nextCursor: null }
-      : generatedFaker.fakeList8Response200({
+      : generatedFaker.fakeList9Response200({
           faker: (() => {
             const faker = new Faker({ locale: [en, base] });
             faker.seed(107);
@@ -200,7 +200,7 @@ export function createApiMockHandlers(
       ),
     ),
     http.post(`${normalizedBaseUrl}/api/admin/notifications`, async ({ request }) => {
-      const parsedBody = schemas.zCreate1Body.safeParse(await request.json());
+      const parsedBody = schemas.zCreate2Body.safeParse(await request.json());
       if (!parsedBody.success) {
         return new HttpResponse('잘못된 알림 요청입니다.', { status: 400 });
       }
@@ -220,7 +220,7 @@ export function createApiMockHandlers(
 
       return response(
         { id, status: scheduledAt === null ? 'QUEUED' : 'SCHEDULED', scheduledAt },
-        schemas.zCreate1Response,
+        schemas.zCreate2Response,
         202,
       );
     }),
@@ -531,7 +531,7 @@ export function createApiMockHandlers(
       `${normalizedBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
       ({ params }) => {
         const sessionKey = `${String(params.generationId)}:${String(params.sessionId)}`;
-        return response(getAttendance(sessionKey), schemas.zList8Response, 200);
+        return response(getAttendance(sessionKey), schemas.zList9Response, 200);
       },
     ),
     http.patch(
@@ -569,7 +569,7 @@ export function createApiMockHandlers(
       pick: {
         find: fakerResponse(generatedFaker.fakeFindResponse200, schemas.zFindResponse),
         update: fakerResponse(generatedFaker.fakeUpdateResponse200, schemas.zUpdateResponse),
-        delete: () => new HttpResponse(null, { status: 204 }),
+        delete1: () => new HttpResponse(null, { status: 204 }),
         replaceMembers: fakerResponse(
           generatedFaker.fakeReplaceMembersResponse200,
           schemas.zReplaceMembersResponse,
@@ -600,27 +600,27 @@ export function createApiMockHandlers(
         reject: fakerResponse(generatedFaker.fakeRejectResponse200, schemas.zRejectResponse),
         approve: fakerResponse(generatedFaker.fakeApproveResponse200, schemas.zApproveResponse),
         findAll: fakerResponse(generatedFaker.fakeFindAllResponse200, schemas.zFindAllResponse),
-        create2: fakerResponse(
-          generatedFaker.fakeCreate2Response201,
-          schemas.zCreate2Response,
+        create3: fakerResponse(
+          generatedFaker.fakeCreate3Response201,
+          schemas.zCreate3Response,
           201,
         ),
         find2: fixedResponse(
           empty ? fixtures.emptySessions : fixtures.sessions,
           schemas.zSessionListResponse,
         ),
-        create3: fakerResponse(
-          generatedFaker.fakeCreate3Response201,
-          schemas.zCreate3Response,
+        create4: fakerResponse(
+          generatedFaker.fakeCreate4Response201,
+          schemas.zCreate4Response,
           201,
         ),
         get: fakerResponse(generatedFaker.fakeGetResponse200, schemas.zGetResponse),
         start: fakerResponse(generatedFaker.fakeStartResponse200, schemas.zStartResponse),
         reissue: fakerResponse(generatedFaker.fakeReissueResponse200, schemas.zReissueResponse),
         list1: fakerResponse(generatedFaker.fakeList1Response200, schemas.zList1Response),
-        create4: fakerResponse(
-          generatedFaker.fakeCreate4Response201,
-          schemas.zCreate4Response,
+        create5: fakerResponse(
+          generatedFaker.fakeCreate5Response201,
+          schemas.zCreate5Response,
           201,
         ),
         presign2: fakerResponse(generatedFaker.fakePresign2Response200, schemas.zPresign2Response),
@@ -646,18 +646,18 @@ export function createApiMockHandlers(
           generatedFaker.fakeFindCandidatesResponse200,
           schemas.zFindCandidatesResponse,
         ),
-        list6: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
+        list7: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
         candidates: fakerResponse(
           generatedFaker.fakeCandidatesResponse200,
           schemas.zCandidatesResponse,
         ),
-        list8: fakerResponse(generatedFaker.fakeList8Response200, schemas.zList8Response),
+        list9: fakerResponse(generatedFaker.fakeList9Response200, schemas.zList9Response),
         recipients1: fixedResponse(
           empty ? fixtures.emptyRecipients : fixtures.postRecipients,
           schemas.zRecipients1Response,
         ),
         revoke: () => new HttpResponse(null, { status: 204 }),
-        delete1: () => new HttpResponse(null, { status: 204 }),
+        delete2: () => new HttpResponse(null, { status: 204 }),
         logout: () => new HttpResponse(null, { status: 204 }),
       },
     }),

@@ -1,7 +1,7 @@
 /** 관리자 기수 목록 조회와 페이지 간 선택 수명을 Context로 제공한다. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { list6Options, type AdminGenerationListItemResponse } from '@yapp-plus/api/generated';
+import { list7Options, type AdminGenerationListItemResponse } from '@yapp-plus/api/generated';
 
 type AdminGenerationContextValue = {
   generations: AdminGenerationListItemResponse[];
@@ -13,7 +13,7 @@ const AdminGenerationContext = createContext<AdminGenerationContextValue | null>
 
 /** 관리자 공통 컨텍스트가 없는 화면에서도 사용할 수 있는 기수 조회 옵션입니다. */
 export function adminGenerationQueryOptions() {
-  return list6Options();
+  return list7Options();
 }
 
 /** 인증된 관리자 작업 영역에서 기수 목록과 현재 선택을 제공한다. */
