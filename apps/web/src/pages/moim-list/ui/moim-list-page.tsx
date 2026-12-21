@@ -63,23 +63,27 @@ export function MoimListPage({
       {content === undefined && visibleItems.length === 0 && (
         <ResultSection aria-live="polite" size="medium" title="아직 모임이 없어요." />
       )}
-      {content === undefined && visibleItems.length > 0 && (
-        <ul className={styles.list} aria-label="모임 목록">
-          {visibleItems.map((item) => (
-            <li key={`${item.type}:${item.id}`}>
-              <button
-                type="button"
-                className={styles.card}
-                onClick={() => onSelect({ type: item.type, id: item.id })}
-              >
-                <MoimThumbnail key={item.imageUrl} url={item.imageUrl} />
-                <MoimSummary item={item} showType={filter === 'all'} />
-              </button>
-            </li>
-          ))}
-        </ul>
+      {content === undefined && visibleItems.length > 0 ? (
+        <Box pb="80px">
+          <ul className={styles.list} aria-label="모임 목록">
+            {visibleItems.map((item) => (
+              <li key={`${item.type}:${item.id}`}>
+                <button
+                  type="button"
+                  className={styles.card}
+                  onClick={() => onSelect({ type: item.type, id: item.id })}
+                >
+                  <MoimThumbnail key={item.imageUrl} url={item.imageUrl} />
+                  <MoimSummary item={item} showType={filter === 'all'} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {footer}
+        </Box>
+      ) : (
+        footer
       )}
-      {footer}
       {filter === 'flash' &&
         active &&
         createPortal(

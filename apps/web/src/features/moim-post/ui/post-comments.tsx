@@ -1,6 +1,7 @@
 /** 게시물 상세의 댓글을 제공된 순서로 표시합니다. */
-import { VStack } from '@seed-design/react';
+import { HStack, Skeleton, VStack } from '@seed-design/react';
 import { Text } from '@yapp-plus/ui';
+import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import type { MoimPostData } from './moim-post';
 import * as styles from './post-reactions.css';
 import { MoimPostCommentItem } from './post-comment-item';
@@ -71,5 +72,28 @@ export function MoimPostComments({
         </VStack>
       )}
     </VStack>
+  );
+}
+
+/** 인증 본문을 유지하면서 첫 댓글 응답을 기다리는 영역에만 표시합니다. */
+export function MoimPostCommentsLoading() {
+  return (
+    <section aria-busy="true" aria-label="댓글을 불러오고 있어요" className={styles.section}>
+      <VStack aria-hidden="true" px="x4" pt="x5" pb="x6" gap="x4">
+        <Skeleton className={skeletonPlaceholder} width="56px" height="lineHeight.t5" />
+        {Array.from({ length: 2 }, (_, index) => (
+          <HStack key={index} gap="x2_5">
+            <Skeleton className={skeletonPlaceholder} width="32px" height="32px" radius="full" />
+            <VStack gap="x0_5" grow>
+              <HStack justify="space-between">
+                <Skeleton className={skeletonPlaceholder} width="56px" height="lineHeight.t3" />
+                <Skeleton className={skeletonPlaceholder} width="44px" height="lineHeight.t2" />
+              </HStack>
+              <Skeleton className={skeletonPlaceholder} width="75%" height="lineHeight.t4" />
+            </VStack>
+          </HStack>
+        ))}
+      </VStack>
+    </section>
   );
 }

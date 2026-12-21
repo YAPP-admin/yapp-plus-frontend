@@ -2199,16 +2199,23 @@ function certification(id: number, week: number, authorName: string | null, body
   };
 }
 
-it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원래 목록으로 돌아온다', async () => {
-  const loadParticipants = vi.fn<() => Response>(() =>
-    HttpResponse.json({ ...gathering, participants }),
-  );
-  let releaseActivity: (() => void) | undefined;
-  const activityReady = new Promise<void>((resolve) => {
-    releaseActivity = resolve;
+function holdResponse() {
+  let release: (() => void) | undefined;
+  const ready = new Promise<void>((resolve) => {
+    release = resolve;
   });
+  return { ready, release: () => release?.() };
+}
+
+it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원래 목록으로 돌아온다', async () => {
+  const roster = holdResponse();
+  const loadParticipants = vi.fn<() => Promise<Response>>(async () => {
+    await roster.ready;
+    return HttpResponse.json({ ...gathering, participants });
+  });
+  const activity = holdResponse();
   const loadActivity = vi.fn<() => Promise<Response>>(async () => {
-    await activityReady;
+    await activity.ready;
     return HttpResponse.json({
       ...fakeGatheringActivityResponse(),
       weeks: [{ week: 1, completed: false }],
@@ -2244,6 +2251,14 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
   await screen.findByRole('button', { name: /전체 목록/ }, { timeout: 10000 });
   await user.click(screen.getByRole('radio', { name: '소모임' }));
   await user.click(await screen.findByRole('button', { name: /웹 스터디/ }));
+  try {
+    expect(
+      await screen.findByRole('region', { name: '소모임을 불러오고 있어요', busy: true }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
+  } finally {
+    roster.release();
+  }
   const detail = await waitForTopHeading(gathering.title);
   expect(window.location.pathname).toBe('/gatherings/7');
   expect(loadParticipants).toHaveBeenCalledTimes(1);
@@ -2257,7 +2272,7 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
     const loading = await detail.findByRole('region', { name: '활동 기록을 불러오고 있어요' });
     expect(loading).toHaveAttribute('aria-busy', 'true');
   } finally {
-    releaseActivity?.();
+    activity.release();
   }
   expect(await detail.findByText('아직 등록된 활동 인증이 없어요.')).toBeVisible();
   expect(detail.getByRole('button', { name: '인증하기' })).toBeDisabled();
@@ -2538,6 +2553,45 @@ it.each([20, 21])(
   },
   15000,
 );
+
+it('인증 글 조회 중 뒤로가기를 제공하고 댓글을 기다리는 동안 본문을 유지한다', async () => {
+  mockActivity();
+  const post = holdResponse();
+  const comments = holdResponse();
+  server.use(
+    http.get(postUrl, async () => {
+      await post.ready;
+      return HttpResponse.json(postDetail);
+    }),
+    http.get(commentsUrl, async () => {
+      await comments.ready;
+      return HttpResponse.json({ items: [comment], nextCursor: null });
+    }),
+  );
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  try {
+    const loading = await screen.findByRole(
+      'region',
+      { name: '활동 인증을 불러오고 있어요', busy: true },
+      { timeout: 10000 },
+    );
+    const header = within(screen.getByLabelText('활동 인증', { selector: 'header' }));
+    expect(header.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
+    post.release();
+    expect(
+      await screen.findByRole('region', { name: '댓글을 불러오고 있어요', busy: true }),
+    ).toBeVisible();
+    expect(loading).not.toBeInTheDocument();
+    expect(screen.getByText('인증 본문')).toBeVisible();
+    expect(screen.queryByText('아직 댓글이 없어요.')).toBeNull();
+  } finally {
+    post.release();
+    comments.release();
+  }
+  expect(await screen.findByText('인증 댓글')).toBeVisible();
+  expect(screen.queryByRole('region', { name: '댓글을 불러오고 있어요' })).toBeNull();
+}, 15000);
 
 it('댓글 최초 실패 시 본문과 사진을 유지하고 재시도 성공 후에만 빈 상태를 표시한다', async () => {
   mockActivity();
@@ -2823,7 +2877,13 @@ it.each(['통신 오류', '503'])(
 
 it('사진 실패 시 상세를 한 번 다시 조회하고 반복 실패를 안내한다', async () => {
   mockActivity();
-  const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
+  const refresh = holdResponse();
+  const read = vi.fn<() => Promise<Response>>(async () => {
+    if (read.mock.calls.length === 2) {
+      await refresh.ready;
+    }
+    return HttpResponse.json(postDetail);
+  });
   server.use(http.get(postUrl, read));
   window.history.replaceState({}, '', postPath);
   renderStack({ native: true, reducedMotion: true });
@@ -2833,7 +2893,13 @@ it('사진 실패 시 상세를 한 번 다시 조회하고 반복 실패를 안
     { timeout: 10000 },
   );
   fireEvent.error(within(first).getByAltText(''));
-  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  try {
+    expect(
+      await screen.findByRole('region', { name: '활동 인증을 불러오고 있어요', busy: true }),
+    ).toBeVisible();
+  } finally {
+    refresh.release();
+  }
   const refreshed = await screen.findByRole('button', { name: /1번째 사진 크게 보기/ });
   fireEvent.error(within(refreshed).getByAltText(''));
   expect(await screen.findByText('사진을 불러오지 못했어요')).toBeVisible();

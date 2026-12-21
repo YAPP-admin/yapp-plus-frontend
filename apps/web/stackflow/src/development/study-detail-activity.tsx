@@ -1,14 +1,18 @@
 /** 개발 앱의 보호된 상세에서만 서버 명단을 조회하고 검수 화면과 같은 본문을 사용합니다. */
 import type { FallbackProps } from 'react-error-boundary';
 import { Suspense } from 'react';
-import { VStack } from '@seed-design/react';
 import { useActivity, useActivityParams, useFlow, useStepFlow } from '@stackflow/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { participantsOptions, type GatheringParticipantsResponse } from '@yapp-plus/api/generated';
 import { Text } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
-import { StudyDetailHeader, StudyDetailPage, type StudyDetail } from '@/pages/study-detail';
+import {
+  StudyDetailHeader,
+  StudyDetailLoading,
+  StudyDetailPage,
+  type StudyDetail,
+} from '@/pages/study-detail';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { ErrorState } from '@/shared/ui/error-state';
@@ -75,7 +79,7 @@ function StudyDetailBody({ gatheringId, signedIn, onBack }: StudyProps & { signe
       resetKeys={[gatheringId]}
       fallbackRender={renderStudyError.bind(null, onBack)}
     >
-      <Suspense fallback={<StudyLoading onBack={onBack} />}>
+      <Suspense fallback={<StudyDetailLoading onBack={onBack} />}>
         <StudyContent gatheringId={gatheringId} onBack={onBack} />
       </Suspense>
     </LocalErrorBoundary>
@@ -108,17 +112,6 @@ function renderStudyError(onBack: () => void, { error, resetErrorBoundary }: Fal
         description={status === 403 ? '가입 승인 상태를 확인해 주세요.' : undefined}
         onRetry={resetErrorBoundary}
       />
-    </>
-  );
-}
-
-function StudyLoading({ onBack }: { onBack: () => void }) {
-  return (
-    <>
-      <StudyDetailHeader onBack={onBack} />
-      <VStack as="output" p="x5">
-        소모임을 불러오고 있어요.
-      </VStack>
     </>
   );
 }
