@@ -2,6 +2,7 @@ import {
   participantsQueryKey,
   read1InfiniteQueryKey,
   readPostQueryKey,
+  readInfiniteQueryKey,
 } from '@yapp-plus/api/generated';
 import { useReducedMotion } from 'motion/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
@@ -2842,6 +2843,25 @@ it('사진 실패 시 상세를 한 번 다시 조회하고 반복 실패를 안
   expect(await screen.findByText('인증 본문')).toBeVisible();
 });
 
+it('사진 주소 재조회가 실패하면 오류를 표시하고 사용자가 다시 조회할 수 있다', async () => {
+  mockActivity();
+  const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
+  server.use(http.get(postUrl, read));
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  const first = await screen.findByRole(
+    'button',
+    { name: /1번째 사진 크게 보기/ },
+    { timeout: 10000 },
+  );
+  server.use(http.get(postUrl, () => new HttpResponse(null, { status: 503 }), { once: true }));
+  fireEvent.error(within(first).getByAltText(''));
+  expect(await screen.findByText('사진을 불러오지 못했어요')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByText('인증 본문')).toBeVisible();
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
 it('실패했던 사진이 로드된 뒤 새로운 오류는 다시 한 번 자동 조회한다', async () => {
   mockActivity();
   const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
@@ -2936,4 +2956,181 @@ it('목록에서 열린 글이 삭제됐으면 복귀할 때 신선한 캐시도
   );
   await userEvent.click(await screen.findByRole('button', { name: '활동 목록으로' }));
   await waitFor(() => expect(activity).toHaveBeenCalledTimes(2));
+});
+
+function setupCertificationDelete(detail: boolean, status = 204, otherPost = false) {
+  const mine = { ...certification(3, 2, '김야뿌', '내 인증'), authorId: 1 };
+  const other = certification(4, 2, '이야뿌', '다른 인증');
+  let deleted = false;
+  const remove = vi.fn<(request: Request) => Promise<Response>>(async () => {
+    await delay(50);
+    deleted = status === 204 || status === 404;
+    return new HttpResponse(null, { status });
+  });
+  const read = vi.fn<() => Response>(() => HttpResponse.json({ ...postDetail, authorId: 1 }));
+  const activity = vi.fn<() => Response>(() =>
+    HttpResponse.json({
+      ...fakeGatheringActivityResponse(),
+      weeks: [{ week: 2, completed: !deleted || otherPost }],
+      items: [...(deleted ? [] : [mine]), ...(otherPost ? [other] : [])],
+      canWrite: !remove.mock.calls.length || ![403, 409].includes(status),
+      nextCursor: null,
+    }),
+  );
+  server.use(
+    http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
+    http.get(activityUrl, activity),
+    http.get(postUrl, read),
+    http.delete(postUrl, ({ request }) => remove(request)),
+  );
+  window.history.replaceState({}, '', detail ? postPath : '/gatherings/7?tab=activity');
+  const { queryClient } = renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  return { queryClient, remove, read, activity };
+}
+
+async function openDeleteDialog() {
+  await userEvent.click(
+    await screen.findByRole('button', { name: '내 활동 인증 관리' }, { timeout: 10000 }),
+  );
+  await userEvent.click(await screen.findByRole('menuitem', { name: '삭제' }));
+  return within(await screen.findByRole('alertdialog'));
+}
+
+it('목록에서 인증 삭제를 취소하면 요청하지 않고 마지막 글 삭제 후 서버 도장을 표시한다', async () => {
+  const { remove } = setupCertificationDelete(false);
+  await userEvent.click((await openDeleteDialog()).getByRole('button', { name: '취소' }));
+  expect(remove).not.toHaveBeenCalled();
+  expect(screen.getByText('내 인증')).toBeVisible();
+  const confirm = (await openDeleteDialog()).getByRole('button', { name: '삭제' });
+  await userEvent.dblClick(confirm);
+  expect(await screen.findByText('인증 게시물을 삭제했어요')).toBeVisible();
+  await waitFor(() => expect(activityWeekLabels()).toEqual(['2주 활동 인증 없음']));
+  expect(screen.queryByText('내 인증')).toBeNull();
+  expect(remove).toHaveBeenCalledOnce();
+  expect(remove.mock.calls[0]?.[0].body).toBeNull();
+  expect(location.pathname + location.search).toBe('/gatherings/7?tab=activity');
+}, 15000);
+
+it('인증 상세에서 삭제하면 상세와 댓글을 비우고 다른 글이 남은 활동 탭으로 복귀한다', async () => {
+  const { queryClient, read } = setupCertificationDelete(true, 204, true);
+  const path = { gatheringId: '7', postId: '3' };
+  const comments = readInfiniteQueryKey({ path });
+  const other = readInfiniteQueryKey({ path: { ...path, postId: '4' } });
+  queryClient.setQueryData(comments, { pages: [] });
+  queryClient.setQueryData(other, { pages: [] });
+  await userEvent.click((await openDeleteDialog()).getByRole('button', { name: '삭제' }));
+  await waitFor(() =>
+    expect(location.pathname + location.search).toBe('/gatherings/7?tab=activity'),
+  );
+  await waitFor(() => expect(screen.queryByText('인증 본문')).toBeNull());
+  expect(await screen.findByText('다른 인증')).toBeVisible();
+  expect(screen.queryByText('내 인증')).toBeNull();
+  expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull();
+  expect(activityWeekLabels()).toEqual(['2주 활동 인증 완료']);
+  expect(queryClient.getQueryData(readPostQueryKey({ path }))).toBeUndefined();
+  expect(read).toHaveBeenCalledOnce();
+  expect(queryClient.getQueryData(comments)).toBeUndefined();
+  expect(queryClient.getQueryData(other)).toBeDefined();
+  act(() => window.history.back());
+  await waitFor(() => expect(location.pathname).toBe('/dining'));
+  expect(screen.queryByText('인증 본문')).toBeNull();
+}, 15000);
+
+it.each([403, 409])('인증 삭제가 %i이면 권한을 갱신하고 글은 유지한다', async (status) => {
+  const { remove, activity } = setupCertificationDelete(false, status);
+  await userEvent.click((await openDeleteDialog()).getByRole('button', { name: '삭제' }));
+  await waitFor(() => expect(activity).toHaveBeenCalledTimes(2));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull(),
+  );
+  expect(screen.getByText('내 인증')).toBeVisible();
+  expect(remove).toHaveBeenCalledOnce();
+});
+
+it('인증 삭제가 404이면 성공으로 안내하지 않고 목록으로 돌아간다', async () => {
+  setupCertificationDelete(true, 404);
+  await userEvent.click((await openDeleteDialog()).getByRole('button', { name: '삭제' }));
+  expect(await screen.findByText('이미 삭제된 인증 게시물이에요.')).toBeVisible();
+  await waitFor(() => expect(location.pathname).toBe('/gatherings/7'));
+  expect(await screen.findByText('아직 등록된 활동 인증이 없어요.')).toBeVisible();
+});
+
+it('인증 삭제 응답이 유실되면 재전송 전 조회만 재시도한다', async () => {
+  // 결과 확인 실패는 오류 경계에서 처리하며 재시도할 수 있다.
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { remove, read, queryClient } = setupCertificationDelete(false, 503);
+  server.use(http.get(postUrl, () => HttpResponse.error(), { once: true }));
+  await userEvent.click((await openDeleteDialog()).getByRole('button', { name: '삭제' }));
+  await userEvent.click(await screen.findByRole('button', { name: '삭제 결과 다시 확인' }));
+  expect(await screen.findByText('인증 게시물이 남아 있어요. 삭제하지 못했어요.')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: '확인' }));
+  expect(await screen.findByText('삭제하지 못했어요. 다시 시도해 주세요.')).toBeVisible();
+  expect(read).toHaveBeenCalledOnce();
+  expect(remove).toHaveBeenCalledOnce();
+  expect(screen.getByText('내 인증')).toBeVisible();
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+});
+
+it('인증 삭제 후 활동 재조회만 실패해도 삭제된 글을 숨기고 조회만 다시 시도한다', async () => {
+  const { remove } = setupCertificationDelete(false);
+  const dialog = await openDeleteDialog();
+  server.use(http.get(activityUrl, () => new HttpResponse(null, { status: 503 }), { once: true }));
+  await userEvent.click(dialog.getByRole('button', { name: '삭제' }));
+  expect(await screen.findByText('활동 기록을 불러오지 못했어요')).toBeVisible();
+  const retry = screen.getByRole('button', { name: '다시 시도' });
+  expect(screen.queryByText('내 인증')).toBeNull();
+  await userEvent.click(retry);
+  await waitFor(() => expect(activityWeekLabels()).toEqual(['2주 활동 인증 없음']));
+  expect(remove).toHaveBeenCalledOnce();
+});
+
+it('인증 삭제 중 연결이 끊겨도 상세 재조회가 404이면 목록으로 복귀한다', async () => {
+  setupCertificationDelete(true);
+  const dialog = await openDeleteDialog();
+  const lost = vi.fn<() => Response>(() => HttpResponse.error());
+  server.use(
+    http.delete(postUrl, lost),
+    http.get(postUrl, () => new HttpResponse(null, { status: 404 })),
+    http.get(activityUrl, () =>
+      HttpResponse.json({
+        ...fakeGatheringActivityResponse(),
+        weeks: [{ week: 2, completed: false }],
+        items: [],
+        nextCursor: null,
+      }),
+    ),
+  );
+  await userEvent.click(dialog.getByRole('button', { name: '삭제' }));
+  await userEvent.click(
+    await screen.findByRole('button', { name: /활동 목록으로|삭제된 글 확인/ }),
+  );
+  await waitFor(() => expect(location.pathname).toBe('/gatherings/7'));
+  await waitFor(() => expect(activityWeekLabels()).toEqual(['2주 활동 인증 없음']));
+  expect(lost).toHaveBeenCalledOnce();
+});
+
+it('본인 글의 활동 권한 조회가 실패해도 본문은 보여주고 삭제 메뉴는 숨긴다', async () => {
+  server.use(
+    http.get(postUrl, () => HttpResponse.json({ ...postDetail, authorId: 1 })),
+    http.get(activityUrl, () => new HttpResponse(null, { status: 503 })),
+  );
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  expect(await screen.findByText('인증 본문', {}, { timeout: 10000 })).toBeVisible();
+  expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull();
+});
+
+it('본인 글의 활동 권한 재조회에 실패하면 캐시된 쓰기 권한으로 삭제 메뉴를 열지 않는다', async () => {
+  const { queryClient } = setupCertificationDelete(true);
+  expect(
+    await screen.findByRole('button', { name: '내 활동 인증 관리' }, { timeout: 10000 }),
+  ).toBeVisible();
+  server.use(http.get(activityUrl, () => new HttpResponse(null, { status: 503 })));
+  await act(() =>
+    queryClient.refetchQueries({ queryKey: read1InfiniteQueryKey({ path: { gatheringId: '7' } }) }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull(),
+  );
+  expect(screen.getByText('인증 본문')).toBeVisible();
 });

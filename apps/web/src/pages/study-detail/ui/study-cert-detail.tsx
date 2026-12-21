@@ -15,6 +15,8 @@ type Props = {
   onPhotoLoad?: MoimPostProps['onPhotoLoad'];
   onBack: () => void;
   onDeletePost?: (postId: string) => void;
+  /** 삭제 요청 중인 글의 확인창만 잠급니다. */
+  deletingPostId?: string;
   /** 본인 인증 중 수정이 허용된 게시물의 ID만 전달합니다. */
   onEditPost?: (postId: string) => void;
 };
@@ -24,8 +26,11 @@ export function StudyCertHeader({
   post,
   onBack,
   onDeletePost,
+  deletingPostId,
   onEditPost,
-}: Pick<Props, 'onBack' | 'onDeletePost' | 'onEditPost'> & { post?: StudyCertificationPost }) {
+}: Pick<Props, 'onBack' | 'deletingPostId' | 'onDeletePost' | 'onEditPost'> & {
+  post?: StudyCertificationPost;
+}) {
   return (
     <Grid
       as="header"
@@ -52,6 +57,7 @@ export function StudyCertHeader({
           post={post}
           variant="detail"
           onDeletePost={onDeletePost}
+          deletingPostId={deletingPostId}
           onEditPost={onEditPost}
         />
       )}

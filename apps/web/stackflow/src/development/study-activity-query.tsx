@@ -8,14 +8,24 @@ import {
 } from '@tanstack/react-query';
 import { useFlow } from '@stackflow/react';
 import { ApiError } from '@yapp-plus/api';
-import { read1InfiniteOptions, zErrorResponse } from '@yapp-plus/api/generated';
+import {
+  read1InfiniteOptions,
+  readPostQueryKey,
+  zErrorResponse,
+  type GatheringActivityResponse,
+} from '@yapp-plus/api/generated';
 import { ActionButton, ResultSection, Text } from '@yapp-plus/ui';
 import { Suspense } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { useNativeAuthSession } from '@/features/auth';
-import { StudyActivity, StudyActivityLoading, toStudyActivity } from '@/pages/study-detail';
+import {
+  StudyActivity,
+  StudyActivityLoading,
+  toStudyActivity,
+  useStudyCertDelete,
+} from '@/pages/study-detail';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { useRefetchOnScreenReturn, useScreenActiveContext } from '@/shared/lib/screen-activity';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
@@ -80,19 +90,29 @@ function renderActivityError(onBack: () => void, { error, resetErrorBoundary }: 
   );
 }
 
-function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
-  const flow = useFlow();
-  const { apiOptions } = useNativeAuthSession();
-  const client = useQueryClient();
-  const { isReset } = useQueryErrorResetBoundary();
+/** 목록과 상세가 같은 모임의 첫 페이지 권한과 페이지 커서를 공유합니다. */
+export function studyActivityOptions(
+  gatheringId: string,
+  apiOptions: ReturnType<typeof useNativeAuthSession>['apiOptions'],
+) {
   const generated = read1InfiniteOptions({ ...apiOptions, path: { gatheringId } });
-  const query = useSuspenseInfiniteQuery({
+  return {
     ...generated,
-    // 생성 옵션의 타입에는 Suspense가 허용하지 않는 skipToken이 포함됩니다.
     queryFn: generated.queryFn === skipToken ? undefined : generated.queryFn,
     initialPageParam: { path: { gatheringId } },
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-  });
+    getNextPageParam: (page: GatheringActivityResponse) => page.nextCursor ?? undefined,
+  };
+}
+
+function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
+  const flow = useFlow();
+  const { apiOptions, session } = useNativeAuthSession();
+  const client = useQueryClient();
+  const { isReset } = useQueryErrorResetBoundary();
+  const active = useScreenActiveContext();
+  const deletion = useStudyCertDelete(gatheringId);
+  const options = studyActivityOptions(gatheringId, apiOptions);
+  const query = useSuspenseInfiniteQuery(options);
   useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const { error } = query;
@@ -114,11 +134,20 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
     query.hasNextPage && !query.isFetching && !query.isFetchNextPageError,
     loadMore,
   );
-  return (
+  const activity = (
     <StudyActivity
+      onDeletePost={active ? deletion.onDeletePost : undefined}
+      deletingPostId={deletion.deletingPostId}
       studyId={gatheringId}
-      onOpenPost={(postId) => flow.push('StudyCertDetail', { gatheringId, postId })}
-      {...toStudyActivity(gatheringId, query.data.pages)}
+      onOpenPost={(postId) => {
+        client.removeQueries({ queryKey: readPostQueryKey({ path: { gatheringId, postId } }) });
+        flow.push('StudyCertDetail', { gatheringId, postId });
+      }}
+      {...toStudyActivity(
+        gatheringId,
+        query.data.pages,
+        query.isRefetchError ? undefined : session?.userId,
+      )}
       pagination={
         query.hasNextPage && (
           <VStack px="x5" py="x3" gap="x2" align="center">
@@ -138,7 +167,7 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
                   error instanceof ApiError &&
                   error.status === 400
                 ) {
-                  void client.resetQueries({ queryKey: generated.queryKey, exact: true });
+                  void client.resetQueries({ queryKey: options.queryKey });
                 } else {
                   loadMore();
                 }
@@ -151,5 +180,21 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
         )
       }
     />
+  );
+  return (
+    <>
+      {deletion.recovery}
+      {query.isRefetchError && (
+        <ActionButton
+          type="button"
+          variant="neutralWeak"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          활동 기록 다시 불러오기
+        </ActionButton>
+      )}
+      {activity}
+    </>
   );
 }

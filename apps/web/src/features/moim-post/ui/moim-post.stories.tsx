@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { IconDot3VerticalLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon } from '@yapp-plus/ui';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
-import { MoimPost, type MoimPostData } from '..';
+import { MoimPost, MoimPostDeleteDialog, type MoimPostData } from '..';
 
 const PHOTOS = Array.from({ length: 10 }, (_, index) => ({
   src: '/images/home/team-session-sample-photo.png',
@@ -91,4 +91,19 @@ export const TenPhotos: Story = {
       body: '함께 읽고 토론한 내용을 기록했어요.\n다음 주에 다시 만나요! '.repeat(15).slice(0, 500),
     },
   },
+};
+
+export const Deleting: Story = {
+  name: '활동 인증 삭제 중',
+  args: { post: STUDY },
+  render: () => (
+    <MoimPostDeleteDialog
+      postId={STUDY.id}
+      title="활동 인증을 삭제할까요?"
+      open
+      isPending
+      onDeletePost={() => {}}
+      onCancel={() => {}}
+    />
+  ),
 };

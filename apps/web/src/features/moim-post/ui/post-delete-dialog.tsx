@@ -8,6 +8,8 @@ export type MoimPostDeleteDialogProps = {
   postId: string;
   title: string;
   open: boolean;
+  /** 전송 중에는 취소하거나 같은 글을 다시 제출할 수 없습니다. */
+  isPending?: boolean;
   onDeletePost: (postId: string) => void;
   onCancel: () => void;
 };
@@ -17,14 +19,16 @@ export function MoimPostDeleteDialog({
   postId,
   title,
   open,
+  isPending = false,
   onDeletePost,
   onCancel,
 }: MoimPostDeleteDialogProps) {
   return (
     <AlertDialog.Root
       open={open}
+      closeOnEscape={!isPending}
       onOpenChange={(next) => {
-        if (!next) {
+        if (!next && !isPending) {
           onCancel();
         }
       }}
@@ -35,12 +39,19 @@ export function MoimPostDeleteDialog({
           <AlertDialog.Content>
             <AlertDialog.Header>
               <AlertDialog.Title>{title}</AlertDialog.Title>
-              <AlertDialog.Description>삭제한 게시물은 되돌릴 수 없어요.</AlertDialog.Description>
+              <AlertDialog.Description aria-live="polite">
+                {isPending ? '게시물을 삭제하고 있어요.' : '삭제한 게시물은 되돌릴 수 없어요.'}
+              </AlertDialog.Description>
             </AlertDialog.Header>
             <AlertDialog.Footer>
               <ResponsivePair gap="x2">
                 <AlertDialog.Action asChild>
-                  <ActionButton type="button" variant="neutralWeak" size="medium">
+                  <ActionButton
+                    type="button"
+                    variant="neutralWeak"
+                    size="medium"
+                    disabled={isPending}
+                  >
                     취소
                   </ActionButton>
                 </AlertDialog.Action>
@@ -48,7 +59,8 @@ export function MoimPostDeleteDialog({
                   type="button"
                   variant="criticalSolid"
                   size="medium"
-                  disabled={!open}
+                  disabled={!open || isPending}
+                  loading={isPending}
                   onClick={() => onDeletePost(postId)}
                 >
                   삭제

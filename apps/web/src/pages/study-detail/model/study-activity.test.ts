@@ -1,7 +1,26 @@
-/** 인증 댓글은 탈퇴 작성자를 익명화하고 수정 후에도 최초 작성 시각을 표시합니다. */
+/** 인증 글의 삭제 권한이 이름이나 열람 여부에 의존하지 않는지 확인합니다. */
+import { fakeGatheringActivityPostDetailResponse } from '@yapp-plus/api/generated/faker';
 import { expect, it, vi } from 'vitest';
+import { toCertificationComments, toCertificationPost } from './study-activity';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
-import { toCertificationComments } from './study-activity';
+
+it.each([
+  { authorId: 1, userId: 1, canWrite: false, isMine: true },
+  { authorId: 1, userId: 1, canWrite: undefined, isMine: true },
+  { authorId: 2, userId: 1, canWrite: true, isMine: false },
+  { authorId: null, userId: 1, canWrite: true, isMine: false },
+  { authorId: 1, userId: undefined, canWrite: true, isMine: false },
+])(
+  '삭제 불가 조건 · 작성자 $authorId 회원 $userId 쓰기 $canWrite',
+  ({ authorId, userId, canWrite, isMine }) => {
+    const post = { ...fakeGatheringActivityPostDetailResponse(), authorId };
+    expect(toCertificationPost('7', post, userId, canWrite ?? false)).toMatchObject({
+      isMine,
+      canDelete: false,
+      canEdit: false,
+    });
+  },
+);
 
 it('탈퇴 작성자의 이름과 프로필을 숨기고 본인 여부와 개별 권한을 구분한다', () => {
   const item = {

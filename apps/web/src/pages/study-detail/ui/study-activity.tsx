@@ -61,6 +61,8 @@ export type StudyActivityProps = {
   pagination?: ReactNode;
   /** 제공한 경우 본인 인증 중 삭제 허용된 게시물의 최종 확인만 전달합니다. */
   onDeletePost?: (postId: string) => void;
+  /** 삭제 요청 중인 글의 확인창만 잠급니다. */
+  deletingPostId?: string;
   /** 본인 인증 중 수정이 허용된 게시물의 ID만 전달합니다. */
   onEditPost?: (postId: string) => void;
 };
@@ -72,6 +74,7 @@ export function StudyActivity({
   posts,
   onOpenPost,
   onDeletePost,
+  deletingPostId,
   onEditPost,
   canCreateCertification,
   onCreateCertification,
@@ -155,6 +158,7 @@ export function StudyActivity({
                     post={post}
                     variant="list"
                     onDeletePost={onDeletePost}
+                    deletingPostId={deletingPostId}
                     onEditPost={onEditPost}
                   />
                 }
