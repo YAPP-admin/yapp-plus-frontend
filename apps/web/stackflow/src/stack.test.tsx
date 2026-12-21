@@ -1,4 +1,4 @@
-import { participantsQueryKey } from '@yapp-plus/api/generated';
+import { participantsQueryKey, read1InfiniteQueryKey } from '@yapp-plus/api/generated';
 import { useReducedMotion } from 'motion/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { seedPlugin } from '@seed-design/stackflow';
@@ -11,6 +11,8 @@ import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features
 import { TeamAttendancePhotoDraftProvider } from '@/pages/team-attendance-upload';
 import { apiBaseUrl, server } from '@/mocks/server';
 import {
+  fakeGatheringActivityPostResponse,
+  fakeGatheringActivityResponse,
   fakeSettlementDetailResponse,
   fakeUserTeamPhotoDetailResponse,
 } from '@yapp-plus/api/generated/faker';
@@ -2169,11 +2171,46 @@ const participants = [
   { name: '이야뿌', role: 'MEMBER', position: null, generationNumber: null },
 ];
 const participantUrl = `${apiBaseUrl}/api/gatherings/7/participants`;
+const activityUrl = `${apiBaseUrl}/api/gatherings/7/activity`;
+
+function activityWeekLabels() {
+  return screen.getAllByRole('listitem').map((item) => item.textContent);
+}
+
+function certification(id: number, week: number, authorName: string | null, body: string | null) {
+  return {
+    ...fakeGatheringActivityPostResponse(),
+    id,
+    authorId: 10,
+    week,
+    authorName,
+    createdAt: '2026-12-20T15:30:00Z',
+    body,
+    photoPreviewReferences: ['photo/4', 'photo/5', 'photo/6'],
+    photoCount: 5,
+    likeCount: 2,
+    commentCount: 1,
+  };
+}
 
 it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원래 목록으로 돌아온다', async () => {
   const loadParticipants = vi.fn<() => Response>(() =>
     HttpResponse.json({ ...gathering, participants }),
   );
+  let releaseActivity: (() => void) | undefined;
+  const activityReady = new Promise<void>((resolve) => {
+    releaseActivity = resolve;
+  });
+  const loadActivity = vi.fn<() => Promise<Response>>(async () => {
+    await activityReady;
+    return HttpResponse.json({
+      ...fakeGatheringActivityResponse(),
+      weeks: [{ week: 1, completed: false }],
+      items: [],
+      canWrite: true,
+      nextCursor: null,
+    });
+  });
   server.use(
     http.get(`${apiBaseUrl}/api/gatherings`, ({ request }) =>
       HttpResponse.json({
@@ -2193,6 +2230,7 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
       }),
     ),
     http.get(participantUrl, loadParticipants),
+    http.get(activityUrl, loadActivity),
   );
   window.history.replaceState({}, '', '/dining?tab=moim');
   renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
@@ -2207,8 +2245,19 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
   expect(detail.queryByText(/모집|문의/)).toBeNull();
   const rows = detail.getAllByRole('listitem');
   expect(rows.map((row) => row.textContent)).toEqual(['김야뿌Web', '김야뿌29기모임장', '이야뿌']);
+  expect(loadActivity).not.toHaveBeenCalled();
   await user.click(detail.getByRole('tab', { name: '활동 인증' }));
-  expect(await detail.findByText('아직 준비 중이에요')).toBeVisible();
+  try {
+    const loading = await detail.findByRole('region', { name: '활동 기록을 불러오고 있어요' });
+    expect(loading).toHaveAttribute('aria-busy', 'true');
+  } finally {
+    releaseActivity?.();
+  }
+  expect(await detail.findByText('아직 등록된 활동 인증이 없어요.')).toBeVisible();
+  expect(detail.getByRole('button', { name: '인증하기' })).toBeDisabled();
+  expect(detail.getByRole('button', { name: '인증하기' })).toHaveAccessibleDescription(
+    '활동 인증 등록은 아직 준비 중이에요.',
+  );
   await waitFor(() => expect(window.location.search).toBe('?tab=activity'));
   act(() => window.history.back());
   await waitFor(() =>
@@ -2216,6 +2265,101 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
   );
   await waitFor(() => expect(screen.getByRole('radio', { name: '소모임' })).toBeChecked());
 }, 20000);
+
+it('활동 순서와 첫 페이지 요약을 보존하고 재조회 후 완료 상태를 갱신한다', async () => {
+  const first = certification(3, 2, null, null);
+  const requests: (string | null)[] = [];
+  let refreshed = false;
+  let denied = false;
+  server.use(
+    http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
+    http.get(activityUrl, ({ request }) => {
+      const cursor = new URL(request.url).searchParams.get('cursor');
+      requests.push(cursor);
+      if (denied) {
+        return new HttpResponse(null, { status: 403 });
+      }
+      if (cursor && requests.length === 2) {
+        return new HttpResponse(null, { status: 503 });
+      }
+      const last = certification(1, 1, '이야뿌', '이전 주 기록');
+      let items = [first];
+      if (refreshed) {
+        items = [last];
+      } else if (cursor) {
+        items = [first, certification(2, 2, '김야뿌', '같은 주 기록'), last];
+      }
+      return HttpResponse.json({
+        ...fakeGatheringActivityResponse(),
+        // 추가 페이지의 요약과 권한으로 화면 전체를 덮어쓰지 않습니다.
+        weeks: [
+          { week: 1, completed: true },
+          { week: 2, completed: !cursor && !refreshed },
+        ],
+        canWrite: cursor !== null,
+        items,
+        nextCursor: cursor || refreshed ? null : 'page-2',
+      });
+    }),
+  );
+  window.history.replaceState({}, '', '/gatherings/7?tab=activity');
+  const { queryClient } = renderStack({ native: true, reducedMotion: true });
+  const post = await screen.findByRole(
+    'article',
+    { name: '탈퇴 사용자님의 활동 인증' },
+    { timeout: 10000 },
+  );
+  expect(within(post).getByText('사진 5장')).toBeVisible();
+  expect(within(post).getByText('12.21 (월) 00:30')).toBeVisible();
+  expect(within(post).getAllByRole('paragraph')).toHaveLength(1);
+  expect(post.querySelector('[src^="photo/"]')).toBeNull();
+  expect(within(post).queryByRole('button')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: '활동 인증 더 보기' }));
+  expect(await screen.findByText('활동 인증을 더 불러오지 못했어요.')).toBeVisible();
+  expect(post).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByText('이전 주 기록')).toBeVisible();
+  expect(requests).toEqual([null, 'page-2', 'page-2']);
+  expect(screen.getAllByRole('heading', { level: 3 }).map((item) => item.textContent)).toEqual([
+    '2주차',
+    '1주차',
+  ]);
+  expect(
+    screen
+      .getAllByRole('article', { name: /님의 활동 인증/ })
+      .map((item) => item.getAttribute('aria-label')),
+  ).toEqual(['탈퇴 사용자님의 활동 인증', '김야뿌님의 활동 인증', '이야뿌님의 활동 인증']);
+  expect(activityWeekLabels()).toEqual(['1주 활동 인증 완료', '2주 활동 인증 완료']);
+  expect(screen.queryByRole('button', { name: '인증하기' })).toBeNull();
+  refreshed = true;
+  const refetch = () =>
+    queryClient.refetchQueries({ queryKey: read1InfiniteQueryKey({ path: { gatheringId: '7' } }) });
+  await act(refetch);
+  await waitFor(() =>
+    expect(activityWeekLabels()).toEqual(['1주 활동 인증 완료', '2주 활동 인증 없음']),
+  );
+  expect(screen.queryByRole('heading', { name: '2주차' })).toBeNull();
+  denied = true;
+  await act(refetch);
+  expect(await screen.findByText('활동 기록을 볼 권한이 없어요')).toBeVisible();
+  expect(screen.queryByText('이전 주 기록')).toBeNull();
+}, 15000);
+
+it('활동 시작 전에는 안내를 표시하고 참여자 탭은 유지한다', async () => {
+  server.use(
+    http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
+    http.get(activityUrl, () =>
+      HttpResponse.json({ code: 'GATHERING_ACTIVITY_NOT_STARTED', message: null }, { status: 409 }),
+    ),
+  );
+  window.history.replaceState({}, '', '/gatherings/7?tab=activity');
+  renderStack({ native: true, reducedMotion: true });
+  expect(
+    await screen.findByText('아직 활동이 시작되지 않았어요.', {}, { timeout: 10000 }),
+  ).toBeVisible();
+  await userEvent.click(screen.getByRole('tab', { name: '참여자' }));
+  expect(screen.getByText('참여자 3 / 6명')).toBeVisible();
+}, 15000);
 
 it('실제 상세에 직접 진입하면 빈 명단도 표시하고 헤더로 모임 탭에 돌아간다', async () => {
   server.use(

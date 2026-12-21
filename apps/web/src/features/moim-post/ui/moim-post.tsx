@@ -12,6 +12,8 @@ export type MoimPostData = {
   createdAtLabel: string;
   body: string;
   photos: readonly { src: string; alt: string }[];
+  /** 미리보기 이미지가 없을 때 목록에 표시할 전체 사진 수입니다. */
+  photoCount?: number;
   likeCount: number;
   commentCount: number;
   isMine: boolean;
@@ -29,11 +31,11 @@ export type MoimPostProps = {
   reactions?: ReactNode;
   management?: ReactNode;
 } & (
-  | { variant: 'list'; onOpenPost: (postId: string) => void }
+  | { variant: 'list'; onOpenPost?: (postId: string) => void }
   | { variant: 'detail'; onOpenPost?: never }
 );
 
-/** 목록은 사진을 포함한 카드 전체로 상세를 열고, 상세는 인증에만 주차를 표시합니다. */
+/** 목록은 이동 콜백이 제공될 때 카드 전체로 상세를 열고, 상세는 인증에만 주차를 표시합니다. */
 export function MoimPost({
   post,
   variant,
@@ -88,6 +90,11 @@ export function MoimPost({
       </HStack>
       {photos.length > 0 && (
         <PostPhotos key={post.id} post={post} variant={variant} onSelectPhoto={onSelectPhoto} />
+      )}
+      {photos.length === 0 && !detail && (post.photoCount ?? 0) > 0 && (
+        <Text as="p" textStyle="t3Regular" color="fg.neutralSubtle">
+          사진 {post.photoCount}장
+        </Text>
       )}
       {body && (
         <Text as="p" textStyle={detail ? 't5Regular' : 't4Regular'} className={styles.body}>
