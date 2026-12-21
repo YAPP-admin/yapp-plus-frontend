@@ -138,6 +138,7 @@ export function createWebEventFilter(config: {
           ]
         : event.fingerprint?.map((value) => scrubDiagnosticText(value) ?? ''),
       tags: {
+        client_type: event.tags?.client_type,
         app: 'web',
         runtime: 'browser',
         screen,

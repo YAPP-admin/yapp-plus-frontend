@@ -1,18 +1,8 @@
 /** 웹 앱에서만 Sentry를 초기화하고 예상 밖 오류를 비동기로 전달합니다. */
 import * as Sentry from '@sentry/react';
+import { isYappPlusWebViewUserAgent } from '@yapp-plus/app-bridge';
 import { installApiDiagnostics } from './api-errors';
-import {
-  createWebEventFilter,
-  normalizeMonitoringUrl,
-  readWebMonitoringConfig,
-  scrubWebBreadcrumb,
-} from './policy';
-import {
-  scrubReplayEvent,
-  scrubWebLog,
-  scrubWebSpan,
-  webPrivacyIntegration,
-} from './observability';
+import { createWebEventFilter, readWebMonitoringConfig, scrubWebBreadcrumb } from './policy';
 
 let initialized = false;
 
@@ -26,26 +16,19 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
     if (!config) {
       return;
     }
+    const clientType = isYappPlusWebViewUserAgent(globalThis.navigator?.userAgent)
+      ? 'webview'
+      : 'browser';
     Sentry.init({
       ...config,
-      integrations: (defaults) => [
-        ...defaults.filter((integration) => !['Console', 'Dedupe'].includes(integration.name)),
-        webPrivacyIntegration(),
-        Sentry.browserTracingIntegration({
-          beforeStartSpan: (options) => ({
-            ...options,
-            name: normalizeMonitoringUrl(window.location.pathname),
-          }),
-        }),
+      initialScope: {
+        tags: { app: 'web', runtime: 'browser', client_type: clientType },
+        attributes: { client_type: clientType },
+      },
+      integrations: [
+        Sentry.browserTracingIntegration(),
         Sentry.browserProfilingIntegration(),
-        Sentry.replayIntegration({
-          maskAllText: true,
-          maskAllInputs: true,
-          blockAllMedia: true,
-          networkCaptureBodies: false,
-          networkDetailAllowUrls: [],
-          beforeAddRecordingEvent: scrubReplayEvent,
-        }),
+        Sentry.replayIntegration(),
       ],
       tracesSampleRate: 1,
       tracePropagationTargets: [],
@@ -53,10 +36,6 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
       profileLifecycle: 'trace',
       replaysSessionSampleRate: 1,
       replaysOnErrorSampleRate: 1,
-      sendClientReports: false,
-      beforeSendLog: scrubWebLog,
-      beforeSendMetric: () => null,
-      beforeSendSpan: scrubWebSpan,
       beforeBreadcrumb: scrubWebBreadcrumb,
       maxBreadcrumbs: 50,
       beforeSend: createWebEventFilter({
