@@ -22,7 +22,7 @@ export const header = style({
 });
 
 export const cover = style({
-  display: 'block',
+  selectors: { 'img&': { display: 'block' } },
   width: '100%',
   height: '180px',
   objectFit: 'cover',
@@ -41,7 +41,9 @@ export const indicator = style({
   '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 
-export const list = style({ listStyle: 'none' });
+// WebKit에서 목록 의미를 유지하면서 표식만 숨깁니다.
+export const list = style({ margin: 0, padding: 0, listStyleType: "''" });
+export const participant = style({ selectors: { '& + &': { marginTop: vars.$dimension.x3 } } });
 
 export const avatar = style({
   flexShrink: 0,

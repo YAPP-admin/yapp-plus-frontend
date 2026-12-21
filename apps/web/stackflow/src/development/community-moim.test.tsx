@@ -6,11 +6,15 @@ import { expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { CommunityMoim } from './community-moim';
+import { moimThumbnailUrl } from './moim-thumbnail';
 
 vi.mock('@/features/auth', () => ({
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
-vi.mock('@stackflow/react', () => ({ useActivity: () => ({ isActive: true }) }));
+vi.mock('@stackflow/react', () => ({
+  useActivity: () => ({ isActive: true }),
+  useFlow: () => ({ push: vi.fn<() => void>() }),
+}));
 
 it('비활성 화면에서는 요청하지 않고 첫 활성화 이후 탭 복귀 시 캐시를 유지한다', async () => {
   const requests = vi.fn<() => Response>(() => HttpResponse.json({ items: [], nextCursor: null }));
@@ -201,5 +205,13 @@ it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', 
     expect(new URLSearchParams(requests[1]).get('filter')).toBe('ALL');
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+it('목록과 상세에서 직접 표시할 수 있는 HTTPS 대표 이미지만 허용한다', () => {
+  const url = 'https://example.com/cover.jpg';
+  expect(moimThumbnailUrl(url)).toBe(url);
+  for (const ref of ['gathering/cover', 'http://example.com/cover.jpg', '']) {
+    expect(moimThumbnailUrl(ref)).toBeUndefined();
   }
 });

@@ -1,3 +1,4 @@
+import { participantsQueryKey } from '@yapp-plus/api/generated';
 import { useReducedMotion } from 'motion/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { seedPlugin } from '@seed-design/stackflow';
@@ -329,7 +330,7 @@ function renderStack({
       </SnackbarProvider>
     </QueryClientProvider>,
   );
-  return { ...view, actions };
+  return { ...view, actions, queryClient };
 }
 
 async function waitForTopHeading(name: string | RegExp) {
@@ -880,6 +881,7 @@ describe('Stackflow FSD 화면 연결', () => {
       'SignupComplete',
       'SignupUnregistered',
       'DevRoutes',
+      'StudyDetail',
       'MoimPreview',
       'StudyDetailPreview',
       'StudyCertComposePreview',
@@ -2151,4 +2153,145 @@ it.each([
   renderStack({ reducedMotion: true });
   const link = await screen.findByRole('link', { name: '모임 목록으로' }, { timeout: 10000 });
   expect(link).toHaveAttribute('href', expect.stringMatching(/^\/dev\/moim\/?$/));
+});
+
+const gathering = {
+  id: 7,
+  title: '웹 스터디',
+  subtitle: '함께 공부해요',
+  thumbnailReference: 'gathering/cover',
+  participantCount: 3,
+  capacity: 6,
+};
+const participants = [
+  { name: '김야뿌', role: 'MEMBER', position: 'WEB', generationNumber: null },
+  { name: '김야뿌', role: 'LEADER', position: null, generationNumber: 29 },
+  { name: '이야뿌', role: 'MEMBER', position: null, generationNumber: null },
+];
+const participantUrl = `${apiBaseUrl}/api/gatherings/7/participants`;
+
+it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원래 목록으로 돌아온다', async () => {
+  const loadParticipants = vi.fn<() => Response>(() =>
+    HttpResponse.json({ ...gathering, participants }),
+  );
+  server.use(
+    http.get(`${apiBaseUrl}/api/gatherings`, ({ request }) =>
+      HttpResponse.json({
+        items: [
+          {
+            ...gathering,
+            title:
+              new URL(request.url).searchParams.get('filter') === 'ALL'
+                ? '전체 목록'
+                : gathering.title,
+            type: 'GATHERING',
+            recruitmentStatus: 'CLOSED',
+            recruitmentClosesAt: '2026-12-20T15:00:00Z',
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+    http.get(participantUrl, loadParticipants),
+  );
+  window.history.replaceState({}, '', '/dining?tab=moim');
+  renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  const user = userEvent.setup();
+  await screen.findByRole('button', { name: /전체 목록/ }, { timeout: 10000 });
+  await user.click(screen.getByRole('radio', { name: '소모임' }));
+  await user.click(await screen.findByRole('button', { name: /웹 스터디/ }));
+  const detail = await waitForTopHeading(gathering.title);
+  expect(window.location.pathname).toBe('/gatherings/7');
+  expect(loadParticipants).toHaveBeenCalledTimes(1);
+  expect(detail.getByText('참여자 3 / 6명')).toBeVisible();
+  expect(detail.queryByText(/모집|문의/)).toBeNull();
+  const rows = detail.getAllByRole('listitem');
+  expect(rows.map((row) => row.textContent)).toEqual(['김야뿌Web', '김야뿌29기모임장', '이야뿌']);
+  await user.click(detail.getByRole('tab', { name: '활동 인증' }));
+  expect(await detail.findByText('아직 준비 중이에요')).toBeVisible();
+  await waitFor(() => expect(window.location.search).toBe('?tab=activity'));
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(window.location.pathname + window.location.search).toBe('/dining?tab=moim'),
+  );
+  await waitFor(() => expect(screen.getByRole('radio', { name: '소모임' })).toBeChecked());
+}, 20000);
+
+it('실제 상세에 직접 진입하면 빈 명단도 표시하고 헤더로 모임 탭에 돌아간다', async () => {
+  server.use(
+    http.get(participantUrl, () =>
+      HttpResponse.json({ ...gathering, participantCount: 0, participants: [] }),
+    ),
+    http.get(`${apiBaseUrl}/api/gatherings`, () =>
+      HttpResponse.json({ items: [], nextCursor: null }),
+    ),
+  );
+  window.history.replaceState({}, '', '/gatherings/7');
+  renderStack({ native: true, reducedMotion: true });
+  const detail = await waitForTopHeading(gathering.title);
+  expect(detail.getByText('참여자 0 / 6명')).toBeVisible();
+  expect(detail.queryByRole('listitem')).toBeNull();
+  await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
+  expect(await screen.findByText('아직 모임이 없어요.')).toBeVisible();
+  expect(window.location.pathname + window.location.search).toBe('/dining?tab=moim');
+}, 15000);
+
+it.each(['0', '-1', 'preview-study', '9007199254740992'])(
+  '소모임 ID %s를 서버에 전달하고 조회 실패를 처리한다',
+  async (id) => {
+    const request = vi.fn<() => Response>(() => new HttpResponse(null, { status: 404 }));
+    server.use(http.get(`${apiBaseUrl}/api/gatherings/:id/participants`, request));
+    window.history.replaceState({}, '', `/gatherings/${id}`);
+    renderStack({ native: true, reducedMotion: true });
+    expect(
+      await screen.findByRole('button', { name: '모임 목록으로' }, { timeout: 10000 }),
+    ).toBeVisible();
+    expect(request).toHaveBeenCalledOnce();
+  },
+);
+
+it.each([400, 404])('상세 조회 %i는 모임 목록 복귀를 제공한다', async (status) => {
+  server.use(http.get(participantUrl, () => new HttpResponse(null, { status })));
+  window.history.replaceState({}, '', '/gatherings/7');
+  renderStack({ native: true, reducedMotion: true });
+  expect(await screen.findByText('소모임을 찾을 수 없어요')).toBeVisible();
+  expect(screen.getByRole('button', { name: '모임 목록으로' })).toBeVisible();
+});
+
+it.each([
+  [403, '소모임을 볼 권한이 없어요'],
+  [503, '소모임을 불러오지 못했어요'],
+] as const)('상세 조회 %i 이후 수동으로 다시 확인한다', async (status, title) => {
+  server.use(
+    http.get(participantUrl, () => new HttpResponse(null, { status }), { once: true }),
+    http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
+  );
+  window.history.replaceState({}, '', '/gatherings/7');
+  renderStack({ native: true, reducedMotion: true });
+  expect(await screen.findByText(title)).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByText('모임장')).toBeVisible();
+});
+
+it('기존 명단의 일시적인 조회 실패는 유지하고 삭제가 확인되면 숨긴다', async () => {
+  let status = 200;
+  server.use(
+    http.get(participantUrl, () =>
+      status === 200
+        ? HttpResponse.json({ ...gathering, participants })
+        : new HttpResponse(null, { status }),
+    ),
+  );
+  window.history.replaceState({}, '', '/gatherings/7');
+  const { queryClient } = renderStack({ native: true, reducedMotion: true });
+  await screen.findByText('모임장');
+  const refresh = () =>
+    queryClient.refetchQueries({ queryKey: participantsQueryKey({ path: { gatheringId: '7' } }) });
+  status = 503;
+  await act(refresh);
+  expect(screen.getByText('모임장')).toBeVisible();
+  status = 404;
+  await act(refresh);
+  expect(await screen.findByText('소모임을 찾을 수 없어요')).toBeVisible();
+  expect(screen.queryByText('모임장')).toBeNull();
 });

@@ -1,6 +1,7 @@
 /** 개발 앱에서 인증된 회원의 모임 목록을 조회합니다. */
 import { Suspense, useEffect, useState, type ComponentProps } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
+import { useFlow } from '@stackflow/react';
 import { Box, VStack } from '@seed-design/react';
 import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
@@ -14,7 +15,9 @@ import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
+import { moimThumbnailUrl } from './moim-thumbnail';
 
+/** 개발 앱의 실데이터 목록에서만 보호된 상세로 이동합니다. */
 export function CommunityMoim() {
   return (
     <SnackbarProvider
@@ -37,6 +40,7 @@ function CommunityMoimContent() {
   }
   const { phase } = useNativeAuthSession();
   const snackbar = useSnackbarAdapter();
+  const flow = useFlow();
 
   useEffect(() => {
     if (!active) {
@@ -54,7 +58,13 @@ function CommunityMoimContent() {
   const props = {
     filter,
     onFilterChange: setFilter,
-    onSelect: () => showNotice('소모임 상세는 아직 준비 중이에요'),
+    onSelect: ({ type, id }: Pick<MoimListItem, 'type' | 'id'>) => {
+      if (type === 'study') {
+        flow.push('StudyDetail', { gatheringId: id });
+      } else {
+        showNotice('번개 상세는 아직 준비 중이에요');
+      }
+    },
     onCreateFlash: () => showNotice('번개 만들기는 아직 준비 중이에요'),
     hasBottomNavigation: true,
   };
@@ -132,21 +142,12 @@ function toMoimItem(card: GatheringCardResponse): MoimListItem {
   }).formatToParts(date);
   const value = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? '';
-  let imageUrl: string | undefined;
-  try {
-    const url = new URL(card.thumbnailReference);
-    if (url.protocol === 'https:') {
-      imageUrl = url.href;
-    }
-  } catch {
-    /* 이미지 참조가 URL이 아니면 기본 이미지를 사용합니다. */
-  }
   return {
     type: 'study',
     id: String(card.id),
     title: card.title,
     description: card.subtitle,
-    imageUrl,
+    imageUrl: moimThumbnailUrl(card.thumbnailReference),
     dateLabel: `${value('month')}.${value('day')} (${value('weekday')})`,
     time: `${value('hour')}:${value('minute')}`,
     recruitment: card.recruitmentStatus === 'RECRUITING' ? 'open' : 'closed',
@@ -158,7 +159,7 @@ function toMoimItem(card: GatheringCardResponse): MoimListItem {
 function CommunityMoimList(props: {
   filter: Exclude<MoimFilter, 'flash'>;
   onFilterChange: (filter: MoimFilter) => void;
-  onSelect: () => void;
+  onSelect: ComponentProps<typeof MoimListPage>['onSelect'];
   onCreateFlash: () => void;
   hasBottomNavigation: boolean;
 }) {
