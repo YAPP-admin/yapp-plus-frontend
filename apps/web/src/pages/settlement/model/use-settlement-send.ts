@@ -42,6 +42,9 @@ const PAYABLE_SETTLEMENT_DETAIL_SCHEMA = zSettlementDetailResponse
     isMe: z.literal(false),
   });
 
+/** 본인이 송금할 수 있는 정산으로 검증한 상세 응답입니다. */
+export type PayableSettlement = z.infer<typeof PAYABLE_SETTLEMENT_DETAIL_SCHEMA>;
+
 /** 불러온 페이지의 본인 송금 대상만 상세 조회합니다. 다음 페이지가 있으면 합계는 전체 금액이 아닙니다. */
 export function useSettlementSend(afterpartyId: number) {
   const { apiOptions } = useNativeAuthSession();
@@ -78,9 +81,16 @@ export function useSettlementSend(afterpartyId: number) {
     shouldThrowQueryError(query, shouldRethrow),
   );
   useThrowQueryError({ error: failure?.error, isFetching: false, data: failure?.data });
+  const payableSettlements = settlementDetailQueries.map(({ data }) => data);
+  const unpaid = payableSettlements.filter(({ paymentStatus }) => paymentStatus === 'UNPAID');
   return {
     settlementListQuery,
-    payableSettlements: settlementDetailQueries.map(({ data }) => data),
+    payableSettlements,
+    paymentSummary: {
+      pendingCount: unpaid.length,
+      pendingAmount: unpaid.reduce((sum, { myAmount }) => sum + myAmount, 0),
+      paidCount: payableSettlements.length - unpaid.length,
+    },
     hasSettlementDetailError: settlementDetailQueries.some((query) => query.isError),
   };
 }
