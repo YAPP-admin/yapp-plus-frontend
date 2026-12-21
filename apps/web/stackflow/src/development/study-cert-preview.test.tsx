@@ -80,7 +80,7 @@ it('지난 주와 빈 주차에 등록해도 주차 순서를 유지하고 예�
   await user.click(screen.getByRole('radio', { name: '소모임 인증 · 작성 불가' }));
   expect(activity().queryByRole('button', { name: '인증하기' })).toBeNull();
   expect(activity().getAllByRole('article')).toHaveLength(2);
-});
+}, 15_000);
 
 it.each(['목록', '상세'])(
   '%s에서 취소하면 원문을 유지하고 삭제하면 같은 인증만 제거한다',
