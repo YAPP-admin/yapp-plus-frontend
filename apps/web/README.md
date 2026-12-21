@@ -80,6 +80,10 @@ Sentry Explore에서 `environment:production client_type:webview`로 앱 성능�
 `span.op:ui.webvital.lcp`를 추가합니다. 실제 검색 가능 여부와 최초 적용 릴리즈는 배포 후
 확인하며, 속성이 없는 이전 데이터는 구분되지 않습니다.
 
+수집 제어에는 Sentry의 `dataCollection`과 Replay 설정을 사용합니다. 앱에서 오류·로그·URL을
+다시 정제하지 않습니다. Console 인자, 오류 문구, scope와 URL에 개인정보나 인증값을 넣지 않습니다.
+생성 API 오류는 `api_endpoint` 템플릿으로 비교합니다. HTTP span의 `url.path`에는 실제 ID가 남을 수 있습니다.
+
 Replay는 SDK 기본값으로 선택지 문구와 입력값을 마스킹하고 미디어를 차단합니다.
 Replay의 `networkDetailAllowUrls` 기본값은 빈 배열이므로 요청·응답 본문은 수집하지 않습니다.
 URL을 추가하면 기본적으로 본문도 기록되며 `dataCollection.httpBodies`로 차단되지 않습니다.

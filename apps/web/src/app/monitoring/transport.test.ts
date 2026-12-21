@@ -1,13 +1,14 @@
 /** SDK 전송 데이터에서 실행 환경과 진단 속성, 세션의 회원 연결을 확인합니다. */
 import * as Sentry from '@sentry/react';
+import { QueryClient } from '@tanstack/react-query';
+import { ApiError } from '@yapp-plus/api';
 import { find7 } from '@yapp-plus/api/generated';
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
+import { nativeSessionQueryKey } from '@/features/auth';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { initializeWebMonitoring, reportWebError } from './index';
-import { QueryClient } from '@tanstack/react-query';
-import { nativeSessionQueryKey } from '@/features/auth';
 import { bindWebMonitoringUser } from './user';
 
 const { envelopes } = vi.hoisted(() => {
@@ -58,6 +59,14 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
   const client = new QueryClient();
   const stop = bindWebMonitoringUser(client);
   client.setQueryData(nativeSessionQueryKey, { status: 'REVIEW_REQUIRED', userId: 202 });
+  Sentry.setTag('feature', 'schedule');
+  Sentry.setContext('cache', { hit: true });
+  Sentry.setExtra('retry_count', 2);
+  Sentry.addBreadcrumb({
+    category: 'console',
+    message: 'schedule.retry',
+    data: { arguments: ['schedule.retry', 2] },
+  });
   Sentry.logger.info('일정 조회 성공', { operation: 'schedule.load' });
   Sentry.metrics.count('schedule.load', 1);
   Sentry.startSpan(
@@ -76,6 +85,7 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
   error.stack = `Error: readMember failed\n    at render (${window.location.origin}/assets/app.js:12:34)`;
   reportWebError(error);
   Sentry.captureException(error);
+  reportWebError(new ApiError(401, {}));
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () =>
       HttpResponse.json({ generationId: 1, generationNumber: 1, sessions: [null] }),
@@ -92,7 +102,16 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
   const events = envelopes.flatMap(([, items]) =>
     items.filter(([header]) => header.type === 'event'),
   );
-  expect(events).toHaveLength(2);
+  expect(events).toHaveLength(3);
+  expect(events[0]?.[1]).toMatchObject({
+    tags: { feature: 'schedule', client_type: 'webview', screen: '/my' },
+    contexts: { cache: { hit: true } },
+    extra: { retry_count: 2 },
+    breadcrumbs: expect.arrayContaining([
+      expect.objectContaining({ category: 'console', data: { arguments: ['schedule.retry', 2] } }),
+    ]),
+  });
+  expect(events[1]?.[1]).toMatchObject({ tags: { http_status: 401 } });
   const apiEvent = events.find(([, body]) => JSON.stringify(body).includes('response_validation'));
   expect(apiEvent?.[1]).toMatchObject({
     tags: {

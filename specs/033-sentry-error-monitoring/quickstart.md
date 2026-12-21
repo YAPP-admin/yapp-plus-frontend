@@ -87,3 +87,10 @@ SDK 결함은 수정 바이너리를 배포한다. 운영 롤백 시험은 대�
 - 빌드 DSN과 runtime DSN은 같은 관리자 프로젝트를 가리킨다. DSN을 교체하면 yapp-plus의 빌드용 값과 yapp-plus-admin/prd의 runtime 값을 함께 바꾼다. Doppler 연결과 sync는 원격 설정이며 코드만으로 완료 처리하지 않는다.
 - Cloudflare 개발 runtime은 기존 wrangler --var로 서버 활성화·환경·release·DSN을 전달한다. 공식 Workers 자동 sync는 없으며 Pages 연동으로 대체하지 않는다.
 - Preview는 Node에서도 VERCEL_ENV=preview이면 수집하지 않는다. 수집 문제는 설정 비활성화와 이전 정상 플랫폼 배포로 복구한다. 실제 배포·롤백은 별도 승인 범위다.
+
+## 회원 웹의 SDK 기본 수집 검증 (YAP-244)
+
+회원 웹은 앞의 공통 절차에서 앱 자체 정제·4xx 제외 기대를 적용하지 않는다.
+`pnpm --filter @yapp-plus/web exec vitest run src/app/monitoring`으로 scope와 API 진단을 확인한다.
+일반 브라우저와 앱에서 릴리즈별로 `client_type`을 확인하고, Replay에서 고정 선택지 문구와
+자유 입력이 모두 마스킹되는지 확인한다. Console 인자와 동적 경로는 SDK 전송 데이터에 남을 수 있으므로 가상 값만 사용한다.

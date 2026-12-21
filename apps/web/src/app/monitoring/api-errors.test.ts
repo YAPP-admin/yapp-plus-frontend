@@ -6,16 +6,10 @@ import { afterAll, expect, it } from 'vitest';
 import { z } from 'zod';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { getApiDiagnostic, installApiDiagnostics } from './api-errors';
-import { createWebEventFilter } from './policy';
+import { webErrorContext } from './policy';
 
 const uninstall = installApiDiagnostics();
 afterAll(uninstall);
-const filter = createWebEventFilter({
-  environment: 'development',
-  release: 'test',
-  pathname: () => '/schedule',
-  online: () => true,
-});
 
 it('200 응답의 검증 오류는 필드와 API만 남기고 배열 위치가 달라도 같은 이슈로 묶는다', async () => {
   const schema = z.object({ sessions: z.array(z.object({ endTime: z.string() })) });
@@ -45,13 +39,10 @@ it('200 응답의 검증 오류는 필드와 API만 남기고 배열 위치가 �
       issueCount: 1,
       issues: [`invalid_type: sessions.${index}.endTime`],
     });
-    const event = filter(
-      { type: undefined, exception: { values: [{ type: 'ZodError', value: 'private-response' }] } },
-      { originalException: result.error },
-    );
-    expect(event?.tags).toMatchObject({ error_kind: 'response_validation', http_status: 200 });
+    const event = webErrorContext(result.error);
+    expect(event.tags).toMatchObject({ error_kind: 'response_validation', http_status: 200 });
     expect(JSON.stringify(event)).not.toContain('private-response');
-    fingerprints.push(event?.fingerprint);
+    fingerprints.push(event.fingerprint);
   }
   expect(fingerprints[0]).toEqual(fingerprints[1]);
 });
@@ -67,20 +58,20 @@ it('HTTP 오류는 원본 상태·본문을 보존하고 동적 ID를 경로 템
     const result = await find5({ path: { sessionId }, throwOnError: false, retry: 0 });
     expect(result.error).toBeInstanceOf(ApiError);
     expect(result.error).toMatchObject({ status: 500, body: { secret: 'private-body' } });
-    const event = filter({ type: undefined }, { originalException: result.error });
-    expect(event?.contexts?.api).toEqual({
+    const event = webErrorContext(result.error);
+    expect(event.contexts?.api).toEqual({
       kind: 'http',
       method: 'GET',
       endpoint: '/api/sessions/{sessionId}/team-members',
       status: 500,
     });
     expect(JSON.stringify(event)).not.toContain('private-body');
-    fingerprints.push(event?.fingerprint);
+    fingerprints.push(event.fingerprint);
   }
   expect(fingerprints[0]).toEqual(fingerprints[1]);
 });
 
-it('401 인증 오류와 취소는 수집하지 않고 일반 변환 오류의 객체도 교체하지 않는다', async () => {
+it('401·취소도 보고할 수 있고 변환 오류의 객체와 기본 그룹화를 유지한다', async () => {
   server.use(
     http.post(`${apiBaseUrl}/api/auth/session-renewals`, () =>
       HttpResponse.json({}, { status: 401 }),
@@ -93,18 +84,16 @@ it('401 인증 오류와 취소는 수집하지 않고 일반 변환 오류의 �
   });
   expect(result.error).toBeInstanceOf(ApiError);
   expect(result.error).toHaveProperty('status', 401);
-  expect(filter({ type: undefined }, { originalException: result.error })).toBeNull();
+  expect(webErrorContext(result.error).tags).toMatchObject({ http_status: 401 });
   const error = new TypeError('변환 실패');
   await expect(
     find7({ throwOnError: true, responseTransformer: () => Promise.reject(error) }),
   ).rejects.toBe(error);
-  expect(filter({ type: undefined }, { originalException: error })?.fingerprint?.[0]).toBe(
-    '{{ default }}',
-  );
+  expect(webErrorContext(error).fingerprint?.[0]).toBe('{{ default }}');
   const controller = new AbortController();
   controller.abort();
   const cancelled = await find7({ signal: controller.signal, throwOnError: false });
-  expect(filter({ type: undefined }, { originalException: cancelled.error })).toBeNull();
+  expect(cancelled.error).toMatchObject({ name: 'AbortError' });
 });
 
 it('네트워크 오류에는 상태를 만들지 않고 API 밖 검증에는 요청 정보를 붙이지 않는다', async () => {

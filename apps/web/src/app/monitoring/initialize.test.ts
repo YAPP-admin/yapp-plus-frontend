@@ -48,12 +48,20 @@ it('비활성 실행·재초기화·보고 실패에서도 앱 초기화와 오�
       profileLifecycle: 'trace',
       replaysSessionSampleRate: 1,
       replaysOnErrorSampleRate: 1,
-      maxBreadcrumbs: 50,
+      dataCollection: expect.objectContaining({
+        userInfo: false,
+        cookies: false,
+        httpHeaders: false,
+        httpBodies: [],
+        urlQueryParams: false,
+      }),
     }),
   );
   expect(Sentry.replayIntegration).toHaveBeenCalledWith();
   reportWebError(error);
-  expect(Sentry.captureException).toHaveBeenCalledWith(error);
+  expect(Sentry.captureException).toHaveBeenCalledWith(error, {
+    tags: { screen: window.location.pathname },
+  });
   vi.mocked(Sentry.captureException).mockImplementationOnce(() => {
     throw new Error('SDK 보고 실패');
   });
