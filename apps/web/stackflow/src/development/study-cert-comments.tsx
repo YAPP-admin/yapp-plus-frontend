@@ -6,7 +6,7 @@ import { readInfiniteOptions } from '@yapp-plus/api/generated';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import type { FallbackProps } from 'react-error-boundary';
 import { useNativeAuthSession } from '@/features/auth';
-import { MoimPostComments } from '@/features/moim-post';
+import { MoimPostCommentsLoading, MoimPostComments } from '@/features/moim-post';
 import { toCertificationComments } from '@/pages/study-detail';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
@@ -72,11 +72,7 @@ function CommentList({ gatheringId, postId, totalCount }: Props) {
     loadMore,
   );
   if (!data) {
-    return (
-      <VStack as="output" p="x5">
-        댓글을 불러오고 있어요.
-      </VStack>
-    );
+    return <MoimPostCommentsLoading />;
   }
   return (
     <>

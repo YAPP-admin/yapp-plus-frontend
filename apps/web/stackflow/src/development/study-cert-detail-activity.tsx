@@ -14,13 +14,14 @@ import { ApiError } from '@yapp-plus/api';
 import { read1InfiniteQueryKey, readPostOptions } from '@yapp-plus/api/generated';
 import { ActionButton } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
+import { MoimPostReactions } from '@/features/moim-post';
 import {
+  StudyCertLoading,
   StudyCertDetail,
   StudyCertHeader,
   toCertificationPost,
   useStudyCertDelete,
 } from '@/pages/study-detail';
-import { MoimPostReactions } from '@/features/moim-post';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { ErrorState } from '@/shared/ui/error-state';
@@ -61,7 +62,7 @@ export function StudyCertDetailActivity() {
           resetKeys={[gatheringId, postId]}
           fallbackRender={renderPostError.bind(null, gatheringId, back)}
         >
-          <Suspense fallback={<PostLoading onBack={back} />}>
+          <Suspense fallback={<StudyCertLoading onBack={back} />}>
             <PostContent
               deletion={deletion}
               gatheringId={gatheringId}
@@ -126,17 +127,6 @@ function renderPostError(
   );
 }
 
-function PostLoading({ onBack }: Pick<Props, 'onBack'>) {
-  return (
-    <>
-      <StudyCertHeader onBack={onBack} />
-      <VStack as="output" p="x5">
-        활동 인증을 불러오고 있어요.
-      </VStack>
-    </>
-  );
-}
-
 function PostWithActivityPermission({
   gatheringId,
   render,
@@ -193,7 +183,7 @@ function PostContent({
     photoRefresh.mutate();
   }
   if (photoRefresh.isPending) {
-    return <PostLoading onBack={onBack} />;
+    return <StudyCertLoading onBack={onBack} />;
   }
   if (photoRefresh.isError || hasRepeatedPhotoFailure) {
     return (

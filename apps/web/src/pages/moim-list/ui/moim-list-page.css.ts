@@ -6,12 +6,11 @@ import plusIcon from './plus.svg';
 export const list = style({
   margin: 0,
   padding: 0,
-  paddingBottom: '80px',
   // WebKit에서 목록 의미를 유지하면서 표식만 숨깁니다.
   listStyleType: "''",
 });
 
-export const card = style({
+export const cardLayout = style({
   display: 'flex',
   alignItems: 'flex-start',
   gap: vars.$dimension.x3_5,
@@ -19,15 +18,21 @@ export const card = style({
   padding: `${vars.$dimension.x4} 0`,
   border: 0,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  background: 'transparent',
-  textAlign: 'start',
-  cursor: 'pointer',
-  ':focus-visible': {
-    outline: `2px solid ${vars.$color.stroke.focusRing}`,
-    outlineOffset: 2,
-  },
-  ':active': { background: vars.$color.bg.neutralSubtle },
 });
+
+export const card = style([
+  cardLayout,
+  {
+    background: 'transparent',
+    textAlign: 'start',
+    cursor: 'pointer',
+    ':focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outlineOffset: 2,
+    },
+    ':active': { background: vars.$color.bg.neutralSubtle },
+  },
+]);
 
 export const thumbnail = style({
   flexShrink: 0,
@@ -47,6 +52,18 @@ export const description = style({
   textOverflow: 'ellipsis',
 });
 export const count = style({ marginInlineStart: 'auto', whiteSpace: 'nowrap' });
+
+export const preparation = style({
+  isolation: 'isolate',
+  background: vars.$color.bg.layerDefault,
+});
+
+// 원본 PNG의 흰 바탕이 다크 모드에서 사각형으로 드러나지 않도록 합니다.
+export const preparationImage = style({
+  '@media': {
+    '(prefers-color-scheme: dark)': { filter: 'invert(1)', mixBlendMode: 'screen' },
+  },
+});
 
 export const createButton = style({
   selectors: {

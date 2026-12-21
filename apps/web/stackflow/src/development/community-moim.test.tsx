@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
+import { fakeGatheringCardResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { CommunityMoim } from './community-moim';
@@ -70,6 +71,8 @@ it('서버 필터별 목록을 요청하고 번개에는 요청하지 않는다'
       <CommunityMoim />
     </QueryClientProvider>,
   );
+  expect(screen.getByRole('region', { name: '모임을 불러오고 있어요', busy: true })).toBeVisible();
+  expect(screen.queryByText('아직 모임이 없어요.')).toBeNull();
   expect(await screen.findByText('전체 모임')).toBeVisible();
   expect(screen.getByText(/12\.21/)).toBeVisible();
   expect(screen.queryByText(/undefined기/)).not.toBeInTheDocument();
@@ -78,6 +81,9 @@ it('서버 필터별 목록을 요청하고 번개에는 요청하지 않는다'
   expect(await screen.findByText('소모임 결과')).toBeVisible();
   await user.click(screen.getByRole('radio', { name: '번개' }));
   expect(screen.getByText('번개는 아직 준비 중이에요.')).toBeVisible();
+  expect(screen.queryByRole('region', { busy: true })).toBeNull();
+  await user.click(screen.getByRole('button', { name: '번개 만들기' }));
+  expect(await screen.findByText('번개 만들기는 아직 준비 중이에요')).toBeVisible();
   await waitFor(() => expect(requests).toEqual(['ALL', 'GATHERING']));
 });
 
@@ -121,13 +127,15 @@ it('새 필터를 불러올 때 기존 결과 대신 로딩을 보이고 캐시�
   expect(await screen.findByText('전체 결과')).toBeVisible();
   const user = userEvent.setup();
   await user.click(screen.getByRole('radio', { name: '소모임' }));
-  expect(screen.getByText('모임을 불러오고 있어요.')).toBeVisible();
+  expect(screen.getByRole('region', { name: '모임을 불러오고 있어요', busy: true })).toBeVisible();
+  expect(screen.getByRole('radio', { name: '소모임' })).toBeChecked();
+  expect(screen.queryByText('모임을 불러오고 있어요.')).toBeNull();
   expect(screen.queryByText('전체 결과')).not.toBeVisible();
   release?.();
   expect(await screen.findByText('소모임 결과')).toBeVisible();
   await user.click(screen.getByRole('radio', { name: '전체' }));
   expect(screen.getByText('전체 결과')).toBeVisible();
-  expect(screen.queryByText('모임을 불러오고 있어요.')).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { busy: true })).toBeNull();
 });
 
 it('첫 페이지 실패 후 같은 필터를 유지하며 다시 조회한다', async () => {
@@ -155,6 +163,10 @@ it('첫 페이지 실패 후 같은 필터를 유지하며 다시 조회한다',
 
 it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', async () => {
   const requests: string[] = [];
+  let release: (() => void) | undefined;
+  const nextPage = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   let observerCallback: IntersectionObserverCallback | undefined;
   vi.stubGlobal(
     'IntersectionObserver',
@@ -169,12 +181,26 @@ it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', 
   );
   try {
     server.use(
-      http.get(`${apiBaseUrl}/api/gatherings`, ({ request }) => {
+      http.get(`${apiBaseUrl}/api/gatherings`, async ({ request }) => {
         const url = new URL(request.url);
         requests.push(url.search);
+        const next = url.searchParams.has('cursor');
+        if (next) {
+          await nextPage;
+        }
         return HttpResponse.json({
-          items: [],
-          nextCursor: url.searchParams.has('cursor') ? null : 'page-two',
+          items: [
+            {
+              ...fakeGatheringCardResponse(),
+              id: next ? 2 : 1,
+              participantCount: 2,
+              capacity: 5,
+              title: next ? '두 번째 모임' : '첫 번째 모임',
+              thumbnailReference: '',
+              recruitmentClosesAt: '2026-12-20T15:00:00Z',
+            },
+          ],
+          nextCursor: next ? null : 'page-two',
         });
       }),
     );
@@ -200,10 +226,19 @@ it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', 
       ],
       new IntersectionObserver(() => {}),
     );
-    await waitFor(() => expect(requests).toHaveLength(2));
+    const loading = await screen.findByRole('region', {
+      name: '모임을 더 불러오고 있어요',
+      busy: true,
+    });
+    expect(screen.getByText('첫 번째 모임')).toBeVisible();
+    release?.();
+    expect(await screen.findByText('두 번째 모임')).toBeVisible();
+    expect(loading).not.toBeInTheDocument();
+    expect(requests).toHaveLength(2);
     expect(new URLSearchParams(requests[1]).get('cursor')).toBe('page-two');
     expect(new URLSearchParams(requests[1]).get('filter')).toBe('ALL');
   } finally {
+    release?.();
     vi.unstubAllGlobals();
   }
 });

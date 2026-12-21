@@ -8,7 +8,13 @@ import { ApiError } from '@yapp-plus/api';
 import { list5InfiniteOptions, type GatheringCardResponse } from '@yapp-plus/api/generated';
 import { ActionButton, Snackbar, SnackbarProvider, Text, useSnackbarAdapter } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
-import { MoimListPage, type MoimFilter, type MoimListItem } from '@/pages/moim-list';
+import {
+  FlashPreparation,
+  MoimListLoading,
+  MoimListPage,
+  type MoimFilter,
+  type MoimListItem,
+} from '@/pages/moim-list';
 import { useScreenActiveContext, useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
@@ -69,17 +75,7 @@ function CommunityMoimContent() {
     hasBottomNavigation: true,
   };
   if (filter === 'flash') {
-    return (
-      <MoimListPage
-        {...props}
-        items={[]}
-        content={
-          <Text as="p" textStyle="t4Regular">
-            번개는 아직 준비 중이에요.
-          </Text>
-        }
-      />
-    );
+    return <MoimListPage {...props} items={[]} content={<FlashPreparation />} />;
   }
   if (phase !== 'SIGNED_IN') {
     return (
@@ -94,25 +90,18 @@ function CommunityMoimContent() {
       />
     );
   }
+  const loading = (
+    <MoimListPage {...props} items={[]} content={<MoimListLoading filter={filter} />} />
+  );
   if (!active && !visited) {
-    return <MoimListPage {...props} items={[]} content={<MoimListLoading />} />;
+    return loading;
   }
   return (
     <LocalErrorBoundary resetKeys={[filter]} fallbackRender={renderMoimError.bind(null, props)}>
-      <Suspense fallback={<MoimListPage {...props} items={[]} content={<MoimListLoading />} />}>
+      <Suspense fallback={loading}>
         <CommunityMoimList {...props} filter={filter} />
       </Suspense>
     </LocalErrorBoundary>
-  );
-}
-
-function MoimListLoading() {
-  return (
-    <VStack as="output">
-      <Text as="span" textStyle="t4Regular">
-        모임을 불러오고 있어요.
-      </Text>
-    </VStack>
   );
 }
 
@@ -190,13 +179,7 @@ function CommunityMoimList(props: {
       items={items}
       footer={
         <>
-          {query.isFetchingNextPage && (
-            <VStack as="output">
-              <Text as="span" textStyle="t4Regular">
-                모임을 더 불러오고 있어요.
-              </Text>
-            </VStack>
-          )}
+          {query.isFetchingNextPage && <MoimListLoading filter={props.filter} more />}
           {query.isFetchNextPageError && (
             <VStack role="alert" gap="x2">
               <Text as="p" textStyle="t4Regular">

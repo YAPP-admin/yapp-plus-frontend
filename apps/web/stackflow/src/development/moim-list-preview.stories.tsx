@@ -1,12 +1,20 @@
 /** 검수 화면과 같은 입력으로 필터 전환과 선택 결과를 확인합니다. */
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { MoimListPreview } from './moim-list-preview';
+import { VStack } from '@seed-design/react';
+import { getPreviewItems, MoimListPreview } from './moim-list-preview';
 import { DEFAULT_MOIM_SCENARIO } from './moim-preview-scenarios';
-import { MoimListPage } from '@/pages/moim-list';
+import { FlashPreparation, MoimListLoading, MoimListPage } from '@/pages/moim-list';
 
 const meta = {
   title: '웹/모임 목록',
   component: MoimListPreview,
+  decorators: [
+    (Story) => (
+      <VStack minHeight="100dvh" bg="bg.layerDefault">
+        <Story />
+      </VStack>
+    ),
+  ],
   args: { scenario: DEFAULT_MOIM_SCENARIO },
 } satisfies Meta<typeof MoimListPreview>;
 export default meta;
@@ -17,6 +25,34 @@ export const Study: Story = { args: { initialFilter: 'study' } };
 export const Flash: Story = { args: { initialFilter: 'flash' } };
 export const Empty: Story = {
   args: { scenario: { ...DEFAULT_MOIM_SCENARIO, data: { kind: 'empty' } } },
+};
+
+const ACTIONS = { onFilterChange: () => {}, onSelect: () => {}, onCreateFlash: () => {} };
+
+export const InitialLoading: Story = {
+  name: '전체 · 첫 조회',
+  render: () => (
+    <MoimListPage {...ACTIONS} items={[]} filter="all" content={<MoimListLoading filter="all" />} />
+  ),
+};
+
+export const MoreLoading: Story = {
+  name: '소모임 · 추가 조회',
+  render: ({ scenario }) => (
+    <MoimListPage
+      {...ACTIONS}
+      items={getPreviewItems(scenario.data)}
+      filter="study"
+      footer={<MoimListLoading filter="study" more />}
+    />
+  ),
+};
+
+export const FlashPending: Story = {
+  name: '번개 · 준비 중',
+  render: () => (
+    <MoimListPage {...ACTIONS} items={[]} filter="flash" content={<FlashPreparation />} />
+  ),
 };
 
 export const MissingImage: Story = {
@@ -36,9 +72,7 @@ export const MissingImage: Story = {
         },
       ]}
       filter="all"
-      onFilterChange={() => {}}
-      onSelect={() => {}}
-      onCreateFlash={() => {}}
+      {...ACTIONS}
     />
   ),
 };

@@ -10,7 +10,8 @@ import {
 import type { StudyDetail, StudyDetailTab } from '../model/study-detail';
 import { studyDetailFixture } from '../model/study-detail.fixture';
 import { StudyDetailPage } from './study-detail-page';
-import { MoimPostComments, MoimPostReactions } from '@/features/moim-post';
+import { StudyCertLoading, StudyDetailLoading } from './study-detail-loading';
+import { MoimPostComments, MoimPostCommentsLoading, MoimPostReactions } from '@/features/moim-post';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import { StudyCertDetail } from './study-cert-detail';
 import { StudyActivity, StudyActivityLoading } from './study-activity';
@@ -93,6 +94,26 @@ const meta = {
 } satisfies Meta<typeof StudyExample>;
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const DetailLoading: Story = {
+  name: '소모임 상세 · 첫 조회',
+  render: () => <StudyDetailLoading onBack={() => {}} />,
+};
+
+export const CertificationLoading: Story = {
+  name: '인증 상세 · 첫 조회',
+  render: () => <StudyCertLoading onBack={() => {}} />,
+};
+
+export const CommentsLoading: Story = {
+  name: '인증 상세 · 댓글 조회',
+  render: () => (
+    <>
+      <StudyCertDetail post={studyActivityPostsFixture[0]} onBack={() => {}} />
+      <MoimPostCommentsLoading />
+    </>
+  ),
+};
 
 export const Recruiting: Story = { name: '모집 중' };
 export const Closed: Story = {
