@@ -217,27 +217,35 @@ export const ManyParticipants: Story = {
   },
 };
 
+function CertificationReactionsExample({ pending = false }: { pending?: boolean }) {
+  const post = studyActivityPostsFixture[0];
+  const [liked, setLiked] = useState(true);
+  return (
+    <StudyCertDetail
+      post={post}
+      onBack={() => {}}
+      reactions={
+        <MoimPostReactions
+          postId={post.id}
+          liked={liked}
+          likeCount={liked ? post.likeCount : post.likeCount - 1}
+          commentCount={post.commentCount}
+          canLike={!pending}
+          onToggleLike={() => setLiked(!liked)}
+        />
+      }
+    />
+  );
+}
+
 export const CertificationWithReactions: Story = {
-  name: '인증 상세 · 좋아요 선택',
-  render: () => {
-    const post = studyActivityPostsFixture[1];
-    return (
-      <StudyCertDetail
-        post={post}
-        onBack={() => {}}
-        reactions={
-          <MoimPostReactions
-            postId={post.id}
-            liked
-            likeCount={post.likeCount}
-            commentCount={post.commentCount}
-            canLike={false}
-            onToggleLike={() => {}}
-          />
-        }
-      />
-    );
-  },
+  name: '인증 상세 · 좋아요 선택과 취소',
+  render: () => <CertificationReactionsExample />,
+};
+
+export const CertificationLikePending: Story = {
+  name: '인증 상세 · 좋아요 취소 처리 중',
+  render: () => <CertificationReactionsExample pending />,
 };
 
 export const CertificationReadOnly: Story = {
