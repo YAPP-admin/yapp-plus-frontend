@@ -2689,9 +2689,9 @@ it('비멤버의 연속 탭을 막고 좋아요 추가·취소 결과를 목록�
     );
   await open();
   const button = await screen.findByRole('button', { name: '좋아요 2', pressed: false });
-  fireEvent.click(button);
-  fireEvent.click(button);
+  await user.click(button);
   await waitFor(() => expect(button).toBeDisabled());
+  await user.click(button);
   expect(button).toHaveAttribute('aria-pressed', 'true');
   expect(button).toHaveAccessibleName('좋아요 3');
   expect(add).not.toHaveBeenCalled();
