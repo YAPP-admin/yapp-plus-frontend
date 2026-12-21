@@ -1,12 +1,13 @@
 /** 개발 앱의 인증 글 좋아요 변경과 조회 갱신을 담당합니다. */
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import {
-  like,
-  unlike,
+  likeMutation,
+  unlikeMutation,
   readPostQueryKey,
   read1InfiniteQueryKey,
   type GatheringActivityPostDetailResponse,
+  type GatheringPostLikeResponse,
 } from '@yapp-plus/api/generated';
 import { Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 import { isAuthenticationError, useNativeAuthSession } from '@/features/auth';
@@ -23,44 +24,42 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
   const client = useQueryClient();
   const snackbar = useSnackbarAdapter();
   const path = { gatheringId, postId };
-  const detail = { queryKey: readPostQueryKey({ path }), exact: true };
-  const activity = { queryKey: read1InfiniteQueryKey({ path: { gatheringId } }), exact: true };
+  const detail = { queryKey: readPostQueryKey({ path }) };
+  const activity = { queryKey: read1InfiniteQueryKey({ path: { gatheringId } }) };
 
-  const mutationKey = ['gathering-post-like', gatheringId, postId] as const;
-  const active = useIsMutating({ mutationKey, exact: true });
-  const mutation = useMutation({
-    mutationKey,
-    mutationFn: async (selected: boolean) => {
-      await new Promise((resolve) => setTimeout(resolve, LIKE_DEBOUNCE_MS));
-      const { data } = await (selected ? unlike : like)({
-        ...apiOptions,
-        path,
-        throwOnError: true,
-      });
-      return data;
-    },
-    onMutate: async (selected) => {
-      await client.cancelQueries(detail);
-      const previous = client.getQueryData<GatheringActivityPostDetailResponse>(detail.queryKey);
-      client.setQueryData<GatheringActivityPostDetailResponse>(detail.queryKey, (post) =>
-        post
-          ? {
-              ...post,
-              likedByMe: !selected,
-              likeCount: Math.max(0, post.likeCount + (selected ? -1 : 1)),
-            }
-          : post,
-      );
-      return previous;
-    },
-    onSuccess: (result) => {
+  const options = { ...apiOptions, path };
+  const addOptions = likeMutation(options);
+  const removeOptions = unlikeMutation(options);
+
+  async function optimisticUpdate(selected: boolean) {
+    await client.cancelQueries(detail);
+    const previous = client.getQueryData<GatheringActivityPostDetailResponse>(detail.queryKey);
+    client.setQueryData<GatheringActivityPostDetailResponse>(detail.queryKey, (post) =>
+      post
+        ? {
+            ...post,
+            likedByMe: !selected,
+            likeCount: Math.max(0, post.likeCount + (selected ? -1 : 1)),
+          }
+        : post,
+    );
+    await new Promise((resolve) => setTimeout(resolve, LIKE_DEBOUNCE_MS));
+    return { previous };
+  }
+
+  const callbacks = {
+    onSuccess: (result: GatheringPostLikeResponse) => {
       client.setQueryData<GatheringActivityPostDetailResponse>(detail.queryKey, (post) =>
         post ? { ...post, ...result } : post,
       );
     },
-    onError: (error, _variables, previous) => {
-      if (previous) {
-        client.setQueryData(detail.queryKey, previous);
+    onError: (
+      error: unknown,
+      _variables: unknown,
+      rollback: { previous: GatheringActivityPostDetailResponse | undefined } | undefined,
+    ) => {
+      if (rollback?.previous) {
+        client.setQueryData(detail.queryKey, rollback.previous);
       }
       if (isAuthenticationError(error) || (error instanceof ApiError && error.status === 404)) {
         return;
@@ -72,7 +71,7 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
         render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
       });
     },
-    onSettled: async (_result, error) => {
+    onSettled: async (_result: GatheringPostLikeResponse | undefined, error: unknown) => {
       if (error instanceof ApiError && error.status === 404) {
         void client.invalidateQueries({ ...activity, refetchType: 'none' });
         return;
@@ -82,18 +81,28 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
       }
       await Promise.all([client.invalidateQueries(detail), client.invalidateQueries(activity)]);
     },
-  });
+  };
 
-  if (mutation.error instanceof ApiError && mutation.error.status === 404) {
-    throw mutation.error;
+  const add = useMutation({ ...addOptions, ...callbacks, onMutate: () => optimisticUpdate(false) });
+  const remove = useMutation({
+    ...removeOptions,
+    ...callbacks,
+    onMutate: () => optimisticUpdate(true),
+  });
+  const error = add.error ?? remove.error;
+  if (error instanceof ApiError && error.status === 404) {
+    throw error;
   }
   return {
-    pending: mutation.isPending || active > 0,
-    needsConfirmation: mutation.isError && !likesClosed(mutation.error),
+    pending: add.isPending || remove.isPending,
+    needsConfirmation: Boolean(error) && !likesClosed(error),
     toggle: () => {
-      if (!mutation.isPending && !client.isMutating({ mutationKey, exact: true })) {
-        mutation.mutate(likedByMe);
+      if (add.isPending || remove.isPending) {
+        return;
       }
+      add.reset();
+      remove.reset();
+      (likedByMe ? remove : add).mutate({ path });
     },
   };
 }
