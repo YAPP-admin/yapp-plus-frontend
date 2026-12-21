@@ -15,6 +15,30 @@ const comment: MoimPostComment = {
   canDelete: true,
 };
 
+it.each([
+  [true, false],
+  [false, true],
+  [true, true],
+  [false, false],
+])(
+  '처리기가 없으면 허용된 버튼만 비활성으로 표시한다 (수정 %s, 삭제 %s)',
+  async (canEdit, canDelete) => {
+    const user = userEvent.setup();
+    render(<MoimPostComments comments={[{ ...comment, canEdit, canDelete, edited: true }]} />);
+    expect(screen.getByText('(수정됨)').parentElement).toHaveTextContent('내용 (수정됨)');
+    const buttons = screen.queryAllByRole('button');
+    expect(buttons.map((button) => button.textContent)).toEqual(
+      [canEdit && '수정', canDelete && '삭제'].filter(Boolean),
+    );
+    for (const button of buttons) {
+      expect(button).toBeDisabled();
+      await user.click(button);
+    }
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  },
+);
+
 it('타인의 댓글은 잘못된 허용값이 있어도 관리할 수 없다', () => {
   const onStartEdit = vi.fn<(id: string) => void>();
   const onDeleteComment = vi.fn<(id: string) => void>();

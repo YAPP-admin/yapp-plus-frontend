@@ -2447,6 +2447,19 @@ it('기존 명단의 일시적인 조회 실패는 유지하고 삭제가 확인
 
 const postPath = '/gatherings/7/posts/3';
 const postUrl = `${apiBaseUrl}/api${postPath}`;
+const commentsUrl = `${postUrl}/comments`;
+const comment = {
+  id: 1,
+  authorId: 1,
+  authorName: '이야뿌',
+  authorProfileImageUrl: null,
+  createdAt: '2026-12-21T01:30:00Z',
+  body: '인증 댓글',
+  edited: false,
+  editedAt: null,
+  canEdit: true,
+  canDelete: true,
+};
 const postDetail = {
   id: 3,
   week: 2,
@@ -2473,11 +2486,144 @@ function mockActivity() {
     }),
   );
   server.use(
+    http.get(commentsUrl, () => HttpResponse.json({ items: [comment], nextCursor: null })),
     http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
     http.get(activityUrl, activity),
   );
   return activity;
 }
+
+function openPostWithComments(count = 1) {
+  server.use(http.get(postUrl, () => HttpResponse.json({ ...postDetail, commentCount: count })));
+  window.history.replaceState({}, '', postPath);
+  return renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+}
+
+it.each([20, 21])(
+  '댓글 %i건은 전체 수를 유지하고 마지막 커서에서 멈춘다',
+  async (count) => {
+    mockActivity();
+    const cursors: (string | null)[] = [];
+    const items = Array.from({ length: 20 }, (_, index) => ({
+      ...comment,
+      id: 21 - index,
+      body: `댓글 본문 ${21 - index}`,
+    }));
+    server.use(
+      http.get(commentsUrl, ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor');
+        cursors.push(cursor);
+        return HttpResponse.json(
+          cursor
+            ? { items: [items[19], comment], nextCursor: null }
+            : { items, nextCursor: count === 20 ? null : 'older' },
+        );
+      }),
+    );
+    openPostWithComments(count);
+    const section = within(await screen.findByRole('region', { name: '댓글' }, { timeout: 10000 }));
+    expect(section.getByRole('heading')).toHaveTextContent(`댓글 ${count}`);
+    expect(section.getAllByRole('listitem')).toHaveLength(20);
+    if (count === 21) {
+      await userEvent.click(screen.getByRole('button', { name: '이전 댓글 더 보기' }));
+      await section.findByText('인증 댓글');
+    }
+    const rows = section.getAllByRole('listitem');
+    expect(rows).toHaveLength(count);
+    expect(rows[0]).toHaveTextContent('댓글 본문 21');
+    expect(rows[19]).toHaveTextContent('댓글 본문 2');
+    expect(screen.queryByRole('button', { name: '이전 댓글 더 보기' })).toBeNull();
+    expect(cursors).toEqual(count === 20 ? [null] : [null, 'older']);
+  },
+  15000,
+);
+
+it('댓글 최초 실패 시 본문과 사진을 유지하고 재시도 성공 후에만 빈 상태를 표시한다', async () => {
+  mockActivity();
+  server.use(
+    http.get(commentsUrl, () => new HttpResponse(null, { status: 503 }), { once: true }),
+    http.get(commentsUrl, () => HttpResponse.json({ items: [], nextCursor: null })),
+  );
+  openPostWithComments(0);
+  await screen.findByText('댓글을 불러오지 못했어요');
+  expect(screen.getByText('인증 본문')).toBeVisible();
+  expect(screen.getByRole('button', { name: /1번째 사진 크게 보기/ })).toBeVisible();
+  expect(screen.queryByText('아직 댓글이 없어요.')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByText('아직 댓글이 없어요.')).toBeVisible();
+});
+
+it.each([400, 503])(
+  '이전 댓글 조회 실패(%i)는 목록을 보존하고 잘못된 커서만 초기화한다',
+  async (status) => {
+    mockActivity();
+    const cursors: (string | null)[] = [];
+    server.use(
+      http.get(commentsUrl, ({ request }) => {
+        cursors.push(new URL(request.url).searchParams.get('cursor'));
+        if (cursors.length === 2) {
+          return new HttpResponse(null, { status });
+        }
+        return HttpResponse.json(
+          cursors.length === 1
+            ? { items: [comment], nextCursor: 'older' }
+            : { items: [{ ...comment, id: 2, body: '다시 받은 댓글' }], nextCursor: null },
+        );
+      }),
+    );
+    openPostWithComments(2);
+    await userEvent.click(await screen.findByRole('button', { name: '이전 댓글 더 보기' }));
+    await screen.findByText('이전 댓글을 불러오지 못했어요.');
+    expect(screen.getByText('인증 댓글')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    await screen.findByText('다시 받은 댓글');
+    expect(cursors).toEqual([null, 'older', status === 400 ? null : 'older']);
+  },
+);
+
+it('글을 바꾸면 이전 댓글과 권한을 지우고 새 글의 댓글만 표시한다', async () => {
+  mockActivity();
+  const other = `${apiBaseUrl}/api/gatherings/7/posts/4`;
+  server.use(
+    http.get(other, () => HttpResponse.json({ ...postDetail, id: 4 })),
+    http.get(`${other}/comments`, () =>
+      HttpResponse.json({
+        items: [{ ...comment, body: '다른 글의 댓글', canEdit: false, canDelete: false }],
+        nextCursor: null,
+      }),
+    ),
+  );
+  const { actions } = openPostWithComments();
+  await screen.findByText('인증 댓글');
+  expect(screen.getByRole('button', { name: /댓글 수정/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /댓글 삭제/ })).toBeDisabled();
+  await act(() =>
+    actions.replace('StudyCertDetail', { gatheringId: '7', postId: '4' }, { animate: false }),
+  );
+  expect(await screen.findByText('다른 글의 댓글')).toBeVisible();
+  expect(screen.queryByText('인증 댓글')).toBeNull();
+  expect(screen.queryByRole('button', { name: /댓글 수정|댓글 삭제/ })).toBeNull();
+});
+
+it.each([403, 404])(
+  '댓글 추가 조회가 %i이면 이전 댓글을 숨기고 권한과 삭제를 구분한다',
+  async (status) => {
+    mockActivity();
+    server.use(
+      http.get(commentsUrl, () => HttpResponse.json({ items: [comment], nextCursor: 'older' }), {
+        once: true,
+      }),
+      http.get(commentsUrl, () => new HttpResponse(null, { status })),
+    );
+    openPostWithComments(2);
+    await userEvent.click(await screen.findByRole('button', { name: '이전 댓글 더 보기' }));
+    await screen.findByText(
+      status === 403 ? '댓글을 볼 권한이 없어요' : '인증 글을 찾을 수 없어요',
+    );
+    expect(screen.queryByText('인증 본문') !== null).toBe(status === 403);
+    expect(screen.queryByText('인증 댓글')).toBeNull();
+  },
+);
 
 it('작성할 수 없는 활동 목록에서도 인증 상세를 열고 돌아와 다시 조회한다', async () => {
   mockActivity();
@@ -2492,6 +2638,7 @@ it('작성할 수 없는 활동 목록에서도 인증 상세를 열고 돌아�
   );
   await userEvent.click(open);
   expect(await screen.findByText('인증 본문')).toBeVisible();
+  expect(await screen.findByText('인증 댓글')).toBeVisible();
   expect(window.location.pathname).toBe(postPath);
   expect(screen.getByText('인증 본문').closest('article')).toHaveTextContent('좋아요 4');
   expect(screen.queryByRole('button', { name: /좋아요|내 활동 인증 관리/ })).toBeNull();

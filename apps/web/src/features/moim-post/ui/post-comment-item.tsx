@@ -8,14 +8,15 @@ type Props = {
   comment: MoimPostComment;
   highlighted: boolean;
   editDisabled: boolean;
-  onStartEdit: (id: string) => void;
-  onDeleteComment: (id: string) => void;
+  onStartEdit?: (id: string) => void;
+  onDeleteComment?: (id: string) => void;
 };
 
 function revealComment(element: HTMLElement | null) {
   element?.scrollIntoView({ block: 'nearest' });
 }
 
+/** 본인 댓글에만 허용된 동작을 표시하고, 삭제 처리기가 있을 때만 확인창을 연결합니다. */
 export function MoimPostCommentItem({
   comment,
   highlighted,
@@ -25,6 +26,16 @@ export function MoimPostCommentItem({
 }: Props) {
   const canEdit = comment.isMine && comment.canEdit;
   const canDelete = comment.isMine && comment.canDelete;
+  const deleteButton = canDelete && (
+    <button
+      type="button"
+      className={styles.commentAction}
+      disabled={!onDeleteComment}
+      aria-label={`${comment.author.name} ${comment.body} 댓글 삭제`}
+    >
+      삭제
+    </button>
+  );
   return (
     <HStack
       as="li"
@@ -48,6 +59,11 @@ export function MoimPostCommentItem({
         </HStack>
         <Text as="p" textStyle="t4Regular" className={styles.body}>
           {comment.body}
+          {comment.edited && (
+            <Text as="span" textStyle="t2Regular" color="fg.neutralSubtle">
+              {' (수정됨)'}
+            </Text>
+          )}
         </Text>
         {(canEdit || canDelete) && (
           <HStack gap="x2">
@@ -55,28 +71,21 @@ export function MoimPostCommentItem({
               <button
                 type="button"
                 className={styles.commentAction}
-                disabled={editDisabled}
+                disabled={editDisabled || !onStartEdit}
                 aria-label={`${comment.author.name} ${comment.body} 댓글 수정`}
                 onClick={() => {
                   if (canEdit && !editDisabled) {
-                    onStartEdit(comment.id);
+                    onStartEdit?.(comment.id);
                   }
                 }}
               >
                 수정
               </button>
             )}
-            {canDelete && (
+            {!onDeleteComment && deleteButton}
+            {canDelete && onDeleteComment && (
               <AlertDialog.Root>
-                <AlertDialog.Trigger asChild>
-                  <button
-                    type="button"
-                    className={styles.commentAction}
-                    aria-label={`${comment.author.name} ${comment.body} 댓글 삭제`}
-                  >
-                    삭제
-                  </button>
-                </AlertDialog.Trigger>
+                <AlertDialog.Trigger asChild>{deleteButton}</AlertDialog.Trigger>
                 <Portal>
                   <AlertDialog.Positioner className={styles.dialogPositioner}>
                     <AlertDialog.Backdrop />

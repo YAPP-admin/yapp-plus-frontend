@@ -12,6 +12,7 @@ import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { StudyCertComments } from './study-cert-comments';
 import { ActivityScreen } from '../activities/activity-screen';
 
 /** 인증 전 사용자의 요청을 막고, 직접 진입 시에도 부모 화면을 복원합니다. */
@@ -166,19 +167,22 @@ function PostContent({ gatheringId, postId, onBack }: Props & { postId: string }
     return <MissingPost gatheringId={gatheringId} onBack={onBack} />;
   }
   return (
-    <StudyCertDetail
-      key={version}
-      post={toCertificationPost(gatheringId, data)}
-      onBack={onBack}
-      onPhotoError={(index) => {
-        failedPhotos.current.add(index);
-        void refreshPhotos();
-      }}
-      onPhotoLoad={(index) => {
-        if (failedPhotos.current.delete(index) && failedPhotos.current.size === 0) {
-          attempted.current = false;
-        }
-      }}
-    />
+    <>
+      <StudyCertDetail
+        key={version}
+        post={toCertificationPost(gatheringId, data)}
+        onBack={onBack}
+        onPhotoError={(index) => {
+          failedPhotos.current.add(index);
+          void refreshPhotos();
+        }}
+        onPhotoLoad={(index) => {
+          if (failedPhotos.current.delete(index) && failedPhotos.current.size === 0) {
+            attempted.current = false;
+          }
+        }}
+      />
+      <StudyCertComments gatheringId={gatheringId} postId={postId} totalCount={data.commentCount} />
+    </>
   );
 }
