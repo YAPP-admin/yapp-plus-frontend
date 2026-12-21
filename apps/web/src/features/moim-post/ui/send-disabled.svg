@@ -1,6 +1,6 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="send">
-<rect width="40" height="40" rx="20" fill="#F3F4F5"/>
-<path id="Vector" d="M20 26V14M25 19L20 14L15 19" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#D1D3D8"/>
+<path d="M0 24C0 10.7452 10.7452 0 24 0V0C37.2548 0 48 10.7452 48 24V24C48 37.2548 37.2548 48 24 48V48C10.7452 48 0 37.2548 0 24V24Z" fill="#F3F4F5"/>
+<path id="Vector" d="M24 30V18M29 23L24 18L19 23" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#D1D3D8"/>
 </g>
 </svg>
