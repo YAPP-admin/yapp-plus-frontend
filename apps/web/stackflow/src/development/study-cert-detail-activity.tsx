@@ -6,7 +6,9 @@ import { useActivity, useActivityParams, useFlow } from '@stackflow/react';
 import { useQuery, useQueryClient, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { read1InfiniteQueryKey, readPostOptions } from '@yapp-plus/api/generated';
+import { ActionButton } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
+import { MoimPostReactions } from '@/features/moim-post';
 import { StudyCertDetail, StudyCertHeader, toCertificationPost } from '@/pages/study-detail';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
@@ -14,6 +16,7 @@ import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { StudyCertComments } from './study-cert-comments';
 import { ActivityScreen } from '../activities/activity-screen';
+import { useStudyPostLike } from './use-study-post-like';
 
 /** 인증 전 사용자의 요청을 막고, 직접 진입 시에도 부모 화면을 복원합니다. */
 export function StudyCertDetailActivity() {
@@ -108,6 +111,7 @@ function PostContent({ gatheringId, postId, onBack }: Props & { postId: string }
     refetchOnMount: 'always',
   });
   useRefetchOnScreenReturn(query, 'always');
+  const like = useStudyPostLike(gatheringId, postId, query.data?.likedByMe ?? false);
   useThrowQueryError(query);
   const { data, error } = query;
   if (
@@ -166,11 +170,35 @@ function PostContent({ gatheringId, postId, onBack }: Props & { postId: string }
   if (String(data.id) !== postId) {
     return <MissingPost gatheringId={gatheringId} onBack={onBack} />;
   }
+  const retryRead = like.needsConfirmation && query.isRefetchError;
   return (
     <>
       <StudyCertDetail
         key={version}
         post={toCertificationPost(gatheringId, data)}
+        reactions={
+          <>
+            <MoimPostReactions
+              postId={postId}
+              liked={data.likedByMe}
+              likeCount={data.likeCount}
+              commentCount={data.commentCount}
+              canLike={!like.pending && !retryRead}
+              onToggleLike={like.toggle}
+            />
+            {retryRead && (
+              <ActionButton
+                type="button"
+                size="small"
+                variant="neutralWeak"
+                disabled={query.isFetching}
+                onClick={() => void query.refetch()}
+              >
+                좋아요 상태 다시 확인
+              </ActionButton>
+            )}
+          </>
+        }
         onBack={onBack}
         onPhotoError={(index) => {
           failedPhotos.current.add(index);
