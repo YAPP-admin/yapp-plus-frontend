@@ -1,9 +1,11 @@
 /** 생성 API로 사진을 순서대로 업로드한 뒤 정산을 저장합니다. PUT에는 회원 인증을 전달하지 않습니다. */
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import {
+  createSettlementProofUploadFailedEvent,
+  createSettlementSubmitFailedEvent,
   getSettlementSavedEvent,
-  getSettlementSubmitErrorType,
   type SettlementAnalyticsOriginal,
+  type UploadFailureType,
 } from './settlement-analytics';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -35,8 +37,6 @@ const UPLOAD_DESTINATION = zSettlementPhotoUploadResponse.required().extend({
 const RECEIPT = zSettlementDetailResponse.pick({ settlementId: true }).extend({
   settlementId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
-
-type UploadFailureType = 'checksum_failed' | 'presign_failed' | 'upload_failed';
 
 class UploadStepError extends Error {
   constructor(readonly type: UploadFailureType) {
@@ -99,7 +99,6 @@ export function useSettlementSubmission(
     }
     setError(null);
     const imageIds: number[] = [...retainedImageIds];
-    const properties = { dining_id: String(afterpartyId), is_edit: !!editing };
     try {
       for (const { file } of proofs) {
         const checksumSha256 = await runUploadStep('checksum_failed', () =>
@@ -131,14 +130,15 @@ export function useSettlementSubmission(
         setError('투표가 마감된 후 정산할 수 있어요.');
         return false;
       }
-      captureAnalyticsEvent(queryClient, {
-        name: 'settlement_proof_upload_failed',
-        properties: {
-          ...properties,
-          photo_count: proofs.length,
-          error_type: cause instanceof UploadStepError ? cause.type : 'unknown',
-        },
-      });
+      captureAnalyticsEvent(
+        queryClient,
+        createSettlementProofUploadFailedEvent(
+          afterpartyId,
+          !!editing,
+          proofs.length,
+          cause instanceof UploadStepError ? cause.type : 'unknown',
+        ),
+      );
       setError('사진을 업로드하지 못했어요. 선택한 사진을 유지했으니 다시 시도해 주세요.');
       return false;
     } finally {
@@ -175,10 +175,10 @@ export function useSettlementSubmission(
       if (signal.aborted) {
         return false;
       }
-      captureAnalyticsEvent(queryClient, {
-        name: 'settlement_submit_failed',
-        properties: { ...properties, error_type: getSettlementSubmitErrorType(cause) },
-      });
+      captureAnalyticsEvent(
+        queryClient,
+        createSettlementSubmitFailedEvent(afterpartyId, !!editing, cause),
+      );
       // 서버가 명시적으로 거절한 요청만 재시도합니다. 통신 실패는 생성 여부를 알 수 없습니다.
       if (!editing && isSettlementVotingOpen(cause)) {
         setError('투표가 마감된 후 정산할 수 있어요.');

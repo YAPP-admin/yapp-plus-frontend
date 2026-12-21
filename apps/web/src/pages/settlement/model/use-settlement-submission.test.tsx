@@ -19,13 +19,16 @@ const BODY = {
 function mount(editing?: { settlementId: number; expectedRevision: number }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const events: AnalyticsEvent[] = [];
-  configureAnalyticsCapture(client, (event) => events.push(event));
+  const capture = vi.fn<(event: AnalyticsEvent) => void>((event) => {
+    events.push(event);
+  });
+  configureAnalyticsCapture(client, capture);
   const result = renderHook(() => useSettlementSubmission(3, { baseUrl: apiBaseUrl }, editing), {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
-  return { ...result, client, events };
+  return { ...result, client, events, capture };
 }
 const body = () => ({ ...BODY, recipientUserIds: [...BODY.recipientUserIds] });
 
@@ -69,7 +72,8 @@ it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 �
       );
     }),
   );
-  const { result, client } = mount();
+  const { result, client, events, capture } = mount();
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
   const key = listQueryKey({ baseUrl: apiBaseUrl, path: { afterpartyId: 3 } });
   client.setQueryData(key, { items: [], nextCursor: null });
   await act(async () =>
@@ -78,6 +82,8 @@ it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 �
     ),
   );
   expect(calls).toEqual(['presign', 'put', 'create']);
+  expect(events.map((event) => event.name)).toEqual(['settlement_created']);
+  expect(capture).toHaveBeenCalledBefore(invalidate);
   expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 });
 
@@ -180,7 +186,7 @@ it.each([400, 503])('생성 HTTP %s 응답은 거절과 불확실한 접수를 �
   expect(result.current.error).not.toBeNull();
 });
 
-it.each(['presign', 'create'])(
+it.each(['presign', 'create', 'update'])(
   '%s 응답 대기 중 이탈하면 후속 요청과 성공 처리를 하지 않는다',
   async (stage) => {
     let notifyStarted: (() => void) | undefined;
@@ -219,8 +225,22 @@ it.each(['presign', 'create'])(
           { status: 201 },
         );
       }),
+      http.put(`${apiBaseUrl}/api/afterparties/3/settlements/9`, async () => {
+        calls.push('update');
+        notifyStarted?.();
+        await response;
+        return HttpResponse.json({
+          settlementId: 9,
+          isMe: true,
+          myAmount: 0,
+          paymentStatus: null,
+          statusChangedAt: null,
+        });
+      }),
     );
-    const { result, unmount, client, events } = mount();
+    const { result, unmount, client, events } = mount(
+      stage === 'update' ? { settlementId: 9, expectedRevision: 1 } : undefined,
+    );
     await act(async () => {
       const pending = result.current.submit(body(), [
         { id: 'proof', file: new File(['x'], 'r.png', { type: 'image/png' }), status: 'pending' },
@@ -230,7 +250,7 @@ it.each(['presign', 'create'])(
       releaseResponse?.();
       expect(await pending).toBe(false);
     });
-    expect(calls).toEqual(stage === 'presign' ? ['presign'] : ['presign', 'put', 'create']);
+    expect(calls).toEqual(stage === 'presign' ? ['presign'] : ['presign', 'put', stage]);
     expect(events).toEqual([]);
     client.clear();
   },
@@ -283,7 +303,7 @@ it.each(['presign', 'create'] as const)(
       http.put('https://upload.yapp.test/proof', upload),
       http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, create),
     );
-    const { result } = mount();
+    const { result, events } = mount();
     const file = new File(['photo'], 'receipt.png', { type: 'image/png' });
     await act(async () =>
       expect(await result.current.submit(body(), [{ id: 'proof', file, status: 'pending' }])).toBe(
@@ -291,6 +311,16 @@ it.each(['presign', 'create'] as const)(
       ),
     );
     expect(result.current.error).toBe('투표가 마감된 후 정산할 수 있어요.');
+    expect(events).toStrictEqual(
+      stage === 'presign'
+        ? []
+        : [
+            {
+              name: 'settlement_submit_failed',
+              properties: { dining_id: '3', is_edit: false, error_type: 'conflict' },
+            },
+          ],
+    );
     expect(upload).toHaveBeenCalledTimes(stage === 'presign' ? 0 : 1);
     expect(create).toHaveBeenCalledTimes(stage === 'presign' ? 0 : 1);
   },
