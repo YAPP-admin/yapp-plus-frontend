@@ -2,7 +2,7 @@
 import * as Sentry from '@sentry/react';
 import { isYappPlusWebViewUserAgent } from '@yapp-plus/app-bridge';
 import { installApiDiagnostics } from './api-errors';
-import { createWebEventFilter, readWebMonitoringConfig, scrubWebBreadcrumb } from './policy';
+import { readWebMonitoringConfig, webErrorContext } from './policy';
 
 let initialized = false;
 
@@ -36,13 +36,6 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
       profileLifecycle: 'trace',
       replaysSessionSampleRate: 1,
       replaysOnErrorSampleRate: 1,
-      beforeBreadcrumb: scrubWebBreadcrumb,
-      maxBreadcrumbs: 50,
-      beforeSend: createWebEventFilter({
-        ...config,
-        pathname: () => window.location.pathname,
-        online: () => navigator.onLine,
-      }),
       dataCollection: {
         userInfo: false,
         cookies: false,
@@ -61,13 +54,13 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
   }
 }
 
-/** 원본 응답·입력값을 첨부하지 않으며 예상된 실패 제외는 공통 beforeSend에서 처리합니다. */
+/** 오류별 진단 정보만 추가하고 전송과 중복 처리는 SDK에 맡깁니다. */
 export function reportWebError(error: unknown) {
   if (!initialized) {
     return;
   }
   try {
-    Sentry.captureException(error);
+    Sentry.captureException(error, webErrorContext(error));
   } catch {
     // 수집 실패를 제품 실패로 재전파하거나 재귀적으로 보고하지 않습니다.
   }
