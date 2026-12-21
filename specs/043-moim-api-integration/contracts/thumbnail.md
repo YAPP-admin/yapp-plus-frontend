@@ -1,8 +1,8 @@
-# 백엔드 협의 이슈 초안
+# 백엔드 대표 이미지 계약 협의
 
 **소모임 대표 이미지를 앱에서 바로 표시할 수 있는 URL로 제공한다**
 
-Yappplus · 소모임 인증 · Backend / 커뮤니티 / Improvement · Backlog · 담당자 미지정
+[YAP-242](https://linear.app/yappplus/issue/YAP-242)로 등록했다. Yappplus · 소모임 인증 · Backend / 커뮤니티 / Improvement · Backlog · 담당자 미지정
 
 ## 작업 배경
 
