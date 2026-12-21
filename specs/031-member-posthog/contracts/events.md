@@ -176,7 +176,7 @@ is_edit는 폼 초기화 시 기존 reportId가 있으면 true, 없으면 false�
 - settlement_create_started는 후보 명단·본인 프로필·기수 조회가 모두 성공한 생성 폼의 최초 활성·전면 노출에 한 번 기록한다. 최초 실패 후 복구는 포함하고 같은 초안의 단계 변경·재조회·오류 복구·전면 복귀는 제외한다. 기존 정산 전체 건수는 이 화면에서 조회하지 않아 existing_settlement_count를 생략한다.
 - settlement_list_viewed는 회식별 보낼 금액 화면이 준비된 활성·전면 구간마다 기록한다. pending_count·pending_amount는 해당 회식의 전체 정산 페이지를 읽고 모든 송금 상세 조회가 성공했을 때만 미송금 건수·합계로 전달한다. 페이지가 남으면 속성을 생략한다. entry는 실제 진입 경로가 전달되지 않아 생략한다.
 - settlement_status_viewed는 서버 요약·회식 조회가 준비되면 기록한다. paid_ratio는 paidCount/debtorCount이며 분모 0은 생략한다. 명단 필터·페이지 로드·재조회는 새 노출이 아니다.
-- 세 화면은 useScreenExposure를 재사용한다. 오류·준비 화면·로딩을 정상 노출로 기록하지 않고 계좌·이름·사진·명단 원문은 전달하지 않는다.
+- 조회 화면은 useScreenExposure를 재사용하고 작성 화면은 초안별로 활성·전면 노출을 확인한다. 오류·준비 화면·로딩을 정상 노출로 기록하지 않고 계좌·이름·사진·명단 원문은 전달하지 않는다.
 
 ## 정산 작성 진행과 실패
 
@@ -197,9 +197,9 @@ is_edit는 폼 초기화 시 기존 reportId가 있으면 true, 없으면 false�
 ## 정산 저장 수집 경계
 
 - settlement_created·settlement_edited는 생성·수정 응답의 settlementId 검증과 요청 취소 확인 이후, 후속 캐시 무효화 전에 기록한다. 업로드 실패·저장 거절·결과 불명·화면 이탈 후 응답은 기록하지 않는다.
-- participant_count는 송금 대상 recipientIds 수+정산자 1명이며 per_person_amount는 실제 제출 청구액, proof_photo_count는 제출 증빙 ID 수다. is_amount_edited는 기존 폼의 총액/정산자 포함 인원 기본 청구액 계산과 비교한다.
+- participant_count는 송금 대상 recipientUserIds 수+정산자 1명이며 per_person_amount는 실제 제출 청구액, proof_photo_count는 제출 증빙 ID 수다. is_amount_edited는 기존 폼의 총액/정산자 포함 인원 기본 청구액 계산과 비교한다.
 - 생성 폼은 기본 선택 명단이 없어 roster_added_count·roster_removed_count의 비교 기준을 확보하지 못하므로 생략한다. 명단 원문은 보내지 않는다.
-- 수정의 edited_fields는 편집 시작 시 고정한 원본과 실제 전송 본문을 비교한 bank,accountNumber,accountHolder,totalAmount,perPersonAmount,recipientIds,imageIds 중 변경된 이름을 이 순서로 쉼표 연결한다. 명단·증빙 순서만 바뀌면 변경으로 보지 않는다. 변경 없음은 빈 문자열이며 원본이 없는 호출에서는 속성을 생략한다.
+- 수정의 edited_fields는 편집 시작 시 고정한 원본과 실제 전송 본문을 비교한 bank,accountNumber,accountHolder,totalAmount,perPersonAmount,recipientUserIds,imageIds 중 변경된 이름을 이 순서로 쉼표 연결한다. 명단·증빙 순서만 바뀌면 변경으로 보지 않는다. 변경 없음은 빈 문자열이며 원본이 없는 호출에서는 속성을 생략한다.
 - 계좌·예금주·사진·참가자 ID는 로컬 비교에만 사용하고 이벤트에는 실제 정산 ID와 허용 수치·필드 이름만 전달한다.
 
 ## 정산 송금 행동 수집 경계

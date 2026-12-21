@@ -14,12 +14,10 @@ import { useNativeAuthSession } from '@/features/auth';
 import { usePhotoPicker } from '@/shared/lib/use-photo-picker';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
-import { useSettlementForm } from '../model/settlement-form';
-import { useSettlementSubmission } from '../model/use-settlement-submission';
 import {
-  useSettlementDraftAnalytics,
+  useSettlementDraftActions,
   useSettlementStep,
-} from '../model/use-settlement-draft-analytics';
+} from '../model/use-settlement-draft-actions';
 import { SettlementFormFields } from './settlement-form';
 import { SettlementEditRoster } from './settlement-edit-roster';
 import type { RosterFilter } from './settlement-roster';
@@ -72,53 +70,17 @@ export function SettlementEditForm({
   const [generationId, setGenerationId] = useState<number | null>(null);
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>({ search: '', filter: '전체' });
   const locked = original.paidCount > 0;
-  const analytics = useSettlementDraftAnalytics(diningId, true, settlementId);
-  useSettlementStep(locked ? 'amount' : step, analytics.recordStep);
-  const submission = useSettlementSubmission(diningId, apiOptions, {
-    settlementId,
-    expectedRevision: original.revision,
-    original: {
-      bank: original.bank,
-      accountNumber: original.accountNumber,
-      accountHolder: original.accountHolder,
-      totalAmount: original.totalAmount,
-      perPersonAmount: original.perPersonAmount,
-      recipientUserIds: original.recipientUserIds,
-      imageIds: original.photos.map((photo) => photo.imageId),
-    },
-  });
   const formId = useId();
-  const draft = useSettlementForm(
-    async (values) => {
-      const body = locked
-        ? {
-            bank: original.bank,
-            accountNumber: original.accountNumber,
-            accountHolder: original.accountHolder,
-            totalAmount: original.totalAmount,
-            perPersonAmount: original.perPersonAmount,
-            recipientUserIds: original.recipientUserIds,
-          }
-        : {
-            bank: values.bank,
-            accountNumber: values.accountNumber,
-            accountHolder: values.accountHolder,
-            totalAmount: Number(values.totalAmount),
-            perPersonAmount: Number(values.chargeAmount),
-            recipientUserIds: values.recipientUserIds,
-          };
-      if (
-        await submission.submit(
-          body,
-          values.proofs,
-          values.savedProofs.map((photo) => photo.imageId),
-        )
-      ) {
-        analytics.markSaved();
-        onSaved();
-      }
-    },
-    {
+  const draft = useSettlementDraftActions({
+    diningId,
+    isEdit: true,
+    settlementId,
+    onAmountStep,
+    onSaved,
+    apiOptions,
+    locked,
+    expectedRevision: original.revision,
+    initial: {
       bank: original.bank,
       accountNumber: original.accountNumber,
       accountHolder: original.accountHolder,
@@ -128,7 +90,8 @@ export function SettlementEditForm({
       proofs: [],
       savedProofs: [...original.photos],
     },
-  );
+  });
+  useSettlementStep(locked ? 'amount' : step, draft.onStepReady);
   const photo = usePhotoPicker((files) =>
     draft.form.setFieldValue('proofs', (proofs) => [
       ...proofs,
@@ -174,23 +137,17 @@ export function SettlementEditForm({
               memberCount={ids.length + 1}
               onEditRoster={onRosterStep}
               financialLocked={locked}
-              disabled={pending || submission.uncertain}
+              disabled={pending || draft.uncertain}
             />
           )}
           <VStack as="footer" className={styles.footer}>
-            {(submission.error !== null || invalid) && (
+            {(draft.error !== null || invalid) && (
               <Text as="p" role="alert" textStyle="t3Regular" color="fg.critical">
-                {submission.error ?? '은행·계좌·예금주와 금액을 확인해 주세요.'}
+                {draft.error ?? '은행·계좌·예금주와 금액을 확인해 주세요.'}
               </Text>
             )}
             {step === 'roster' && !locked ? (
-              <ActionButton
-                disabled={ids.length === 0}
-                onClick={() => {
-                  analytics.trackRosterConfirmed(ids);
-                  onAmountStep();
-                }}
-              >
+              <ActionButton disabled={ids.length === 0} onClick={() => draft.confirmRoster(ids)}>
                 선택 완료
               </ActionButton>
             ) : (
@@ -198,7 +155,7 @@ export function SettlementEditForm({
                 type="submit"
                 form={formId}
                 size="large"
-                disabled={pending || photo.isPending || submission.uncertain}
+                disabled={pending || photo.isPending || draft.uncertain}
               >
                 {pending ? '수정 중…' : '수정하기'}
               </ActionButton>

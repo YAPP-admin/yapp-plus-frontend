@@ -81,7 +81,7 @@ it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송�
       });
     }),
   );
-  const { user, onSaved } = mount('5');
+  const { user, onSaved, events } = mount('5');
   expect(await screen.findByLabelText('총 금액')).toBeDisabled();
   expect(screen.getByLabelText('1인 당 금액')).toBeDisabled();
   expect(screen.getByLabelText('계좌번호')).toBeDisabled();
@@ -90,6 +90,10 @@ it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송�
   await user.click(screen.getByRole('button', { name: '기존 증빙 사진 1 삭제' }));
   await user.click(screen.getByRole('button', { name: '수정하기' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(events.at(-1)).toStrictEqual({
+    name: 'settlement_edited',
+    properties: { settlement_id: '5', edited_fields: 'imageIds' },
+  });
   expect(body).toMatchObject({
     expectedRevision: 1,
     totalAmount: 320000,
@@ -99,7 +103,7 @@ it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송�
   });
 });
 
-it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 유지한다', async () => {
+it('재조회 후에도 최초 원본과 금액·명단을 비교하고 기존 사진 ID를 유지한다', async () => {
   let body: unknown;
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
@@ -113,8 +117,13 @@ it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 �
       });
     }),
   );
-  const { user, onSaved } = mount();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { user, onSaved, events } = mount('7', vi.fn<() => void>(), client);
   const total = await screen.findByLabelText('총 금액');
+  client.setQueryData(
+    detailQueryKey({ path: { afterpartyId: 4, settlementId: 7 } }),
+    (detail) => detail && { ...detail, accountHolder: '재조회', totalAmount: 84000, revision: 2 },
+  );
   await user.clear(total);
   await user.type(total, '84000');
   expect(screen.getByLabelText('1인 당 금액')).toHaveValue('12000');
@@ -124,6 +133,13 @@ it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 �
   expect(screen.getByLabelText('1인 당 금액')).toHaveValue('14000');
   await user.click(screen.getByRole('button', { name: '수정하기' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(events.at(-1)).toStrictEqual({
+    name: 'settlement_edited',
+    properties: {
+      settlement_id: '7',
+      edited_fields: 'totalAmount,perPersonAmount,recipientUserIds',
+    },
+  });
   expect(body).toMatchObject({
     expectedRevision: 1,
     totalAmount: 84000,
@@ -183,7 +199,7 @@ it('기수 조회에 실패해도 수정 중인 금액을 보존하고 재시도
           }),
     ),
   );
-  const { user } = mount();
+  const { user, events } = mount();
   const total = await screen.findByLabelText('총 금액');
   await user.clear(total);
   await user.type(total, '84000');
@@ -194,6 +210,10 @@ it('기수 조회에 실패해도 수정 중인 금액을 보존하고 재시도
   expect(await screen.findByRole('combobox', { name: '기수' })).toHaveTextContent('29기');
   await user.click(screen.getByRole('button', { name: '선택 완료' }));
   expect(screen.getByLabelText('총 금액')).toHaveValue('84000');
+  expect(events.map((event) => event.name)).toEqual([
+    'settlement_edit_started',
+    'settlement_roster_confirmed',
+  ]);
 });
 
 it('후보에 없는 기존 대상과 아직 조회되지 않은 대상의 선택을 보존한다', async () => {
