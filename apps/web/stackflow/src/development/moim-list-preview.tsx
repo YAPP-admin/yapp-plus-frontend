@@ -6,7 +6,9 @@ import { PREVIEW_FLASH, PREVIEW_STUDY, type MoimPreviewScenario } from './moim-p
 import * as styles from './moim-list-preview.css';
 import imageUrl from './moim-thumbnail.png';
 
-export function getPreviewItems(data: MoimPreviewScenario['data']): readonly MoimListItem[] {
+export function getPreviewItems(
+  data: MoimPreviewScenario['data'],
+): readonly (MoimListItem & { generation: number; imageUrl: string })[] {
   if (data.kind === 'empty') {
     return [];
   }

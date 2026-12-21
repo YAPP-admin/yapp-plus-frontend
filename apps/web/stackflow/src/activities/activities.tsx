@@ -84,7 +84,6 @@ const CommunityMoim =
     : null;
 
 export function TabsActivity() {
-  const flow = useFlow();
   const activityParams = useActivityParams<'Tabs'>();
   const activity = useActivity();
   const tabsStep = useStepFlow('Tabs');
@@ -148,11 +147,7 @@ export function TabsActivity() {
             moimContent={
               CommunityMoim ? (
                 <Suspense fallback={null}>
-                  <CommunityMoim
-                    onSelectStudy={(studyId) =>
-                      flow.push('StudyDetailPreview', { studyId, source: 'community' })
-                    }
-                  />
+                  <CommunityMoim />
                 </Suspense>
               ) : undefined
             }

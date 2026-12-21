@@ -31,6 +31,9 @@ export const card = style({
 
 export const thumbnail = style({
   flexShrink: 0,
+  width: 72,
+  height: 72,
+  background: vars.$color.bg.neutralSubtle,
   objectFit: 'cover',
   boxSizing: 'border-box',
   border: `1px solid ${vars.$color.stroke.neutralSubtle}`,
