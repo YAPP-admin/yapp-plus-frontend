@@ -1,8 +1,8 @@
 /** 소모임 공통 정보와 참여자 명단을 표시하고 활동 인증 본문은 상위에서 받습니다. */
 import { Avatar, Grid, HStack, Tabs, VStack } from '@seed-design/react';
-import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
+import { IconChevronLeftLine, IconPictureLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Badge, Icon, Text } from '@yapp-plus/ui';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { POSITION_LABELS } from '@/shared/lib/position-label';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import { ScreenActiveContext, useScreenActiveContext } from '@/shared/lib/screen-activity';
@@ -30,21 +30,8 @@ export function StudyDetailPage({
   const screenActive = useScreenActiveContext();
   return (
     <article className={styles.page}>
-      <Grid as="header" columns="44px minmax(0, 1fr) 44px" align="center" className={styles.header}>
-        <ActionButton
-          type="button"
-          variant="ghost"
-          size="medium"
-          layout="iconOnly"
-          aria-label="뒤로가기"
-          onClick={onBack}
-        >
-          <Icon svg={<IconChevronLeftLine />} />
-        </ActionButton>
-        <Text textStyle="t6Bold">소모임</Text>
-        <span aria-hidden="true" />
-      </Grid>
-      <img className={styles.cover} src={study.coverUrl} alt="" />
+      <StudyDetailHeader onBack={onBack} />
+      <StudyCover key={study.coverUrl} url={study.coverUrl} />
       <VStack align="flex-start" gap="x2" px="x5" pt="x3_5" pb="x4">
         <Badge tone="informative" variant="weak">
           소모임
@@ -85,28 +72,85 @@ export function StudyDetailPage({
   );
 }
 
+/** 조회 중이거나 실패해도 같은 위치에서 목록으로 돌아갈 수 있습니다. */
+export function StudyDetailHeader({ onBack }: { onBack: () => void }) {
+  return (
+    <Grid as="header" columns="44px minmax(0, 1fr) 44px" align="center" className={styles.header}>
+      <ActionButton
+        type="button"
+        variant="ghost"
+        size="medium"
+        layout="iconOnly"
+        aria-label="뒤로가기"
+        onClick={onBack}
+      >
+        <Icon svg={<IconChevronLeftLine />} />
+      </ActionButton>
+      <Text textStyle="t6Bold">소모임</Text>
+      <span aria-hidden="true" />
+    </Grid>
+  );
+}
+
+function StudyCover({ url }: { url: string | undefined }) {
+  const [failed, setFailed] = useState(false);
+  return url && !failed ? (
+    <img className={styles.cover} src={url} alt="" onError={() => setFailed(true)} />
+  ) : (
+    <VStack
+      className={styles.cover}
+      align="center"
+      justify="center"
+      bg="bg.neutralWeak"
+      color="fg.neutralSubtle"
+      aria-hidden="true"
+    >
+      <Icon size="x10" svg={<IconPictureLine />} />
+    </VStack>
+  );
+}
+
 function StudyParticipants({ study }: { study: StudyDetail }) {
   const recruiting = study.recruitment === 'open';
   return (
     <VStack gap="x4_5" px="x5" pt="x5" pb="x6">
       <VStack gap="x3">
-        <VStack as="ul" className={styles.list} gap="x3" m="0" p="0">
-          {study.participants.map(({ id, name, position, generation, isLeader }) => (
-            <HStack as="li" align="center" gap="x3" key={id}>
+        {study.recruitment === null && (
+          <Text as="h2" textStyle="t5Bold">
+            참여자 {study.participantCount} / {study.capacity}명
+          </Text>
+        )}
+        <ul className={styles.list}>
+          {study.participants.map(({ id, name, position, generation, isLeader }, index) => (
+            <HStack
+              as="li"
+              className={styles.participant}
+              align="center"
+              gap="x3"
+              key={id ?? `${study.id}-${index}`}
+            >
               <Avatar.Root size="42" className={styles.avatar}>
                 <Avatar.Image src={getPositionProfileImage(position)} alt="" />
               </Avatar.Root>
               <VStack minWidth="0" flexGrow={1} gap="x0_5">
                 <Text textStyle="t4Bold">{name}</Text>
-                <HStack align="center" gap="x2" flexWrap="wrap">
-                  <Text textStyle="t3Medium" color="fg.neutralSubtle">
-                    {POSITION_LABELS[position]}
-                  </Text>
-                  <span className={styles.divider} aria-hidden="true" />
-                  <Text textStyle="t3Medium" color="fg.neutralSubtle">
-                    {generation}기
-                  </Text>
-                </HStack>
+                {(position !== null || generation !== null) && (
+                  <HStack align="center" gap="x2" flexWrap="wrap">
+                    {position !== null && (
+                      <Text textStyle="t3Medium" color="fg.neutralSubtle">
+                        {POSITION_LABELS[position]}
+                      </Text>
+                    )}
+                    {position !== null && generation !== null && (
+                      <span className={styles.divider} aria-hidden="true" />
+                    )}
+                    {generation !== null && (
+                      <Text textStyle="t3Medium" color="fg.neutralSubtle">
+                        {generation}기
+                      </Text>
+                    )}
+                  </HStack>
+                )}
               </VStack>
               {isLeader && (
                 <Badge variant="weak" tone="brand">
@@ -115,13 +159,15 @@ function StudyParticipants({ study }: { study: StudyDetail }) {
               )}
             </HStack>
           ))}
-        </VStack>
-        <HStack align="center" gap="x3">
-          {recruiting && <span aria-hidden="true" className={styles.vacancy} />}
-          <Text textStyle="t4Medium" color="fg.neutralSubtle">
-            {recruiting ? '모집 중' : '모집 마감'}
-          </Text>
-        </HStack>
+        </ul>
+        {study.recruitment !== null && (
+          <HStack align="center" gap="x3">
+            {recruiting && <span aria-hidden="true" className={styles.vacancy} />}
+            <Text textStyle="t4Medium" color="fg.neutralSubtle">
+              {recruiting ? '모집 중' : '모집 마감'}
+            </Text>
+          </HStack>
+        )}
       </VStack>
       {study.inquiry && (
         <HStack

@@ -59,6 +59,7 @@ declare module '@stackflow/config' {
     SignupUnregistered: EmptyActivityParams;
     DevRoutes: EmptyActivityParams;
     MoimPreview: EmptyActivityParams;
+    StudyDetail: { gatheringId: string; tab?: 'participants' | 'activity' };
     StudyDetailPreview: {
       studyId: string;
       tab?: 'participants' | 'activity';
@@ -89,6 +90,15 @@ function studyActivity<Name extends Extract<keyof Register, `Study${string}Previ
 }
 
 export const activityComponents = {
+  StudyDetail: lazy<Register['StudyDetail']>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/study-detail-activity').then(({ StudyDetailActivity }) => ({
+          default: StudyDetailActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
   StudyDetailPreview: studyActivity('StudyDetailPreview'),
   StudyCertComposePreview: studyActivity('StudyCertComposePreview'),
   StudyCertDetailPreview: studyActivity('StudyCertDetailPreview'),
@@ -482,6 +492,13 @@ export const stackflowConfig = defineConfig({
     // 운영에서는 인증 가드 이전에 catch-all NotFound로 해석되도록 경로도 제외합니다.
     ...(import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
       ? [
+          {
+            name: 'StudyDetail' as const,
+            route: {
+              path: '/gatherings/:gatheringId',
+              defaultHistory: initialHistory(() => studyParents('community')),
+            },
+          },
           {
             name: 'MoimPreview' as const,
             route: {

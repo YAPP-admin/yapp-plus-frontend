@@ -919,3 +919,68 @@ it('정산 수정 직접 진입에서 앱 세션 조회 실패는 폼 대신 복
   expect(screen.queryByLabelText('총 금액')).toBeNull();
   expect(window.location.pathname).toBe('/my/settlements/4/7/edit');
 });
+
+const participantsUrl = `${apiBaseUrl}/api/gatherings/7/participants`;
+
+it.each([
+  { status: 'SIGNED_OUT' },
+  { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus: 'PENDING' },
+] as const)(
+  '소모임 직접 진입 시 $status 상태에서 참여자를 요청하지 않는다',
+  async (result) => {
+    const request = vi.fn<() => Response>(() => new HttpResponse(null, { status: 403 }));
+    server.use(http.get(participantsUrl, request));
+    bridge.getSession.mockResolvedValue(result);
+    window.history.replaceState(null, '', '/gatherings/7');
+    mount(new QueryClient());
+    await waitFor(
+      () =>
+        expect(window.location.pathname).toBe(
+          result.status === 'SIGNED_OUT' ? '/login' : '/signup/status',
+        ),
+      { timeout: 10000 },
+    );
+    expect(request).not.toHaveBeenCalled();
+  },
+  15000,
+);
+
+it('소모임 참여자 조회가 인증 갱신 후에도 401이면 로그인으로 이동한다', async () => {
+  bridge.getSession.mockResolvedValue(session(1));
+  bridge.refreshSession.mockResolvedValue(session(1, 2));
+  server.use(http.get(participantsUrl, () => new HttpResponse(null, { status: 401 })));
+  window.history.replaceState(null, '', '/gatherings/7');
+  mount(createAppQueryClient());
+  await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
+  expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('소모임을 불러오지 못했어요')).toBeNull();
+}, 15000);
+
+it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', async () => {
+  const client = createAppQueryClient();
+  await apply(client, session(1));
+  const data = { id: 7, title: '웹 모임', subtitle: '설명', thumbnailReference: '', capacity: 4 };
+  server.use(
+    http.get(
+      participantsUrl,
+      () =>
+        HttpResponse.json({
+          ...data,
+          participantCount: 1,
+          participants: [
+            { name: '가상 참여자', role: 'LEADER', position: null, generationNumber: null },
+          ],
+        }),
+      { once: true },
+    ),
+    http.get(participantsUrl, () =>
+      HttpResponse.json({ ...data, participantCount: 0, participants: [] }),
+    ),
+  );
+  window.history.replaceState(null, '', '/gatherings/7');
+  mount(client);
+  expect(await screen.findByText('가상 참여자')).toBeVisible();
+  await act(() => apply(client, session(2)));
+  expect(await screen.findByText('참여자 0 / 4명')).toBeVisible();
+  expect(screen.queryByText('가상 참여자')).toBeNull();
+});

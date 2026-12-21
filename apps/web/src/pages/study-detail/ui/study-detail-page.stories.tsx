@@ -94,6 +94,26 @@ export const Closed: Story = {
   name: '모집 마감',
   args: { study: { ...studyDetailFixture, recruitment: 'closed', inquiry: null } },
 };
+export const Participants: Story = {
+  name: '참여 인원과 동명이인 · 대표 이미지와 소속 정보 누락',
+  args: {
+    study: {
+      id: '7',
+      title: '웹 접근성 모임',
+      description: '매주 함께 공부해요',
+      recruitment: null,
+      inquiry: null,
+      coverUrl: undefined,
+      participantCount: 3,
+      capacity: 6,
+      participants: [
+        { name: '김야뿌', position: 'WEB', generation: null, isLeader: true },
+        { name: '김야뿌', position: null, generation: 29, isLeader: false },
+        { name: '이야뿌', position: null, generation: null, isLeader: false },
+      ],
+    },
+  },
+};
 export const Activity: Story = { name: '활동 인증', args: { initialTab: 'activity' } };
 export const ActivityEmpty: Story = {
   name: '게시물 없음',

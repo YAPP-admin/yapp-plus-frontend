@@ -3,7 +3,7 @@ import type { StudyDetail } from './study-detail';
 import coverUrl from './study-cover.png';
 
 /** 시안과 같은 직군·기수를 사용하며 실제 회원 정보는 포함하지 않습니다. */
-export const studyDetailFixture: StudyDetail = {
+export const studyDetailFixture = {
   id: 'preview-study',
   title: 'iOS 아키텍처 소모임',
   coverUrl,
@@ -16,4 +16,4 @@ export const studyDetailFixture: StudyDetail = {
   ],
   recruitment: 'open',
   inquiry: '참여하고 싶다면 모임장에게 문의해 주세요.',
-};
+} satisfies StudyDetail;

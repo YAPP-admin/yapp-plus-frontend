@@ -1,5 +1,5 @@
 /** 검수 데이터와 제어형 탭이 소모임 상세에 연결되는 경계를 확인합니다. */
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -94,4 +94,20 @@ it('활동 인증으로 진입한 뒤 키보드로 탭을 왕복해도 상위가
   expect(screen.getByRole('tab', { name: '참여자', selected: true })).toHaveFocus();
   await user.keyboard('{ArrowRight}');
   expect(screen.getByRole('textbox', { name: '선택 주차' })).toHaveValue('6주차');
+});
+
+it('대표 이미지가 깨지면 숨기고 다른 주소를 받으면 다시 표시한다', () => {
+  const { rerender } = render(<StudyDetailPage {...props} />);
+  const article = screen.getByRole('article');
+  const cover = () => article.querySelector('img[alt=""]');
+  const image = cover();
+  if (!image) {
+    throw new Error('대표 이미지가 필요합니다.');
+  }
+  fireEvent.error(image);
+  expect(image).not.toBeInTheDocument();
+  rerender(
+    <StudyDetailPage {...props} study={{ ...study, coverUrl: 'https://example.com/new.jpg' }} />,
+  );
+  expect(cover()).toHaveAttribute('src', 'https://example.com/new.jpg');
 });
