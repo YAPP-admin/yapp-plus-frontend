@@ -9,7 +9,7 @@ import { useContext, useState, type ReactNode } from 'react';
 import type { CommunityTab } from '@/app/navigation/tab';
 import { getDiningDeadline } from '../model/dining-model';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { list5InfiniteOptions } from '@yapp-plus/api/generated';
+import { list6InfiniteOptions } from '@yapp-plus/api/generated';
 import { diningListSchema, useDiningAccess } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningQueryState } from './dining-query-state';
@@ -118,7 +118,7 @@ export function DiningListPage({
 function DiningListContent() {
   const [filter, setFilter] = useState<ListFilter>('ALL');
   const { apiOptions } = useDiningAccess();
-  const generated = list5InfiniteOptions({ ...apiOptions, query: { filter } });
+  const generated = list6InfiniteOptions({ ...apiOptions, query: { filter } });
   const query = useSuspenseInfiniteQuery({
     ...generated,
     queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,

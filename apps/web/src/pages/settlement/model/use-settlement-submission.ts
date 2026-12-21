@@ -11,14 +11,14 @@ import { calculateFileChecksum, useFileUpload } from '@/shared/lib/use-file-uplo
 import { z } from 'zod';
 import { ApiError } from '@yapp-plus/api';
 import {
-  createMutation,
+  create1Mutation,
   updateMutation,
   detailQueryKey,
   summaryQueryKey,
   recipientsInfiniteQueryKey,
   presign1Mutation,
   listQueryKey,
-  list5InfiniteQueryKey,
+  list6InfiniteQueryKey,
   listInfiniteQueryKey,
   zSettlementPhotoUploadResponse,
   zSettlementDetailResponse,
@@ -80,7 +80,7 @@ export function useSettlementSubmission(
     networkMode: 'always',
   });
   const create = useMutation({
-    ...createMutation(apiOptions),
+    ...create1Mutation(apiOptions),
     networkMode: 'always',
   });
 
@@ -216,7 +216,7 @@ export function useSettlementSubmission(
       ? { ...apiOptions, path: { afterpartyId, settlementId: editing.settlementId } }
       : null;
     const keys = [
-      list5InfiniteQueryKey(apiOptions),
+      list6InfiniteQueryKey(apiOptions),
       listQueryKey(options),
       listInfiniteQueryKey(options),
       ...(detailOptions

@@ -41,7 +41,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
   const navigate = useNavigate();
   const snackbar = useSnackbarAdapter();
   const { generations, currentGeneration } = useAdminGeneration();
-  const createMutation = useDiningCreateMutation();
+  const create1Mutation = useDiningCreateMutation();
   const updateMutation = useDiningUpdateMutation();
   const editing = afterparty !== undefined;
   const [initial] = useState(() => toInitialValues(afterparty));
@@ -70,7 +70,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
     ? selectedGenerationId
     : currentGeneration?.generationId;
   const generationId = editing ? afterparty.generationId : selectedOrCurrentGenerationId;
-  const pending = createMutation.isPending || updateMutation.isPending;
+  const pending = create1Mutation.isPending || updateMutation.isPending;
 
   const normalizedRoles = normalizeDiningRoles(roles);
   const previewQuery = useQuery({
@@ -212,7 +212,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
     }
 
     try {
-      await createMutation.mutateAsync({
+      await create1Mutation.mutateAsync({
         path: { generationId },
         body: {
           title: title.trim(),
@@ -222,7 +222,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
           invitationRoles: normalizedRoles,
         },
       });
-      await createMutation.invalidateList(generationId);
+      await create1Mutation.invalidateList(generationId);
       snackbar.create({
         render: () => <Snackbar variant="positive" message="뒤풀이가 생성되었어요." />,
       });

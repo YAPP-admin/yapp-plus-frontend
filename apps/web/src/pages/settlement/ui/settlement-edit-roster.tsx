@@ -3,7 +3,7 @@ import { useSuspenseQueries } from '@tanstack/react-query';
 import { VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import { ErrorState } from '@/shared/ui/error-state';
-import { find3Options, list4Options, participantsOptions } from '@yapp-plus/api/generated';
+import { find3Options, list4Options, participants1Options } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useSettlementRecipients } from '../model/use-settlement-status';
 import {
@@ -36,7 +36,7 @@ export function SettlementEditRoster({
   const [candidates, profile, generationList] = useSuspenseQueries({
     queries: [
       {
-        ...participantsOptions({
+        ...participants1Options({
           ...apiOptions,
           path: { afterpartyId: diningId },
           query: { settlementId },

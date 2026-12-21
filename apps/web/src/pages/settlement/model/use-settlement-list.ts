@@ -12,7 +12,7 @@ import {
   find3Options,
   list,
   listQueryKey,
-  list5InfiniteOptions,
+  list6InfiniteOptions,
   summaryOptions,
   zAppAfterpartyPageResponse,
   zAppAfterpartyListItemResponse,
@@ -56,7 +56,7 @@ export function useSettlementList() {
     select: (data) => ID.parse(data.userId),
   });
   useThrowQueryError(profile);
-  const generated = list5InfiniteOptions({ ...apiOptions, query: { filter: 'ALL' } });
+  const generated = list6InfiniteOptions({ ...apiOptions, query: { filter: 'ALL' } });
   const scopedKey = { ...generated.queryKey[0], purpose: 'settlement' };
   const queryKey: [typeof scopedKey] = [scopedKey];
   const parties = useSuspenseInfiniteQuery({

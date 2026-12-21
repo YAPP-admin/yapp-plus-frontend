@@ -38,14 +38,14 @@ Zod resolver는 int64를 안전한 정수 `number`로 검증하고 명세의 범
 
 일반 `generated` 진입점에는 Faker·MSW·고정 응답을 export하지 않습니다.
 제품 코드는 SDK를 사용하고, 모킹 진입점은 개발 초기화나 테스트에서만 사용합니다.
-현재 관리자 기수 목록 조회 함수는 `list2`(`GET /api/admin/generations`)이고, 기수별 세션 목록 조회
+현재 관리자 기수 목록 조회 함수는 `list7`(`GET /api/admin/generations`)이고, 기수별 세션 목록 조회
 함수는 `find2`이다. 회원 팀 사진 조회는 `find1`, 팀원 조회는 `find5`, 이번 주 세션 조회는 `find6`이다.
 실제 API 경로는 생성 SDK의 주석에서 확인할 수 있다.
 
 ```ts
-import { list2Options } from '@yapp-plus/api/generated';
+import { list7Options } from '@yapp-plus/api/generated';
 
-const options = list2Options();
+const options = list7Options();
 ```
 
 ## 모의 응답 구성
@@ -145,3 +145,5 @@ ApiError만 import하면 등록 부수 효과가 없다. 현재 패키지는 sid
 setup이 제거되지 않는다. 추후 sideEffects를 제한하면 ./src/setup.ts를 반드시 보존 대상으로 지정한다.
 
 2026-12-08 개발 서버 명세 스냅샷(SHA-256 `0e3f9e39c2779f297a6fdf03fc9557f5e80d87f1d8ab73ce4f372a7ad6d94374`)으로 재생성했다. 개발 명세의 기본 서버 URL은 개발 서버이며 앱은 환경별 API 주소를 별도로 설정한다. 운영 배포 전 서버 계약 호환성을 확인한다.
+
+2026-12-21 개발 서버 명세 스냅샷(SHA-256 `0aaa17985ded367dd7b8e368046b4d14cfd15695b49c102556370b866d748cae`)으로 재생성했다. 소모임 회원 API 13개와 어드민 API 2개가 추가되어 기존 일부 생성 함수 이름이 바뀌었다. 신규 소모임 성공 mock은 각 연동 작업에서 추가한다.

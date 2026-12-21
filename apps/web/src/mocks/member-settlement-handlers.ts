@@ -74,7 +74,7 @@ export function createMemberSettlementHandlers(baseUrl: string) {
         ? new HttpResponse(image, { headers: { 'Content-Type': image.type } })
         : new HttpResponse(null, { status: 404 });
     }),
-    factory.pick.create(async ({ request, params }) => {
+    factory.pick.create1(async ({ request, params }) => {
       const parsed = REQUEST.safeParse(await request.json());
       if (!parsed.success) {
         return new HttpResponse(null, { status: 400 });

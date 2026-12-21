@@ -11,7 +11,7 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 import {
   find1QueryKey,
   find6Options,
-  list5QueryKey,
+  list6QueryKey,
   type AppAfterpartyListItemResponse,
 } from '@yapp-plus/api/generated';
 import { fakeAppAfterpartyListItemResponse } from '@yapp-plus/api/generated/faker';
@@ -256,7 +256,7 @@ describe('HomePage', () => {
       );
       const { client } = renderHome();
       await waitFor(() =>
-        expect(client.getQueryState(list5QueryKey({ query: { filter: 'OPEN' } }))?.status).toBe(
+        expect(client.getQueryState(list6QueryKey({ query: { filter: 'OPEN' } }))?.status).toBe(
           'success',
         ),
       );
@@ -358,7 +358,7 @@ describe('HomePage', () => {
       ),
     );
     const { client, rerender, renderTree } = renderHome();
-    const key = list5QueryKey({ query: { filter: 'OPEN' } });
+    const key = list6QueryKey({ query: { filter: 'OPEN' } });
     await waitFor(() => expect(client.getQueryState(key)?.status).toBe('success'));
     rerender(renderTree(false));
     items = [homeDining()];
