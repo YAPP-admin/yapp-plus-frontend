@@ -1,19 +1,31 @@
 /** 개발 앱의 인증 글 단건 조회와 활동 탭 복귀를 담당합니다. */
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { VStack } from '@seed-design/react';
 import { useActivity, useActivityParams, useFlow } from '@stackflow/react';
-import { useQuery, useQueryClient, useQueryErrorResetBoundary } from '@tanstack/react-query';
+import {
+  useMutation,
+  useSuspenseInfiniteQuery,
+  useSuspenseQuery,
+  useQueryClient,
+  useQueryErrorResetBoundary,
+} from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { read1InfiniteQueryKey, readPostOptions } from '@yapp-plus/api/generated';
 import { ActionButton } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
+import {
+  StudyCertDetail,
+  StudyCertHeader,
+  toCertificationPost,
+  useStudyCertDelete,
+} from '@/pages/study-detail';
 import { MoimPostReactions } from '@/features/moim-post';
-import { StudyCertDetail, StudyCertHeader, toCertificationPost } from '@/pages/study-detail';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { studyActivityOptions } from './study-activity-query';
 import { StudyCertComments } from './study-cert-comments';
 import { ActivityScreen } from '../activities/activity-screen';
 import { useStudyPostLike } from './use-study-post-like';
@@ -23,13 +35,24 @@ export function StudyCertDetailActivity() {
   const { gatheringId, postId } = useActivityParams<'StudyCertDetail'>();
   const { phase } = useNativeAuthSession();
   const flow = useFlow();
-  const { isRoot } = useActivity();
+  const { isRoot, isActive } = useActivity();
+  const [removed, setRemoved] = useState(false);
+  const deletion = useStudyCertDelete(gatheringId, () => {
+    // 전환 애니메이션 중에는 제거한 상세 Query를 다시 구독하지 않습니다.
+    setRemoved(true);
+    if (isActive) {
+      back();
+    }
+  });
   function back() {
     if (isRoot) {
       flow.replace('StudyDetail', { gatheringId, tab: 'activity' });
     } else {
       flow.pop();
     }
+  }
+  if (removed) {
+    return <ActivityScreen title="활동 인증">{null}</ActivityScreen>;
   }
   return (
     <ActivityScreen title="활동 인증">
@@ -38,7 +61,14 @@ export function StudyCertDetailActivity() {
           resetKeys={[gatheringId, postId]}
           fallbackRender={renderPostError.bind(null, gatheringId, back)}
         >
-          <PostContent gatheringId={gatheringId} postId={postId} onBack={back} />
+          <Suspense fallback={<PostLoading onBack={back} />}>
+            <PostContent
+              deletion={deletion}
+              gatheringId={gatheringId}
+              postId={postId}
+              onBack={back}
+            />
+          </Suspense>
         </LocalErrorBoundary>
       ) : (
         <>
@@ -96,19 +126,48 @@ function renderPostError(
   );
 }
 
-function PostContent({ gatheringId, postId, onBack }: Props & { postId: string }) {
+function PostLoading({ onBack }: Pick<Props, 'onBack'>) {
+  return (
+    <>
+      <StudyCertHeader onBack={onBack} />
+      <VStack as="output" p="x5">
+        활동 인증을 불러오고 있어요.
+      </VStack>
+    </>
+  );
+}
+
+function PostWithActivityPermission({
+  gatheringId,
+  render,
+}: Pick<Props, 'gatheringId'> & { render: (canWrite: boolean) => ReactNode }) {
   const { apiOptions } = useNativeAuthSession();
+  const activity = useSuspenseInfiniteQuery(studyActivityOptions(gatheringId, apiOptions));
+  // 재조회 실패 시 남은 캐시만으로 삭제 권한을 부여하지 않습니다.
+  return render(!activity.isError && (activity.data.pages[0]?.canWrite ?? false));
+}
+
+function PostContent({
+  gatheringId,
+  postId,
+  onBack,
+  deletion,
+}: Props & { postId: string; deletion: ReturnType<typeof useStudyCertDelete> }) {
+  const { apiOptions, session } = useNativeAuthSession();
   const attempted = useRef(false);
   const failedPhotos = useRef(new Set<number>());
-  const refreshing = useRef(false);
-  const [photoState, setPhotoState] = useState<'ready' | 'loading' | 'error'>('ready');
+  const [hasRepeatedPhotoFailure, setHasRepeatedPhotoFailure] = useState(false);
   const [version, setVersion] = useState(0);
   const { isReset } = useQueryErrorResetBoundary();
-  const query = useQuery({
+  const query = useSuspenseQuery({
     ...readPostOptions({ ...apiOptions, path: { gatheringId, postId } }),
     // 재진입 시 권한과 읽기 주소를 다시 확인합니다.
     gcTime: 0,
-    refetchOnMount: 'always',
+    refetchOnMount: true,
+  });
+  const photoRefresh = useMutation({
+    mutationFn: () => query.refetch({ cancelRefetch: false, throwOnError: true }),
+    onSuccess: () => setVersion((value) => value + 1),
   });
   useRefetchOnScreenReturn(query, 'always');
   const like = useStudyPostLike(gatheringId, postId, query.data?.likedByMe ?? false);
@@ -122,37 +181,21 @@ function PostContent({ gatheringId, postId, onBack }: Props & { postId: string }
   ) {
     throw error;
   }
-  async function refreshPhotos() {
-    if (refreshing.current) {
+  function refreshPhotos() {
+    if (photoRefresh.isPending) {
       return;
     }
     if (attempted.current) {
-      setPhotoState('error');
+      setHasRepeatedPhotoFailure(true);
       return;
     }
     attempted.current = true;
-    refreshing.current = true;
-    setPhotoState('loading');
-    const result = await query.refetch({ cancelRefetch: false });
-    refreshing.current = false;
-    if (result.isSuccess) {
-      setVersion((value) => value + 1);
-      setPhotoState('ready');
-    } else {
-      setPhotoState('error');
-    }
+    photoRefresh.mutate();
   }
-  if (!data || !query.isFetchedAfterMount || photoState === 'loading') {
-    return (
-      <>
-        <StudyCertHeader onBack={onBack} />
-        <VStack as="output" p="x5">
-          활동 인증을 불러오고 있어요.
-        </VStack>
-      </>
-    );
+  if (photoRefresh.isPending) {
+    return <PostLoading onBack={onBack} />;
   }
-  if (photoState === 'error') {
+  if (photoRefresh.isError || hasRepeatedPhotoFailure) {
     return (
       <>
         <StudyCertHeader onBack={onBack} />
@@ -161,7 +204,8 @@ function PostContent({ gatheringId, postId, onBack }: Props & { postId: string }
           title="사진을 불러오지 못했어요"
           onRetry={() => {
             attempted.current = false;
-            void refreshPhotos();
+            setHasRepeatedPhotoFailure(false);
+            refreshPhotos();
           }}
         />
       </>
@@ -171,45 +215,62 @@ function PostContent({ gatheringId, postId, onBack }: Props & { postId: string }
     return <MissingPost gatheringId={gatheringId} onBack={onBack} />;
   }
   const retryRead = like.needsConfirmation && query.isRefetchError;
+  const renderDetail = (canWrite: boolean) => (
+    <StudyCertDetail
+      onDeletePost={deletion.onDeletePost}
+      deletingPostId={deletion.deletingPostId}
+      reactions={
+        <>
+          <MoimPostReactions
+            postId={postId}
+            liked={data.likedByMe}
+            likeCount={data.likeCount}
+            commentCount={data.commentCount}
+            canLike={!like.pending && !retryRead}
+            onToggleLike={like.toggle}
+          />
+          {retryRead && (
+            <ActionButton
+              type="button"
+              size="small"
+              variant="neutralWeak"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              좋아요 상태 다시 확인
+            </ActionButton>
+          )}
+        </>
+      }
+      key={version}
+      post={toCertificationPost(gatheringId, data, session?.userId, !query.isError && canWrite)}
+      onBack={onBack}
+      onPhotoError={(index) => {
+        failedPhotos.current.add(index);
+        refreshPhotos();
+      }}
+      onPhotoLoad={(index) => {
+        if (failedPhotos.current.delete(index) && failedPhotos.current.size === 0) {
+          attempted.current = false;
+        }
+      }}
+    />
+  );
   return (
     <>
-      <StudyCertDetail
-        key={version}
-        post={toCertificationPost(gatheringId, data)}
-        reactions={
-          <>
-            <MoimPostReactions
-              postId={postId}
-              liked={data.likedByMe}
-              likeCount={data.likeCount}
-              commentCount={data.commentCount}
-              canLike={!like.pending && !retryRead}
-              onToggleLike={like.toggle}
-            />
-            {retryRead && (
-              <ActionButton
-                type="button"
-                size="small"
-                variant="neutralWeak"
-                disabled={query.isFetching}
-                onClick={() => void query.refetch()}
-              >
-                좋아요 상태 다시 확인
-              </ActionButton>
-            )}
-          </>
-        }
-        onBack={onBack}
-        onPhotoError={(index) => {
-          failedPhotos.current.add(index);
-          void refreshPhotos();
-        }}
-        onPhotoLoad={(index) => {
-          if (failedPhotos.current.delete(index) && failedPhotos.current.size === 0) {
-            attempted.current = false;
-          }
-        }}
-      />
+      {deletion.recovery}
+      {session?.userId === data.authorId ? (
+        <LocalErrorBoundary
+          resetKeys={[gatheringId, postId]}
+          fallbackRender={() => renderDetail(false)}
+        >
+          <Suspense fallback={renderDetail(false)}>
+            <PostWithActivityPermission gatheringId={gatheringId} render={renderDetail} />
+          </Suspense>
+        </LocalErrorBoundary>
+      ) : (
+        renderDetail(false)
+      )}
       <StudyCertComments gatheringId={gatheringId} postId={postId} totalCount={data.commentCount} />
     </>
   );

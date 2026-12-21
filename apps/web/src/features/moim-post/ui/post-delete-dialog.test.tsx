@@ -25,3 +25,28 @@ it('Escape로 취소하면 삭제하지 않고 다시 열어 확정하면 선택
   expect(props.onDeletePost).toHaveBeenCalledExactlyOnceWith(props.postId);
   expect(props.onCancel).toHaveBeenCalledOnce();
 });
+
+it('삭제 요청 중에는 다시 확정하거나 취소할 수 없다', async () => {
+  const user = userEvent.setup();
+  const onCancel = vi.fn<() => void>();
+  const onDeletePost = vi.fn<(id: string) => void>();
+  render(
+    <MoimPostDeleteDialog
+      open
+      isPending
+      postId="3"
+      title="활동 인증을 삭제할까요?"
+      onCancel={onCancel}
+      onDeletePost={onDeletePost}
+    />,
+  );
+  expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(
+    '게시물을 삭제하고 있어요.',
+  );
+  for (const button of screen.getAllByRole('button')) {
+    expect(button).toBeDisabled();
+  }
+  await user.keyboard('{Escape}');
+  expect(onCancel).not.toHaveBeenCalled();
+  expect(onDeletePost).not.toHaveBeenCalled();
+});

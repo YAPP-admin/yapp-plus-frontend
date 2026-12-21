@@ -97,11 +97,14 @@ export function toCertificationComments(
     }));
 }
 
-/** 목록과 상세에서 같은 시각과 주차 형식을 쓰고 상세의 읽기 주소만 사진으로 표시합니다. */
+/** 작성자와 현재 참여자의 활동 권한이 확인될 때만 인증 글 삭제를 허용합니다. */
 export function toCertificationPost(
   studyId: string,
   item: GatheringActivityPostResponse | GatheringActivityPostDetailResponse,
+  userId: number | undefined,
+  canWrite: boolean,
 ): StudyCertificationPost {
+  const isMine = item.authorId === userId;
   const detail = 'photoUrls' in item ? item : undefined;
   return {
     id: String(item.id),
@@ -119,14 +122,18 @@ export function toCertificationPost(
     photoCount: 'photoCount' in item ? item.photoCount : item.photoUrls.length,
     likeCount: item.likeCount,
     commentCount: item.commentCount,
-    isMine: false,
+    isMine,
     canEdit: false,
-    canDelete: false,
+    canDelete: isMine && canWrite,
   };
 }
 
 /** 첫 페이지의 요약과 작성 권한을 사용하고, 글은 서버 순서대로 첫 등장만 보존합니다. */
-export function toStudyActivity(studyId: string, pages: readonly GatheringActivityResponse[]) {
+export function toStudyActivity(
+  studyId: string,
+  pages: readonly GatheringActivityResponse[],
+  userId?: number,
+) {
   const first = pages[0];
   const seenPostIds = new Set<number>();
   const posts = pages
@@ -138,7 +145,7 @@ export function toStudyActivity(studyId: string, pages: readonly GatheringActivi
       seenPostIds.add(id);
       return true;
     })
-    .map((item) => toCertificationPost(studyId, item));
+    .map((item) => toCertificationPost(studyId, item, userId, first?.canWrite ?? false));
   return {
     weeks: (first?.weeks ?? []).map(({ week, completed }): StudyActivityWeek => ({
       id: String(week),

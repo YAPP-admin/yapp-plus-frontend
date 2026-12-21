@@ -20,3 +20,4 @@ export {
   studyActivityPostsFixture,
 } from './model/study-activity.fixture';
 export { StudyCertDetail, StudyCertHeader } from './ui/study-cert-detail';
+export { useStudyCertDelete } from './model/use-study-cert-delete';
