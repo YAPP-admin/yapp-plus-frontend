@@ -1,0 +1,152 @@
+/** 개발 앱의 활동 탭에서 모임별 인증 기록과 페이지 조회를 연결합니다. */
+import { Box, VStack } from '@seed-design/react';
+import {
+  skipToken,
+  useQueryClient,
+  useQueryErrorResetBoundary,
+  useSuspenseInfiniteQuery,
+} from '@tanstack/react-query';
+import { ApiError } from '@yapp-plus/api';
+import { read1InfiniteOptions, zErrorResponse } from '@yapp-plus/api/generated';
+import { ActionButton, ResultSection, Text } from '@yapp-plus/ui';
+import { Suspense } from 'react';
+import type { FallbackProps } from 'react-error-boundary';
+import { useNativeAuthSession } from '@/features/auth';
+import { StudyActivity, StudyActivityLoading, toStudyActivity } from '@/pages/study-detail';
+import { useThrowQueryError } from '@/shared/lib/query-error-policy';
+import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
+import { ErrorState } from '@/shared/ui/error-state';
+import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+
+type Props = { gatheringId: string; onBack: () => void };
+
+/** 인증된 상세의 활동 탭이 처음 마운트될 때 조회하고, 오류 복구는 탭 안에서 처리합니다. */
+export function StudyActivityQuery({ gatheringId, onBack }: Props) {
+  return (
+    <LocalErrorBoundary
+      resetKeys={[gatheringId]}
+      fallbackRender={renderActivityError.bind(null, onBack)}
+    >
+      <Suspense fallback={<StudyActivityLoading />}>
+        <StudyActivityContent gatheringId={gatheringId} />
+      </Suspense>
+    </LocalErrorBoundary>
+  );
+}
+
+function isActivityNotStarted(error: unknown) {
+  if (!(error instanceof ApiError) || error.status !== 409) {
+    return false;
+  }
+  const parsed = zErrorResponse.safeParse(error.body);
+  return parsed.success && parsed.data.code === 'GATHERING_ACTIVITY_NOT_STARTED';
+}
+
+function renderActivityError(onBack: () => void, { error, resetErrorBoundary }: FallbackProps) {
+  if (isActivityNotStarted(error)) {
+    return (
+      <Box p="x5">
+        <ResultSection
+          size="medium"
+          title="아직 활동이 시작되지 않았어요."
+          primaryActionProps={{
+            type: 'button',
+            children: '다시 확인',
+            onClick: resetErrorBoundary,
+          }}
+        />
+      </Box>
+    );
+  }
+  const status = error instanceof ApiError ? error.status : undefined;
+  if (status === 400 || status === 404) {
+    return (
+      <ErrorState
+        variant="section"
+        title="소모임을 찾을 수 없어요"
+        retryLabel="모임 목록으로"
+        onRetry={onBack}
+      />
+    );
+  }
+  return (
+    <ErrorState
+      variant="section"
+      title={status === 403 ? '활동 기록을 볼 권한이 없어요' : '활동 기록을 불러오지 못했어요'}
+      onRetry={resetErrorBoundary}
+    />
+  );
+}
+
+function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
+  const { apiOptions } = useNativeAuthSession();
+  const client = useQueryClient();
+  const { isReset } = useQueryErrorResetBoundary();
+  const generated = read1InfiniteOptions({ ...apiOptions, path: { gatheringId } });
+  const query = useSuspenseInfiniteQuery({
+    ...generated,
+    // 생성 옵션의 타입에는 Suspense가 허용하지 않는 skipToken이 포함됩니다.
+    queryFn: generated.queryFn === skipToken ? undefined : generated.queryFn,
+    initialPageParam: { path: { gatheringId } },
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+  useRefetchOnScreenReturn(query);
+  useThrowQueryError(query);
+  const { error } = query;
+  if (
+    !query.isFetching &&
+    !isReset() &&
+    error instanceof ApiError &&
+    (isActivityNotStarted(error) ||
+      error.status === 404 ||
+      (error.status === 400 && !query.isFetchNextPageError))
+  ) {
+    throw error;
+  }
+
+  function loadMore() {
+    void query.fetchNextPage({ cancelRefetch: false });
+  }
+  const loadMoreRef = useLoadMoreObserver(
+    query.hasNextPage && !query.isFetching && !query.isFetchNextPageError,
+    loadMore,
+  );
+  return (
+    <StudyActivity
+      studyId={gatheringId}
+      {...toStudyActivity(gatheringId, query.data.pages)}
+      pagination={
+        query.hasNextPage && (
+          <VStack px="x5" py="x3" gap="x2" align="center">
+            {query.isFetchNextPageError && (
+              <Text as="p" role="alert" textStyle="t4Regular">
+                활동 인증을 더 불러오지 못했어요.
+              </Text>
+            )}
+            <ActionButton
+              type="button"
+              variant="neutralWeak"
+              disabled={query.isFetching}
+              loading={query.isFetchingNextPage}
+              onClick={() => {
+                if (
+                  query.isFetchNextPageError &&
+                  error instanceof ApiError &&
+                  error.status === 400
+                ) {
+                  void client.resetQueries({ queryKey: generated.queryKey, exact: true });
+                } else {
+                  loadMore();
+                }
+              }}
+            >
+              {query.isFetchNextPageError ? '다시 시도' : '활동 인증 더 보기'}
+            </ActionButton>
+            <Box ref={loadMoreRef} aria-hidden="true" />
+          </VStack>
+        )
+      }
+    />
+  );
+}

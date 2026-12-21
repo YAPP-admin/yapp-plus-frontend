@@ -926,12 +926,15 @@ it.each([
   { status: 'SIGNED_OUT' },
   { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus: 'PENDING' },
 ] as const)(
-  '소모임 직접 진입 시 $status 상태에서 참여자를 요청하지 않는다',
+  '소모임 활동 직접 진입 시 $status 상태에서 보호된 데이터를 요청하지 않는다',
   async (result) => {
     const request = vi.fn<() => Response>(() => new HttpResponse(null, { status: 403 }));
-    server.use(http.get(participantsUrl, request));
+    server.use(
+      http.get(participantsUrl, request),
+      http.get(`${apiBaseUrl}/api/gatherings/7/activity`, request),
+    );
     bridge.getSession.mockResolvedValue(result);
-    window.history.replaceState(null, '', '/gatherings/7');
+    window.history.replaceState(null, '', '/gatherings/7?tab=activity');
     mount(new QueryClient());
     await waitFor(
       () =>
@@ -945,16 +948,36 @@ it.each([
   15000,
 );
 
-it('소모임 참여자 조회가 인증 갱신 후에도 401이면 로그인으로 이동한다', async () => {
-  bridge.getSession.mockResolvedValue(session(1));
-  bridge.refreshSession.mockResolvedValue(session(1, 2));
-  server.use(http.get(participantsUrl, () => new HttpResponse(null, { status: 401 })));
-  window.history.replaceState(null, '', '/gatherings/7');
-  mount(createAppQueryClient());
-  await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
-  expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText('소모임을 불러오지 못했어요')).toBeNull();
-}, 15000);
+it.each(['participants', 'activity'] as const)(
+  '소모임 %s 조회가 인증 갱신 후에도 401이면 로그인으로 이동한다',
+  async (endpoint) => {
+    bridge.getSession.mockResolvedValue(session(1));
+    bridge.refreshSession.mockResolvedValue(session(1, 2));
+    server.use(
+      http.get(
+        `${apiBaseUrl}/api/gatherings/7/${endpoint}`,
+        () => new HttpResponse(null, { status: 401 }),
+      ),
+      http.get(participantsUrl, () =>
+        HttpResponse.json({
+          id: 7,
+          title: '웹 모임',
+          subtitle: '설명',
+          thumbnailReference: '',
+          capacity: 4,
+          participantCount: 0,
+          participants: [],
+        }),
+      ),
+    );
+    window.history.replaceState(null, '', `/gatherings/7?tab=${endpoint}`);
+    mount(createAppQueryClient());
+    await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
+    expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/(소모임|활동 기록)을 불러오지 못했어요/)).toBeNull();
+  },
+  15000,
+);
 
 it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', async () => {
   const client = createAppQueryClient();

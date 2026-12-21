@@ -12,7 +12,7 @@ import { studyDetailFixture } from '../model/study-detail.fixture';
 import { StudyDetailPage } from './study-detail-page';
 import { MoimPostReactions } from '@/features/moim-post';
 import { StudyCertDetail } from './study-cert-detail';
-import { StudyActivity } from './study-activity';
+import { StudyActivity, StudyActivityLoading } from './study-activity';
 
 function StudyExample({
   study,
@@ -20,12 +20,14 @@ function StudyExample({
   weeks,
   posts,
   canCreateCertification,
+  registrationPending = false,
 }: {
   study: StudyDetail;
   initialTab: StudyDetailTab;
   weeks: readonly StudyActivityWeek[];
   posts: readonly StudyCertificationPost[];
   canCreateCertification: boolean;
+  registrationPending?: boolean;
 }) {
   const [tab, setTab] = useState(initialTab);
   const [openedPost, setOpenedPost] = useState('');
@@ -42,10 +44,12 @@ function StudyExample({
             studyId={study.id}
             weeks={weeks}
             posts={posts}
-            onOpenPost={setOpenedPost}
+            onOpenPost={registrationPending ? undefined : setOpenedPost}
             canCreateCertification={canCreateCertification}
-            onCreateCertification={({ studyId, weekId }) =>
-              setCertificationTarget(`${studyId} · ${weekId}`)
+            onCreateCertification={
+              registrationPending
+                ? undefined
+                : ({ studyId, weekId }) => setCertificationTarget(`${studyId} · ${weekId}`)
             }
           />
           {openedPost && (
@@ -115,6 +119,34 @@ export const Participants: Story = {
   },
 };
 export const Activity: Story = { name: '활동 인증', args: { initialTab: 'activity' } };
+export const ActivityLoading: Story = {
+  name: '활동 인증 · 첫 조회',
+  render: ({ study }) => (
+    <StudyDetailPage
+      study={study}
+      selectedTab="activity"
+      activityContent={<StudyActivityLoading />}
+      onTabChange={() => {}}
+      onBack={() => {}}
+    />
+  ),
+};
+export const ActivityRegistrationPending: Story = {
+  name: '활동 인증 · 사진 수와 등록 준비 중',
+  args: {
+    study: { ...studyDetailFixture, coverUrl: undefined },
+    initialTab: 'activity',
+    registrationPending: true,
+    weeks: studyActivityWeeksFixture.map((week) => ({
+      ...week,
+      isCurrent: false,
+      stamp: studyActivityPostsFixture.some((post) => post.weekId === week.id)
+        ? 'done'
+        : week.stamp,
+    })),
+    posts: studyActivityPostsFixture.map((post) => ({ ...post, photos: [], photoCount: 5 })),
+  },
+};
 export const ActivityEmpty: Story = {
   name: '게시물 없음',
   args: { initialTab: 'activity', posts: [] },

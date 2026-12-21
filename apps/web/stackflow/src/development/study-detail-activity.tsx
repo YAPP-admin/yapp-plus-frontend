@@ -15,6 +15,7 @@ import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ActivityScreen } from '../activities/activity-screen';
 import { moimThumbnailUrl } from './moim-thumbnail';
+import { StudyActivityQuery } from './study-activity-query';
 
 function toStudyDetail(data: GatheringParticipantsResponse): StudyDetail {
   return {
@@ -151,9 +152,7 @@ function StudyContent({ gatheringId, onBack }: StudyProps) {
         steps.replaceStep({ gatheringId, tab: next }, { targetActivityId: activity.id })
       }
       activityContent={
-        <VStack p="x5" align="center">
-          <Text textStyle="t4Regular">아직 준비 중이에요</Text>
-        </VStack>
+        <StudyActivityQuery key={gatheringId} gatheringId={gatheringId} onBack={onBack} />
       }
     />
   );
