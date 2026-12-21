@@ -249,6 +249,7 @@ it('수정과 삭제가 모두 불가능한 내 인증에서는 메뉴를 숨긴
 const image = (n: number) => new File(['a'], `${n}.png`, { type: 'image/png' });
 
 it('수정을 취소하면 원본 사진을 보존하고 완료하면 제거한 사진만 해제한다', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch');
   let id = 0;
   vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:${++id}`);
   const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
@@ -276,6 +277,7 @@ it('수정을 취소하면 원본 사진을 보존하고 완료하면 제거한 
   }
   expect(revoke).toHaveBeenCalledWith(first);
   expect(revoke).not.toHaveBeenCalledWith(second);
+  expect(fetch).not.toHaveBeenCalled();
   expect(sources()).toEqual([second, expect.stringMatching(/^blob:/)]);
   expect(activity().getByRole('button', { name: /활동 인증 사진 1,/ })).toBeVisible();
 });

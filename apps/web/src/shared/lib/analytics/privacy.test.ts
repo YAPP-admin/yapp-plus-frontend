@@ -1,6 +1,13 @@
 /** 행동 분석의 자동 수집·녹화 보호 설정을 유지합니다. */
 import { expect, it } from 'vitest';
-import { createPrivacyOptions } from './privacy';
+import { createPrivacyOptions, stripAnalyticsUrl } from './privacy';
+
+it('서명 주소는 쿼리를 제거한 뒤에도 사진 참조가 경로에 남지 않는다', () => {
+  const path = 'https://storage.test/gathering-post-uploads/private-photo';
+  expect(stripAnalyticsUrl(`${path}?X-Amz-Signature=private`)).toBe('');
+  expect(stripAnalyticsUrl(path)).toBe('');
+  expect(stripAnalyticsUrl('https://api.test/other?x=1')).toBe('https://api.test/other');
+});
 
 it('사용하지 않는 Feature Flag와 부가 기능을 비활성화하고 개인정보를 보호한다', () => {
   const options = createPrivacyOptions();

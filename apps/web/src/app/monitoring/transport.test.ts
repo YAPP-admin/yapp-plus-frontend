@@ -62,6 +62,9 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
   Sentry.setTag('feature', 'schedule');
   Sentry.setContext('cache', { hit: true });
   Sentry.setExtra('retry_count', 2);
+  const photo = 'https://storage.test/gathering-post-uploads/private-photo?X-Amz-Signature=private';
+  Sentry.addBreadcrumb({ category: 'fetch', data: { url: photo } });
+  Sentry.startSpan({ name: photo, op: 'http.client' }, () => undefined);
   Sentry.addBreadcrumb({
     category: 'console',
     message: 'schedule.retry',
@@ -127,6 +130,7 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
   );
   expect(JSON.stringify(envelopes)).toContain('일정 조회');
   expect(JSON.stringify(envelopes)).toContain('schedule.load');
+  expect(JSON.stringify(envelopes)).not.toContain('private-photo');
   for (const envelope of events) {
     const body = JSON.stringify(envelope);
     expect(body).toContain('"environment":"development"');
