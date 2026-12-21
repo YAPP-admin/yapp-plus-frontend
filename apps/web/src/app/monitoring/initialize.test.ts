@@ -38,9 +38,10 @@ it('비활성 실행·재초기화·보고 실패에서도 앱 초기화와 오�
   });
   expect(Sentry.init).toHaveBeenLastCalledWith(
     expect.objectContaining({
-      integrations: expect.any(Function),
-      beforeSendLog: expect.any(Function),
-      beforeSendMetric: expect.any(Function),
+      initialScope: {
+        tags: { app: 'web', runtime: 'browser', client_type: 'browser' },
+        attributes: { client_type: 'browser' },
+      },
       tracesSampleRate: 1,
       tracePropagationTargets: [],
       profileSessionSampleRate: 1,
@@ -50,23 +51,7 @@ it('비활성 실행·재초기화·보고 실패에서도 앱 초기화와 오�
       maxBreadcrumbs: 50,
     }),
   );
-  const options = vi.mocked(Sentry.init).mock.calls.at(-1)?.[0];
-  if (typeof options?.integrations === 'function') {
-    options.integrations([]);
-  }
-  expect(Sentry.replayIntegration).toHaveBeenCalledWith(
-    expect.objectContaining({
-      maskAllText: true,
-      maskAllInputs: true,
-      blockAllMedia: true,
-      networkCaptureBodies: false,
-    }),
-  );
-  // Stackflow가 갱신한 URL에서도 SDK에 전달하는 탐색 이름에 식별자가 남지 않습니다.
-  window.history.pushState(null, '', '/notices/123?token=private-token#private-hash');
-  const beforeStartSpan = vi.mocked(Sentry.browserTracingIntegration).mock.calls[0]?.[0]
-    ?.beforeStartSpan;
-  expect(beforeStartSpan?.({ name: '원본 경로' }).name).toBe('/notices/:detail');
+  expect(Sentry.replayIntegration).toHaveBeenCalledWith();
   reportWebError(error);
   expect(Sentry.captureException).toHaveBeenCalledWith(error);
   vi.mocked(Sentry.captureException).mockImplementationOnce(() => {

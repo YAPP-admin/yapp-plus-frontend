@@ -71,6 +71,19 @@ mise exec -- pnpm --filter @yapp-plus/web test
 응답 타입·생성 handler 사용 예시는 [API 패키지 README](../../packages/api/README.md)를 참고합니다.
 모킹 자체를 위한 별도 테스트는 추가하지 않습니다.
 
+## Sentry 실행 환경 구분
+
+회원 웹의 오류 이벤트 태그와 성능 span 속성 `client_type`은 앱 WebView에서 `webview`,
+일반 브라우저에서 `browser`입니다. 원본 User-Agent는 이 구분을 위해 전송하지 않습니다.
+Sentry Explore에서 `environment:production client_type:webview`로 앱 성능을 조회하고,
+일반 브라우저는 `client_type:browser`로 조회합니다. LCP는 여기에
+`span.op:ui.webvital.lcp`를 추가합니다. 실제 검색 가능 여부와 최초 적용 릴리즈는 배포 후
+확인하며, 속성이 없는 이전 데이터는 구분되지 않습니다.
+
+Replay는 SDK 기본값으로 선택지 문구와 입력값을 마스킹하고 미디어를 차단합니다.
+Replay의 `networkDetailAllowUrls` 기본값은 빈 배열이므로 요청·응답 본문은 수집하지 않습니다.
+URL을 추가하면 기본적으로 본문도 기록되며 `dataCollection.httpBodies`로 차단되지 않습니다.
+
 ## 검증과 제한
 
 팀 사진 presign·접수도 실서버로 우회하지 않고 기존 생성 MSW 정책을 따릅니다.

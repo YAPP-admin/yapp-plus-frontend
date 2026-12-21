@@ -6,7 +6,12 @@ import { isAuthenticationRequiredResult, nativeSessionQueryKey } from '@/feature
 
 const setMonitoringUser = (id: number | null) => {
   try {
+    const session = Sentry.getIsolationScope().getSession();
     Sentry.setUser(id === null ? null : { id: String(id) });
+    // SDK 세션은 최초 회원 ID를 유지하므로 로그아웃·계정 전환 시 새 세션을 시작합니다.
+    if (session?.did && session.did !== String(id)) {
+      Sentry.startSession();
+    }
   } catch {
     // 모니터링 실패가 인증 cache 반영과 로그인·로그아웃을 방해하지 않게 합니다.
   }
