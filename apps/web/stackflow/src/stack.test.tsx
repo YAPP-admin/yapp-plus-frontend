@@ -1,4 +1,8 @@
-import { participantsQueryKey, read1InfiniteQueryKey } from '@yapp-plus/api/generated';
+import {
+  participantsQueryKey,
+  read1InfiniteQueryKey,
+  readPostQueryKey,
+} from '@yapp-plus/api/generated';
 import { useReducedMotion } from 'motion/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { seedPlugin } from '@seed-design/stackflow';
@@ -884,6 +888,7 @@ describe('Stackflow FSD 화면 연결', () => {
       'SignupUnregistered',
       'DevRoutes',
       'StudyDetail',
+      'StudyCertDetail',
       'MoimPreview',
       'StudyDetailPreview',
       'StudyCertComposePreview',
@@ -2313,7 +2318,7 @@ it('활동 순서와 첫 페이지 요약을 보존하고 재조회 후 완료 �
   expect(within(post).getByText('12.21 (월) 00:30')).toBeVisible();
   expect(within(post).getAllByRole('paragraph')).toHaveLength(1);
   expect(post.querySelector('[src^="photo/"]')).toBeNull();
-  expect(within(post).queryByRole('button')).toBeNull();
+  expect(within(post).getByRole('button', { name: /상세 보기/ })).toBeEnabled();
   await userEvent.click(screen.getByRole('button', { name: '활동 인증 더 보기' }));
   expect(await screen.findByText('활동 인증을 더 불러오지 못했어요.')).toBeVisible();
   expect(post).toBeVisible();
@@ -2438,4 +2443,182 @@ it('기존 명단의 일시적인 조회 실패는 유지하고 삭제가 확인
   await act(refresh);
   expect(await screen.findByText('소모임을 찾을 수 없어요')).toBeVisible();
   expect(screen.queryByText('모임장')).toBeNull();
+});
+
+const postPath = '/gatherings/7/posts/3';
+const postUrl = `${apiBaseUrl}/api${postPath}`;
+const postDetail = {
+  id: 3,
+  week: 2,
+  authorId: 10,
+  authorName: '김야뿌',
+  authorProfileImageUrl: null,
+  createdAt: '2026-12-20T15:30:00Z',
+  body: '인증 본문',
+  photoUrls: ['https://example.org/b', 'https://example.org/a'],
+  photoReferences: ['storage/b', 'storage/a'],
+  likeCount: 4,
+  commentCount: 1,
+  likedByMe: true,
+};
+
+function mockActivity() {
+  const activity = vi.fn<() => Response>(() =>
+    HttpResponse.json({
+      ...fakeGatheringActivityResponse(),
+      weeks: [{ week: 2, completed: true }],
+      items: [certification(3, 2, '김야뿌', '목록 본문')],
+      canWrite: false,
+      nextCursor: null,
+    }),
+  );
+  server.use(
+    http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
+    http.get(activityUrl, activity),
+  );
+  return activity;
+}
+
+it('작성할 수 없는 활동 목록에서도 인증 상세를 열고 돌아와 다시 조회한다', async () => {
+  mockActivity();
+  const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
+  server.use(http.get(postUrl, read));
+  window.history.replaceState({}, '', '/gatherings/7?tab=activity');
+  renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  const open = await screen.findByRole(
+    'button',
+    { name: /김야뿌님의 활동 인증 상세 보기/ },
+    { timeout: 10000 },
+  );
+  await userEvent.click(open);
+  expect(await screen.findByText('인증 본문')).toBeVisible();
+  expect(window.location.pathname).toBe(postPath);
+  expect(screen.getByText('인증 본문').closest('article')).toHaveTextContent('좋아요 4');
+  expect(screen.queryByRole('button', { name: /좋아요|내 활동 인증 관리/ })).toBeNull();
+  act(() => window.history.back());
+  await waitFor(() =>
+    expect(window.location.pathname + window.location.search).toBe('/gatherings/7?tab=activity'),
+  );
+  await userEvent.click(
+    await screen.findByRole('button', { name: /김야뿌님의 활동 인증 상세 보기/ }),
+  );
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+}, 15000);
+
+it('사진 실패 시 상세를 한 번 다시 조회하고 반복 실패를 안내한다', async () => {
+  mockActivity();
+  const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
+  server.use(http.get(postUrl, read));
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  const first = await screen.findByRole(
+    'button',
+    { name: /1번째 사진 크게 보기/ },
+    { timeout: 10000 },
+  );
+  fireEvent.error(within(first).getByAltText(''));
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  const refreshed = await screen.findByRole('button', { name: /1번째 사진 크게 보기/ });
+  fireEvent.error(within(refreshed).getByAltText(''));
+  expect(await screen.findByText('사진을 불러오지 못했어요')).toBeVisible();
+  expect(read).toHaveBeenCalledTimes(2);
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(3));
+  expect(await screen.findByText('인증 본문')).toBeVisible();
+});
+
+it('실패했던 사진이 로드된 뒤 새로운 오류는 다시 한 번 자동 조회한다', async () => {
+  mockActivity();
+  const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
+  server.use(http.get(postUrl, read));
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  const first = await screen.findByRole(
+    'button',
+    { name: /1번째 사진 크게 보기/ },
+    { timeout: 10000 },
+  );
+  fireEvent.error(within(first).getByAltText(''));
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  const freshFirst = await screen.findByRole('button', { name: /1번째 사진 크게 보기/ });
+  fireEvent.load(within(freshFirst).getByAltText(''));
+  const second = screen.getByRole('button', { name: /2번째 사진 크게 보기/ });
+  fireEvent.error(within(second).getByAltText(''));
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(3));
+});
+
+it('다른 사진의 성공으로 실패한 사진의 재조회 제한을 해제하지 않는다', async () => {
+  mockActivity();
+  const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
+  server.use(http.get(postUrl, read));
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  const first = await screen.findByRole(
+    'button',
+    { name: /1번째 사진 크게 보기/ },
+    { timeout: 10000 },
+  );
+  fireEvent.error(within(first).getByAltText(''));
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  const second = await screen.findByRole('button', { name: /2번째 사진 크게 보기/ });
+  fireEvent.load(within(second).getByAltText(''));
+  fireEvent.error(
+    within(screen.getByRole('button', { name: /1번째 사진 크게 보기/ })).getByAltText(''),
+  );
+  expect(await screen.findByText('사진을 불러오지 못했어요')).toBeVisible();
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+it('서버가 잘못된 글 ID를 거부하면 활동 목록 복귀를 제공한다', async () => {
+  mockActivity();
+  const request = vi.fn<() => Response>(() => new HttpResponse(null, { status: 400 }));
+  server.use(http.get(`${apiBaseUrl}/api/gatherings/7/posts/:postId`, request));
+  window.history.replaceState({}, '', '/gatherings/7/posts/invalid');
+  renderStack({ native: true, reducedMotion: true });
+  expect(await screen.findByRole('button', { name: '활동 목록으로' })).toBeVisible();
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it.each([403, 404])('인증 글 재조회가 %i이면 이전 본문과 사진을 숨긴다', async (status) => {
+  mockActivity();
+  server.use(
+    http.get(postUrl, () => HttpResponse.json(postDetail), { once: true }),
+    http.get(postUrl, () => new HttpResponse(null, { status })),
+  );
+  window.history.replaceState({}, '', postPath);
+  const { queryClient } = renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  await screen.findByText('인증 본문');
+  await act(() =>
+    queryClient.refetchQueries({
+      queryKey: readPostQueryKey({ path: { gatheringId: '7', postId: '3' } }),
+    }),
+  );
+  expect(
+    await screen.findByText(
+      status === 403 ? '활동 인증을 볼 권한이 없어요' : '인증 글을 찾을 수 없어요',
+    ),
+  ).toBeVisible();
+  expect(screen.queryByText('인증 본문')).toBeNull();
+  expect(screen.queryByRole('button', { name: /사진 크게 보기/ })).toBeNull();
+});
+
+it('요청한 글 ID와 응답이 다르면 활동 목록으로 안내한다', async () => {
+  mockActivity();
+  server.use(http.get(postUrl, () => HttpResponse.json({ ...postDetail, id: 4 })));
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  await userEvent.click(await screen.findByRole('button', { name: '활동 목록으로' }));
+  expect(await screen.findByText('목록 본문')).toBeVisible();
+});
+
+it('목록에서 열린 글이 삭제됐으면 복귀할 때 신선한 캐시도 갱신한다', async () => {
+  const activity = mockActivity();
+  server.use(http.get(postUrl, () => new HttpResponse(null, { status: 404 })));
+  window.history.replaceState({}, '', '/gatherings/7?tab=activity');
+  renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  await userEvent.click(
+    await screen.findByRole('button', { name: /김야뿌님의 활동 인증 상세 보기/ }),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: '활동 목록으로' }));
+  await waitFor(() => expect(activity).toHaveBeenCalledTimes(2));
 });

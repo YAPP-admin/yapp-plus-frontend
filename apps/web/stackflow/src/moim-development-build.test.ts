@@ -11,6 +11,7 @@ it.skipIf(!MOIM_PREVIEW_BUILD_ENABLED)('개발 웹 빌드는 모임 검수 경�
     expect.arrayContaining([
       'MoimPreview',
       'StudyDetail',
+      'StudyCertDetail',
       'StudyDetailPreview',
       'StudyCertComposePreview',
       'StudyCertDetailPreview',

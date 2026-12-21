@@ -238,3 +238,16 @@ export const CertificationWithReactions: Story = {
     );
   },
 };
+
+export const CertificationReadOnly: Story = {
+  name: '인증 상세 · 읽기 전용',
+  render: () => {
+    const post = studyActivityPostsFixture[0];
+    return (
+      <StudyCertDetail
+        onBack={() => {}}
+        post={{ ...post, photos: [...post.photos, ...post.photos] }}
+      />
+    );
+  },
+};

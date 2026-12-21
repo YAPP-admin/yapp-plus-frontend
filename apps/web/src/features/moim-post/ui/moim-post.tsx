@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Avatar, HStack, VStack, VisuallyHidden } from '@seed-design/react';
 import { Badge, Text } from '@yapp-plus/ui';
+import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import { PostPhotos } from './post-photos';
 import * as styles from './moim-post.css';
 
@@ -28,6 +29,10 @@ export type MoimPostData = {
 export type MoimPostProps = {
   post: MoimPostData;
   onSelectPhoto?: (selection: { postId: string; index: number }) => void;
+  /** 상세 사진을 불러오지 못했을 때 상위에 알립니다. */
+  onPhotoError?: (index: number) => void;
+  /** 다시 받은 사진의 로드 성공을 상위에 알립니다. */
+  onPhotoLoad?: (index: number) => void;
   reactions?: ReactNode;
   management?: ReactNode;
 } & (
@@ -41,6 +46,8 @@ export function MoimPost({
   variant,
   onOpenPost,
   onSelectPhoto,
+  onPhotoError,
+  onPhotoLoad,
   reactions,
   management,
 }: MoimPostProps) {
@@ -63,7 +70,13 @@ export function MoimPost({
       <HStack align="center" gap="x2_5">
         <Avatar.Root key={author.profileImageSrc} size="36">
           <Avatar.Image src={author.profileImageSrc} alt="" />
-          <Avatar.Fallback>{author.name.slice(0, 1)}</Avatar.Fallback>
+          <Avatar.Fallback>
+            {author.profileImageSrc.startsWith('https:') ? (
+              <img src={getPositionProfileImage(null)} alt="" className={styles.image} />
+            ) : (
+              author.name.slice(0, 1)
+            )}
+          </Avatar.Fallback>
         </Avatar.Root>
         <VStack gap="x0_5" minWidth="0" flexGrow={1}>
           <Text textStyle="t4Bold">{author.name}</Text>
@@ -89,7 +102,14 @@ export function MoimPost({
         )}
       </HStack>
       {photos.length > 0 && (
-        <PostPhotos key={post.id} post={post} variant={variant} onSelectPhoto={onSelectPhoto} />
+        <PostPhotos
+          key={post.id}
+          post={post}
+          variant={variant}
+          onSelectPhoto={onSelectPhoto}
+          onPhotoError={onPhotoError}
+          onPhotoLoad={onPhotoLoad}
+        />
       )}
       {photos.length === 0 && !detail && (post.photoCount ?? 0) > 0 && (
         <Text as="p" textStyle="t3Regular" color="fg.neutralSubtle">

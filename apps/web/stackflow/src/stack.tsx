@@ -60,6 +60,7 @@ declare module '@stackflow/config' {
     DevRoutes: EmptyActivityParams;
     MoimPreview: EmptyActivityParams;
     StudyDetail: { gatheringId: string; tab?: 'participants' | 'activity' };
+    StudyCertDetail: { gatheringId: string; postId: string };
     StudyDetailPreview: {
       studyId: string;
       tab?: 'participants' | 'activity';
@@ -94,6 +95,15 @@ export const activityComponents = {
     import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
       ? import('./development/study-detail-activity').then(({ StudyDetailActivity }) => ({
           default: StudyDetailActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  StudyCertDetail: lazy<Register['StudyCertDetail']>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/study-cert-detail-activity').then(({ StudyCertDetailActivity }) => ({
+          default: StudyCertDetailActivity,
         }))
       : import('./activities/activities').then(({ NotFoundActivity }) => ({
           default: NotFoundActivity,
@@ -497,6 +507,22 @@ export const stackflowConfig = defineConfig({
             route: {
               path: '/gatherings/:gatheringId',
               defaultHistory: initialHistory(() => studyParents('community')),
+            },
+          },
+          {
+            name: 'StudyCertDetail' as const,
+            route: {
+              path: '/gatherings/:gatheringId/posts/:postId',
+              defaultHistory: initialHistory(({ gatheringId = '' }) => {
+                const parents = studyParents('community');
+                return [
+                  ...parents,
+                  {
+                    activityName: 'StudyDetail' as const,
+                    activityParams: { gatheringId, tab: 'activity' as const },
+                  },
+                ];
+              }),
             },
           },
           {

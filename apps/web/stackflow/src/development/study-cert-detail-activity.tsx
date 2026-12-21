@@ -1,0 +1,184 @@
+/** 개발 앱의 인증 글 단건 조회와 활동 탭 복귀를 담당합니다. */
+import { useEffect, useRef, useState } from 'react';
+import type { FallbackProps } from 'react-error-boundary';
+import { VStack } from '@seed-design/react';
+import { useActivity, useActivityParams, useFlow } from '@stackflow/react';
+import { useQuery, useQueryClient, useQueryErrorResetBoundary } from '@tanstack/react-query';
+import { ApiError } from '@yapp-plus/api';
+import { read1InfiniteQueryKey, readPostOptions } from '@yapp-plus/api/generated';
+import { useNativeAuthSession } from '@/features/auth';
+import { StudyCertDetail, StudyCertHeader, toCertificationPost } from '@/pages/study-detail';
+import { useThrowQueryError } from '@/shared/lib/query-error-policy';
+import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ErrorState } from '@/shared/ui/error-state';
+import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { ActivityScreen } from '../activities/activity-screen';
+
+/** 인증 전 사용자의 요청을 막고, 직접 진입 시에도 부모 화면을 복원합니다. */
+export function StudyCertDetailActivity() {
+  const { gatheringId, postId } = useActivityParams<'StudyCertDetail'>();
+  const { phase } = useNativeAuthSession();
+  const flow = useFlow();
+  const { isRoot } = useActivity();
+  function back() {
+    if (isRoot) {
+      flow.replace('StudyDetail', { gatheringId, tab: 'activity' });
+    } else {
+      flow.pop();
+    }
+  }
+  return (
+    <ActivityScreen title="활동 인증">
+      {phase === 'SIGNED_IN' ? (
+        <LocalErrorBoundary
+          resetKeys={[gatheringId, postId]}
+          fallbackRender={renderPostError.bind(null, gatheringId, back)}
+        >
+          <PostContent gatheringId={gatheringId} postId={postId} onBack={back} />
+        </LocalErrorBoundary>
+      ) : (
+        <>
+          <StudyCertHeader onBack={back} />
+          <VStack p="x5">YAPP+ 앱에 로그인한 후 활동 인증을 확인할 수 있어요.</VStack>
+        </>
+      )}
+    </ActivityScreen>
+  );
+}
+
+type Props = { gatheringId: string; onBack: () => void };
+
+function MissingPost({ gatheringId, onBack, deleted }: Props & { deleted?: boolean }) {
+  const client = useQueryClient();
+  // 브라우저 뒤로가기로 복귀해도 활동 탭에서 삭제된 글과 주차 요약을 다시 확인합니다.
+  useEffect(() => {
+    if (deleted) {
+      void client.invalidateQueries({
+        queryKey: read1InfiniteQueryKey({ path: { gatheringId } }),
+        refetchType: 'none',
+      });
+    }
+  }, [client, deleted, gatheringId]);
+  return (
+    <ErrorState
+      variant="page"
+      title="인증 글을 찾을 수 없어요"
+      description="활동 목록에서 다시 확인해 주세요."
+      retryLabel="활동 목록으로"
+      onRetry={onBack}
+    />
+  );
+}
+
+function renderPostError(
+  gatheringId: string,
+  onBack: () => void,
+  { error, resetErrorBoundary }: FallbackProps,
+) {
+  const status = error instanceof ApiError ? error.status : undefined;
+  if (status === 400 || status === 404) {
+    return <MissingPost gatheringId={gatheringId} onBack={onBack} deleted={status === 404} />;
+  }
+  return (
+    <>
+      <StudyCertHeader onBack={onBack} />
+      <ErrorState
+        variant="page"
+        title={status === 403 ? '활동 인증을 볼 권한이 없어요' : '활동 인증을 불러오지 못했어요'}
+        description={status === 403 ? '가입 승인 상태를 확인해 주세요.' : undefined}
+        onRetry={resetErrorBoundary}
+      />
+    </>
+  );
+}
+
+function PostContent({ gatheringId, postId, onBack }: Props & { postId: string }) {
+  const { apiOptions } = useNativeAuthSession();
+  const attempted = useRef(false);
+  const failedPhotos = useRef(new Set<number>());
+  const refreshing = useRef(false);
+  const [photoState, setPhotoState] = useState<'ready' | 'loading' | 'error'>('ready');
+  const [version, setVersion] = useState(0);
+  const { isReset } = useQueryErrorResetBoundary();
+  const query = useQuery({
+    ...readPostOptions({ ...apiOptions, path: { gatheringId, postId } }),
+    // 재진입 시 권한과 읽기 주소를 다시 확인합니다.
+    gcTime: 0,
+    refetchOnMount: 'always',
+  });
+  useRefetchOnScreenReturn(query, 'always');
+  useThrowQueryError(query);
+  const { data, error } = query;
+  if (
+    !isReset() &&
+    !query.isFetching &&
+    error instanceof ApiError &&
+    [400, 404].includes(error.status)
+  ) {
+    throw error;
+  }
+  async function refreshPhotos() {
+    if (refreshing.current) {
+      return;
+    }
+    if (attempted.current) {
+      setPhotoState('error');
+      return;
+    }
+    attempted.current = true;
+    refreshing.current = true;
+    setPhotoState('loading');
+    const result = await query.refetch({ cancelRefetch: false });
+    refreshing.current = false;
+    if (result.isSuccess) {
+      setVersion((value) => value + 1);
+      setPhotoState('ready');
+    } else {
+      setPhotoState('error');
+    }
+  }
+  if (!data || !query.isFetchedAfterMount || photoState === 'loading') {
+    return (
+      <>
+        <StudyCertHeader onBack={onBack} />
+        <VStack as="output" p="x5">
+          활동 인증을 불러오고 있어요.
+        </VStack>
+      </>
+    );
+  }
+  if (photoState === 'error') {
+    return (
+      <>
+        <StudyCertHeader onBack={onBack} />
+        <ErrorState
+          variant="page"
+          title="사진을 불러오지 못했어요"
+          onRetry={() => {
+            attempted.current = false;
+            void refreshPhotos();
+          }}
+        />
+      </>
+    );
+  }
+  if (String(data.id) !== postId) {
+    return <MissingPost gatheringId={gatheringId} onBack={onBack} />;
+  }
+  return (
+    <StudyCertDetail
+      key={version}
+      post={toCertificationPost(gatheringId, data)}
+      onBack={onBack}
+      onPhotoError={(index) => {
+        failedPhotos.current.add(index);
+        void refreshPhotos();
+      }}
+      onPhotoLoad={(index) => {
+        if (failedPhotos.current.delete(index) && failedPhotos.current.size === 0) {
+          attempted.current = false;
+        }
+      }}
+    />
+  );
+}

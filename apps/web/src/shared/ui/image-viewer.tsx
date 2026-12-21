@@ -49,6 +49,8 @@ export type ImageViewerItem = {
   href?: string;
   /** 썸네일에서 확인한 원본 비율로 첫 Motion 측정 전에 확대 영역의 높이를 확보합니다. */
   aspectRatio?: number;
+  /** 원본 이미지를 불러오지 못하면 상위 화면에 알립니다. */
+  onError?: () => void;
 };
 
 /** 선택 식별자는 화면 이력에 연결할 수 있으며, 닫으면 null로 되돌립니다. */
@@ -302,9 +304,11 @@ function ViewerImage({
   return (
     <>
       {state === 'loaded' ? null : (
-        <output className={styles.message}>
-          {state === 'error' ? '이미지를 표시하지 못했어요.' : '이미지를 불러오고 있어요.'}
-        </output>
+        <span className={styles.message}>
+          <output>
+            {state === 'error' ? '이미지를 표시하지 못했어요.' : '이미지를 불러오고 있어요.'}
+          </output>
+        </span>
       )}
       {item.src && state !== 'error' ? (
         <img
@@ -319,7 +323,10 @@ function ViewerImage({
             }
             setState('loaded');
           }}
-          onError={() => setState('error')}
+          onError={() => {
+            setState('error');
+            item.onError?.();
+          }}
         />
       ) : null}
     </>
