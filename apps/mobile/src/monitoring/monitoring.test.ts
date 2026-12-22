@@ -15,6 +15,9 @@ const mocks = vi.hoisted(() => {
     setTags: vi.fn<(tags: Record<string, unknown>) => void>(),
     wrap: vi.fn<(root: () => null) => () => null>((root) => root),
     replay: vi.fn<(options: object) => { name: string }>(() => ({ name: 'MobileReplay' })),
+    router: vi.fn<(options: object) => { name: string }>(() => ({ name: 'ExpoRouter' })),
+    startSpan: vi.fn<(options: object) => { end: (seconds: number) => void }>(),
+    endSpan: vi.fn<(seconds: number) => void>(),
     constants: { executionEnvironment: 'standalone', expoConfig: { extra } },
   };
 });
@@ -25,8 +28,10 @@ vi.mock('@sentry/react-native', () => ({
   setUser: mocks.setUser,
   setTags: mocks.setTags,
   wrap: mocks.wrap,
-  expoRouterIntegration: () => ({ name: 'ExpoRouter' }),
+  expoRouterIntegration: mocks.router,
   mobileReplayIntegration: mocks.replay,
+  getClient: () => undefined,
+  startInactiveSpan: mocks.startSpan,
 }));
 vi.mock('expo-constants', () => ({
   default: mocks.constants,
@@ -79,6 +84,7 @@ it('실제 진입점이 개발 환경과 관측 정책을 연결하며 SDK relea
     'ExpoRouter',
     'MobileReplay',
   ]);
+  expect(mocks.router).toHaveBeenCalledWith({ enableTimeToInitialDisplay: true });
   expect(mocks.replay).toHaveBeenCalledWith(
     expect.objectContaining({ networkCaptureBodies: false, networkDetailAllowUrls: [] }),
   );
@@ -190,4 +196,41 @@ it('운영 manifest의 생략 variant는 production으로 처리하고 Expo Go�
   mocks.constants.executionEnvironment = 'storeClient';
   await import('./index');
   expect(mocks.init).not.toHaveBeenCalled();
+});
+
+it('최초 탐색이 없으면 종료 시 저장한 구간을 초 단위로 한 번 전송한다', async () => {
+  const monitoring = await import('./index');
+  mocks.startSpan.mockReturnValue({ end: mocks.endSpan });
+  monitoring.reportStartupTiming({
+    name: 'webview.start_delay',
+    startSeconds: 1700000000.1,
+    endSeconds: 1700000000.65,
+    attempt: 'initial',
+  });
+  expect(mocks.startSpan).not.toHaveBeenCalled();
+  monitoring.flushStartupTiming();
+  monitoring.flushStartupTiming();
+  expect(mocks.startSpan).toHaveBeenCalledExactlyOnceWith({
+    name: 'webview.start_delay',
+    op: 'app.start.webview',
+    parentSpan: null,
+    startTime: 1700000000.1,
+    attributes: { 'startup.attempt': 'initial', 'startup.outcome': 'success' },
+  });
+  expect(mocks.endSpan).toHaveBeenCalledExactlyOnceWith(1700000000.65);
+});
+
+it('계측 SDK 예외를 화면으로 전파하지 않는다', async () => {
+  const monitoring = await import('./index');
+  mocks.startSpan.mockImplementationOnce(() => {
+    throw new Error('fixture');
+  });
+  expect(() =>
+    monitoring.reportStartupTiming({
+      name: 'home.ready.duration',
+      startSeconds: 1700000000,
+      endSeconds: 1700000001,
+      attempt: 'initial',
+    }),
+  ).not.toThrow();
 });

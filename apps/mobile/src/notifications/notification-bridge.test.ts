@@ -23,6 +23,11 @@ vi.mock('@webview-bridge/react-native', () => ({
 vi.mock('react-native', () => ({ AppState: { currentState: 'active' } }));
 vi.mock('react-native-safe-area-context', () => ({ initialWindowMetrics: null }));
 vi.mock('../auth/native-auth-runtime', () => ({ authActions: {} }));
+vi.mock('../monitoring', () => ({
+  flushStartupTiming: () => undefined,
+  logStartupStatus: () => undefined,
+  reportStartupTiming: () => undefined,
+}));
 vi.mock('../location/native-location-runtime', () => ({ locationActions: {} }));
 vi.mock('../clipboard/copy-clipboard', () => ({
   copyClipboard: vi.fn<(text: string) => Promise<void>>(),

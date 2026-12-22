@@ -23,12 +23,12 @@
 
 ## 3단계 · US1 웹 문서 로딩 시작과 Native 완료 판정 (P1)
 
-- [ ] T009 [P] [US1] `apps/mobile/src/monitoring/startup.test.ts`에 시간 계산, 문서 교체, 복구, 이탈, 마감과 중복 신호 사례를 작성한다.
-- [ ] T010 [P] [US1] `apps/mobile/src/monitoring/monitoring.test.ts`에서 Expo Router 옵션과 비활성·SDK 실패 격리를 검증한다.
-- [ ] T011 [US1] `apps/mobile/src/monitoring/startup.ts`에 런타임 단위 상태, 시간 검증과 종료 처리를 구현한다.
-- [ ] T012 [US1] `apps/mobile/src/monitoring/index.ts`에서 TTID를 활성화하고 실제 구간의 비활성 span과 제한된 진단 로그를 연결한다.
-- [ ] T013 [US1] `apps/mobile/src/bridge.ts`에서 문서 세대, 준비·실패 신호와 기존 AppState 구독을 연결한다.
-- [ ] T014 [US1] `apps/mobile/app/index.tsx`에서 로드·오류·재시도와 TTFD를 연결하고 `apps/mobile/app/_layout.tsx`의 최초 렌더 순서를 확인한다.
+- [x] T009 [P] [US1] `apps/mobile/src/monitoring/startup.test.ts`에 시간 계산, 문서 교체, 복구, 이탈, 마감과 중복 신호 사례를 작성한다.
+- [x] T010 [P] [US1] `apps/mobile/src/monitoring/monitoring.test.ts`에서 Expo Router 옵션과 비활성·SDK 실패 격리를 검증한다.
+- [x] T011 [US1] `apps/mobile/src/monitoring/startup.ts`에 런타임 단위 상태, 시간 검증과 종료 처리를 구현한다.
+- [x] T012 [US1] `apps/mobile/src/monitoring/index.ts`에서 TTID를 활성화하고 실제 구간의 비활성 span과 제한된 진단 로그를 연결한다.
+- [x] T013 [US1] `apps/mobile/src/bridge.ts`에서 문서 세대, 준비·실패 신호와 기존 AppState 구독을 연결한다.
+- [x] T014 [US1] `apps/mobile/app/index.tsx`에서 로드·오류·재시도와 TTFD를 연결하고 `apps/mobile/app/_layout.tsx`의 최초 렌더 순서를 확인한다.
 
 모의 시계와 브리지 입력으로 첫 유효 문서만 한 번 기록되는지, 늦은 신호가 무시되는지 검증한다.
 

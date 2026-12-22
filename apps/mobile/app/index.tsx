@@ -1,16 +1,23 @@
 /** 앱 내부 탐색은 WebView에 유지하고 외부 링크는 OS 실행·복구 경계로 전달한다. */
 import { YAPP_PLUS_WEBVIEW_USER_AGENT_TOKEN } from '@yapp-plus/app-bridge';
-import { Mask } from '@sentry/react-native';
-import { useState } from 'react';
+import { Mask, TimeToFullDisplay } from '@sentry/react-native';
+import { useState, useSyncExternalStore } from 'react';
+import { isMobileMonitoringEnabled } from '../src/monitoring';
+import { startupDisplay } from '../src/monitoring/startup-display';
 import {
   reportWebViewLoadError,
   reportWebViewHttpError,
   reportWebViewProcessTermination,
 } from '../src/monitoring/webview';
-import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BridgeWebView, useSyncSafeAreaInsets, useSyncAppLifecycleState } from '../src/bridge';
+import {
+  BridgeWebView,
+  useSyncSafeAreaInsets,
+  useSyncAppLifecycleState,
+  webViewStartup,
+} from '../src/bridge';
 import { useWebViewBackHandler } from '../src/use-webview-back-handler';
 import { WebLoadError } from '../src/web-load-error';
 import { resolveMobileWebUrl } from '../src/web-url';
@@ -29,6 +36,23 @@ const handleShouldStartLoadWithRequest = createWebViewNavigationHandler({
   openExternalUrl,
 });
 
+function isTrustedDocument(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.origin === trustedOrigin
+    );
+  } catch {
+    return false;
+  }
+}
+
+function handleWebViewProcessTermination() {
+  webViewStartup.failDocument();
+  reportWebViewProcessTermination();
+}
+
 /**
  * safe-area bridge와 WebView history를 native 앱 셸에 연결하는 화면입니다.
  */
@@ -37,29 +61,68 @@ export default function WebViewScreen() {
   const { handleNavigationStateChange, webViewRef } = useWebViewBackHandler();
   // 문서 로드가 실패해도 WebKit에 남아 있는 이전 페이지를 VoiceOver에서 제외합니다.
   const [hideWebContent, setHideWebContent] = useState(false);
+  const displayReady = useSyncExternalStore(
+    startupDisplay.subscribe,
+    startupDisplay.getSnapshot,
+    startupDisplay.getSnapshot,
+  );
 
   useSyncSafeAreaInsets(safeAreaInsets);
   useSyncAppLifecycleState();
 
   return (
     <Mask style={styles.container}>
+      {isMobileMonitoringEnabled() ? <TimeToFullDisplay ready={displayReady} /> : null}
       <BridgeWebView
         accessibilityElementsHidden={hideWebContent}
+        onLoadStart={({ nativeEvent: { url, navigationType } }) => {
+          if (isTrustedDocument(url)) {
+            webViewStartup.startDocument(url, navigationType === 'reload');
+          }
+        }}
         onError={({ nativeEvent }) => {
+          if (nativeEvent.code !== -999) {
+            webViewStartup.failDocument();
+          }
           setHideWebContent(true);
           reportWebViewLoadError(nativeEvent);
         }}
-        onLoad={() => setHideWebContent(false)}
-        onHttpError={({ nativeEvent }) => reportWebViewHttpError(nativeEvent)}
-        onContentProcessDidTerminate={reportWebViewProcessTermination}
-        onRenderProcessGone={reportWebViewProcessTermination}
+        onLoad={({ nativeEvent }) => {
+          setHideWebContent(false);
+          const pending = webViewStartup.getPendingDocument();
+          // iOS의 pushState·replaceState·popstate 완료 이벤트에는 navigationType이 있습니다.
+          if (
+            pending &&
+            !nativeEvent.loading &&
+            nativeEvent.navigationType === undefined &&
+            isTrustedDocument(nativeEvent.url)
+          ) {
+            requestAnimationFrame(() => webViewStartup.completeDocument(pending));
+          }
+        }}
+        onHttpError={({ nativeEvent }) => {
+          if (isTrustedDocument(nativeEvent.url)) {
+            // iOS는 주 프레임 응답만 보고합니다. Android에서는 로드 중인 문서 URL을 대조합니다.
+            webViewStartup.failDocument(Platform.OS === 'ios' ? undefined : nativeEvent.url);
+          }
+          reportWebViewHttpError(nativeEvent);
+        }}
+        onContentProcessDidTerminate={handleWebViewProcessTermination}
+        onRenderProcessGone={handleWebViewProcessTermination}
         allowsLinkPreview={false}
         automaticallyAdjustContentInsets={false}
         applicationNameForUserAgent={YAPP_PLUS_WEBVIEW_USER_AGENT_TOKEN}
         onNavigationStateChange={handleNavigationStateChange}
         onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
         contentInsetAdjustmentBehavior="never"
-        renderError={() => <WebLoadError onRetry={() => webViewRef.current?.reload()} />}
+        renderError={() => (
+          <WebLoadError
+            onRetry={() => {
+              webViewStartup.markRetry();
+              webViewRef.current?.reload();
+            }}
+          />
+        )}
         renderLoading={() => (
           <View style={styles.loading}>
             <ActivityIndicator />

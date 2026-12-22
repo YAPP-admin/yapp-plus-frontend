@@ -10,6 +10,7 @@ const { renderToStaticMarkup } = await vi.importActual<{
 
 const mocks = vi.hoisted(() => ({
   reload: vi.fn<() => void>(),
+  markRetry: vi.fn<() => void>(),
   press: vi.fn<(onPress: () => void) => void>(),
 }));
 
@@ -18,7 +19,11 @@ vi.mock('./bridge', () => ({
     renderError?.('NSURLErrorDomain', -1009, 'offline') ?? null,
   useSyncSafeAreaInsets: () => undefined,
   useSyncAppLifecycleState: () => undefined,
+  webViewStartup: {
+    markRetry: mocks.markRetry,
+  },
 }));
+vi.mock('./monitoring', () => ({ isMobileMonitoringEnabled: () => false }));
 vi.mock('./use-webview-back-handler', () => ({
   useWebViewBackHandler: () => ({ webViewRef: { current: { reload: mocks.reload } } }),
 }));
@@ -51,4 +56,5 @@ it('오프라인 안내를 표시하고 사용자가 다시 시도할 때만 한
   expect(mocks.reload).not.toHaveBeenCalled();
   mocks.press.mock.calls[0]?.[0]();
   expect(mocks.reload).toHaveBeenCalledOnce();
+  expect(mocks.markRetry).toHaveBeenCalledBefore(mocks.reload);
 });
