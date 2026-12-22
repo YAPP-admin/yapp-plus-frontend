@@ -7,12 +7,16 @@ import {
 import { useReducedMotion } from 'motion/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { seedPlugin } from '@seed-design/stackflow';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense, type ComponentPropsWithoutRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
+import {
+  NativeAuthSessionProvider,
+  nativeSessionQueryOptions,
+  nativeSessionQueryKey,
+} from '@/features/auth';
 import { TeamAttendancePhotoDraftProvider } from '@/pages/team-attendance-upload';
 import { apiBaseUrl, server } from '@/mocks/server';
 import {
@@ -3200,3 +3204,295 @@ it('본인 글의 활동 권한 재조회에 실패하면 캐시된 쓰기 권�
   );
   expect(screen.getByText('인증 본문')).toBeVisible();
 });
+
+it('비멤버도 댓글을 등록하고 응답 전에는 중복 제출을 막으며 성공 후 초안을 비운다', async () => {
+  mockActivity();
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const bodies: unknown[] = [];
+  let saved = false;
+  server.use(
+    http.get(commentsUrl, () =>
+      HttpResponse.json({
+        items: saved ? [{ ...comment, id: 2, body: '함께해요' }, comment] : [comment],
+        nextCursor: null,
+      }),
+    ),
+    http.get(postUrl, () => HttpResponse.json({ ...postDetail, commentCount: saved ? 2 : 1 })),
+    http.post(commentsUrl, async ({ request }) => {
+      bodies.push(await request.json());
+      await gate;
+      saved = true;
+      return HttpResponse.json(
+        { comment: { ...comment, id: 2, body: '함께해요' }, commentCount: 2 },
+        { status: 201 },
+      );
+    }),
+  );
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await userEvent.type(input, '함께해요');
+  const submit = screen.getByRole('button', { name: '댓글 등록' });
+  await userEvent.click(submit);
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  fireEvent.submit(screen.getByRole('form', { name: '댓글 등록' }));
+  expect(bodies).toEqual([{ body: '함께해요' }]);
+  expect(input).toHaveValue('함께해요');
+  release?.();
+  await waitFor(() => expect(input).toHaveValue(''));
+  expect(await screen.findByText('함께해요')).toBeVisible();
+  expect(screen.getByRole('heading', { name: '댓글 2' })).toBeVisible();
+  await userEvent.type(input, '함께해요');
+  await userEvent.click(screen.getByRole('button', { name: '댓글 등록' }));
+  await waitFor(() => expect(bodies).toEqual([{ body: '함께해요' }, { body: '함께해요' }]));
+}, 15000);
+
+it('댓글 등록 종료 응답은 초안을 보존하고 재전송을 차단한다', async () => {
+  mockActivity();
+  const post = vi.fn<() => Response>(() =>
+    HttpResponse.json(
+      { code: 'GATHERING_COMMENT_CREATE_CLOSED', message: '종료' },
+      { status: 409 },
+    ),
+  );
+  server.use(http.post(commentsUrl, post));
+  openPostWithComments();
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await userEvent.type(input, '댓글 초안');
+  await userEvent.click(screen.getByRole('button', { name: '댓글 등록' }));
+  expect(await screen.findByText('종료된 소모임에는 댓글을 작성할 수 없어요')).toBeVisible();
+  expect(input).toHaveValue('댓글 초안');
+  expect(input).toBeDisabled();
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it('댓글 등록 통신 실패는 초안과 집계를 유지하고 자동 재전송하지 않는다', async () => {
+  mockActivity();
+  const post = vi.fn<() => Response>(() => HttpResponse.error());
+  server.use(http.post(commentsUrl, post));
+  openPostWithComments();
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await userEvent.type(input, '보존할 초안');
+  await userEvent.click(screen.getByRole('button', { name: '댓글 등록' }));
+  expect(
+    await screen.findByText('댓글 등록을 확인하지 못했어요. 댓글 목록을 확인해 주세요.'),
+  ).toBeVisible();
+  expect(input).toHaveValue('보존할 초안');
+  expect(screen.getByRole('heading', { name: '댓글 1' })).toBeVisible();
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+it('댓글 등록 결과가 불명이면 조회 성공 전까지 전송을 막고 조회만 다시 시도한다', async () => {
+  mockActivity();
+  let reads = 0;
+  const post = vi.fn<() => Response>(() => HttpResponse.error());
+  server.use(
+    http.get(commentsUrl, () => {
+      reads += 1;
+      return reads === 2
+        ? new HttpResponse(null, { status: 503 })
+        : HttpResponse.json({ items: [comment], nextCursor: null });
+    }),
+    http.post(commentsUrl, post),
+  );
+  openPostWithComments();
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await screen.findByText('인증 댓글');
+  await userEvent.type(input, '결과 불명 초안');
+  await userEvent.click(screen.getByRole('button', { name: '댓글 등록' }));
+  const retry = await screen.findByRole('button', { name: '다시 확인' });
+  expect(input).toBeDisabled();
+  expect(input).toHaveValue('결과 불명 초안');
+  await userEvent.click(retry);
+  await waitFor(() => expect(input).toBeEnabled());
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(reads).toBe(3);
+}, 15000);
+
+it('사진 주소 재조회 중 입력한 댓글 초안을 유지한다', async () => {
+  mockActivity();
+  const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
+  server.use(http.get(postUrl, read));
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await userEvent.type(input, '사진 확인 중 초안');
+  const photo = screen.getByRole('button', { name: /1번째 사진 크게 보기/ });
+  fireEvent.error(within(photo).getByAltText(''));
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  expect(await screen.findByRole('textbox', { name: '댓글 작성' })).toHaveValue(
+    '사진 확인 중 초안',
+  );
+}, 15000);
+
+it('댓글 등록 도중 계정이 바뀌면 이전 요청 성공을 새 계정 캐시에 반영하지 않는다', async () => {
+  mockActivity();
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const post = vi.fn<() => Promise<Response>>(async () => {
+    await gate;
+    return HttpResponse.json(
+      { comment: { ...comment, id: 9, body: '이전 계정의 댓글' }, commentCount: 2 },
+      { status: 201 },
+    );
+  });
+  server.use(http.post(commentsUrl, post));
+  const { queryClient } = openPostWithComments();
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await userEvent.type(input, '이전 계정의 댓글');
+  await userEvent.click(screen.getByRole('button', { name: '댓글 등록' }));
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+  act(() => {
+    void queryClient.setQueryData(nativeSessionQueryKey, {
+      ...signedIn,
+      session: { ...signedIn.session, userId: 2, sessionId: 'new-account' },
+    });
+  });
+  release?.();
+  await waitFor(() => expect(screen.getByRole('textbox', { name: '댓글 작성' })).toHaveValue(''));
+  expect(screen.queryByText('이전 계정의 댓글')).toBeNull();
+  expect(await screen.findByRole('heading', { name: '댓글 1' })).toBeVisible();
+}, 15000);
+
+it('같은 렌더에서 두 번 제출해도 댓글 요청을 한 번만 보낸다', async () => {
+  mockActivity();
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const post = vi.fn<() => Promise<Response>>(async () => {
+    await gate;
+    return HttpResponse.json({ comment: { ...comment, id: 2 }, commentCount: 2 }, { status: 201 });
+  });
+  server.use(http.post(commentsUrl, post));
+  openPostWithComments();
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await userEvent.type(input, '댓글');
+  const form = screen.getByRole('form', { name: '댓글 등록' });
+  act(() => {
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+  });
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+  release?.();
+}, 15000);
+
+it('오프라인 상태의 댓글 요청은 재연결 때까지 보류하지 않는다', async () => {
+  mockActivity();
+  const post = vi.fn<() => Response>(() => HttpResponse.error());
+  server.use(http.post(commentsUrl, post));
+  openPostWithComments();
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await screen.findByText('인증 댓글');
+  await userEvent.type(input, '오프라인 초안');
+  try {
+    act(() => onlineManager.setOnline(false));
+    await userEvent.click(screen.getByRole('button', { name: '댓글 등록' }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(input).toHaveValue('오프라인 초안');
+  } finally {
+    act(() => onlineManager.setOnline(true));
+  }
+}, 15000);
+
+it('좋아요 요청 중 상세를 닫으면 롤백하고 이전 화면에 오류 스낵바를 표시하지 않는다', async () => {
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const remove = vi.fn<() => Promise<Response>>(async () => {
+    await gate;
+    return new HttpResponse(null, { status: 503 });
+  });
+  mockActivity();
+  server.use(
+    http.get(postUrl, () => HttpResponse.json(postDetail)),
+    http.delete(likeUrl, remove),
+  );
+  window.history.replaceState({}, '', '/gatherings/7?tab=activity');
+  const { queryClient } = renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  await userEvent.click(
+    await screen.findByRole(
+      'button',
+      { name: /김야뿌님의 활동 인증 상세 보기/ },
+      { timeout: 10000 },
+    ),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: '좋아요 4' }));
+  await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+  act(() => window.history.back());
+  await waitFor(() => expect(window.location.search).toBe('?tab=activity'));
+  release?.();
+  await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+  expect(screen.getByText('목록 본문')).toBeVisible();
+  expect(
+    screen.queryByText('좋아요 요청 중 문제가 발생했어요. 현재 상태를 확인해 주세요.'),
+  ).toBeNull();
+}, 15000);
+
+it('댓글 전송 중 사진 재조회가 끝나도 초안과 전송 상태를 유지하고 성공 시 비운다', async () => {
+  mockActivity();
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let saved = false;
+  const post = vi.fn<() => Promise<Response>>(async () => {
+    await gate;
+    saved = true;
+    return HttpResponse.json(
+      { comment: { ...comment, id: 2, body: '사진과 댓글' }, commentCount: 2 },
+      { status: 201 },
+    );
+  });
+  const readPost = vi.fn<() => Response>(() =>
+    HttpResponse.json({ ...postDetail, commentCount: saved ? 2 : 1 }),
+  );
+  server.use(
+    http.get(postUrl, readPost),
+    http.get(commentsUrl, () =>
+      HttpResponse.json({
+        items: saved ? [{ ...comment, id: 2, body: '사진과 댓글' }, comment] : [comment],
+        nextCursor: null,
+      }),
+    ),
+    http.post(commentsUrl, post),
+  );
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true });
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await userEvent.type(input, '사진과 댓글');
+  await userEvent.click(screen.getByRole('button', { name: '댓글 등록' }));
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+  fireEvent.error(
+    within(screen.getByRole('button', { name: /1번째 사진 크게 보기/ })).getByAltText(''),
+  );
+  await waitFor(() => expect(readPost).toHaveBeenCalledTimes(2));
+  expect(await screen.findByRole('textbox', { name: '댓글 작성' })).toBeDisabled();
+  expect(screen.getByRole('textbox', { name: '댓글 작성' })).toHaveValue('사진과 댓글');
+  release?.();
+  await waitFor(() => expect(screen.getByRole('textbox', { name: '댓글 작성' })).toHaveValue(''));
+  expect(await screen.findByText('사진과 댓글')).toBeVisible();
+  expect(post).toHaveBeenCalledTimes(1);
+}, 15000);
+
+it('댓글 등록 중 글을 찾을 수 없으면 안내를 표시하고 화면과 초안을 유지한다', async () => {
+  mockActivity();
+  const request = vi.fn<() => Response>(() => new HttpResponse(null, { status: 404 }));
+  server.use(http.post(commentsUrl, request));
+  openPostWithComments();
+  const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
+  await userEvent.type(input, '남겨둔 댓글');
+  await userEvent.click(screen.getByRole('button', { name: '댓글 등록' }));
+  expect(await screen.findByText('인증 글을 찾을 수 없어 댓글을 등록하지 못했어요')).toBeVisible();
+  expect(screen.getByText('인증 본문')).toBeVisible();
+  expect(input).toHaveValue('남겨둔 댓글');
+  expect(screen.getByRole('heading', { name: '댓글 1' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: '활동 목록으로' })).toBeNull();
+  expect(request).toHaveBeenCalledOnce();
+}, 15000);
