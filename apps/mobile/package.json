@@ -44,7 +44,7 @@
     "p-mutex": "catalog:",
     "react": "catalog:expo",
     "react-dom": "catalog:expo",
-    "react-native": "0.88.1",
+    "react-native": "0.88.2",
     "react-native-gesture-handler": "3.3.0",
     "react-native-nitro-google-signin": "2.3.1",
     "react-native-nitro-modules": "0.37.2",
@@ -57,7 +57,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@react-native/metro-config": "0.88.1",
+    "@react-native/metro-config": "0.88.2",
     "@types/node": "catalog:",
     "@types/react": "catalog:expo",
     "@yapp-plus/config": "workspace:*",
@@ -65,12 +65,5 @@
     "typescript": "catalog:",
     "vitest": "catalog:",
     "yaml": "2.9.0"
-  },
-  "expo": {
-    "install": {
-      "exclude": [
-        "react-native@0.88.2"
-      ]
-    }
   }
 }
