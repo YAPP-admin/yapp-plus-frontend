@@ -1,6 +1,6 @@
 /** 실제 생성 SDK 오류에서 API 식별·그룹화·기존 오류 계약을 검증합니다. */
 import { ApiError } from '@yapp-plus/api';
-import { find5, find7, renew } from '@yapp-plus/api/generated';
+import { find5, find9, renew } from '@yapp-plus/api/generated';
 import { http, HttpResponse } from 'msw';
 import { afterAll, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -26,7 +26,7 @@ it('200 응답의 검증 오류는 필드와 API만 남기고 배열 위치가 �
         }),
       ),
     );
-    const result = await find7({
+    const result = await find9({
       responseValidator: (value) => schema.parseAsync(value),
       throwOnError: false,
     });
@@ -87,12 +87,12 @@ it('401·취소도 보고할 수 있고 변환 오류의 객체와 기본 그룹
   expect(webErrorContext(result.error).tags).toMatchObject({ http_status: 401 });
   const error = new TypeError('변환 실패');
   await expect(
-    find7({ throwOnError: true, responseTransformer: () => Promise.reject(error) }),
+    find9({ throwOnError: true, responseTransformer: () => Promise.reject(error) }),
   ).rejects.toBe(error);
   expect(webErrorContext(error).fingerprint?.[0]).toBe('{{ default }}');
   const controller = new AbortController();
   controller.abort();
-  const cancelled = await find7({ signal: controller.signal, throwOnError: false });
+  const cancelled = await find9({ signal: controller.signal, throwOnError: false });
   expect(cancelled.error).toMatchObject({ name: 'AbortError' });
 });
 
@@ -100,7 +100,7 @@ it('네트워크 오류에는 상태를 만들지 않고 API 밖 검증에는 �
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => HttpResponse.error()),
   );
-  const result = await find7({ throwOnError: false, retry: 0 });
+  const result = await find9({ throwOnError: false, retry: 0 });
   expect(getApiDiagnostic(result.error)).toMatchObject({
     kind: 'request',
     endpoint: '/api/generations/current/sessions',
@@ -116,7 +116,7 @@ it('응답 검증 오류가 많아도 최대 10개 필드만 기록한다', asyn
       HttpResponse.json(Array.from({ length: 12 }, () => null)),
     ),
   );
-  const result = await find7({
+  const result = await find9({
     responseValidator: undefined,
     responseTransformer: (value) => schema.parseAsync(value),
     throwOnError: false,
