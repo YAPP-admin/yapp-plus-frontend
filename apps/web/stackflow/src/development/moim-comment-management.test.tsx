@@ -93,8 +93,8 @@ it.each([
   ['manageWithoutCreate', true, true],
 ] as const)('%s 예시는 관리 권한을 독립적으로 적용한다', (example, edit, remove) => {
   render(<ReactionExample example={example} />);
-  expect(screen.queryAllByRole('button', { name: /댓글 수정$/ })).toHaveLength(edit ? 1 : 0);
-  expect(screen.queryAllByRole('button', { name: /댓글 삭제$/ })).toHaveLength(remove ? 1 : 0);
+  expect(screen.getByRole('button', { name: /댓글 수정$/ })).toHaveProperty('disabled', !edit);
+  expect(screen.getByRole('button', { name: /댓글 삭제$/ })).toHaveProperty('disabled', !remove);
   expect(screen.getByRole('textbox', { name: '댓글 작성' })).toHaveProperty(
     'disabled',
     example === 'manageWithoutCreate',

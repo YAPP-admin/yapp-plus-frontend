@@ -1,5 +1,5 @@
 /** 댓글 초안과 전송 가능 여부를 관리하고, 실제 목록 변경은 상위에 맡깁니다. */
-import { useCallback, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { ActionButton, Icon, TextField, TextFieldTextarea } from '@yapp-plus/ui';
 import { useCommentInputMultiline } from './use-comment-input-multiline';
 import send from './send.svg';
@@ -14,10 +14,13 @@ export type MoimPostCommentInputProps = {
   onCreateComment: (input: { postId: string; body: string }) => void;
   /** 지정하면 상위가 초안과 성공 후 초기화를 소유합니다. */
   draft?: { value: string; onChange: (value: string) => void };
+  /** 등록·수정 요청 중 입력과 제출, 수정 취소를 잠급니다. */
   submitting?: boolean;
   maxGraphemeCount?: number;
   edit?: {
     comment: MoimPostComment;
+    /** 상위가 초안을 관리하면 사진 재조회로 입력창이 다시 열려도 편집 내용을 복원합니다. */
+    draft?: { value: string; onChange: (value: string) => void };
     onEditComment: (input: { commentId: string; body: string }) => void;
     onCancel: () => void;
   };
@@ -39,9 +42,12 @@ export function MoimPostCommentInput({
       <CommentForm
         key={edit.comment.id}
         initialValue={edit.comment.body}
-        enabled={edit.comment.isMine && edit.comment.canEdit}
+        value={edit.draft?.value}
+        onValueChange={edit.draft?.onChange}
+        enabled={edit.comment.isMine && edit.comment.canEdit && !submitting}
+        maxGraphemeCount={maxGraphemeCount}
         editing
-        onCancel={edit.onCancel}
+        onCancel={submitting ? undefined : edit.onCancel}
         onSubmit={(body) => edit.onEditComment({ commentId: edit.comment.id, body })}
       />
     );
@@ -83,16 +89,14 @@ function CommentForm({
 }) {
   const [draft, setDraft] = useState(initialValue);
   const { inputRef, multiline } = useCommentInputMultiline();
-  const setInputRef = useCallback(
-    (element: HTMLTextAreaElement | null) => {
-      inputRef.current = element;
-      if (element && editing) {
-        element.focus();
-        element.setSelectionRange(element.value.length, element.value.length);
-      }
-    },
-    [editing, inputRef],
-  );
+  // 입력 중 ref가 다시 연결돼도 사용자가 옮긴 포커스와 커서 위치를 유지합니다.
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (editing && input) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }, [editing, inputRef]);
 
   const value = controlledValue ?? draft;
   const body = value.trim();
@@ -102,7 +106,12 @@ function CommentForm({
       {editing && (
         <div className={styles.editHeader}>
           <span>댓글을 수정하고 있어요</span>
-          <button type="button" className={styles.editCancel} onClick={onCancel}>
+          <button
+            type="button"
+            className={styles.editCancel}
+            disabled={!onCancel}
+            onClick={onCancel}
+          >
             취소
           </button>
         </div>
@@ -136,7 +145,7 @@ function CommentForm({
         >
           <TextFieldTextarea
             asChild
-            ref={setInputRef}
+            ref={inputRef}
             aria-label={editing ? '댓글 수정' : '댓글 작성'}
             placeholder="댓글을 남겨 주세요"
             className={styles.input}

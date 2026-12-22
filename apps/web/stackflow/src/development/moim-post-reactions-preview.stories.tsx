@@ -76,7 +76,14 @@ export const MultilineInput: Story = {
 export const OwnComments: Story = { args: { example: 'own' } };
 export const EditOnly: Story = { args: { example: 'editOnly' } };
 export const DeleteOnly: Story = { args: { example: 'deleteOnly' } };
-export const ManagementDisabled: Story = { args: { example: 'manageDisabled' } };
+export const ManagementDisabled: Story = {
+  name: '본인 댓글 · 수정과 삭제 비활성',
+  args: { example: 'manageDisabled' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: /댓글 수정$/ })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: /댓글 삭제$/ })).toBeDisabled();
+  },
+};
 export const ManagementWithoutCreation: Story = { args: { example: 'manageWithoutCreate' } };
 
 function PendingCommentExample() {
@@ -98,4 +105,33 @@ export const PendingComment: Story = {
   name: '댓글 등록 중',
   args: { example: 'certification' },
   render: () => <PendingCommentExample />,
+};
+
+/** 수정 중에도 등록 초안은 유지하고, 저장을 기다리는 동안 취소와 재전송을 막습니다. */
+export const PendingEdit: Story = {
+  name: '댓글 수정 요청 중',
+  args: { example: 'own' },
+  render: () => (
+    <MoimPostCommentInput
+      postId="example"
+      canComment
+      submitting
+      maxGraphemeCount={200}
+      onCreateComment={() => {}}
+      edit={{
+        comment: {
+          postId: 'example',
+          id: 'own',
+          isMine: true,
+          canEdit: true,
+          canDelete: true,
+          author: { name: '김야뿌', profileImageSrc: '' },
+          createdAtLabel: '방금',
+          body: '다음 모임은 저도 함께할게요!',
+        },
+        onEditComment: () => {},
+        onCancel: () => {},
+      }}
+    />
+  ),
 };
