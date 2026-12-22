@@ -179,3 +179,17 @@ it.each([true, false])(
     expect(onInitialDisplayReady).not.toHaveBeenCalled();
   },
 );
+
+it('iOS에서는 네이티브 진행률과 로딩 완료를 현재 문서에서 모두 받아야 공개한다', () => {
+  const { load, tracker, publishDocument } = setup();
+  const replaced = load();
+  expect(tracker.observeIOSDocumentLoad('progress-complete')).toBeUndefined();
+  const current = load();
+  expect(tracker.observeIOSDocumentLoad('finished')).toBeUndefined();
+  expect(publishDocument).not.toHaveBeenCalledWith(current);
+  expect(tracker.observeIOSDocumentLoad('progress-complete')).toBe(current);
+  tracker.completeDocument(replaced);
+  tracker.completeDocument(current);
+  expect(publishDocument).toHaveBeenLastCalledWith(current);
+  expect(tracker.observeIOSDocumentLoad('finished')).toBeUndefined();
+});

@@ -1,7 +1,7 @@
 /** RN 실행 안에서 WebView 문서 세대와 준비 판정을 관리합니다. SDK와 화면에는 의존하지 않습니다. */
 import type { AppBridgeState, ScreenReadyInput, StartupIssueInput } from '@yapp-plus/app-bridge';
 
-const STARTUP_LIMIT_MS = 30_000;
+export const STARTUP_LIMIT_MS = 30_000;
 
 type Attempt = 'initial' | 'retry' | 'reload';
 type Stage = 'document' | StartupIssueInput['stage'];
@@ -14,7 +14,7 @@ type StartupStatusReason =
   | 'clock_missing';
 type DocumentState =
   | { phase: 'waiting' }
-  | { phase: 'loading'; id: string; url: string }
+  | { phase: 'loading'; id: string; url: string; progressComplete: boolean; loadFinished: boolean }
   | { phase: 'ready-pending'; id: string }
   | { phase: 'ended' };
 type TimingName = 'webview.start_delay' | 'home.ready.duration' | 'login.ready.duration';
@@ -136,12 +136,31 @@ export function createStartupTracker(options: Options) {
         attempt = 'reload';
       }
       stage = 'document';
-      setDocument({ phase: 'loading', id: String(++nextDocument), url });
+      setDocument({
+        phase: 'loading',
+        id: String(++nextDocument),
+        url,
+        progressComplete: false,
+        loadFinished: false,
+      });
       if (nextDocument === 1) {
         recordStartupTiming('webview.start_delay', at);
       }
     },
     getPendingDocument: () => (document.phase === 'loading' ? document.id : null),
+    observeIOSDocumentLoad(event: 'progress-complete' | 'finished') {
+      if (document.phase !== 'loading') {
+        return undefined;
+      }
+      // Fabric는 History 이벤트와 실제 완료를 같은 navigationType으로 전달할 수 있습니다.
+      // 네이티브 진행률 100%와 로딩 완료를 같은 문서 세대에서 모두 받아야 합니다.
+      if (event === 'progress-complete') {
+        document.progressComplete = true;
+      } else {
+        document.loadFinished = true;
+      }
+      return document.progressComplete && document.loadFinished ? document.id : undefined;
+    },
     completeDocument(id: string) {
       if (checkDeadline(now()) && document.phase === 'loading' && document.id === id) {
         stage = 'auth';

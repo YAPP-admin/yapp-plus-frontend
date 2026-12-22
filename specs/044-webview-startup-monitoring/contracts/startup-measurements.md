@@ -21,14 +21,17 @@
 
 - Native는 `performance.rnStartupTiming?.startTime`과 해당 이벤트 수신 시점의 `performance.now()`를 사용한다.
   경과 시간은 `endMs - startMs`다. 시작값 0은 허용한다. 값이 없거나 유한하지 않거나 끝점이 시작점 이하면 구간을 생략한다.
-- SDK에 명시적인 Unix 초를 전달할 때 두 끝점에 각각 `(performance.timeOrigin + tMs) / 1000`을 적용한다.
-  변환 기준을 얻지 못하면 해당 span을 생략한다. 예를 들어 시작 100ms, 종료 650ms이면 표시값은 550ms다.
+- Native에서 SDK에 명시적인 Unix 초를 전달할 때는 시작 시 평가한 `Date.now() - performance.now()`를
+  두 끝점에 같은 기준으로 더해 초로 변환한다. iOS SDK가 무효화할 수 있는 `performance.timeOrigin`에
+  의존하지 않는다. 변환 기준을 얻지 못하면 해당 span을 생략한다. 시작 100ms, 종료 650ms의 경과는 550ms다.
 - 초기 모듈은 시각만 저장한다. Expo Router 첫 트랜잭션 시작 후 `startInactiveSpan`에 `parentSpan: null`과
   실제 시작 시각을 넣고 저장한 종료 시각으로 끝낸다. 활성 화면 span을 교체하거나 연장하지 않는다.
   화면 트랜잭션이 없으면 측정 종료 시 독립 span으로 기록하고 App Start의 시작 시각 보정 여부를 검증한다.
 - 웹은 해당 런타임의 시계로만 호출 구간을 잰다. 원본 응답 수신 즉시 끝점을 잡고 기존 검증을 거쳐 상태를 분류한다.
   SDK 생성·종료 예외를 각각 격리해 인증 호출을 정확히 한 번 실행하고 원래 반환값과 오류를 보존한다.
-- Expo Router의 `enableTimeToInitialDisplay`를 켜고 WebView 최초 마운트부터 `TimeToFullDisplay ready`를 연결한다.
+- Expo Router의 공개 내비게이션 ref를 Sentry에 등록하고 `enableTimeToInitialDisplay`를 켠다.
+  WebView 최초 마운트부터 `TimeToFullDisplay ready`를 연결한다.
+  단일 네이티브 화면의 탐색 트랜잭션에는 30초 유휴 제한을 적용해 웹 준비 신호를 기다린다.
   유효한 정상 최초 완료만 준비 상태로 전환한다. SDK 수집 누락은 자체 span의 기록을 막지 않는다.
 
 ## 속성과 집계
