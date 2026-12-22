@@ -46,6 +46,8 @@ it('조회와 업무 변경 실패를 보고 경계로 전달하되 native 인�
   const client = createAppQueryClient();
   const queryError = new ApiError(503, {});
   await expect(
+    // 독립 QueryClient에서 동일 오류 인스턴스의 보고 여부만 검증합니다.
+    // oxlint-disable-next-line query/exhaustive-deps
     client.fetchQuery({ queryKey: ['failing-query'], queryFn: () => Promise.reject(queryError) }),
   ).rejects.toBe(queryError);
   expect(reportWebError).toHaveBeenCalledWith(queryError);

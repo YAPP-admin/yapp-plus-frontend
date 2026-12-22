@@ -50,7 +50,7 @@ export function DiningManagementPage({
   onPeriodChange: (period: DiningPeriod) => void;
 }) {
   const { currentGeneration } = useAdminGeneration();
-  const query = useDiningListQuery(currentGeneration.generationId, period);
+  const { query, items } = useDiningListQuery(currentGeneration.generationId, period);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = query;
   const canFetchNextPage = hasNextPage && !isFetchingNextPage;
@@ -73,7 +73,7 @@ export function DiningManagementPage({
     return () => observer.disconnect();
   }, [canFetchNextPage, fetchNextPage]);
 
-  const countLabel = query.isPending ? '-' : String(query.items.length);
+  const countLabel = query.isPending ? '-' : String(items.length);
 
   return (
     <main className={page}>
@@ -110,7 +110,7 @@ export function DiningManagementPage({
       </nav>
 
       {query.isPending ? <p className={listLoading}>뒤풀이 목록을 불러오는 중입니다.</p> : null}
-      {query.error && query.items.length === 0 ? (
+      {query.error && items.length === 0 ? (
         <div className={error} role="alert">
           <span>{getAfterpartyApiErrorMessage(query.error, 'list')}</span>
           <ActionButton
@@ -161,15 +161,13 @@ export function DiningManagementPage({
               </tr>
             </thead>
             <tbody>
-              {query.items.map((item, index) => (
+              {items.map((item, index) => (
                 <DiningRow key={item.afterpartyId ?? `missing-${index}`} item={item} />
               ))}
             </tbody>
           </table>
-          {query.items.length === 0 ? (
-            <p className={emptyState}>등록된 뒤풀이가 없습니다.</p>
-          ) : null}
-          {query.error && query.items.length > 0 ? (
+          {items.length === 0 ? <p className={emptyState}>등록된 뒤풀이가 없습니다.</p> : null}
+          {query.error && items.length > 0 ? (
             <div className={error} role="alert">
               <span>{getAfterpartyApiErrorMessage(query.error, 'list')}</span>
               <ActionButton

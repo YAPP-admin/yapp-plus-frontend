@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClientProvider, useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense, type ReactNode } from 'react';
 import { HttpResponse, http } from 'msw';
@@ -19,6 +19,7 @@ import {
   toAttendanceOverrideRequest,
   teamReviewsApiQueryOptions,
   useSessionAttendanceQuery,
+  useSessionAttendanceQueryState,
 } from './session-queries';
 
 const attendanceResponse = {
@@ -56,6 +57,40 @@ function createWrapper() {
     );
   };
 }
+
+it('출석 명단 조회 실패 후 원본 조회 상태로 재시도하면 명단을 반환한다', async () => {
+  let requests = 0;
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
+      () => {
+        requests += 1;
+        return requests === 1
+          ? HttpResponse.json({ message: '조회 실패' }, { status: 500 })
+          : HttpResponse.json(attendanceResponse);
+      },
+    ),
+  );
+
+  const { result } = renderHook(
+    () => {
+      const { query, members } = useSessionAttendanceQueryState(33, '101');
+      return { isError: query.isError, refetch: query.refetch, members };
+    },
+    { wrapper: createWrapper() },
+  );
+
+  await waitFor(() => expect(result.current.isError).toBe(true));
+  expect(result.current.members).toEqual([]);
+
+  await act(async () => {
+    await result.current.refetch();
+  });
+
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+  expect(result.current.isError).toBe(false);
+  expect(result.current.members[0]?.membershipId).toBe('1001');
+});
 
 it('생성 SDK 출석 명단을 실제 체크인·조퇴 시각이 포함된 회원 모델로 변환한다', async () => {
   server.use(
@@ -284,22 +319,26 @@ it('지각과 조퇴를 함께 선택하면 하나의 요청에 두 상태를 �
 });
 
 it('생성 SDK 출석 코드와 팀 사진 검수 응답을 화면 모델로 변환한다', async () => {
+  const paths: string[] = [];
   server.use(
     http.get(
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code`,
-      () =>
-        HttpResponse.json({
+      ({ request }) => {
+        paths.push(new URL(request.url).pathname);
+        return HttpResponse.json({
           status: 'ISSUED',
           code: 123456,
           revision: 1,
           issuedAt: '2026-10-31T05:00:00Z',
           issuedByStaffId: 1,
-        }),
+        });
+      },
     ),
     http.get(
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/team-attendance-photos`,
-      () =>
-        HttpResponse.json({
+      ({ request }) => {
+        paths.push(new URL(request.url).pathname);
+        return HttpResponse.json({
           items: [
             {
               photoId: 1,
@@ -321,7 +360,8 @@ it('생성 SDK 출석 코드와 팀 사진 검수 응답을 화면 모델로 변
               ],
             },
           ],
-        }),
+        });
+      },
     ),
   );
 
@@ -329,6 +369,26 @@ it('생성 SDK 출석 코드와 팀 사진 검수 응답을 화면 모델로 변
   const code = await client.fetchQuery(attendanceCodeApiQueryOptions(33, '101'));
   const reviews = await client.fetchQuery(teamReviewsApiQueryOptions(33, '101'));
 
+  expect(attendanceCodeApiQueryOptions(33, '101').queryKey).toEqual([
+    'admin',
+    'generations',
+    '33',
+    'sessions',
+    '101',
+    'attendance-code',
+  ]);
+  expect(teamReviewsApiQueryOptions(33, '101').queryKey).toEqual([
+    'admin',
+    'generations',
+    '33',
+    'sessions',
+    '101',
+    'team-reviews',
+  ]);
+  expect(paths).toEqual([
+    '/api/admin/generations/33/sessions/101/attendance-code',
+    '/api/admin/generations/33/sessions/101/team-attendance-photos',
+  ]);
   expect(code).toEqual({ state: 'active', code: '123456', expiresAt: null });
   expect(reviews[0]).toMatchObject({
     teamId: '2',

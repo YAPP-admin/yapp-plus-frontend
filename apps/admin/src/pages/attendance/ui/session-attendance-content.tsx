@@ -1,4 +1,5 @@
 import {
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -982,11 +983,11 @@ function MockSessionAttendanceData({
 }: { sessionId: string } & SessionAttendanceSearchProps) {
   const [{ data: attendance }, { data: attendanceCode }] = useSuspenseQueries({
     queries: [
-      {
+      queryOptions({
         queryKey: ['admin', 'sessions', sessionId, 'attendance'],
         queryFn: () => getSessionAttendance(sessionId),
         retry: false,
-      },
+      }),
       attendanceCodeQueryOptions(sessionId),
     ],
   });
@@ -1007,10 +1008,12 @@ function ApiSessionAttendanceData({
 }: { generationId: number; sessionId: string } & SessionAttendanceSearchProps) {
   // 각 query는 같은 렌더에서 시작하고, 결과는 독립적으로 처리해 allSettled와 같은 부분 성공을 보장한다.
   const sessionsQuery = useSessionsQueryState(generationId);
-  const attendanceQuery = useSessionAttendanceQueryState(generationId, sessionId);
+  const { query: attendanceQuery, members } = useSessionAttendanceQueryState(
+    generationId,
+    sessionId,
+  );
   const attendanceCodeQuery = useAttendanceCodeQueryState(generationId, sessionId);
   const sessions = sessionsQuery.data;
-  const { members } = attendanceQuery;
 
   if (sessionsQuery.isPending) {
     return <output>세션 정보를 불러오는 중입니다.</output>;

@@ -8,7 +8,7 @@ import { HStack, Tabs } from '@seed-design/react';
 import { useContext, useState, type ReactNode } from 'react';
 import type { CommunityTab } from '@/app/navigation/tab';
 import { getDiningDeadline } from '../model/dining-model';
-import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import { infiniteQueryOptions, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { list6InfiniteOptions } from '@yapp-plus/api/generated';
 import { diningListSchema, useDiningAccess } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
@@ -119,13 +119,15 @@ function DiningListContent() {
   const [filter, setFilter] = useState<ListFilter>('ALL');
   const { apiOptions } = useDiningAccess();
   const generated = list6InfiniteOptions({ ...apiOptions, query: { filter } });
-  const query = useSuspenseInfiniteQuery({
-    ...generated,
-    queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
-    initialPageParam: {},
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    select: (data) => data.pages.flatMap((response) => diningListSchema.parse(response).items),
-  });
+  const query = useSuspenseInfiniteQuery(
+    infiniteQueryOptions({
+      ...generated,
+      queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
+      initialPageParam: {},
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+      select: (data) => data.pages.flatMap((response) => diningListSchema.parse(response).items),
+    }),
+  );
   useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const items = query.data;

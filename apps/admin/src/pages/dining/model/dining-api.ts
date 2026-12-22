@@ -79,14 +79,16 @@ export function diningPreviewQueryOptions(generationId: number, roles: readonly 
   };
 }
 
+/** 뒤풀이 목록의 원본 조회 상태와 평탄화한 항목을 반환한다. */
 export function useDiningListQuery(generationId: number, period: DiningPeriod) {
   const query = useInfiniteQuery(diningListQueryOptions(generationId, period));
   return {
-    ...query,
+    query,
     items: query.data?.pages.flatMap((page) => page.items ?? []) ?? [],
   };
 }
 
+/** 뒤풀이 상세·팀·수신자 조회 상태와 평탄화한 수신자 항목을 반환한다. */
 export function useDiningDetailQueries(afterpartyId: number, response: DiningResponseFilter) {
   const detail = useQuery(diningDetailQueryOptions(afterpartyId));
   const groups = useQuery(diningGroupsQueryOptions(afterpartyId));
@@ -96,7 +98,7 @@ export function useDiningDetailQueries(afterpartyId: number, response: DiningRes
     detail,
     groups,
     recipients: {
-      ...recipientsQuery,
+      query: recipientsQuery,
       items: recipientsQuery.data?.pages.flatMap((page) => page.items ?? []) ?? [],
     },
   };

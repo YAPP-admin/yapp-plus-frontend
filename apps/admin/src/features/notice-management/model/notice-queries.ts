@@ -46,13 +46,13 @@ export function adminNoticeListQueryOptions(generationId: number, category: Noti
   };
 }
 
-/** 목록 페이지를 평탄화하되, API 응답의 SDK 타입을 그대로 화면에 전달한다. */
+/** 조회 상태와 평탄화한 공지 목록을 반환하며, 항목은 API 응답의 SDK 타입을 유지한다. */
 export function useAdminNoticeListQuery(generationId: number, category: NoticeListCategory) {
   const query = useInfiniteQuery(adminNoticeListQueryOptions(generationId, category));
   const pages = query.data?.pages ?? [];
 
   return {
-    ...query,
+    query,
     notices: pages.flatMap((page) => page.items),
     totalPostCount: pages[0]?.totalPostCount ?? 0,
   };
@@ -79,13 +79,13 @@ export function adminNoticeRecipientsQueryOptions(generationId: number, noticeId
   };
 }
 
-/** 수신자 조회는 상세 본문과 독립적으로 실패·재시도할 수 있게 non-suspense로 둔다. */
+/** 상세 본문과 독립적인 수신자 조회 상태와 평탄화한 명단·집계를 반환한다. */
 export function useAdminNoticeRecipientsQuery(generationId: number, noticeId: string) {
   const query = useInfiniteQuery(adminNoticeRecipientsQueryOptions(generationId, noticeId));
   const pages = query.data?.pages ?? [];
 
   return {
-    ...query,
+    query,
     recipients: pages.flatMap((page) => page.items),
     recipientCount: pages[0]?.recipientCount ?? 0,
     readCount: pages[0]?.readCount ?? 0,

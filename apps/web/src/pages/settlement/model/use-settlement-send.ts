@@ -1,5 +1,6 @@
 /** 회식별 송금 대상 조회와 상태 변경을 생성 API에 연결합니다. 본인의 송금 상태 시각은 상세 응답을 사용합니다. */
 import {
+  infiniteQueryOptions,
   useMutation,
   useQueryClient,
   useSuspenseInfiniteQuery,
@@ -51,15 +52,17 @@ export function useSettlementSend(afterpartyId: number) {
   const { shouldRethrow } = useErrorBoundaryPolicy();
   const options = { ...apiOptions, path: { afterpartyId } };
   const settlementListOptions = listInfiniteOptions(options);
-  const settlementListQuery = useSuspenseInfiniteQuery({
-    ...settlementListOptions,
-    queryFn:
-      typeof settlementListOptions.queryFn === 'function'
-        ? settlementListOptions.queryFn
-        : undefined,
-    initialPageParam: { path: { afterpartyId } },
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-  });
+  const settlementListQuery = useSuspenseInfiniteQuery(
+    infiniteQueryOptions({
+      ...settlementListOptions,
+      queryFn:
+        typeof settlementListOptions.queryFn === 'function'
+          ? settlementListOptions.queryFn
+          : undefined,
+      initialPageParam: { path: { afterpartyId } },
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+    }),
+  );
   const payableSettlementItems = settlementListQuery.data.pages
     .flatMap((page) => SETTLEMENT_LIST_SCHEMA.parse(page).items)
     .filter((settlement) => !settlement.isMe && settlement.paymentStatus !== null);
