@@ -1,4 +1,5 @@
 /** 반응 공개 계약에서 권한과 대상 ID, 제출할 본문을 검증합니다. */
+import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
@@ -67,4 +68,28 @@ it('게시물 본문의 500자 제한을 적용하지 않고 앞뒤 공백만 �
     body: `${body}  \n둘째 줄`,
   });
   expect(input).toHaveValue('');
+});
+
+function ControlledCommentExample() {
+  const [value, setValue] = useState('');
+  return (
+    <MoimPostCommentInput
+      postId="p"
+      canComment
+      maxGraphemeCount={200}
+      draft={{ value, onChange: setValue }}
+      onCreateComment={vi.fn<() => void>()}
+    />
+  );
+}
+
+it('실연동 댓글은 이모지를 포함해 200자까지 입력하고 초안을 상위가 관리한다', async () => {
+  const user = userEvent.setup();
+  render(<ControlledCommentExample />);
+  const input = screen.getByRole('textbox');
+  await user.click(input);
+  await user.paste(`${'가'.repeat(199)}😀나`);
+  expect(input).toHaveValue(`${'가'.repeat(199)}😀`);
+  await user.click(screen.getByRole('button', { name: '댓글 등록' }));
+  expect(input).toHaveValue(`${'가'.repeat(199)}😀`);
 });
