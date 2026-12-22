@@ -24,13 +24,17 @@ const maskText = (text: string) => text.replace(/\S/gu, '*');
 /** 소모임 사진은 서명 쿼리를 지워도 저장용 참조가 경로에 남아 수집에서 제외합니다. */
 export const PRIVATE_PHOTO_PATH = '/gathering-post-uploads/';
 
+/** 팀 세션 사진 주소는 서명과 저장소 참조를 모든 배포 환경에서 제외합니다. */
+export const PRIVATE_TEAM_PHOTO_PATH = '/attendance/team/';
+
 /** URL의 query·hash·사용자 정보를 제거하며 비 HTTP 주소와 잘못된 입력은 남기지 않습니다. */
 export function stripAnalyticsUrl(value: string): string {
   try {
     const url = new URL(value);
     if (
-      (import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED) &&
-      url.pathname.includes(PRIVATE_PHOTO_PATH)
+      url.pathname.includes(PRIVATE_TEAM_PHOTO_PATH) ||
+      ((import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED) &&
+        url.pathname.includes(PRIVATE_PHOTO_PATH))
     ) {
       return '';
     }

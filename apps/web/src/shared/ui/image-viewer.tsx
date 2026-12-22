@@ -67,11 +67,14 @@ export function ImageViewer({
   items,
   navigation,
   layoutId,
+  privateContent,
 }: {
   items: ImageViewerItem[];
   navigation: ImageViewerNavigation;
   /** 사진 여러 장이 한 썸네일로 복귀할 때 공유하며, 생략하면 사진 ID로 연결합니다. */
   layoutId?: string;
+  /** 녹화 SDK에 전체보기 포털을 전달하지 않을 때 사용합니다. */
+  privateContent?: boolean;
 }) {
   const index = items.findIndex((item) => item.id === navigation.imageId);
   const item = items[index];
@@ -80,6 +83,10 @@ export function ImageViewer({
       navigation.onClose();
     }
   }, [item, navigation]);
+  // 보호되는 사진은 만료나 권한 상실 뒤 종료 애니메이션에 남지 않도록 즉시 제거합니다.
+  if (privateContent && !item) {
+    return null;
+  }
   return (
     <AnimatePresence>
       {item ? (
@@ -90,6 +97,7 @@ export function ImageViewer({
           item={item}
           navigation={navigation}
           layoutId={layoutId}
+          privateContent={privateContent}
         />
       ) : null}
     </AnimatePresence>
@@ -102,12 +110,15 @@ function OpenImageViewer({
   item,
   navigation,
   layoutId,
+  privateContent,
 }: {
   items: ImageViewerItem[];
   index: number;
   item: ImageViewerItem;
   navigation: ImageViewerNavigation;
   layoutId?: string;
+  /** 녹화 SDK에 전체보기 포털을 전달하지 않을 때 사용합니다. */
+  privateContent?: boolean;
 }) {
   const isPresent = useIsPresent();
   const reducedMotion = useReducedMotion();
@@ -186,6 +197,8 @@ function OpenImageViewer({
             <motion.div
               ref={dialogRef}
               data-framer-portal-id="image-viewer"
+              data-analytics-private={privateContent ? true : undefined}
+              data-sentry-block={privateContent ? true : undefined}
               layoutRoot
               initial={reducedMotion ? { opacity: 0 } : false}
               animate={{ opacity: 1 }}
@@ -210,6 +223,7 @@ function OpenImageViewer({
                       <ViewerImage
                         key={`${item.id}:${item.src}`}
                         item={item}
+                        privateContent={privateContent}
                         onAspectRatio={(ratio) => setLoadedRatio({ imageId: item.id, ratio })}
                       />
                     </motion.span>
@@ -294,8 +308,10 @@ function OpenImageViewer({
 function ViewerImage({
   item,
   onAspectRatio,
+  privateContent,
 }: {
   item: ImageViewerItem;
+  privateContent?: boolean;
   onAspectRatio: (ratio: number) => void;
 }) {
   const [state, setState] = useState<'loading' | 'loaded' | 'error'>(
@@ -315,6 +331,7 @@ function ViewerImage({
           src={item.src}
           alt={item.alt}
           className={styles.image}
+          referrerPolicy={privateContent ? 'no-referrer' : undefined}
           draggable={false}
           onLoad={(event) => {
             const { naturalWidth, naturalHeight } = event.currentTarget;
