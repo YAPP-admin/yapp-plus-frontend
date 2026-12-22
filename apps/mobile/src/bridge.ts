@@ -8,7 +8,9 @@ import {
   normalizeSafeAreaInsets,
   completeSignupInputSchema,
   refreshSessionInputSchema,
+  screenReadyInputSchema,
   signInInputSchema,
+  startupIssueInputSchema,
   type AuthResult,
   type AppBridgeState,
   type SafeAreaInsets,
@@ -43,6 +45,22 @@ export const pushNotificationState = new PushNotificationState();
 export const nativeAppBridge = bridge<AppBridgeState>(({ get, set }) => ({
   ...pushNotificationState.getNotificationBridgeState(),
   appLifecycleState: appLifecycleStateSchema.safeParse(AppState.currentState).data ?? 'unknown',
+  startupDocumentId: null,
+  reportScreenReady: (input) => {
+    const parsed = screenReadyInputSchema.safeParse(input);
+    if (!parsed.success || parsed.data.documentId !== get().startupDocumentId) {
+      return Promise.resolve();
+    }
+    // 문서 세대를 발급할 때까지 수신부는 상태를 변경하지 않습니다.
+    return Promise.resolve();
+  },
+  reportStartupIssue: (input) => {
+    const parsed = startupIssueInputSchema.safeParse(input);
+    if (!parsed.success || parsed.data.documentId !== get().startupDocumentId) {
+      return Promise.resolve();
+    }
+    return Promise.resolve();
+  },
   markNotificationAnalytics: (input) => {
     const parsed = markNotificationAnalyticsInputSchema.safeParse(input);
     if (parsed.success) {

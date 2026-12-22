@@ -13,11 +13,11 @@
 
 ## 2단계 · 공용 계약
 
-- [ ] T004 [P] `packages/app-bridge/tests/startup.test.ts`에서 잘못된 화면, 빈 식별자, 추가 필드와 실패 분류를 검증한다.
-- [ ] T005 [P] `packages/app-bridge/tests/web-startup.test.ts`에 구 앱, 브라우저, 예외와 늦은 저장소 연결 사례를 추가한다.
-- [ ] T006 `packages/app-bridge/src/index.ts`에 엄격한 스키마, 추론 타입과 브리지 멤버를 선언한다.
-- [ ] T007 [P] `packages/app-bridge/src/web-startup.ts`의 지원 검사와 호출 함수를 `packages/app-bridge/src/web.ts`에서 공개한다.
-- [ ] T008 [P] `apps/mobile/src/bridge.ts`에 초기값과 검증된 수신부를 추가한다. 계측 연결 전에는 식별자를 공개하지 않는다.
+- [x] T004 [P] `packages/app-bridge/tests/startup.test.ts`에서 잘못된 화면, 빈 식별자, 추가 필드와 실패 분류를 검증한다.
+- [x] T005 [P] `packages/app-bridge/tests/web-startup.test.ts`에 구 앱, 브라우저, 예외와 늦은 저장소 연결 사례를 추가한다.
+- [x] T006 `packages/app-bridge/src/index.ts`에 엄격한 스키마, 추론 타입과 브리지 멤버를 선언한다.
+- [x] T007 [P] `packages/app-bridge/src/web-startup.ts`의 지원 검사와 호출 함수를 `packages/app-bridge/src/web.ts`에서 공개한다.
+- [x] T008 [P] `apps/mobile/src/bridge.ts`에 초기값과 검증된 수신부를 추가한다. 계측 연결 전에는 식별자를 공개하지 않는다.
 
 공용 테스트와 양쪽 앱 타입 검사를 통과해야 한다. 공개 계약 주석과 기존 인증 호출 조건을 확인한다.
 
