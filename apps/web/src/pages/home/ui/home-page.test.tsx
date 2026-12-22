@@ -30,6 +30,10 @@ import { currentWeekFixture } from '../../../mocks/session-handlers';
 import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  StartupContentPublisherContext,
+  type StartupContentPublisher,
+} from '@/shared/lib/monitoring/startup-content';
 import { HomePage } from './home-page';
 import { HomeDiningBanner } from './home-dining-banner';
 import { calendarDateBadgeActive } from './home-page.css';
@@ -137,7 +141,15 @@ beforeEach(() => {
     ),
   );
 });
-function renderHome(props: React.ComponentProps<typeof HomePage> = {}, native = false) {
+function renderHome(
+  {
+    publishStartupContent,
+    ...props
+  }: React.ComponentProps<typeof HomePage> & {
+    publishStartupContent?: StartupContentPublisher;
+  } = {},
+  native = false,
+) {
   const client = createAppQueryClient();
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
@@ -160,12 +172,16 @@ function renderHome(props: React.ComponentProps<typeof HomePage> = {}, native = 
         {native ? (
           <NativeAuthSessionProvider>
             <ScreenActiveContext value={active}>
-              <HomePage {...props} />
+              <StartupContentPublisherContext value={publishStartupContent}>
+                <HomePage {...props} />
+              </StartupContentPublisherContext>
             </ScreenActiveContext>
           </NativeAuthSessionProvider>
         ) : (
           <ScreenActiveContext value={active}>
-            <HomePage {...props} />
+            <StartupContentPublisherContext value={publishStartupContent}>
+              <HomePage {...props} />
+            </StartupContentPublisherContext>
           </ScreenActiveContext>
         )}
       </SnackbarProvider>
@@ -708,9 +724,11 @@ it('개발 미리보기의 시연 카드는 홈 노출을 기록하지 않는다
 
 it('세션 없는 주에도 응답의 달력을 표시한다', async () => {
   server.use(http.get(url, () => HttpResponse.json({ ...response, session: null })));
-  const { events } = renderHome();
+  const publishStartupContent = vi.fn<StartupContentPublisher>(() => () => {});
+  const { events } = renderHome({ publishStartupContent });
   expect(await screen.findByText('이번 주 예정된 세션이 없어요')).toBeVisible();
   expect(events.map((event) => event.name)).toEqual(['home_viewed']);
+  expect(publishStartupContent).toHaveBeenCalledExactlyOnceWith('ready');
   expect(screen.getByLabelText('2026-11-07')).toBeVisible();
   expect(screen.getByLabelText('2026-11-07')).toHaveClass(calendarDateBadgeActive);
   expect(
@@ -730,18 +748,21 @@ it('로딩과 오류를 카드에 한정하고 키보드 재시도로 복구한�
       return HttpResponse.json({}, { status: 500 });
     }),
   );
-  const { events } = renderHome();
+  const publishStartupContent = vi.fn<StartupContentPublisher>(() => () => {});
+  const { events } = renderHome({ publishStartupContent });
   expect(screen.getByRole('region', { name: '이번 주 세션을 불러오고 있어요' })).toBeVisible();
   expect(events).toEqual([]);
   expect(screen.getByRole('navigation', { name: '홈 바로가기' })).toBeVisible();
   expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
   expect(events).toEqual([]);
+  expect(publishStartupContent).toHaveBeenCalledExactlyOnceWith('failed');
   server.use(http.get(url, () => HttpResponse.json(response)));
   await user.tab();
   expect(screen.getByRole('button', { name: '다시 시도' })).toHaveFocus();
   await user.keyboard('{Enter}');
   expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
   expect(events.map((event) => event.name)).toEqual(['home_viewed']);
+  expect(publishStartupContent).toHaveBeenLastCalledWith('ready');
 });
 
 it('공지 조회 오류가 세션 카드를 막지 않고 재시도로 복구된다', async () => {
@@ -1282,7 +1303,8 @@ it.each([false, true])(
     if (!cached) {
       server.use(http.get(postsUrl, () => HttpResponse.json({}, { status: 500 })));
     }
-    const { client } = renderHome();
+    const publishStartupContent = vi.fn<StartupContentPublisher>(() => () => {});
+    const { client } = renderHome({ publishStartupContent });
     if (cached) {
       await screen.findByText('6주차 세션 안내');
       server.use(http.get(postsUrl, () => HttpResponse.json({}, { status: 500 })));
@@ -1320,6 +1342,7 @@ it.each([false, true])(
     expect(screen.queryByLabelText('이번 주 공지를 불러오고 있어요') !== null).toBe(!cached);
     expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
     expect(screen.getByRole('navigation', { name: '홈 바로가기' })).toBeVisible();
+    expect(publishStartupContent).toHaveBeenLastCalledWith('ready');
     await act(async () => {
       finish?.();
       await pending;

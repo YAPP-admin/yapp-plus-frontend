@@ -31,9 +31,10 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 import { delay, http, HttpResponse } from 'msw';
 import { memberNoticeDetailFixture } from '@/mocks/member-notice-handlers';
 import { createStackflowApp, stackflowConfig } from './stack';
-import type { pickAttendancePhoto } from '@yapp-plus/app-bridge/web';
+import type { AuthResult, NotificationOpen } from '@yapp-plus/app-bridge';
+import type * as WebBridge from '@yapp-plus/app-bridge/web';
 
-const photoBridge = vi.hoisted(() => ({ pick: vi.fn<typeof pickAttendancePhoto>() }));
+const photoBridge = vi.hoisted(() => ({ pick: vi.fn<typeof WebBridge.pickAttendancePhoto>() }));
 const extraInteraction = vi.hoisted(() => ({ render: vi.fn<() => void>() }));
 vi.mock(import('@seed-design/stackflow'), async (importOriginal) => {
   const original = await importOriginal();
@@ -55,10 +56,54 @@ vi.mock(import('@seed-design/stackflow'), async (importOriginal) => {
     },
   };
 });
-vi.mock(import('@yapp-plus/app-bridge/web'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  pickAttendancePhoto: photoBridge.pick,
+const startupBridge = vi.hoisted(() => ({
+  native: false,
+  throwStore: false,
+  documentId: 'first' as string | null,
+  listeners: new Set<() => void>(),
+  signIn: vi.fn<() => Promise<AuthResult>>(),
+  notificationOpen: null as NotificationOpen | null,
+  getSession: vi.fn<() => Promise<AuthResult>>(),
+  reportReady: vi.fn<typeof WebBridge.reportScreenReady>(),
+  reportIssue: vi.fn<typeof WebBridge.reportStartupIssue>(),
 }));
+vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
+  const original = await importOriginal<typeof WebBridge>();
+  return {
+    ...original,
+    pickAttendancePhoto: photoBridge.pick,
+    getAppBridge: () => {
+      if (!startupBridge.native) {
+        return original.getAppBridge();
+      }
+      return {
+        getSession: startupBridge.getSession,
+        signIn: startupBridge.signIn,
+        isNativeMethodAvailable: () => false,
+        store: {
+          getState: () => {
+            if (startupBridge.throwStore) {
+              throw new Error('계측 저장소 조회 실패');
+            }
+            return {
+              appLifecycleState: 'active',
+              startupDocumentId: startupBridge.documentId,
+              notificationOpen: startupBridge.notificationOpen,
+            };
+          },
+          subscribe: (listener: () => void) => {
+            startupBridge.listeners.add(listener);
+            return () => {
+              startupBridge.listeners.delete(listener);
+            };
+          },
+        },
+      };
+    },
+    reportScreenReady: startupBridge.reportReady,
+    reportStartupIssue: startupBridge.reportIssue,
+  };
+});
 
 const popstateListeners: EventListenerOrEventListenerObject[] = [];
 const stackflowIntervals = new Set<ReturnType<typeof globalThis.setInterval>>();
@@ -235,6 +280,15 @@ beforeEach(() => {
   vi.mocked(seedPlugin).mockClear();
   extraInteraction.render.mockClear();
   photoBridge.pick.mockReset();
+  startupBridge.native = false;
+  startupBridge.documentId = 'first';
+  startupBridge.throwStore = false;
+  startupBridge.listeners.clear();
+  startupBridge.signIn.mockReset();
+  startupBridge.notificationOpen = null;
+  startupBridge.getSession.mockReset();
+  startupBridge.reportReady.mockReset().mockResolvedValue(true);
+  startupBridge.reportIssue.mockReset().mockResolvedValue(true);
   vi.stubEnv('VITE_API_MOCKING', 'true');
   // 각 테스트의 새 문서에서 생성한 history 구독을 수거합니다.
   vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
@@ -277,6 +331,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   window.history.replaceState({}, '', '/');
 });
 
@@ -312,14 +367,19 @@ function renderStack({
   reducedMotion?: boolean;
   capture?: (event: AnalyticsEvent) => void;
 } = {}) {
-  const { Stack, actions } = createStackflowApp({ reducedMotion });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
+  const { Stack, actions } = createStackflowApp({
+    reducedMotion,
+    ...(startupBridge.native ? { queryClient } : {}),
+  });
   if (capture) {
     configureAnalyticsCapture(queryClient, capture);
   }
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
-    queryClient.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
+    if (!startupBridge.native) {
+      queryClient.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
+    }
   }
 
   const view = render(
@@ -343,6 +403,109 @@ function renderStack({
   );
   return { ...view, actions, queryClient };
 }
+
+function renderStartupStack(result: AuthResult) {
+  startupBridge.native = true;
+  startupBridge.getSession.mockResolvedValue(result);
+  vi.stubGlobal('ReactNativeWebView', {});
+  return renderStack({ native: true, reducedMotion: true });
+}
+
+it.each(['/login', '/signup/status'])(
+  '자동 인증 리다이렉트 뒤에는 홈 준비만 보낸다 (%s)',
+  async (path) => {
+    window.history.replaceState({}, '', path);
+    renderStartupStack(signedIn);
+    await waitFor(
+      () =>
+        expect(startupBridge.reportReady).toHaveBeenCalledExactlyOnceWith({
+          documentId: 'first',
+          screen: 'home',
+        }),
+      { timeout: 8000 },
+    );
+    expect(startupBridge.reportIssue).not.toHaveBeenCalled();
+  },
+);
+
+it('정상 로그아웃으로 로그인 화면에 도착하면 로그인 준비만 보낸다', async () => {
+  renderStartupStack({ status: 'SIGNED_OUT' });
+  await screen.findByRole('button', { name: '구글로 계속하기' }, { timeout: 8000 });
+  await waitFor(
+    () =>
+      expect(startupBridge.reportReady).toHaveBeenCalledExactlyOnceWith({
+        documentId: 'first',
+        screen: 'login',
+      }),
+    { timeout: 8000 },
+  );
+});
+
+it('브리지 저장소 조회에 실패해도 로그인 화면이 열린다', async () => {
+  window.history.replaceState({}, '', '/login');
+  startupBridge.throwStore = true;
+  renderStartupStack({ status: 'SIGNED_OUT' });
+
+  expect(await screen.findByRole('button', { name: '구글로 계속하기' })).toBeEnabled();
+  expect(startupBridge.listeners.size).toBe(0);
+  expect(startupBridge.reportReady).not.toHaveBeenCalled();
+});
+
+it('늦은 문서 ID를 받기 전에 수동 로그인을 취소해도 준비를 집계하지 않는다', async () => {
+  window.history.replaceState({}, '', '/login');
+  startupBridge.documentId = null;
+  let cancelSignIn!: (result: AuthResult) => void;
+  startupBridge.signIn.mockReturnValueOnce(
+    new Promise((resolve) => {
+      cancelSignIn = resolve;
+    }),
+  );
+  renderStartupStack({ status: 'SIGNED_OUT' });
+  const button = await screen.findByRole('button', { name: '구글로 계속하기' });
+  await userEvent.click(button);
+  await waitFor(() => expect(button).toBeDisabled());
+  act(() => {
+    cancelSignIn({ status: 'CANCELLED' });
+  });
+  await waitFor(() => expect(button).toBeEnabled());
+
+  act(() => {
+    startupBridge.documentId = 'first';
+    for (const listener of startupBridge.listeners) {
+      listener();
+    }
+  });
+  expect(startupBridge.reportIssue).toHaveBeenCalledExactlyOnceWith({
+    documentId: 'first',
+    stage: 'auth',
+    outcome: 'excluded',
+  });
+  expect(startupBridge.reportReady).not.toHaveBeenCalled();
+});
+
+it.each(['push', 'other-tab'])(
+  '최초 목적지를 벗어나면 다시 홈을 열어도 집계하지 않는다 (%s)',
+  async (destination) => {
+    if (destination === 'push') {
+      startupBridge.notificationOpen = { eventId: 'test-open', destination: { type: 'ALERTS' } };
+    } else {
+      window.history.replaceState({}, '', '/schedule');
+    }
+    renderStartupStack(signedIn);
+    await waitFor(
+      () =>
+        expect(startupBridge.reportIssue).toHaveBeenCalledWith(
+          expect.objectContaining({ documentId: 'first', outcome: 'excluded' }),
+        ),
+      { timeout: 8000 },
+    );
+    if (destination === 'other-tab') {
+      await userEvent.click(await screen.findByRole('tab', { name: '홈' }));
+    }
+    await screen.findByRole('region', { name: '이번 주 세션' }, { timeout: 8000 });
+    expect(startupBridge.reportReady).not.toHaveBeenCalled();
+  },
+);
 
 async function waitForTopHeading(name: string | RegExp) {
   let element: HTMLElement | null = null;

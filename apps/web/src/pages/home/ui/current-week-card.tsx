@@ -19,6 +19,7 @@ import { useFlow } from '@stackflow/react';
 import { IconCameraFill, IconLocationpinFill } from '@karrotmarket/react-monochrome-icon';
 import type { FallbackProps } from 'react-error-boundary';
 import { Image } from '@/app/navigation/image';
+import { useStartupContent } from '@/shared/lib/monitoring/startup-content';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { useNativeAuthSession } from '@/features/auth';
@@ -104,6 +105,7 @@ const teamPhotoStatusLabel = {
   REJECTED: '팀 인증 사진이 반려됐어요',
 } satisfies Record<UserTeamPhotoDetailResponse['status'], string>;
 
+/** 실제 주차 조회의 콘텐츠 commit과 오류 fallback을 각각 계측 경계에 전달합니다. */
 export function CurrentWeekCard() {
   const { phase } = useNativeAuthSession();
   const canQuery =
@@ -142,7 +144,12 @@ function CurrentWeekLoading() {
   );
 }
 
-function renderWeekError({ resetErrorBoundary }: FallbackProps) {
+function renderWeekError(props: FallbackProps) {
+  return <CurrentWeekError {...props} />;
+}
+
+function CurrentWeekError({ resetErrorBoundary }: FallbackProps) {
+  useStartupContent('failed');
   return (
     <ErrorState
       variant="section"
@@ -166,6 +173,7 @@ function CurrentWeekContent() {
   });
   useRefetchOnScreenReturn(query, 'always');
   useThrowQueryError(query);
+  useStartupContent('ready');
   const { data, dataUpdatedAt } = query;
   const today = koreanDateString(dataUpdatedAt);
   const days = Array.from({ length: 7 }, (_, index) => {

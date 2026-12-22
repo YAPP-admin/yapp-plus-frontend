@@ -44,13 +44,13 @@
 
 ## 5단계 · US3 홈과 로그인 준비 (P1)
 
-- [ ] T020 [P] [US3] `apps/web/src/shared/lib/monitoring/use-screen-ready.test.tsx`에서 프레임 사이 이탈, 지연된 식별자와 중복 렌더링을 검증한다.
-- [ ] T021 [P] [US3] `apps/web/src/pages/home/ui/home-page.test.tsx`에 빈 홈, 주차 실패와 복구, 공지 지연, 재방문 사례를 추가한다.
-- [ ] T022 [P] [US3] `apps/web/src/pages/login/ui/login-page.test.tsx`에서 정상 로그인 화면과 복구 오류·인증 진행 상태를 구분한다.
-- [ ] T023 [US3] `apps/web/src/shared/lib/monitoring/use-screen-ready.ts`에 문서 고정, 전면 구독, 프레임 예약, 취소와 비동기 전송을 구현한다.
-- [ ] T024 [US3] `apps/web/src/pages/home/ui/current-week-card.tsx`에 핵심 콘텐츠 준비와 최초 조회 실패 처리를 연결한다.
-- [ ] T025 [US3] `apps/web/src/pages/login/ui/login-page.tsx`에 로그인 버튼과 오류 안내 상태를 연결한다.
-- [ ] T026 [US3] `apps/web/stackflow/src/activities/activities.tsx`에서 최초 목적지와 활성 탭을 대조하고 `apps/web/stackflow/src/stack.test.tsx`로 자동 전환·푸시·사용자 이탈을 검증한다.
+- [x] T020 [P] [US3] `apps/web/src/shared/lib/monitoring/use-screen-ready.test.tsx`에서 프레임 사이 이탈, 지연된 식별자와 중복 렌더링을 검증한다.
+- [x] T021 [P] [US3] `apps/web/src/pages/home/ui/home-page.test.tsx`에 빈 홈, 주차 실패와 복구, 공지 지연, 재방문 사례를 추가한다.
+- [x] T022 [P] [US3] `apps/web/src/pages/login/ui/login-page.test.tsx`에서 정상 로그인 화면과 복구 오류·인증 진행 상태를 구분한다.
+- [x] T023 [US3] `apps/web/src/shared/lib/monitoring/use-screen-ready.ts`에 문서 고정, 전면 구독, 프레임 예약, 취소와 비동기 전송을 구현한다.
+- [x] T024 [US3] `apps/web/src/pages/home/ui/current-week-card.tsx`에 핵심 콘텐츠 준비와 최초 조회 실패 처리를 연결한다.
+- [x] T025 [US3] `apps/web/src/pages/login/ui/login-page.tsx`에 로그인 버튼과 오류 안내 상태를 연결한다.
+- [x] T026 [US3] `apps/web/stackflow/src/activities/activities.tsx`에서 콘텐츠 신호를 연결한다. 같은 레이어의 `startup-screen.tsx`에서 최초 목적지와 활성 탭을 대조하고 `apps/web/stackflow/src/stack.test.tsx`로 자동 전환·푸시·사용자 이탈을 검증한다.
 
 홈과 로그인 중 하나만 완료되어야 한다. 재방문 시 기존 PostHog 노출은 유지한다.
 

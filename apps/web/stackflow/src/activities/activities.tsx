@@ -7,6 +7,7 @@ import { teamAttendanceTargetSchema, type TeamAttendanceReceipt } from '@/featur
 import { useActivity, useActivityParams, useStepFlow, useFlow } from '@stackflow/react';
 import { teamPhotoDevelopmentEnabled } from './team-photo-development';
 import { ActivityScreen } from './activity-screen';
+import { StartupContentScope } from '../startup-screen';
 import { useSignupFunnel } from './use-signup-funnel';
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
@@ -114,18 +115,23 @@ export function TabsActivity() {
         }}
       >
         <TabPanel tab="home" active={activeTab === 'home'}>
-          <HomePage
-            initialSession={
-              import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true'
-                ? tabsState.session
-                : undefined
-            }
-            initialAttendance={
-              import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true'
-                ? tabsState.attendance
-                : undefined
-            }
-          />
+          <StartupContentScope
+            activityId={activity.id}
+            active={activity.isTop && activeTab === 'home'}
+          >
+            <HomePage
+              initialSession={
+                import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true'
+                  ? tabsState.session
+                  : undefined
+              }
+              initialAttendance={
+                import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true'
+                  ? tabsState.attendance
+                  : undefined
+              }
+            />
+          </StartupContentScope>
         </TabPanel>
         <TabPanel tab="schedule" active={activeTab === 'schedule'}>
           <SchedulePage />
@@ -358,13 +364,16 @@ export function TeamAttendanceErrorActivity() {
 
 export function LoginActivity() {
   const { error } = useActivityParams<'Login'>();
+  const activity = useActivity();
 
   return (
     <ActivityScreen title="로그인" showBack={false} preventSwipeBack>
       <NativeAuthRedirect target="TABS" when="SIGNED_IN" />
       <NativeAuthRedirect target="REVIEW" when="REVIEW_REQUIRED" />
       <AuthLayout>
-        <LoginPage initialError={error === 'true'} />
+        <StartupContentScope activityId={activity.id} active={activity.isTop}>
+          <LoginPage initialError={error === 'true'} />
+        </StartupContentScope>
       </AuthLayout>
     </ActivityScreen>
   );

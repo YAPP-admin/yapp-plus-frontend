@@ -15,6 +15,7 @@ import {
   illustrationSection,
   socialButton,
 } from './login-page.css';
+import { useStartupContent } from '@/shared/lib/monitoring/startup-content';
 import { LoginIllustration } from './login-illustration';
 import { appleIcon, googleIcon } from './social-login-icons';
 
@@ -39,6 +40,9 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
     },
   });
   const isAuthenticating = signInMutation.isPending;
+  useStartupContent(
+    isNative && !initialError && !isErrorOpen && !isAuthenticating ? 'ready' : null,
+  );
 
   function handleLogin(provider: AuthProvider) {
     if (isAuthenticating) {
