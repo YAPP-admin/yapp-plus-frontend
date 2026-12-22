@@ -1,5 +1,8 @@
 import {
   participantsQueryKey,
+  find8QueryKey,
+  find7QueryKey,
+  read1QueryKey,
   read2InfiniteQueryKey,
   readPostQueryKey,
   readInfiniteQueryKey,
@@ -7,7 +10,7 @@ import {
 import { useReducedMotion } from 'motion/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { seedPlugin } from '@seed-design/stackflow';
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense, type ComponentPropsWithoutRef } from 'react';
@@ -18,6 +21,7 @@ import {
   nativeSessionQueryKey,
 } from '@/features/auth';
 import { TeamAttendancePhotoDraftProvider } from '@/pages/team-attendance-upload';
+import { handleGalleryAccessError } from '@/features/team-attendance';
 import { apiBaseUrl, server } from '@/mocks/server';
 import {
   fakeGatheringActivityPostResponse,
@@ -26,11 +30,14 @@ import {
   fakeUserTeamPhotoDetailResponse,
 } from '@yapp-plus/api/generated/faker';
 import { currentWeekFixture } from '@/mocks/session-handlers';
+import { createTeamAttendanceGalleryHandlers } from '@/mocks/team-attendance-gallery-handlers';
 import { koreanDateString } from '@/shared/lib/korean-date-time';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { delay, http, HttpResponse } from 'msw';
 import { memberNoticeDetailFixture } from '@/mocks/member-notice-handlers';
 import { createStackflowApp, stackflowConfig } from './stack';
+// Vite의 최초 모듈 변환 시간은 화면 탐색 검증 시간과 분리합니다.
+import './activities/team-attendance-gallery-activities';
 import type { AuthResult, NotificationOpen } from '@yapp-plus/app-bridge';
 import type * as WebBridge from '@yapp-plus/app-bridge/web';
 
@@ -368,7 +375,12 @@ function renderStack({
   reducedMotion?: boolean;
   capture?: (event: AnalyticsEvent) => void;
 } = {}) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
+  const queryClient = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error, query) => handleGalleryAccessError(queryClient, error, query),
+    }),
+    defaultOptions: { queries: { retry: false, staleTime } },
+  });
   const { Stack, actions } = createStackflowApp({
     reducedMotion,
     ...(startupBridge.native ? { queryClient } : {}),
@@ -1045,6 +1057,8 @@ describe('Stackflow FSD 화면 연결', () => {
       'AttendanceRules',
       'AttendanceComplete',
       'Settings',
+      'TeamAttendanceGallery',
+      'TeamAttendanceFeed',
       'TeamAttendanceUpload',
       'TeamAttendanceError',
       'Login',
@@ -4076,4 +4090,184 @@ it('인증 수정 · 서버 결과를 읽지 못하면 초안을 유지하고 �
   expect(await form.findByRole('alert')).toHaveTextContent('수정 결과를 확인하지 못했어요');
   expect(form.getByRole('textbox')).toHaveValue('확인할 초안');
   expect(form.getByRole('button', { name: '수정 완료' })).toBeDisabled();
+}, 15000);
+
+/** 생성 API 경로와 실제 Stackflow Activity를 함께 사용해 모아보기 이동을 검증합니다. */
+it('인증 목록에서 사진을 찾아 상세 뷰어를 닫은 뒤 목록으로 돌아간다', async () => {
+  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
+  server.use(...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'));
+  window.history.replaceState({}, '', '/team-attendance/proofs');
+  const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
+  const { queryClient } = renderStack({ reducedMotion: true });
+  const gallery = await waitForTopHeading('팀 세션 인증');
+  await userEvent.click(await gallery.findByRole('link', { name: /웹 1팀/ }));
+  await waitFor(() => {
+    expect(window.location.pathname).toBe('/team-attendance/proofs/701');
+    expect(new URLSearchParams(window.location.search).get('photoId')).toBe('101');
+  });
+  const openPhoto = await screen.findByRole('button', { name: /웹 1팀.*(사진|전체)/ });
+  await waitFor(() => expect(scroll.mock.contexts).toContain(openPhoto.closest('article')));
+  await userEvent.click(openPhoto);
+  expect(await screen.findByRole('dialog', { name: '이미지 전체보기' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: '전체보기 뒤로가기' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: '이미지 전체보기' })).not.toBeInTheDocument(),
+  );
+  await userEvent.click(openPhoto);
+  expect(await screen.findByRole('dialog', { name: '이미지 전체보기' })).toBeVisible();
+  let releaseGallery: (() => void) | undefined;
+  const galleryPending = new Promise<void>((resolve) => {
+    releaseGallery = resolve;
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/api/sessions/701/team-attendance-photos/feed`, () =>
+      HttpResponse.json({ code: 'TEAM_PHOTO_NOT_ELIGIBLE' }, { status: 403 }),
+    ),
+    http.get(`${apiBaseUrl}/api/generations/28/team-attendance-photos`, async () => {
+      await galleryPending;
+      return HttpResponse.json({ code: 'TEAM_PHOTO_NOT_ELIGIBLE' }, { status: 403 });
+    }),
+  );
+  await act(() =>
+    queryClient.invalidateQueries({ queryKey: read1QueryKey({ path: { sessionId: 701 } }) }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: '이미지 전체보기' })).not.toBeInTheDocument(),
+  );
+  expect(screen.queryByRole('button', { name: /웹 1팀.*(사진|전체)/ })).not.toBeInTheDocument();
+  const feed = await waitForTopHeading('팀 세션 인증');
+  await userEvent.click(feed.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/team-attendance/proofs'));
+  expect(screen.queryByRole('link', { name: /웹 1팀/ })).not.toBeInTheDocument();
+  releaseGallery?.();
+  expect(await screen.findByRole('alert')).toHaveTextContent('팀 세션 인증을 볼 권한이 없어요');
+  server.use(...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'));
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('link', { name: /웹 1팀/ })).toBeVisible();
+}, 20000);
+
+it.each([
+  ['/api/generations/28/team-attendance-photos', 'TEAM_PHOTO_NOT_ELIGIBLE'],
+  ['/api/sessions/current-week/team-attendance-photos', 'TEAM_PHOTO_PROGRESS_NOT_ELIGIBLE'],
+] as const)(
+  '인증 첫 조회가 403이면 다시 시도해 복구한다: %s',
+  async (path, code) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-07T05:00:00Z'));
+    vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
+    server.use(
+      ...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'),
+      http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
+        HttpResponse.json({
+          ...currentWeekFixture,
+          session: {
+            ...currentWeekFixture.session,
+            sessionId: 701,
+            type: 'TEAM',
+            attendanceStatus: 'NOT_ELIGIBLE',
+          },
+        }),
+      ),
+    );
+    server.use(
+      http.get(`${apiBaseUrl}${path}`, () => HttpResponse.json({ code }, { status: 403 })),
+    );
+    window.history.replaceState({}, '', '/team-attendance/proofs');
+    renderStack({ reducedMotion: true });
+    await waitForTopHeading('팀 세션 인증');
+    expect(await screen.findByRole('alert', {}, { timeout: 10000 })).toHaveTextContent(
+      '팀 세션 인증을 볼 권한이 없어요',
+    );
+    expect(screen.queryByRole('link', { name: /웹 1팀/ })).not.toBeInTheDocument();
+    server.use(...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'));
+    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(await screen.findByRole('link', { name: /웹 1팀/ })).toBeVisible();
+  },
+  20000,
+);
+
+it('인증 현황 재조회가 403이면 사진을 숨기고 다시 시도해 복구한다', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-07T05:00:00Z'));
+  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
+  server.use(
+    ...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'),
+    http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
+      HttpResponse.json({
+        ...currentWeekFixture,
+        session: {
+          ...currentWeekFixture.session,
+          sessionId: 701,
+          type: 'TEAM',
+          attendanceStatus: 'NOT_ELIGIBLE',
+        },
+      }),
+    ),
+  );
+  window.history.replaceState({}, '', '/team-attendance/proofs');
+  const { queryClient } = renderStack({ reducedMotion: true });
+  await waitForTopHeading('팀 세션 인증');
+  expect(
+    await screen.findByRole('progressbar', { name: '팀 인증 진행률' }, { timeout: 10000 }),
+  ).toBeVisible();
+  server.use(
+    http.get(`${apiBaseUrl}/api/sessions/current-week/team-attendance-photos`, () =>
+      HttpResponse.json({ code: 'TEAM_PHOTO_PROGRESS_NOT_ELIGIBLE' }, { status: 403 }),
+    ),
+  );
+  await act(() => queryClient.invalidateQueries({ queryKey: find7QueryKey() }));
+  await waitFor(() =>
+    expect(screen.queryByRole('link', { name: /웹 1팀/ })).not.toBeInTheDocument(),
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent('팀 세션 인증을 볼 권한이 없어요');
+  server.use(...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'));
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('link', { name: /웹 1팀/ })).toBeVisible();
+}, 20000);
+
+it('인증 목록 재조회가 403이면 사진을 숨기고 다시 시도해 복구한다', async () => {
+  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
+  server.use(...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'));
+  window.history.replaceState({}, '', '/team-attendance/proofs');
+  const { queryClient } = renderStack({ reducedMotion: true });
+  const gallery = await waitForTopHeading('팀 세션 인증');
+  expect(await gallery.findByRole('link', { name: /웹 1팀/ })).toBeVisible();
+  server.use(
+    http.get(`${apiBaseUrl}/api/generations/28/team-attendance-photos`, () =>
+      HttpResponse.json({ code: 'TEAM_PHOTO_NOT_ELIGIBLE' }, { status: 403 }),
+    ),
+  );
+  await act(() =>
+    queryClient.invalidateQueries({
+      queryKey: find8QueryKey({ path: { generationId: 28 } }),
+    }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole('link', { name: /웹 1팀/ })).not.toBeInTheDocument(),
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent('팀 세션 인증을 볼 권한이 없어요');
+  server.use(...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'));
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('link', { name: /웹 1팀/ })).toBeVisible();
+}, 20000);
+
+it('공개 전에는 모아보기 직접 링크에서 사진을 요청하지 않는다', async () => {
+  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'false');
+  const request = vi.fn<() => void>();
+  server.use(
+    ...[
+      '/api/sessions/:sessionId/team-attendance-photos/feed',
+      '/api/sessions/current-week/team-attendance-photos',
+      '/api/generations/:generationId/team-attendance-photos',
+    ].map((path) =>
+      http.get(`${apiBaseUrl}${path}`, () => {
+        request();
+        return HttpResponse.error();
+      }),
+    ),
+  );
+  window.history.replaceState({}, '', '/team-attendance/proofs/701?photoId=101');
+  renderStack({ reducedMotion: true });
+  await waitForTopHeading('페이지를 찾을 수 없어요');
+  expect(request).not.toHaveBeenCalled();
 }, 15000);

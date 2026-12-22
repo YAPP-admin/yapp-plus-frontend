@@ -51,6 +51,8 @@ declare module '@stackflow/config' {
     AttendanceComplete: EmptyActivityParams;
     Settings: EmptyActivityParams;
     TeamAttendanceUpload: TeamPhotoParams;
+    TeamAttendanceGallery: EmptyActivityParams;
+    TeamAttendanceFeed: { sessionId: string; photoId?: string; imageId?: string };
     TeamAttendanceError: EmptyActivityParams;
     Login: BooleanQueryParams;
     LoginError: EmptyActivityParams;
@@ -207,6 +209,20 @@ export const activityComponents = {
     import('./activities/activities').then(({ TeamAttendanceUploadActivity }) => ({
       default: TeamAttendanceUploadActivity,
     })),
+  ),
+  TeamAttendanceGallery: lazy<EmptyActivityParams>(() =>
+    import('./activities/team-attendance-gallery-activities').then(
+      ({ TeamAttendanceGalleryActivity }) => ({
+        default: TeamAttendanceGalleryActivity,
+      }),
+    ),
+  ),
+  TeamAttendanceFeed: lazy<Register['TeamAttendanceFeed']>(() =>
+    import('./activities/team-attendance-gallery-activities').then(
+      ({ TeamAttendanceFeedActivity }) => ({
+        default: TeamAttendanceFeedActivity,
+      }),
+    ),
   ),
   TeamAttendanceError: lazy<EmptyActivityParams>(() =>
     import('./activities/activities').then(({ TeamAttendanceErrorActivity }) => ({
@@ -482,6 +498,29 @@ export const stackflowConfig = defineConfig({
         ]),
       },
     },
+    {
+      name: 'TeamAttendanceGallery',
+      route: {
+        path: '/team-attendance/proofs',
+        defaultHistory: initialHistory(() => [
+          { activityName: 'Tabs', activityParams: { initialTab: 'home' } },
+        ]),
+      },
+    },
+    {
+      name: 'TeamAttendanceFeed',
+      route: {
+        path: '/team-attendance/proofs/:sessionId',
+        // 전체보기는 브라우저 이력 단계만 사용하고 공유 링크에는 선택한 사진까지만 남깁니다.
+        encode: ({ sessionId, photoId }: ActivityBaseParams) => ({ sessionId, photoId }),
+        decode: ({ sessionId, photoId }) => ({ sessionId: sessionId ?? '', photoId }),
+        defaultHistory: initialHistory(() => [
+          { activityName: 'Tabs', activityParams: { initialTab: 'home' } },
+          { activityName: 'TeamAttendanceGallery', activityParams: {} },
+        ]),
+      },
+    },
+    // history-sync의 업로드 동적 세그먼트보다 고정 모아보기 경로를 먼저 검사합니다.
     {
       name: 'TeamAttendanceUpload',
       route: teamPhotoRoute,
