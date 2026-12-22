@@ -1,5 +1,5 @@
 /** 개발 검수와 Storybook에서만 사용할 가상 게시물과 반응 결과를 조합합니다. */
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Box, VStack } from '@seed-design/react';
 import {
   RadioGroup,
@@ -19,7 +19,7 @@ import {
   type MoimPostCommentInputProps,
 } from '@/features/moim-post';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
-import { useScreenActiveContext } from '@/shared/lib/screen-activity';
+import { useCommentInputContainer } from './use-comment-input-container';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { PREVIEW_FLASH, PREVIEW_STUDY } from './moim-preview-scenarios';
 
@@ -324,49 +324,4 @@ function PostDetail({
       </Box>
     </VStack>
   );
-}
-
-function useCommentInputContainer(onHeightChange: (height: number) => void) {
-  const active = useScreenActiveContext();
-  const inputContainer = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const input = inputContainer.current;
-    if (!active || !input) {
-      return undefined;
-    }
-    // iOS WebView가 키보드를 따라 이미 이동한 거리만큼은 다시 보정하지 않습니다.
-    const viewport = window.visualViewport;
-    let frame: number | undefined;
-    const syncViewport = () => {
-      const visibleBottom =
-        viewport?.scale === 1 ? `${viewport.offsetTop + viewport.height}px` : '100dvh';
-      input.style.setProperty('--comment-visible-bottom', visibleBottom);
-    };
-    const scheduleViewportSync = () => {
-      if (frame !== undefined) {
-        return;
-      }
-      frame = requestAnimationFrame(() => {
-        frame = undefined;
-        syncViewport();
-      });
-    };
-    syncViewport();
-    viewport?.addEventListener('resize', scheduleViewportSync);
-    viewport?.addEventListener('scroll', scheduleViewportSync);
-    // 여러 줄 초안과 수정 안내, 하단 여백을 포함한 입력 영역 위에 스낵바를 띄웁니다.
-    const observer = new ResizeObserver(() => onHeightChange(input.offsetHeight));
-    observer.observe(input, { box: 'border-box' });
-    return () => {
-      observer.disconnect();
-      viewport?.removeEventListener('resize', scheduleViewportSync);
-      viewport?.removeEventListener('scroll', scheduleViewportSync);
-      if (frame !== undefined) {
-        cancelAnimationFrame(frame);
-      }
-    };
-  }, [active, onHeightChange]);
-
-  return inputContainer;
 }

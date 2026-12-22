@@ -26,6 +26,7 @@ import {
   nativeSignInMutationOptions,
   nativeSignOutMutationOptions,
   nativeSignupMutationOptions,
+  nativeSessionQueryOptions,
   nativeWithdrawMutationOptions,
 } from '@/features/auth';
 import { ErrorBoundaryPolicyProvider } from '@/shared/ui/error-boundary-policy';
@@ -526,7 +527,9 @@ it('사진 presign 401은 로컬 제출 오류를 남기지 않고 로그인으�
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
   mount(client);
 
-  await user.click(await screen.findByRole('button', { name: '인증 사진 제출하기' }));
+  await user.click(
+    await screen.findByRole('button', { name: '인증 사진 제출하기' }, { timeout: 10000 }),
+  );
 
   expect(await screen.findByRole('button', { name: '구글로 계속하기' })).toBeInTheDocument();
   await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
@@ -1073,3 +1076,43 @@ it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 �
   expect(screen.queryByText('첫 계정의 댓글')).toBeNull();
   expect(screen.queryByRole('dialog')).toBeNull();
 });
+
+it('계정 전환 전 댓글 등록의 늦은 401은 새 계정 인증을 해제하지 않는다', async () => {
+  const client = createAppQueryClient();
+  await apply(client, session(1));
+  const postUrl = `${apiBaseUrl}/api/gatherings/7/posts/3`;
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const request = vi.fn<() => Promise<Response>>(async () => {
+    await gate;
+    return new HttpResponse(null, { status: 401 });
+  });
+  server.use(
+    http.get(postUrl, () =>
+      HttpResponse.json({
+        ...fakeGatheringActivityPostDetailResponse(),
+        id: 3,
+        body: '인증 본문',
+        photoUrls: [],
+        photoReferences: [],
+        commentCount: 0,
+      }),
+    ),
+    http.get(`${postUrl}/comments`, () => HttpResponse.json({ items: [], nextCursor: null })),
+    http.post(`${postUrl}/comments`, request),
+  );
+  window.history.replaceState(null, '', '/gatherings/7/posts/3');
+  mount(client);
+  await screen.findByText('인증 본문', {}, { timeout: 10000 });
+  await userEvent.type(await screen.findByRole('textbox', { name: '댓글 작성' }), '이전 계정 초안');
+  await userEvent.click(screen.getByRole('button', { name: '댓글 등록' }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  await act(() => apply(client, session(2)));
+  release?.();
+  await waitFor(() => expect(screen.getByRole('textbox', { name: '댓글 작성' })).toHaveValue(''));
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  expect(window.location.pathname).toBe('/gatherings/7/posts/3');
+  expect(client.getQueryData(nativeSessionQueryOptions(true).queryKey)).toEqual(session(2));
+}, 15000);

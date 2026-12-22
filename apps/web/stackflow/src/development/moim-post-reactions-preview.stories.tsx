@@ -1,4 +1,6 @@
 /** 개발 화면과 같은 가상 데이터로 반응·댓글의 조합을 검수합니다. */
+import { useState } from 'react';
+import { MoimPostCommentInput } from '@/features/moim-post';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
 import { ReactionExample } from './moim-post-reactions-preview';
@@ -76,3 +78,24 @@ export const EditOnly: Story = { args: { example: 'editOnly' } };
 export const DeleteOnly: Story = { args: { example: 'deleteOnly' } };
 export const ManagementDisabled: Story = { args: { example: 'manageDisabled' } };
 export const ManagementWithoutCreation: Story = { args: { example: 'manageWithoutCreate' } };
+
+function PendingCommentExample() {
+  const [draft, setDraft] = useState('다음 모임도 기대돼요!');
+  return (
+    <MoimPostCommentInput
+      postId="example"
+      canComment
+      submitting
+      maxGraphemeCount={200}
+      draft={{ value: draft, onChange: setDraft }}
+      onCreateComment={() => {}}
+    />
+  );
+}
+
+/** 요청 중에도 초안이 유지되고 입력과 중복 전송을 막는 모습을 확인합니다. */
+export const PendingComment: Story = {
+  name: '댓글 등록 중',
+  args: { example: 'certification' },
+  render: () => <PendingCommentExample />,
+};

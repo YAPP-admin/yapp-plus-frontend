@@ -14,7 +14,12 @@ import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 
-type Props = { gatheringId: string; postId: string; totalCount: number };
+type Props = {
+  gatheringId: string;
+  postId: string;
+  totalCount: number;
+  highlightedCommentId?: string;
+};
 
 /** 열람이 확인된 글에만 연결하며 삭제된 글의 복귀 안내는 상위 상세에 맡깁니다. */
 export function StudyCertComments(props: Props) {
@@ -45,7 +50,7 @@ function renderCommentsError({ error, resetErrorBoundary }: FallbackProps) {
   );
 }
 
-function CommentList({ gatheringId, postId, totalCount }: Props) {
+function CommentList({ gatheringId, postId, totalCount, highlightedCommentId }: Props) {
   const { apiOptions, session } = useNativeAuthSession();
   const client = useQueryClient();
   const path = { gatheringId, postId };
@@ -83,6 +88,7 @@ function CommentList({ gatheringId, postId, totalCount }: Props) {
       <MoimPostComments
         comments={toCertificationComments(postId, session?.userId, data.pages)}
         totalCount={totalCount}
+        highlightedCommentId={highlightedCommentId}
       />
       {query.hasNextPage && (
         <VStack px="x5" py="x3" gap="x2" align="center">
