@@ -12,8 +12,8 @@ import {
 } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { read1InfiniteQueryKey, readPostOptions } from '@yapp-plus/api/generated';
-import { ActionButton } from '@yapp-plus/ui';
-import { useNativeAuthSession } from '@/features/auth';
+import { ActionButton, Snackbar, SnackbarProvider, useSnackbarAdapter } from '@yapp-plus/ui';
+import { isAuthenticationError, useNativeAuthSession } from '@/features/auth';
 import { MoimPostReactions } from '@/features/moim-post';
 import {
   StudyCertLoading,
@@ -30,6 +30,9 @@ import { studyActivityOptions } from './study-activity-query';
 import { StudyCertComments } from './study-cert-comments';
 import { ActivityScreen } from '../activities/activity-screen';
 import { useStudyPostLike } from './use-study-post-like';
+import { StudyCertCommentInput } from './study-cert-comment-input';
+import { useStudyCommentSubmission } from './use-study-comment-submission';
+import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 
 /** 인증 전 사용자의 요청을 막고, 직접 진입 시에도 부모 화면을 복원합니다. */
 export function StudyCertDetailActivity() {
@@ -63,7 +66,8 @@ export function StudyCertDetailActivity() {
           fallbackRender={renderPostError.bind(null, gatheringId, back)}
         >
           <Suspense fallback={<StudyCertLoading onBack={back} />}>
-            <PostContent
+            <PostWithSnackbar
+              key={JSON.stringify([gatheringId, postId])}
               deletion={deletion}
               gatheringId={gatheringId}
               postId={postId}
@@ -137,13 +141,46 @@ function PostWithActivityPermission({
   return render(!activity.isError && (activity.data.pages[0]?.canWrite ?? false));
 }
 
+function PostWithSnackbar(
+  props: Props & { postId: string; deletion: ReturnType<typeof useStudyCertDelete> },
+) {
+  const [bottom, setBottom] = useState<number>();
+  return (
+    <SnackbarProvider regionStyle={{ ...SNACKBAR_REGION_STYLE, bottom }}>
+      <PostContent {...props} onHeightChange={setBottom} />
+    </SnackbarProvider>
+  );
+}
+
 function PostContent({
   gatheringId,
   postId,
   onBack,
   deletion,
-}: Props & { postId: string; deletion: ReturnType<typeof useStudyCertDelete> }) {
+  onHeightChange,
+}: Props & {
+  postId: string;
+  deletion: ReturnType<typeof useStudyCertDelete>;
+  onHeightChange: (height: number) => void;
+}) {
   const { apiOptions, session } = useNativeAuthSession();
+  const commentSubmission = useStudyCommentSubmission(gatheringId, postId);
+  const snackbar = useSnackbarAdapter();
+  function toggleLike() {
+    like.toggle((error) => {
+      if (isAuthenticationError(error) || (error instanceof ApiError && error.status === 404)) {
+        return;
+      }
+      const message =
+        error instanceof ApiError && error.status === 409
+          ? '현재 좋아요를 변경할 수 없는 소모임이에요.'
+          : '좋아요 요청 중 문제가 발생했어요. 현재 상태를 확인해 주세요.';
+      snackbar.dismiss();
+      snackbar.create({
+        render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
+      });
+    });
+  }
   const attempted = useRef(false);
   const failedPhotos = useRef(new Set<number>());
   const [hasRepeatedPhotoFailure, setHasRepeatedPhotoFailure] = useState(false);
@@ -217,7 +254,7 @@ function PostContent({
             likeCount={data.likeCount}
             commentCount={data.commentCount}
             canLike={!like.pending && !retryRead}
-            onToggleLike={like.toggle}
+            onToggleLike={toggleLike}
           />
           {retryRead && (
             <ActionButton
@@ -261,7 +298,21 @@ function PostContent({
       ) : (
         renderDetail(false)
       )}
-      <StudyCertComments gatheringId={gatheringId} postId={postId} totalCount={data.commentCount} />
+      <StudyCertComments
+        gatheringId={gatheringId}
+        postId={postId}
+        totalCount={data.commentCount}
+        highlightedCommentId={commentSubmission.highlightedCommentId}
+      />
+      <StudyCertCommentInput
+        postId={postId}
+        draft={commentSubmission.draft}
+        onDraftChange={commentSubmission.setDraft}
+        closed={commentSubmission.closed}
+        submitting={commentSubmission.submitting}
+        onSubmit={commentSubmission.submitComment}
+        onHeightChange={onHeightChange}
+      />
     </>
   );
 }

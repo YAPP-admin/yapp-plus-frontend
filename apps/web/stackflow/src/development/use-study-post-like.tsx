@@ -9,8 +9,7 @@ import {
   type GatheringActivityPostDetailResponse,
   type GatheringPostLikeResponse,
 } from '@yapp-plus/api/generated';
-import { Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
-import { isAuthenticationError, useNativeAuthSession } from '@/features/auth';
+import { useNativeAuthSession } from '@/features/auth';
 
 const LIKE_DEBOUNCE_MS = 250;
 
@@ -22,7 +21,6 @@ function likesClosed(error: unknown) {
 export function useStudyPostLike(gatheringId: string, postId: string, likedByMe: boolean) {
   const { apiOptions } = useNativeAuthSession();
   const client = useQueryClient();
-  const snackbar = useSnackbarAdapter();
   const path = { gatheringId, postId };
   const detail = { queryKey: readPostQueryKey({ path }) };
   const activity = { queryKey: read1InfiniteQueryKey({ path: { gatheringId } }) };
@@ -54,22 +52,13 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
       );
     },
     onError: (
-      error: unknown,
+      _error: unknown,
       _variables: unknown,
       rollback: { previous: GatheringActivityPostDetailResponse | undefined } | undefined,
     ) => {
       if (rollback?.previous) {
         client.setQueryData(detail.queryKey, rollback.previous);
       }
-      if (isAuthenticationError(error) || (error instanceof ApiError && error.status === 404)) {
-        return;
-      }
-      const message = likesClosed(error)
-        ? '현재 좋아요를 변경할 수 없는 소모임이에요.'
-        : '좋아요 요청 중 문제가 발생했어요. 현재 상태를 확인해 주세요.';
-      snackbar.create({
-        render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
-      });
     },
     onSettled: async (_result: GatheringPostLikeResponse | undefined, error: unknown) => {
       if (error instanceof ApiError && error.status === 404) {
@@ -96,13 +85,13 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
   return {
     pending: add.isPending || remove.isPending,
     needsConfirmation: Boolean(error) && !likesClosed(error),
-    toggle: () => {
+    toggle: (onError: (error: unknown) => void) => {
       if (add.isPending || remove.isPending) {
         return;
       }
       add.reset();
       remove.reset();
-      (likedByMe ? remove : add).mutate({ path });
+      (likedByMe ? remove : add).mutate({ path }, { onError });
     },
   };
 }
