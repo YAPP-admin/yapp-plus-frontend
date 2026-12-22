@@ -1,18 +1,12 @@
 /** 개발 앱의 인증 글 단건 조회와 활동 탭 복귀를 담당합니다. */
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { VStack } from '@seed-design/react';
 import { useActivity, useActivityParams, useFlow } from '@stackflow/react';
-import {
-  useMutation,
-  useSuspenseInfiniteQuery,
-  useSuspenseQuery,
-  useQueryClient,
-  useQueryErrorResetBoundary,
-} from '@tanstack/react-query';
+import { useSuspenseInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
-import { read1InfiniteQueryKey, readPostOptions } from '@yapp-plus/api/generated';
-import { ActionButton, Snackbar, SnackbarProvider, useSnackbarAdapter } from '@yapp-plus/ui';
+import { read1InfiniteQueryKey } from '@yapp-plus/api/generated';
+import { ActionButton, SnackbarProvider } from '@yapp-plus/ui';
 import { isAuthenticationError, useNativeAuthSession } from '@/features/auth';
 import { MoimPostReactions } from '@/features/moim-post';
 import {
@@ -22,17 +16,18 @@ import {
   toCertificationPost,
   useStudyCertDelete,
 } from '@/pages/study-detail';
-import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
-import { studyActivityOptions } from './study-activity-query';
-import { StudyCertComments } from './study-cert-comments';
-import { ActivityScreen } from '../activities/activity-screen';
-import { useStudyPostLike } from './use-study-post-like';
-import { StudyCertCommentInput } from './study-cert-comment-input';
-import { useStudyCommentSubmission } from './use-study-comment-submission';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
+import { useSnackbarMessage } from '@/shared/ui/use-snackbar-message';
+import { ActivityScreen } from '../activities/activity-screen';
+import { studyActivityOptions } from './study-activity-query';
+import { StudyCertCommentInput } from './study-cert-comment-input';
+import { StudyCertComments } from './study-cert-comments';
+import { useStudyCommentSubmission } from './use-study-comment-submission';
+import { useStudyCertPost } from './use-study-cert-post';
+import { useStudyPhotoRecovery } from './use-study-photo-recovery';
+import { useStudyPostLike } from './use-study-post-like';
 
 /** 인증 전 사용자의 요청을 막고, 직접 진입 시에도 부모 화면을 복원합니다. */
 export function StudyCertDetailActivity() {
@@ -152,6 +147,21 @@ function PostWithSnackbar(
   );
 }
 
+function renderPhotoFallback(photos: ReturnType<typeof useStudyPhotoRecovery>, onBack: () => void) {
+  if (photos.isPending) {
+    return <StudyCertLoading onBack={onBack} />;
+  }
+  if (photos.isError) {
+    return (
+      <>
+        <StudyCertHeader onBack={onBack} />
+        <ErrorState variant="page" title="사진을 불러오지 못했어요" onRetry={photos.retry} />
+      </>
+    );
+  }
+  return null;
+}
+
 function PostContent({
   gatheringId,
   postId,
@@ -163,9 +173,14 @@ function PostContent({
   deletion: ReturnType<typeof useStudyCertDelete>;
   onHeightChange: (height: number) => void;
 }) {
-  const { apiOptions, session } = useNativeAuthSession();
+  const { session } = useNativeAuthSession();
+  const query = useStudyCertPost(gatheringId, postId);
+  const { data } = query;
+  const photos = useStudyPhotoRecovery(query.refetch);
   const commentSubmission = useStudyCommentSubmission(gatheringId, postId);
-  const snackbar = useSnackbarAdapter();
+  const like = useStudyPostLike(gatheringId, postId, data.likedByMe);
+  const notify = useSnackbarMessage();
+
   function toggleLike() {
     like.toggle((error) => {
       if (isAuthenticationError(error) || (error instanceof ApiError && error.status === 404)) {
@@ -175,69 +190,10 @@ function PostContent({
         error instanceof ApiError && error.status === 409
           ? '현재 좋아요를 변경할 수 없는 소모임이에요.'
           : '좋아요 요청 중 문제가 발생했어요. 현재 상태를 확인해 주세요.';
-      snackbar.dismiss();
-      snackbar.create({
-        render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
-      });
+      notify(message);
     });
   }
-  const attempted = useRef(false);
-  const failedPhotos = useRef(new Set<number>());
-  const [hasRepeatedPhotoFailure, setHasRepeatedPhotoFailure] = useState(false);
-  const [version, setVersion] = useState(0);
-  const { isReset } = useQueryErrorResetBoundary();
-  const query = useSuspenseQuery({
-    ...readPostOptions({ ...apiOptions, path: { gatheringId, postId } }),
-    // 재진입 시 권한과 읽기 주소를 다시 확인합니다.
-    gcTime: 0,
-    refetchOnMount: true,
-  });
-  const photoRefresh = useMutation({
-    mutationFn: () => query.refetch({ cancelRefetch: false, throwOnError: true }),
-    onSuccess: () => setVersion((value) => value + 1),
-  });
-  useRefetchOnScreenReturn(query, 'always');
-  const like = useStudyPostLike(gatheringId, postId, query.data?.likedByMe ?? false);
-  useThrowQueryError(query);
-  const { data, error } = query;
-  if (
-    !isReset() &&
-    !query.isFetching &&
-    error instanceof ApiError &&
-    [400, 404].includes(error.status)
-  ) {
-    throw error;
-  }
-  function refreshPhotos() {
-    if (photoRefresh.isPending) {
-      return;
-    }
-    if (attempted.current) {
-      setHasRepeatedPhotoFailure(true);
-      return;
-    }
-    attempted.current = true;
-    photoRefresh.mutate();
-  }
-  if (photoRefresh.isPending) {
-    return <StudyCertLoading onBack={onBack} />;
-  }
-  if (photoRefresh.isError || hasRepeatedPhotoFailure) {
-    return (
-      <>
-        <StudyCertHeader onBack={onBack} />
-        <ErrorState
-          variant="page"
-          title="사진을 불러오지 못했어요"
-          onRetry={() => {
-            attempted.current = false;
-            setHasRepeatedPhotoFailure(false);
-            refreshPhotos();
-          }}
-        />
-      </>
-    );
-  }
+
   if (String(data.id) !== postId) {
     return <MissingPost gatheringId={gatheringId} onBack={onBack} />;
   }
@@ -269,20 +225,18 @@ function PostContent({
           )}
         </>
       }
-      key={version}
+      key={photos.version}
       post={toCertificationPost(gatheringId, data, session?.userId, !query.isError && canWrite)}
       onBack={onBack}
-      onPhotoError={(index) => {
-        failedPhotos.current.add(index);
-        refreshPhotos();
-      }}
-      onPhotoLoad={(index) => {
-        if (failedPhotos.current.delete(index) && failedPhotos.current.size === 0) {
-          attempted.current = false;
-        }
-      }}
+      onPhotoError={photos.onPhotoError}
+      onPhotoLoad={photos.onPhotoLoad}
     />
   );
+
+  const photoFallback = renderPhotoFallback(photos, onBack);
+  if (photoFallback) {
+    return photoFallback;
+  }
   return (
     <>
       {deletion.recovery}
