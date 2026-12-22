@@ -2,6 +2,7 @@
 
 import { CurrentWeekCard } from './current-week-card';
 import { HomeDiningBanner } from './home-dining-banner';
+import { HomeTeamAttendanceBanner } from './home-team-attendance-banner';
 
 import { IconLocationpinFill } from '@karrotmarket/react-monochrome-icon';
 import {
@@ -274,6 +275,7 @@ export function HomePage({
         <VStack as="section" gap="x2_5" aria-label="세션 및 바로가기">
           <div className={diningSessionGroup}>
             <HomeDiningBanner preview={dining} />
+            <HomeTeamAttendanceBanner />
             {showDemo ? (
               <div className={sessionCard}>
                 <div className={sessionHeader}>
