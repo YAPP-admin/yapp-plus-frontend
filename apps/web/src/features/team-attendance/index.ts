@@ -10,3 +10,12 @@ export {
   type TeamMember,
 } from './model/submission-input';
 export type { TeamAttendanceReceipt } from './model/use-photo-submission';
+export {
+  isTeamAttendanceGalleryEnabled,
+  useTeamAttendanceGalleryAccess,
+  useCurrentWeekTeamPhotoProgress,
+} from './model/team-attendance-gallery';
+export { useTeamAttendancePhotoUrls } from './model/use-team-attendance-photo-urls';
+
+export { useCurrentWeekTeamPhotoSession } from './model/use-current-week-team-photo-session';
+export { handleGalleryAccessError } from './model/gallery-access-error';
