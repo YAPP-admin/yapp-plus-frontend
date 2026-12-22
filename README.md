@@ -315,3 +315,5 @@ SDK의 성공 JSON 응답은 생성된 Zod 스키마로 검증합니다. 전역 
 
 Spec Kit `1.0.4`는 저장소 루트에 Codex 스킬과 함께 한 번 초기화되어 있습니다. Git 확장
 기능은 설치하지 않았으므로 Spec Kit은 Conductor 워크스페이스 브랜치를 관리하지 않습니다.
+
+작업 유형별 스킬 선택, 기존 명세 재사용과 실기기 QA는 [Spec Kit 사용 가이드](docs/spec-kit.md)를 따릅니다.
