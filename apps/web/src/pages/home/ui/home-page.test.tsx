@@ -1134,7 +1134,8 @@ it('주 경계를 지난 캐시로 복귀하면 staleTime과 무관하게 새 �
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  client.setQueryData([...find6Options().queryKey], response, {
+  const weeklySessionQueryKey = [...find6Options().queryKey];
+  client.setQueryData(weeklySessionQueryKey, response, {
     updatedAt: Date.parse('2026-11-07T14:59:59Z'),
   });
   server.use(

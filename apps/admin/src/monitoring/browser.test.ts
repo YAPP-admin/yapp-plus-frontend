@@ -130,6 +130,8 @@ it('Query/Mutation은 원래 오류와 재시도 정책을 유지하며 보고�
   const client = createAdminQueryClient();
   const error = new ApiError(503, { private: 'body' });
   await expect(
+    // 각 테스트의 독립 QueryClient에서 동일 오류 인스턴스 전달만 검증합니다.
+    // oxlint-disable-next-line query/exhaustive-deps
     client.fetchQuery({ queryKey: ['test'], queryFn: () => Promise.reject(error) }),
   ).rejects.toBe(error);
   const mutation = client

@@ -12,6 +12,8 @@ import {
   markAuthRequired,
 } from './operations';
 
+const SCHEDULE_QUERY_KEY = ['schedule'] as const;
+
 const session: AuthResult = {
   status: 'SIGNED_IN',
   reviewTransition: 'NONE',
@@ -31,7 +33,7 @@ it.each(['PENDING', 'REJECTED', null] as const)(
     const initial = beginAuthOperation(client, 'authenticate');
     applyAuthResult(client, initial, 'authenticate', session);
     finishAuthOperation(client, initial);
-    client.setQueryData(['schedule'], 'private');
+    client.setQueryData(SCHEDULE_QUERY_KEY, 'private');
     const operation = beginAuthOperation(client, 'authenticate');
     let resolve: ((result: AuthResult) => void) | undefined;
     const delayed = new Promise<AuthResult>((complete) => {
@@ -43,7 +45,7 @@ it.each(['PENDING', 'REJECTED', null] as const)(
     resolve?.(session);
     await expect(read).rejects.toSatisfy(isCancelledError);
     expect(client.getQueryData(nativeSessionQueryKey)).toEqual(review);
-    expect(client.getQueryData(['schedule'])).toBeUndefined();
+    expect(client.getQueryData(SCHEDULE_QUERY_KEY)).toBeUndefined();
     client.clear();
   },
 );
@@ -87,11 +89,11 @@ it('낮은 tokenVersion의 조회 결과로 현재 세션을 덮지 않는다', 
 it('최종 인증 실패는 현재 로그인 상태를 재인증 필요로 전환한다', () => {
   const client = new QueryClient();
   client.setQueryData(nativeSessionQueryKey, session);
-  client.setQueryData(['schedule'], 'private');
+  client.setQueryData(SCHEDULE_QUERY_KEY, 'private');
 
   expect(markAuthRequired(client)).toBe(true);
   // 화면 차단 전에는 Suspense query를 제거하지 않는다. Provider의 commit 뒤 정리한다.
-  expect(client.getQueryData(['schedule'])).toBe('private');
+  expect(client.getQueryData(SCHEDULE_QUERY_KEY)).toBe('private');
   expect(client.getQueryData(nativeSessionQueryKey)).toEqual({
     status: 'ERROR',
     code: 'AUTH_REQUIRED',

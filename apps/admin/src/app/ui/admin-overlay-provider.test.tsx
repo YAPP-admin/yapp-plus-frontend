@@ -17,6 +17,8 @@ import { overlay } from 'overlay-kit';
 import { Providers } from '../../providers';
 import { AdminOverlayProvider, SessionGenerationOverlayProvider } from './admin-overlay-provider';
 
+const OVERLAY_TEST_QUERY_KEY = ['overlay-test'] as const;
+
 function TestDialog({
   onConfirm,
   onClose,
@@ -46,7 +48,7 @@ function TestDialog({
             </Dialog.Header>
             <Dialog.Body>
               <p>
-                {pathname}: {client.getQueryData<string>(['overlay-test'])}
+                {pathname}: {client.getQueryData<string>(OVERLAY_TEST_QUERY_KEY)}
               </p>
               <label>
                 선택값
@@ -104,7 +106,7 @@ async function setup() {
       <button
         type="button"
         onClick={() => {
-          client.setQueryData(['overlay-test'], '공유 캐시');
+          client.setQueryData(OVERLAY_TEST_QUERY_KEY, '공유 캐시');
           overlay.open(({ unmount }) => (
             <TestDialog
               onClose={unmount}
