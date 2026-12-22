@@ -132,7 +132,6 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
     gatheringId,
     post: detail,
     canWrite: first?.canWrite ?? false,
-    uploadOrigin: import.meta.env.VITE_MOIM_PHOTO_UPLOAD_ORIGIN,
   });
   useEffect(() => {
     const active = new AbortController();

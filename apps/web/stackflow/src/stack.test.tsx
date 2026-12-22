@@ -3995,7 +3995,6 @@ it('인증 수정 · 저장이 거부되면 본문과 사진 초안을 보존한
 }, 15000);
 
 it('인증 수정 · 새 사진을 예약하고 전송한 참조를 기존 사진 뒤에 저장한다', async () => {
-  vi.stubEnv('VITE_MOIM_PHOTO_UPLOAD_ORIGIN', 'https://storage.test');
   setupCertificationEdit(`${postPath}/edit`);
   const user = userEvent.setup();
   const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));

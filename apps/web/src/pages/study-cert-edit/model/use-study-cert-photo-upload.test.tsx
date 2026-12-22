@@ -24,7 +24,6 @@ const TARGET = {
   post: { id: 42, authorId: 11 },
   gatheringId: '7',
   canWrite: true,
-  uploadOrigin: ORIGIN,
 };
 const CHECKSUM = 'ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=';
 function photo(id: string, type = 'image/png', content: BlobPart = 'abc'): MoimPostPhoto {
@@ -183,9 +182,7 @@ it.each([
   { ...TARGET, canWrite: false },
   { ...TARGET, post: { id: 42, authorId: null } },
   { ...TARGET, post: { id: 42, authorId: 12 } },
-  { ...TARGET, uploadOrigin: undefined },
-  { ...TARGET, uploadOrigin: 'http://storage.test' },
-])('권한 또는 저장소 확인 전에는 예약하지 않는다 %j', async (target) => {
+])('권한이 없으면 예약하지 않는다 %j', async (target) => {
   const reserve = vi.fn<() => Response>(() => new HttpResponse(null, { status: 403 }));
   server.use(http.post(RESERVE, reserve));
   const { result } = mount(target);
@@ -205,6 +202,30 @@ it('뒤쪽 파일의 형식 오류도 예약 전에 확인한다', async () => {
     ).rejects.toThrow('JPEG');
   });
   expect(reserve).not.toHaveBeenCalled();
+});
+
+it('별도 설정 없이 예약 응답의 HTTPS 주소로 서명 헤더만 전달한다', async () => {
+  const url = 'https://another-storage.test/gathering-post-uploads/a';
+  const put = vi.fn<() => void>();
+  server.use(
+    http.post(RESERVE, () =>
+      HttpResponse.json({ ...reservation('a'), uploadUrl: url }, { status: 201 }),
+    ),
+    http.put(url, ({ request }) => {
+      expect(request.headers.get('authorization')).toBeNull();
+      expect(request.headers.get('x-amz-checksum-sha256')).toBe(CHECKSUM);
+      expect(request.credentials).toBe('omit');
+      put();
+      return new HttpResponse();
+    }),
+  );
+  const { result } = mount();
+  await act(async () => {
+    await expect(result.current.mutateAsync([photo('a')])).resolves.toEqual([
+      'gathering-post-uploads/a',
+    ]);
+  });
+  expect(put).toHaveBeenCalledOnce();
 });
 
 it.each(['편집 종료', '계정 전환'])(
@@ -258,8 +279,9 @@ it.each(['image/webp', 'image/gif', ''])('지원하지 않는 형식 %s을 거�
 });
 
 it.each([
-  { uploadUrl: 'https://storage.test.evil.test/gathering-post-uploads/a?X-Amz-Signature=private' },
+  { uploadUrl: 'http://storage.test/gathering-post-uploads/a?X-Amz-Signature=private' },
   { uploadUrl: 'https://user@storage.test/gathering-post-uploads/a?X-Amz-Signature=private' },
+  { uploadUrl: 'https://storage.test/gathering-post-uploads/a#fragment' },
   { uploadHeaders: { ...reservation('a').uploadHeaders, Authorization: 'private' } },
   { reference: '' },
   { uploadExpiresAt: new Date(0).toISOString() },
