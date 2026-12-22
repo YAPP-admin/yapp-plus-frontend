@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ApiError } from '@yapp-plus/api';
 import { Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
+import { useSnackbarMessage } from '@/shared/ui/use-snackbar-message';
 import { useStudyCommentCreate } from './use-study-comment-create';
 
 /** 게시물별 초안을 보존하며 등록 성공 시 비우고 실패를 안내합니다. */
@@ -10,12 +11,8 @@ export function useStudyCommentSubmission(gatheringId: string, postId: string) {
   const snackbar = useSnackbarAdapter();
   const comment = useStudyCommentCreate(gatheringId, postId, showConfirmationError);
 
-  function notify(message: string) {
-    snackbar.dismiss();
-    snackbar.create({
-      render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
-    });
-  }
+  const notify = useSnackbarMessage();
+
   function showConfirmationError() {
     snackbar.dismiss();
     snackbar.create({
