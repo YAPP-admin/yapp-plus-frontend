@@ -5,16 +5,17 @@ import { ApiError } from '@yapp-plus/api';
 import { find7 } from '@yapp-plus/api/generated';
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
-import { nativeSessionQueryKey } from '@/features/auth';
+import { getNativeSession, nativeSessionQueryKey } from '@/features/auth';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { initializeWebMonitoring, reportWebError } from './index';
 import { bindWebMonitoringUser } from './user';
 
-const { envelopes } = vi.hoisted(() => {
+const { envelopes, getSession } = vi.hoisted(() => {
   const collected: [unknown, [{ type: string }, unknown][]][] = [];
-  return { envelopes: collected };
+  return { envelopes: collected, getSession: vi.fn<() => Promise<unknown>>() };
 });
+vi.mock('@yapp-plus/app-bridge/web', () => ({ getAppBridge: () => ({ getSession }) }));
 vi.mock('@sentry/react', async (importOriginal) => {
   const sdk = await importOriginal<typeof Sentry>();
   return {
@@ -56,6 +57,28 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
     VITE_SENTRY_RELEASE: `web@${'a'.repeat(40)}`,
     VITE_SENTRY_WEB_DSN: 'https://public@example.ingest.sentry.io/123',
   });
+  let rpcTime = 100;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => rpcTime);
+  getSession.mockImplementationOnce(() => {
+    rpcTime += 75;
+    return Promise.resolve({
+      status: 'SIGNED_IN',
+      reviewTransition: 'NONE',
+      session: {
+        userId: 80702,
+        sessionId: 'private-rpc-session',
+        accessToken: 'private-rpc-token',
+        expiresAt: 999999,
+        tokenVersion: 1,
+      },
+    });
+  });
+  try {
+    await expect(getNativeSession()).resolves.toMatchObject({ status: 'SIGNED_IN' });
+  } finally {
+    clock.mockRestore();
+  }
+
   const client = new QueryClient();
   const stop = bindWebMonitoringUser(client);
   client.setQueryData(nativeSessionQueryKey, { status: 'REVIEW_REQUIRED', userId: 202 });
@@ -141,6 +164,30 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
     items.filter(([header]) => header.type === 'span'),
   );
   expect(JSON.stringify(spans)).toContain('/assets/schedule-abc.js');
+  const authSpans = spans
+    .flatMap(
+      ([, span]) =>
+        z.object({ items: z.array(z.object({ name: z.string() }).passthrough()) }).parse(span)
+          .items,
+    )
+    .filter(({ name }) => name === 'bridge.auth.duration');
+  expect(authSpans).toHaveLength(1);
+  const authSpan = z
+    .object({
+      start_timestamp: z.number(),
+      end_timestamp: z.number(),
+      attributes: z.record(z.string(), z.object({ value: z.unknown() })),
+    })
+    .parse(authSpans[0]);
+  expect((authSpan.end_timestamp - authSpan.start_timestamp) * 1000).toBeCloseTo(75, 2);
+  expect(authSpan.attributes).toMatchObject({
+    client_type: { value: 'webview' },
+    'sentry.op': { value: 'bridge.rpc' },
+    'startup.stage': { value: 'auth' },
+    'startup.attempt': { value: 'initial' },
+    'startup.outcome': { value: 'success' },
+  });
+  expect(JSON.stringify(spans)).not.toMatch(/private-rpc-|80702/);
   for (const [, span] of spans) {
     const batch = z
       .object({

@@ -15,7 +15,7 @@ import {
   nativeSessionQueryOptions,
   useNativeAuthSession,
 } from './session';
-import { applyAuthResult, beginAuthOperation } from './operations';
+import { applyAuthResult, beginAuthOperation, getStartupAuthRestore } from './operations';
 
 const bridge = vi.hoisted(() => ({
   getNativeSession: vi.fn<() => Promise<AuthResult | undefined>>(),
@@ -59,6 +59,7 @@ it.each(['undefined', 'timeout'])(
     bridge.getNativeSession.mockResolvedValue({ status: 'SIGNED_OUT' });
     await observe();
     expect(client.getQueryData(nativeSessionQueryKey)).toMatchObject({ status: 'UNAVAILABLE' });
+    expect(getStartupAuthRestore(client)).toEqual({ destination: 'pending', hadFailure: true });
     await vi.advanceTimersByTimeAsync(20000);
     focusManager.setFocused(false);
     focusManager.setFocused(true);
@@ -69,8 +70,27 @@ it.each(['undefined', 'timeout'])(
     await observer?.refetch();
     expect(client.getQueryData(nativeSessionQueryKey)).toEqual({ status: 'SIGNED_OUT' });
     expect(bridge.getNativeSession).toHaveBeenCalledTimes(2);
+    expect(bridge.getNativeSession).toHaveBeenNthCalledWith(1, 'initial', expect.any(AbortSignal));
+    expect(bridge.getNativeSession).toHaveBeenNthCalledWith(2, 'retry', expect.any(AbortSignal));
+    expect(getStartupAuthRestore(client)).toEqual({ destination: 'login', hadFailure: true });
   },
 );
+
+it('쿼리를 취소하면 뒤늦은 로그아웃 응답을 최초 목적지로 반영하지 않는다', async () => {
+  let resolveResponse!: (result: AuthResult) => void;
+  bridge.getNativeSession.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveResponse = resolve;
+    }),
+  );
+  await observe();
+  await client.cancelQueries({ queryKey: nativeSessionQueryKey });
+  resolveResponse({ status: 'SIGNED_OUT' });
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(client.getQueryData(nativeSessionQueryKey)).toBeUndefined();
+  expect(getStartupAuthRestore(client)).toEqual({ destination: 'pending', hadFailure: false });
+});
 
 it('정상 세션은 복귀와 온라인 전환에도 다시 조회하지 않는다', async () => {
   bridge.getNativeSession.mockResolvedValue({ status: 'SIGNED_OUT' });
@@ -131,4 +151,5 @@ it('인증 실패 화면 반영 중 새 로그인이 완료되면 새 계정의 
   expect(await screen.findByText('SIGNED_IN')).toBeInTheDocument();
   expect(client.getQueryData(['private-notice'])).toBe('new-account');
   expect(client.getQueryData(nativeSessionQueryKey)).toEqual(signedIn);
+  expect(getStartupAuthRestore(client).destination).toBe('excluded');
 });
