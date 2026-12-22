@@ -7,7 +7,6 @@ import {
 import { z } from 'zod';
 
 const FILE = zGatheringPhotoReservationRequest.pick({ contentType: true, sizeBytes: true });
-const ORIGIN = z.url({ protocol: /^https$/ }).refine((value) => new URL(value).origin === value);
 
 /** 전체 선택을 먼저 검사해 뒤쪽 파일의 입력 오류로 앞쪽 파일만 예약되는 일을 막습니다. */
 export function validatePhoto(file: File) {
@@ -20,13 +19,8 @@ export function validatePhoto(file: File) {
   return result.data;
 }
 
-/** 앱에서 확인한 개발 저장소의 HTTPS origin만 허용합니다. 예약 응답에서 허용 대상을 추론하지 않습니다. */
-export function isUploadOrigin(origin: string | undefined): origin is string {
-  return ORIGIN.safeParse(origin).success;
-}
-
-/** 허용된 저장소에 브라우저에서 전송 가능한 서명 헤더를 전달합니다. */
-export function uploadDestination(origin: string, reservation: GatheringPhotoReservationResponse) {
+/** 서버가 발급한 HTTPS 주소와 브라우저에서 전송 가능한 서명 헤더를 검증합니다. */
+export function uploadDestination(reservation: GatheringPhotoReservationResponse) {
   const schema = zGatheringPhotoReservationResponse.extend({
     reference: z.string().trim().min(1),
     uploadUrl: z.url({ protocol: /^https$/ }),
@@ -37,7 +31,6 @@ export function uploadDestination(origin: string, reservation: GatheringPhotoRes
   const now = Date.now();
   if (
     url.protocol !== 'https:' ||
-    url.origin !== origin ||
     url.username ||
     url.password ||
     url.hash ||
