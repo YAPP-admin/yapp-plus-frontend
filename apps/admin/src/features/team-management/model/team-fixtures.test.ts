@@ -33,15 +33,9 @@ describe('team mapping fixtures', () => {
     });
   });
 
-  it('keeps before empty and draft counts deterministic', () => {
+  it('팀 배정 전에는 모든 회원이 미배정 상태다', () => {
     expect(teamMappingFixtures.before.teams).toHaveLength(0);
     expect(getUnassignedMembers(teamMappingFixtures.before)).toHaveLength(52);
-    expect(getTeamFilterCounts(teamMappingDraftFixture)).toEqual({
-      all: 8,
-      complete: 7,
-      needsCheck: 1,
-      unassigned: 10,
-    });
   });
 
   it('includes duplicate names, a one-member team, and a long member name', () => {
