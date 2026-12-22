@@ -17,12 +17,29 @@ const auth = vi.hoisted(() => ({ userId: 7 }));
 const push = vi.hoisted(() => vi.fn<(name: string, params: object) => void>());
 vi.mock('@stackflow/react', () => ({ useFlow: () => ({ push }) }));
 vi.mock('@seed-design/stackflow', () => ({ useActivityZIndexBase: () => 0 }));
-vi.mock('@/features/auth', () => ({
+vi.mock(import('@/features/auth'), async (importOriginal) => ({
+  ...(await importOriginal()),
   useNativeAuthSession: () => ({
     phase: 'SIGNED_IN',
     isNative: true,
-    session: { userId: auth.userId, sessionId: `login-${auth.userId}` },
-    apiOptions: { baseUrl: apiBaseUrl, retry: 0 },
+    session: {
+      userId: auth.userId,
+      sessionId: `login-${auth.userId}`,
+      accessToken: 'test',
+      expiresAt: Number.MAX_SAFE_INTEGER,
+      tokenVersion: 1,
+    },
+    apiOptions: {
+      baseUrl: apiBaseUrl,
+      auth: undefined,
+      retry: 0,
+      kyOptions: { throwHttpErrors: false, hooks: { beforeRequest: [], afterResponse: [] } },
+    },
+    unsupported: false,
+    canRetry: false,
+    isRecovering: false,
+    startupRestore: { destination: 'excluded', hadFailure: false },
+    retry: () => {},
   }),
 }));
 vi.mock('./current-week-card', () => ({ CurrentWeekCard: () => <p>이번 주 세션</p> }));

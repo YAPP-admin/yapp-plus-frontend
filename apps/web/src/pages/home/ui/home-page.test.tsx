@@ -1,4 +1,5 @@
 import userEvent from '@testing-library/user-event';
+import { Fragment } from 'react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import {
   QueryClient,
@@ -66,18 +67,20 @@ vi.mock('@/app/navigation/activity-link', () => ({
   }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
     activityName?: string;
     activityParams: { noticeId?: string; diningId?: string };
-  }) => (
-    <a
-      {...props}
-      href={
-        activityName === 'DiningDetail'
-          ? `/dining/${activityParams.diningId}`
-          : `/notices/${activityParams.noticeId}`
-      }
-    >
-      {children}
-    </a>
-  ),
+  }) => {
+    let href = `/notices/${activityParams.noticeId}`;
+    if (activityName === 'TeamAttendanceGallery') {
+      href = '/team-attendance/proofs';
+    }
+    if (activityName === 'DiningDetail') {
+      href = `/dining/${activityParams.diningId}`;
+    }
+    return (
+      <a {...props} href={href}>
+        {children}
+      </a>
+    );
+  },
 }));
 
 const url = `${apiBaseUrl}/api/sessions/current-week`;
@@ -149,6 +152,7 @@ function renderHome(
     publishStartupContent?: StartupContentPublisher;
   } = {},
   native = false,
+  { withSnackbar = true }: { withSnackbar?: boolean } = {},
 ) {
   const client = createAppQueryClient();
   const events: AnalyticsEvent[] = [];
@@ -166,9 +170,10 @@ function renderHome(
       },
     });
   }
+  const NotificationProvider = withSnackbar ? SnackbarProvider : Fragment;
   const renderTree = (active = true) => (
     <QueryClientProvider client={client}>
-      <SnackbarProvider>
+      <NotificationProvider>
         {native ? (
           <NativeAuthSessionProvider>
             <ScreenActiveContext value={active}>
@@ -184,7 +189,7 @@ function renderHome(
             </StartupContentPublisherContext>
           </ScreenActiveContext>
         )}
-      </SnackbarProvider>
+      </NotificationProvider>
     </QueryClientProvider>
   );
   const result = render(renderTree());
@@ -1570,3 +1575,92 @@ it('홈의 제출 사진 URL이 없으면 상태 안내는 유지하고 전체�
     screen.queryByRole('button', { name: '제출한 팀 인증 사진 전체보기' }),
   ).not.toBeInTheDocument();
 });
+
+it('팀 인증 배너는 뒤풀이 다음에 표시되고 대상 없음과 일반 오류에서 기존 홈을 보존한다', async () => {
+  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
+  vi.setSystemTime(new Date('2026-11-07T05:00:00Z'));
+  let status = 200;
+  server.use(
+    http.get(url, () => HttpResponse.json(teamResponse)),
+    http.get(`${apiBaseUrl}/api/sessions/current-week/team-attendance-photos`, () => {
+      if (status === 404) {
+        return HttpResponse.json({ code: 'TEAM_PHOTO_NOT_FOUND' }, { status });
+      }
+      if (status !== 200) {
+        return HttpResponse.json({ code: 'FAILED' }, { status });
+      }
+      return HttpResponse.json({
+        sessionId: 42,
+        sessionName: '팀 세션',
+        approvedTeamCount: 1,
+        totalTeamCount: 2,
+        teams: [],
+      });
+    }),
+  );
+
+  const { client } = renderHome({ dining: { id: '7', title: '뒤풀이' } }, true, {
+    withSnackbar: false,
+  });
+
+  client.setDefaultOptions({ queries: { retry: false } });
+  const dining = screen.getByRole('link', { name: '뒤풀이 투표하기' });
+  const banner = await screen.findByRole('link', { name: '이번 주 팀별 인증 모아보기 확인하기' });
+  expect(banner).toHaveAttribute('href', '/team-attendance/proofs');
+  const progressQuery = client
+    .getQueryCache()
+    .findAll()
+    .find(
+      (query) =>
+        query.state.data !== null &&
+        typeof query.state.data === 'object' &&
+        'approvedTeamCount' in query.state.data,
+    );
+  expect(progressQuery).toBeDefined();
+  expect(dining.nextElementSibling).toBe(banner);
+  const sessionCard = await screen.findByRole('region', { name: '이번 주 세션' });
+  expect(sessionCard).toBeVisible();
+  expect(banner.nextElementSibling).toBe(sessionCard);
+  for (const nextStatus of [404, 403, 500]) {
+    status = 200;
+    await act(() => client.invalidateQueries({ queryKey: progressQuery?.queryKey, exact: true }));
+    expect(await screen.findByRole('link', { name: /이번 주 팀별 인증 모아보기/ })).toBeVisible();
+    status = nextStatus;
+
+    await act(() => client.invalidateQueries({ queryKey: progressQuery?.queryKey, exact: true }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('link', { name: /이번 주 팀별 인증 모아보기/ }),
+      ).not.toBeInTheDocument(),
+    );
+
+    expect(dining).toBeVisible();
+    expect(screen.getByRole('region', { name: '이번 주 세션' })).toBeVisible();
+  }
+});
+
+it.each([
+  ['공개 전', 'false', 'false', true],
+  ['정적 화면', 'true', 'true', true],
+  ['미인증 브라우저', 'true', 'false', false],
+] as const)(
+  '%s에는 팀 인증 현황을 요청하지 않는다',
+  async (_label, enabled, staticContent, native) => {
+    vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', enabled);
+    vi.stubEnv('VITE_STATIC_CONTENT', staticContent);
+    vi.stubEnv('VITE_API_MOCKING', 'false');
+    const requests = vi.fn<() => void>();
+    server.use(
+      http.get(`${apiBaseUrl}/api/sessions/current-week/team-attendance-photos`, () => {
+        requests();
+        return HttpResponse.json({});
+      }),
+    );
+    renderHome({}, native);
+    await screen.findByRole('region', { name: '이번 주 세션' });
+    expect(requests).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('link', { name: /이번 주 팀별 인증 모아보기/ }),
+    ).not.toBeInTheDocument();
+  },
+);
