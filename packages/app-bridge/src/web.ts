@@ -3,6 +3,7 @@ import { linkBridge } from '@webview-bridge/web';
 import { createWebLocationActions } from './web-location';
 import { createWebNotificationActions } from './web-notifications';
 import { createWebPhotoActions } from './web-photo';
+import { createWebStartupActions } from './web-startup';
 
 import {
   INITIAL_SAFE_AREA_INSETS,
@@ -89,7 +90,13 @@ const createLinkedBridge = () =>
       safeAreaInsets: INITIAL_SAFE_AREA_INSETS,
     },
     timeout: BRIDGE_READY_TIMEOUT_MS,
-    throwOnError: ['getSafeAreaInsets', 'copyClipboard', 'openAppSettings'],
+    throwOnError: [
+      'getSafeAreaInsets',
+      'copyClipboard',
+      'openAppSettings',
+      'reportScreenReady',
+      'reportStartupIssue',
+    ],
   });
 
 export type LinkedAppBridge = ReturnType<typeof createLinkedBridge>;
@@ -103,6 +110,10 @@ const getLinkedBridge = (): LinkedAppBridge => {
 
 /** WebView 전용 인증·위치·safe-area RPC 호출에 사용할 연결된 브리지입니다. */
 export const getAppBridge = (): LinkedAppBridge => getLinkedBridge();
+
+/** 인증 복원 이후 문서 세대를 읽고 지원되는 네이티브 계측 RPC를 호출합니다. */
+export const { observeStartupDocumentId, reportScreenReady, reportStartupIssue } =
+  createWebStartupActions(getAppBridge);
 
 const waitForNativeBridge = async (
   bridge: LinkedAppBridge,
