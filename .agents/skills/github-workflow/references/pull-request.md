@@ -1,14 +1,5 @@
 # Push 및 Pull Request 지침
 
-## 명령 선택
-
-- 루트 `package.json`의 script는 `node --run <script>`로 실행합니다. 예: `node --run check`,
-  `node --run build`, `node --run expo:doctor`.
-- 의존성 설치·변경, `pnpm --filter`, `pnpm exec`와 package manager 동작이 필요한 작업은 `pnpm`을
-  사용합니다.
-- `node --run`은 `pre*`와 `post*` script를 자동으로 실행하지 않습니다. lifecycle script에
-  의존하는 작업은 `pnpm run`을 사용하고 그 이유를 보고합니다.
-
 ## Push
 
 - `git fetch origin` 후 작업 트리와 upstream의 ahead/behind 상태를 확인합니다.
@@ -23,9 +14,9 @@
   아래 절차를 따르고, 원격의 새 작업이나 원인을 설명할 수 없는 차이가 있으면 중단해 보고합니다.
 - `origin/main`이 변경되어 현재 브랜치에 반영해야 하면 자동으로 merge하거나 rebase하지 않습니다.
   차이를 보고하고 이력 변경을 별도로 승인받습니다.
-- 저장소 지침에 따라 `node --run check`를 실행하고, 배포 가능한 앱이나 빌드 설정 변경에는
-  `node --run build`, 모바일 설정이나 의존성 변경에는 `node --run expo:doctor`도 실행합니다.
-- push 전에 현재 브랜치, 대상 remote, 전송할 commit과 검증 결과를 보여주고 승인을 요청합니다.
+- [저장소 검증 기준](../../../../AGENTS.md#검증)을 따릅니다. pre-push의 기존 타입 검사와 CI의
+  전체 검증을 구분합니다.
+- push 직전에 대상 remote·브랜치와 전송할 commit을 알립니다.
 - 사용자가 push를 명시적으로 승인한 경우에만 실행합니다.
 - `main`에 직접 push하지 않습니다. force push는 사용자가 대상과 이유를 명시적으로 승인한 경우에만
   수행합니다.
@@ -59,14 +50,14 @@ git push --force-with-lease=refs/heads/<원격 브랜치>:<기대 SHA> <remote> 
 4. 확인하지 않은 체크박스는 체크하지 않습니다. 해당 없는 항목은 근거 없이 통과로 표시하지
    않습니다.
 5. `왜 변경했나요?`에 Linear 식별자와 URL을 함께 적습니다. 완료 조건을 모두 충족하는 PR은
-   `Fixes <issue-identifier>`를 사용하고, 일부 작업이나 검증이 남은 경우에는
+   `Fixes <issue-identifier>`를 사용하고, 이슈의 작업이나 필수 검증이 남은 경우에는
    `관련 이슈: [<issue-identifier>](<issue-url>)`만 작성합니다. 상세 기준은
-   [이슈 지침](issue.md)을 따릅니다. 사용자가 명시한 GitHub 이슈에만
-   `Closes #<issue-number>`를 사용합니다.
+   [이슈 지침](issue.md)을 따릅니다. 이슈 생략이 허용된 경우 실제 변경 이유와 생략 근거를 기록합니다.
+   사용자가 명시한 GitHub 이슈에만 `Closes #<issue-number>`를 사용합니다.
 6. PR 제목은 `<type>(<scope>): <subject>` 형식으로 작성하고, 제목과 본문의 설명은 한국어로
    작성합니다.
 
-사용자에게 제목, 본문, base/head 브랜치를 보여주고 PR 생성 승인을 요청합니다.
+PR 생성 전 대상 base/head와 제목을 확인하고 승인된 범위에서 수행합니다.
 
 ## PR 크기와 분리
 
@@ -77,7 +68,7 @@ git push --force-with-lease=refs/heads/<원격 브랜치>:<기대 SHA> <remote> 
   작업 트리까지 포함해 확인합니다. untracked 파일은 diff에 포함되지 않으므로 별도로 확인하여
   추가 줄 수에 합산합니다. 줄 수가 숫자로 표시되지 않는 파일은 자동으로 0줄 처리하지 않고
   별도로 보고합니다.
-- 단계 리뷰와 PR 생성·갱신 전에는 base, 추가 줄 수, 삭제 줄 수와 합계를 보고합니다.
+- 사용자가 요청한 리뷰와 PR 생성·갱신 전에는 base, 추가 줄 수, 삭제 줄 수와 합계를 보고합니다.
   base가 바뀌면 merge-base와 변경량을 다시 확인합니다.
 - 합계 650줄부터 독립적인 검토 목적별 분리를 검토하고, 800줄 이상이면 PR을 분리합니다.
   데이터 기반·UI·동작 연결처럼 이해하고 검증할 수 있는 경계를 사용하며 필요한 테스트도 해당
@@ -101,7 +92,7 @@ git push --force-with-lease=refs/heads/<원격 브랜치>:<기대 SHA> <remote> 
   한 번 빌드할 수 있다. 단, 각 PR의 버전·runtime 호환성 요구는 모바일 가이드를 따른다.
 - 최종 배포 기준은 병합된 main의 정확한 SHA다. PR CI 통과, runner 대기, main CI 성공을 구분해
   보고하고, runner 대기를 검사 실패로 판단하거나 무조건 재실행하지 않는다.
-- 개별 PR이 이슈의 일부만 해결하고 실기기 검증 등이 남았다면 Linear 식별자와 URL로 연결한다.
+- 개별 PR이 이슈의 일부만 해결하면 Linear 식별자와 URL로 연결한다.
   위 PR 초안의 `Fixes`는 해당 이슈의 완료 조건을 모두 충족하는 PR에만 사용한다.
 
 ## Draft PR 생성
