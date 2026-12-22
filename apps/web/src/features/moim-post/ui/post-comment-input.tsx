@@ -12,6 +12,10 @@ export type MoimPostCommentInputProps = {
   postId: string;
   canComment: boolean;
   onCreateComment: (input: { postId: string; body: string }) => void;
+  /** 지정하면 상위가 초안과 성공 후 초기화를 소유합니다. */
+  draft?: { value: string; onChange: (value: string) => void };
+  submitting?: boolean;
+  maxGraphemeCount?: number;
   edit?: {
     comment: MoimPostComment;
     onEditComment: (input: { commentId: string; body: string }) => void;
@@ -24,6 +28,9 @@ export function MoimPostCommentInput({
   postId,
   canComment,
   onCreateComment,
+  draft,
+  submitting = false,
+  maxGraphemeCount,
   edit,
 }: MoimPostCommentInputProps) {
   const [value, setValue] = useState('');
@@ -41,12 +48,15 @@ export function MoimPostCommentInput({
   }
   return (
     <CommentForm
-      value={value}
-      onValueChange={setValue}
-      enabled={canComment}
+      value={draft?.value ?? value}
+      onValueChange={draft?.onChange ?? setValue}
+      enabled={canComment && !submitting}
+      maxGraphemeCount={maxGraphemeCount}
       onSubmit={(body) => {
         onCreateComment({ postId, body });
-        setValue('');
+        if (!draft) {
+          setValue('');
+        }
       }}
     />
   );
@@ -60,6 +70,7 @@ function CommentForm({
   editing = false,
   onCancel,
   onSubmit,
+  maxGraphemeCount,
 }: {
   initialValue?: string;
   value?: string;
@@ -68,6 +79,7 @@ function CommentForm({
   editing?: boolean;
   onCancel?: () => void;
   onSubmit: (body: string) => void;
+  maxGraphemeCount?: number;
 }) {
   const [draft, setDraft] = useState(initialValue);
   const { inputRef, multiline } = useCommentInputMultiline();
@@ -107,12 +119,19 @@ function CommentForm({
         }}
       >
         <TextField
+          maxGraphemeCount={maxGraphemeCount}
+          hideCharacterCount
           disabled={!enabled}
           data-multiline={multiline || undefined}
           value={value}
-          onValueChange={(next) =>
-            onValueChange ? onValueChange(next.value) : setDraft(next.value)
-          }
+          onValueChange={(next) => {
+            const nextValue = maxGraphemeCount === undefined ? next.value : next.slicedValue;
+            if (onValueChange) {
+              onValueChange(nextValue);
+            } else {
+              setDraft(nextValue);
+            }
+          }}
           className={styles.field}
         >
           <TextFieldTextarea
