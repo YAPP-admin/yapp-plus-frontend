@@ -30,3 +30,6 @@
 저장소 루트에서 `mise exec -- node --run dev:web`로 웹 앱을 실행합니다. 관련 테스트와 웹 타입
 검사 명령, 환경별 검증 범위는 [브라우저와 WebView 확인](../../docs/web-development.md#브라우저와-webview-확인)을
 따릅니다.
+
+WebView나 iOS Simulator에서 변경한 동작을 재현할 때는
+[WebView 검증 스킬](../../.agents/skills/webview-qa/SKILL.md)을 사용합니다.
