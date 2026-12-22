@@ -90,12 +90,13 @@ export function createMemberDiningHandlers(baseUrl: string) {
       const filter = new URL(request.url).searchParams.get('filter');
       const items = dinings
         .filter((item) => !filter || filter === 'ALL' || item.state === filter)
-        .map(({ afterpartyId, title, startsAt, deadline, state, settlementOpen }) => ({
+        .map(({ afterpartyId, title, startsAt, deadline, state, settlementOpen, response }) => ({
           afterpartyId,
           title,
           startsAt,
           deadline,
           state,
+          response,
           respondedCount: 9,
           settlementOpen,
         }));

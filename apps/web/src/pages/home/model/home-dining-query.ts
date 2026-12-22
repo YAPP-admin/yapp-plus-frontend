@@ -2,6 +2,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
   list6Options,
+  zAppAfterpartyDetailResponse,
   zAppAfterpartyListItemResponse,
   zAppAfterpartyPageResponse,
 } from '@yapp-plus/api/generated';
@@ -9,7 +10,11 @@ import {
 const HOME_DINING_PAGE_SCHEMA = zAppAfterpartyPageResponse.extend({
   items: zAppAfterpartyListItemResponse
     .required({ deadline: true })
-    .extend({ afterpartyId: zAppAfterpartyListItemResponse.shape.afterpartyId.positive() })
+    .extend({
+      afterpartyId: zAppAfterpartyListItemResponse.shape.afterpartyId.positive(),
+      // 목록에 본인 응답이 없는 서버에서도 배너를 표시하고 알 수 없는 분석 속성만 생략합니다.
+      response: zAppAfterpartyDetailResponse.shape.response.nullable().catch(undefined),
+    })
     .array(),
 });
 

@@ -186,7 +186,7 @@ function DiningCard({
   return (
     <ActivityLink
       activityName="DiningDetail"
-      activityParams={{ diningId: String(dining.afterpartyId) }}
+      activityParams={{ diningId: String(dining.afterpartyId), source: 'community_list' }}
       className={diningCard}
     >
       <Badge

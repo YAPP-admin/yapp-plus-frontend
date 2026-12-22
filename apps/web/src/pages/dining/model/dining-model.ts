@@ -12,3 +12,8 @@ export function getDiningDeadline(surveyClosesAt: number, now: number) {
     86_400_000;
   return { status: 'open', label: days === 0 ? 'D-day' : `D-${days}` } as const;
 }
+
+/** 시각은 화면 표시와 실제 노출이 각각 판정하는 시점에 맞춥니다. */
+export function isDiningSurveyOpen(dining: { state: string; deadline: string }, now: number) {
+  return dining.state === 'OPEN' && Date.parse(dining.deadline) > now;
+}

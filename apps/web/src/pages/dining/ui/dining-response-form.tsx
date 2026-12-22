@@ -6,12 +6,15 @@ import { ApiError } from '@yapp-plus/api';
 import {
   attendeesInfiniteQueryKey,
   detail5QueryKey,
-  list6InfiniteQueryKey,
+  list6QueryKey,
   respondMutation,
   type AfterpartyVoteRequest,
 } from '@yapp-plus/api/generated';
 import { ActionButton, RadioGroup, Text, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
-import { isAuthenticationError } from '@/features/auth';
+import type { AuthResult } from '@yapp-plus/app-bridge';
+import { isAuthenticationError, nativeSessionQueryKey } from '@/features/auth';
+import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { createDiningSubmittedEvent } from '../model/dining-analytics';
 import { useDiningAccess } from '../model/dining-query';
 import {
   responseBody,
@@ -59,10 +62,32 @@ export function DiningResponseForm({
   const mutation = useMutation({
     ...respondMutation(apiOptions),
     throwOnError: isAuthenticationError,
-    onSuccess: () => {
+    onMutate: () => {
+      const auth = queryClient.getQueryData<AuthResult>(nativeSessionQueryKey);
+      return {
+        userId: auth?.status === 'SIGNED_IN' ? auth.session.userId : undefined,
+        isEdit: initialResponse !== undefined,
+        deadline,
+      };
+    },
+    onSuccess: (result, { body, path }, context) => {
+      const auth = queryClient.getQueryData<AuthResult>(nativeSessionQueryKey);
+      if (auth?.status === 'SIGNED_IN' && auth.session.userId === context?.userId) {
+        captureAnalyticsEvent(
+          queryClient,
+          createDiningSubmittedEvent(
+            path.afterpartyId,
+            body.response,
+            context.isEdit,
+            context.deadline,
+            result.respondedAt,
+          ),
+        );
+      }
       // 저장 결과와 갱신 결과를 묶지 않아 재조회 실패 때 응답을 다시 전송하지 않습니다.
       void queryClient.invalidateQueries({ queryKey: detail5QueryKey(options) });
-      void queryClient.invalidateQueries({ queryKey: list6InfiniteQueryKey(apiOptions) });
+      // 공통 키로 홈의 OPEN 첫 페이지와 커뮤니티의 무한 목록을 함께 갱신합니다.
+      void queryClient.invalidateQueries({ queryKey: list6QueryKey(apiOptions) });
       void queryClient.invalidateQueries({ queryKey: attendeesInfiniteQueryKey(options) });
     },
   });
