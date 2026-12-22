@@ -3,7 +3,11 @@ import { Suspense, useEffect, useState, type ComponentProps } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { useFlow } from '@stackflow/react';
 import { Box, VStack } from '@seed-design/react';
-import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+} from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { list5InfiniteOptions, type GatheringCardResponse } from '@yapp-plus/api/generated';
 import { ActionButton, Snackbar, SnackbarProvider, Text, useSnackbarAdapter } from '@yapp-plus/ui';
@@ -158,12 +162,14 @@ function CommunityMoimList(props: {
     ...apiOptions,
     query: { filter: props.filter === 'all' ? 'ALL' : 'GATHERING' },
   });
-  const query = useSuspenseInfiniteQuery({
-    ...generated,
-    queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
-    initialPageParam: {},
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-  });
+  const query = useSuspenseInfiniteQuery(
+    infiniteQueryOptions({
+      ...generated,
+      queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
+      initialPageParam: {},
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+    }),
+  );
   useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const loadMoreRef = useLoadMoreObserver(

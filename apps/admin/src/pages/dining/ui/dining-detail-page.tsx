@@ -158,8 +158,9 @@ function RecipientsSection({
   query: ReturnType<typeof useDiningDetailQueries>['recipients'];
   onResponseFilterChange: (filter: DiningResponseFilter) => void;
 }) {
+  const { query: recipientsQuery, items } = query;
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = query;
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = recipientsQuery;
   const canFetchNextPage = hasNextPage && !isFetchingNextPage;
 
   useEffect(() => {
@@ -180,14 +181,14 @@ function RecipientsSection({
   }, [canFetchNextPage, fetchNextPage]);
 
   let content: ReactNode;
-  if (query.isPending) {
+  if (recipientsQuery.isPending) {
     content = <p className={styles.loading}>전체 명단을 불러오는 중입니다.</p>;
-  } else if (query.error && query.items.length === 0) {
+  } else if (recipientsQuery.error && items.length === 0) {
     content = (
       <SectionError
-        message={getAfterpartyApiErrorMessage(query.error, 'recipients')}
-        onRetry={() => void query.refetch()}
-        loading={query.isFetching}
+        message={getAfterpartyApiErrorMessage(recipientsQuery.error, 'recipients')}
+        onRetry={() => void recipientsQuery.refetch()}
+        loading={recipientsQuery.isFetching}
       />
     );
   } else {
@@ -222,7 +223,7 @@ function RecipientsSection({
             </tr>
           </thead>
           <tbody>
-            {query.items.map((member, index) => (
+            {items.map((member, index) => (
               <RecipientRow
                 key={member.recipientId ?? `${member.userId ?? 'unknown'}-${index}`}
                 member={member}
@@ -230,16 +231,16 @@ function RecipientsSection({
             ))}
           </tbody>
         </table>
-        {query.items.length === 0 ? <p className={styles.emptyState}>응답자가 없습니다.</p> : null}
-        {query.error && query.items.length > 0 ? (
+        {items.length === 0 ? <p className={styles.emptyState}>응답자가 없습니다.</p> : null}
+        {recipientsQuery.error && items.length > 0 ? (
           <SectionError
-            message={getAfterpartyApiErrorMessage(query.error, 'recipients')}
-            onRetry={() => void query.fetchNextPage()}
-            loading={query.isFetching}
+            message={getAfterpartyApiErrorMessage(recipientsQuery.error, 'recipients')}
+            onRetry={() => void recipientsQuery.fetchNextPage()}
+            loading={recipientsQuery.isFetching}
           />
         ) : null}
         <div ref={sentinelRef} aria-hidden="true" />
-        {query.isFetchingNextPage ? (
+        {recipientsQuery.isFetchingNextPage ? (
           <p className={styles.loading}>다음 명단을 불러오는 중입니다.</p>
         ) : null}
       </div>

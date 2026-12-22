@@ -65,9 +65,12 @@
         "apps/admin/src/**/*.{js,jsx,ts,tsx,mjs,cjs}"
       ],
       "rules": {
+        "query/exhaustive-deps": "error",
         "query/infinite-query-property-order": "error",
         "query/mutation-property-order": "error",
+        "query/no-rest-destructuring": "error",
         "query/no-unstable-deps": "error",
+        "query/prefer-query-options": "error",
         "query/stable-query-client": "error"
       }
     },
