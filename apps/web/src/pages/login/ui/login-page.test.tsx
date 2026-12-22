@@ -5,6 +5,10 @@ import userEvent from '@testing-library/user-event';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  StartupContentPublisherContext,
+  type StartupContentPublisher,
+} from '@/shared/lib/monitoring/startup-content';
 import { LoginPage } from './login-page';
 
 const flow = vi.hoisted(() => ({
@@ -23,7 +27,17 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderLoginPage({ native = false, initialError = false, failCapture = false } = {}) {
+function renderLoginPage({
+  native = false,
+  initialError = false,
+  failCapture = false,
+  publishStartupContent,
+}: {
+  native?: boolean;
+  initialError?: boolean;
+  failCapture?: boolean;
+  publishStartupContent?: StartupContentPublisher;
+} = {}) {
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
   }
@@ -37,7 +51,9 @@ function renderLoginPage({ native = false, initialError = false, failCapture = f
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <LoginPage initialError={initialError} />
+      <StartupContentPublisherContext value={publishStartupContent}>
+        <LoginPage initialError={initialError} />
+      </StartupContentPublisherContext>
     </QueryClientProvider>,
   );
   return events;
@@ -223,4 +239,23 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alertdialog')).toBeVisible();
     expect(events).toEqual([{ name: 'login_started', properties: { method: 'google' } }]);
   });
+});
+
+it.each([false, true])(
+  '정상 로그인 버튼만 최초 준비로 전달한다 (초기 복구 오류=%s)',
+  (initialError) => {
+    const cleanup = vi.fn<() => void>();
+    const publishStartupContent = vi.fn<StartupContentPublisher>(() => cleanup);
+    renderLoginPage({ native: true, initialError, publishStartupContent });
+    expect(publishStartupContent.mock.calls).toEqual(initialError ? [] : [['ready']]);
+  },
+);
+
+it('로그인을 시작하면 버튼의 준비 신호를 폐기한다', async () => {
+  signIn.mockReturnValueOnce(new Promise(() => {}));
+  const cleanup = vi.fn<() => void>();
+  const publishStartupContent = vi.fn<StartupContentPublisher>(() => cleanup);
+  renderLoginPage({ native: true, publishStartupContent });
+  await userEvent.click(screen.getByRole('button', { name: '구글로 계속하기' }));
+  expect(cleanup).toHaveBeenCalledTimes(1);
 });

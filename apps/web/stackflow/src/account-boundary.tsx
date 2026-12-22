@@ -34,7 +34,7 @@ const developmentPublicActivities = new Set([
 ]);
 
 /** 개발 전용 경로는 WebView 인증 상태와 무관하게 fixture 화면을 확인할 수 있다. */
-const isPublicActivity = (name: string): boolean =>
+export const isPublicActivity = (name: string): boolean =>
   publicActivities.has(name) || (import.meta.env.DEV && developmentPublicActivities.has(name));
 
 /** 확정된 로그아웃의 새 진입은 화면을 만들기 전에 공식 가드가 로그인으로 바꿉니다. */

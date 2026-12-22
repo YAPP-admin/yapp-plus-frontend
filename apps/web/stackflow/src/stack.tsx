@@ -14,6 +14,7 @@ import './settlement-params';
 import type { QueryClient } from '@tanstack/react-query';
 import { accountBoundaryPlugin, nativeEntryGuard } from './account-boundary';
 import { notificationNavigationPlugin } from './notification-navigation';
+import { startupScreenPlugin } from './startup-screen';
 import type { StackflowInitialContext } from './platform';
 import { NoticeDetailActivity } from './activities/notice-detail-activity';
 
@@ -744,6 +745,7 @@ export function createStackflowApp(
       activityPopPlugin(),
       accountBoundaryPlugin(),
       notificationNavigationPlugin(),
+      startupScreenPlugin(),
       historySync,
       ...(options.queryClient ? [nativeEntryGuard(options.queryClient, config.activities)] : []),
       seedPlugin(({ initialContext }) => ({
