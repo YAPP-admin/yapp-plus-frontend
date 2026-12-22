@@ -34,8 +34,33 @@
         "promise",
         "react",
         "jsx-a11y",
-        "vitest"
+        "vitest",
+        "jsdoc"
       ]
+    },
+    {
+      "files": ["**/*.config.{js,ts,mjs,cjs}", "apps/mobile/scripts/**/*.ts"],
+      "plugins": [
+        "eslint",
+        "typescript",
+        "unicorn",
+        "oxc",
+        "import",
+        "promise",
+        "react",
+        "jsx-a11y",
+        "vitest",
+        "jsdoc",
+        "node"
+      ],
+      "rules": {
+        "node/global-require": "error",
+        "node/handle-callback-err": "error",
+        "node/no-exports-assign": "error",
+        "node/no-mixed-requires": "error",
+        "node/no-new-require": "error",
+        "node/no-path-concat": "error"
+      }
     },
     {
       "files": ["**/*.{spec,test}.{js,jsx,ts,tsx}"],

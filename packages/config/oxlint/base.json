@@ -8,7 +8,8 @@
     "promise",
     "react",
     "jsx-a11y",
-    "vitest"
+    "vitest",
+    "jsdoc"
   ],
   "categories": {
     "correctness": "error",
@@ -111,6 +112,28 @@
     "import/no-unassigned-import": "off",
     "import/no-webpack-loader-syntax": "error",
     "jsx-a11y/anchor-ambiguous-text": "error",
+    // 직접 작성한 소스에서 @property 경로를 문서화하는 사례가 생기면 검사를 재검토한다.
+    "jsdoc/check-property-names": "off",
+    "jsdoc/check-tag-names": [
+      "error",
+      { "definedTags": ["remarks", "defaultValue"], "typed": false }
+    ],
+    // 클래스의 구현 계약은 TypeScript의 implements로 검증한다.
+    "jsdoc/implements-on-classes": "off",
+    "jsdoc/no-blank-blocks": "error",
+    // 인자를 생략했을 때의 동작은 호출자가 알아야 할 공개 계약일 수 있다.
+    "jsdoc/no-defaults": "off",
+    "jsdoc/require-param-description": "error",
+    "jsdoc/require-param-name": "error",
+    // 객체 구조와 속성 이름은 TypeScript 선언에 두고, 필요한 설명은 해당 필드 가까이에 기록한다.
+    "jsdoc/require-property": "off",
+    "jsdoc/require-property-description": "off",
+    "jsdoc/require-property-name": "off",
+    // 이미 선언한 필드 타입을 @property에 다시 쓰면 변경 시 두 표기가 어긋날 수 있다.
+    "jsdoc/require-property-type": "off",
+    "jsdoc/require-returns-description": "error",
+    // 제너레이터의 계약을 서술형 주석으로 설명할 수 있도록 @yields 태그 의무를 보류한다.
+    "jsdoc/require-yields": "off",
     "promise/no-new-statics": "error",
     "promise/no-nesting": "error",
     "promise/no-return-wrap": "error",
