@@ -4040,7 +4040,7 @@ it('인증 수정 · 새 사진을 예약하고 전송한 참조를 기존 사�
   expect(authorization).toBeNull();
 }, 15000);
 
-it('인증 수정 · 저장 결과가 불명확하면 서버 상태를 확인하고 중복 전송을 막는다', async () => {
+it('인증 수정 · 서버 내용이 다르면 초안을 보존하고 재시도를 허용한다', async () => {
   setupCertificationEdit(`${postPath}/edit`);
   const user = userEvent.setup();
   const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
@@ -4054,8 +4054,27 @@ it('인증 수정 · 저장 결과가 불명확하면 서버 상태를 확인하
     }),
   );
   await user.click(form.getByRole('button', { name: '수정 완료' }));
-  expect(await form.findByRole('alert')).toHaveTextContent('수정 결과를 확인하지 못했어요');
+  expect(await form.findByRole('alert')).toHaveTextContent('저장된 내용이 달라요');
   expect(form.getByRole('textbox')).toHaveValue('저장 결과 확인');
-  expect(form.getByRole('button', { name: '수정 완료' })).toBeDisabled();
+  expect(form.getByRole('button', { name: '수정 완료' })).toBeEnabled();
   expect(calls).toBe(1);
+  server.use(http.put(postUrl, () => new HttpResponse(null, { status: 204 })));
+  await user.click(form.getByRole('button', { name: '수정 완료' }));
+  await waitFor(() => expect(location.pathname).toBe(postPath));
+}, 15000);
+
+it('인증 수정 · 서버 결과를 읽지 못하면 초안을 유지하고 재전송을 막는다', async () => {
+  setupCertificationEdit(`${postPath}/edit`);
+  const user = userEvent.setup();
+  const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
+  await user.clear(form.getByRole('textbox'));
+  await user.type(form.getByRole('textbox'), '확인할 초안');
+  server.use(
+    http.put(postUrl, () => HttpResponse.error()),
+    http.get(postUrl, () => new HttpResponse(null, { status: 503 })),
+  );
+  await user.click(form.getByRole('button', { name: '수정 완료' }));
+  expect(await form.findByRole('alert')).toHaveTextContent('수정 결과를 확인하지 못했어요');
+  expect(form.getByRole('textbox')).toHaveValue('확인할 초안');
+  expect(form.getByRole('button', { name: '수정 완료' })).toBeDisabled();
 }, 15000);

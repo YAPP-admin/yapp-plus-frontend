@@ -222,7 +222,9 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
         } catch {
           throw new UnconfirmedEditError();
         }
-        throw new UnconfirmedEditError();
+        // 요청 오류에는 본문이나 사진 정보가 포함될 수 있어 보관하지 않습니다.
+        // oxlint-disable-next-line eslint/preserve-caught-error -- 원본 요청 정보 보호
+        throw new Error('저장된 내용이 달라요. 확인 후 다시 시도해 주세요.');
       }
     },
   });
