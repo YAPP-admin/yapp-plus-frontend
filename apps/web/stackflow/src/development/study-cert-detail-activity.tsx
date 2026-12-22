@@ -22,9 +22,7 @@ import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { useSnackbarMessage } from '@/shared/ui/use-snackbar-message';
 import { ActivityScreen } from '../activities/activity-screen';
 import { studyActivityOptions } from './study-activity-query';
-import { StudyCertCommentInput } from './study-cert-comment-input';
-import { StudyCertComments } from './study-cert-comments';
-import { useStudyCommentSubmission } from './use-study-comment-submission';
+import { StudyCertCommentSection } from './study-cert-comment-section';
 import { useStudyCertPost } from './use-study-cert-post';
 import { useStudyPhotoRecovery } from './use-study-photo-recovery';
 import { useStudyPostLike } from './use-study-post-like';
@@ -177,7 +175,6 @@ function PostContent({
   const query = useStudyCertPost(gatheringId, postId);
   const { data } = query;
   const photos = useStudyPhotoRecovery(query.refetch);
-  const commentSubmission = useStudyCommentSubmission(gatheringId, postId);
   const like = useStudyPostLike(gatheringId, postId, data.likedByMe);
   const notify = useSnackbarMessage();
 
@@ -233,11 +230,7 @@ function PostContent({
     />
   );
 
-  const photoFallback = renderPhotoFallback(photos, onBack);
-  if (photoFallback) {
-    return photoFallback;
-  }
-  return (
+  const detail = (
     <>
       {deletion.recovery}
       {session?.userId === data.authorId ? (
@@ -252,21 +245,20 @@ function PostContent({
       ) : (
         renderDetail(false)
       )}
-      <StudyCertComments
+    </>
+  );
+  const photoFallback = renderPhotoFallback(photos, onBack);
+
+  return (
+    <VStack minHeight="100%" gap="x0">
+      {photoFallback ?? detail}
+      <StudyCertCommentSection
         gatheringId={gatheringId}
         postId={postId}
         totalCount={data.commentCount}
-        highlightedCommentId={commentSubmission.highlightedCommentId}
-      />
-      <StudyCertCommentInput
-        postId={postId}
-        draft={commentSubmission.draft}
-        onDraftChange={commentSubmission.setDraft}
-        closed={commentSubmission.closed}
-        submitting={commentSubmission.submitting}
-        onSubmit={commentSubmission.submitComment}
+        hidden={!!photoFallback}
         onHeightChange={onHeightChange}
       />
-    </>
+    </VStack>
   );
 }

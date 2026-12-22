@@ -1,10 +1,11 @@
 /** 개발 앱의 댓글 입력창을 키보드와 안전 영역에 맞춥니다. */
 import { Box } from '@seed-design/react';
-import { MoimPostCommentInput } from '@/features/moim-post';
+import { MoimPostCommentInput, type MoimPostCommentInputProps } from '@/features/moim-post';
 import { useCommentInputContainer } from './use-comment-input-container';
 
 type Props = {
   postId: string;
+  edit?: MoimPostCommentInputProps['edit'];
   draft: string;
   onDraftChange: (value: string) => void;
   closed: boolean;
@@ -17,6 +18,7 @@ type Props = {
 export function StudyCertCommentInput({
   postId,
   draft,
+  edit,
   onDraftChange,
   closed,
   submitting,
@@ -27,6 +29,7 @@ export function StudyCertCommentInput({
   return (
     <Box
       ref={inputContainer}
+      mt="auto"
       position="sticky"
       bottom="0"
       bg="bg.layerDefault"
@@ -34,6 +37,7 @@ export function StudyCertCommentInput({
     >
       <MoimPostCommentInput
         postId={postId}
+        edit={edit}
         canComment={!closed}
         submitting={submitting}
         maxGraphemeCount={200}
