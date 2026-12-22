@@ -412,15 +412,17 @@ describe('HomePage', () => {
 
   it('이번 주 공지 3개가 각각의 공지 상세 페이지로 연결된다', async () => {
     renderDemo();
-    expect(await screen.findByRole('link', { name: '6주차 세션 안내' })).toHaveAttribute(
+    const notices = within(screen.getByRole('region', { name: '이번 주 공지' }));
+    expect(notices.getByRole('heading', { level: 2, name: '이번 주 공지' })).toBeInTheDocument();
+    expect(await notices.findByRole('link', { name: '6주차 세션 안내' })).toHaveAttribute(
       'href',
       '/notices/1',
     );
-    expect(screen.getByRole('link', { name: '사용자 테스트 결과 제출' })).toHaveAttribute(
+    expect(notices.getByRole('link', { name: '사용자 테스트 결과 제출' })).toHaveAttribute(
       'href',
       '/notices/2',
     );
-    expect(screen.getByRole('link', { name: '운영진 전달 사항' })).toHaveAttribute(
+    expect(notices.getByRole('link', { name: '운영진 전달 사항' })).toHaveAttribute(
       'href',
       '/notices/3',
     );
@@ -500,17 +502,6 @@ describe('HomePage', () => {
     expect(events.some(({ name }) => name === 'attendance_report_started')).toBe(false);
 
     expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it('이번 주 공지 목록을 제공한다', async () => {
-    renderDemo();
-    const section = screen.getByRole('region', { name: '이번 주 공지' });
-    expect(
-      within(section).getByRole('heading', { level: 2, name: '이번 주 공지' }),
-    ).toBeInTheDocument();
-    expect(await within(section).findByText('6주차 세션 안내')).toBeInTheDocument();
-    expect(within(section).getByText('사용자 테스트 결과 제출')).toBeInTheDocument();
-    expect(within(section).getByText('운영진 전달 사항')).toBeInTheDocument();
   });
 });
 

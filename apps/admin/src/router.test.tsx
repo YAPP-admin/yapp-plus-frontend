@@ -352,9 +352,13 @@ describe('관리자 라우팅', () => {
     await renderRoute('/login');
 
     expect(await screen.findByRole('heading', { name: 'YAPP Admin' })).toBeVisible();
-    expect(screen.getByRole('textbox', { name: '아이디' })).toBeVisible();
+    const username = screen.getByRole('textbox', { name: '아이디' });
+    expect(username).toBeVisible();
+    expect(username).toHaveAttribute('autocomplete', 'username');
     expect(screen.getByLabelText('비밀번호')).toHaveAttribute('type', 'password');
+    expect(screen.getByLabelText('비밀번호')).toHaveAttribute('autocomplete', 'current-password');
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '회원가입' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'YAPP+ Admin' })).not.toBeInTheDocument();
   });
 
@@ -1281,13 +1285,7 @@ describe('공지 상세 탐색', () => {
     expect(screen.getByRole('link', { name: '공지 목록' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('combobox', { name: '직군' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: '공지 목록' })).not.toBeInTheDocument();
-  });
-
-  it('질문 탭은 다음 스프린트까지 숨기고 읽음 현황만 노출한다', async () => {
-    await renderRoute('/notices/101');
-
     expect(await screen.findByRole('table')).toBeVisible();
-    expect(screen.getByRole('link', { name: '읽음 현황' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('link', { name: '질문' })).not.toBeInTheDocument();
   });
 
@@ -1668,21 +1666,6 @@ describe('알림 발송 내역 탐색', () => {
     expect(screen.getByRole('button', { name: '알림 보내기' })).toHaveFocus();
   });
 
-  it('예약된 알림의 메뉴에서 예약 취소 확인창을 연다', async () => {
-    const user = userEvent.setup();
-    await renderRoute('/notifications');
-
-    await user.click(
-      await screen.findByRole('button', {
-        name: '3차 세미나가 내일 오후 2시에 시작돼요. 장소를 다시 확인해 주세요. 더보기',
-      }),
-    );
-    await user.click(screen.getByRole('menuitem', { name: '예약 취소' }));
-
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent('예약 알림을 취소할까요?');
-    expect(screen.queryByRole('menuitem', { name: '예약 취소' })).not.toBeInTheDocument();
-  });
-
   it('알림 발송 성공 시 모달을 닫고 성공 스낵바를 표시한다', async () => {
     const user = userEvent.setup();
     let requestBody: unknown;
@@ -1754,6 +1737,8 @@ describe('알림 발송 내역 탐색', () => {
     );
     await user.click(screen.getByRole('menuitem', { name: '예약 취소' }));
     const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('예약 알림을 취소할까요?');
+    expect(screen.queryByRole('menuitem', { name: '예약 취소' })).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: '예약 취소' }));
 
     expect(

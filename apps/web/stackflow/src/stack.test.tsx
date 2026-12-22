@@ -766,10 +766,10 @@ describe('Stackflow FSD 화면 연결', () => {
     expect(screen.queryByRole('button', { name: '인증 사진 제출하기' })).not.toBeInTheDocument();
   });
 
-  it('가입 상태 직접 진입은 Login fallback과 가입 입력 흐름을 유지한다', async () => {
+  it('가입 상태에 직접 진입한 뒤 뒤로가면 로그인 화면으로 돌아간다', async () => {
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/signup/status');
-    const rendered = renderStack();
+    renderStack();
 
     const statusScreen = await waitForTopHeading('운영진 승인을 기다리고 있어요...');
     await user.click(statusScreen.getByRole('button', { name: '뒤로가기' }));
@@ -780,14 +780,6 @@ describe('Stackflow FSD 화면 연결', () => {
     await user.click(loginScreen.getByRole('button', { name: '애플로 계속하기' }));
     const dialog = await screen.findByRole('alertdialog', { name: '앗, 오류가 발생했어요!' });
     expect(within(dialog).getByText(/YAPP\+ 앱에서 이용할 수 있어요/)).toBeInTheDocument();
-
-    rendered.unmount();
-    window.history.replaceState({}, '', '/signup');
-    renderStack();
-    const signupScreen = await waitForTopHeading('이름을 입력해 주세요');
-    await user.type(signupScreen.getByRole('textbox', { name: '이름을 입력해 주세요' }), '홍길동');
-    await user.click(signupScreen.getByRole('button', { name: '다음' }));
-    expect(await waitForTopHeading('휴대폰 번호를 입력해 주세요')).toBeTruthy();
   });
 
   it('완료·개발 경로와 reduced motion 셸을 실제 화면에 연결한다', async () => {
@@ -795,7 +787,13 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/signup/complete');
     const rendered = renderStack();
     const completeScreen = await waitForTopHeading('회원가입을 완료했어요!');
-    await user.click(completeScreen.getByRole('link', { name: '시작하기' }));
+    const start = completeScreen.getByRole('link', { name: '시작하기' });
+    expect(start).toHaveAttribute('href', '/');
+    expect(completeScreen.getByRole('main').querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    await user.click(start);
     expect(await waitForTopHeading('홈')).toBeTruthy();
     rendered.unmount();
 
@@ -844,7 +842,8 @@ describe('Stackflow FSD 화면 연결', () => {
     await user.type(name, '김야뿌');
     await user.click(signup.getByRole('button', { name: '다음' }));
 
-    const phone = await screen.findByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' });
+    const phoneScreen = await waitForTopHeading('휴대폰 번호를 입력해 주세요');
+    const phone = phoneScreen.getByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' });
     expect(phone).toHaveFocus();
     await user.click(screen.getByRole('button', { name: '뒤로가기' }));
 
