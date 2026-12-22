@@ -18,6 +18,7 @@ vi.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: () => Promise.resolve(),
   hide: () => undefined,
 }));
+vi.mock('react-native', () => ({ AppState: {} }));
 vi.mock('react-native-safe-area-context', () => ({
   initialWindowMetrics: null,
   SafeAreaProvider: () => null,

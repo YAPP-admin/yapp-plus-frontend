@@ -1,11 +1,16 @@
-import { bindMobileMonitoringUser, wrapMobileRoot } from '../src/monitoring';
+import {
+  bindMobileMonitoringUser,
+  registerMobileNavigation,
+  wrapMobileRoot,
+} from '../src/monitoring';
 import { configureApiBaseUrl } from '@yapp-plus/api/setup';
 import Constants from 'expo-constants';
 
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useNavigationContainerRef } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import pretendardVariable from '../assets/fonts/PretendardVariable.ttf';
 import { nativeSession } from '../src/auth/native-auth-runtime';
@@ -25,8 +30,28 @@ if (typeof apiBaseUrl !== 'string' || new URL(apiBaseUrl).protocol !== 'https:')
 configureApiBaseUrl(apiBaseUrl);
 
 function RootLayout() {
+  const navigationRef = useNavigationContainerRef();
   const [loaded, error] = useFonts({ 'Pretendard Variable': pretendardVariable });
+  const canShowRoutes = loaded || Boolean(error);
 
+  useEffect(() => {
+    if (!canShowRoutes) {
+      return undefined;
+    }
+    const registerWhenReady = () => {
+      // Sentry는 iOS가 비활성이면 첫 탐색 span을 시작하지 않습니다.
+      if (navigationRef.isReady() && AppState.currentState === 'active') {
+        registerMobileNavigation(navigationRef);
+      }
+    };
+    const removeStateListener = navigationRef.addListener('state', registerWhenReady);
+    const appStateSubscription = AppState.addEventListener('change', registerWhenReady);
+    registerWhenReady();
+    return () => {
+      removeStateListener();
+      appStateSubscription.remove();
+    };
+  }, [canShowRoutes, navigationRef]);
   useEffect(() => bindMobileMonitoringUser(nativeSession), []);
   useEffect(startNativeNotificationRegistrationSync, []);
   useEffect(startNativeNotificationRuntime, []);
@@ -40,7 +65,7 @@ function RootLayout() {
     }
   }, [loaded, error]);
 
-  if (!loaded && !error) {
+  if (!canShowRoutes) {
     return null;
   }
 

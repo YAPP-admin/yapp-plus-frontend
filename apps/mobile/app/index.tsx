@@ -89,15 +89,30 @@ export default function WebViewScreen() {
         }}
         onLoad={({ nativeEvent }) => {
           setHideWebContent(false);
-          const pending = webViewStartup.getPendingDocument();
-          // iOS의 pushState·replaceState·popstate 완료 이벤트에는 navigationType이 있습니다.
+          if (nativeEvent.loading || !isTrustedDocument(nativeEvent.url)) {
+            return;
+          }
+          const isIOS = Platform.OS === 'ios';
+          if (!isIOS && nativeEvent.navigationType !== undefined) {
+            return;
+          }
+          const pending = isIOS
+            ? webViewStartup.observeIOSDocumentLoad('finished')
+            : webViewStartup.getPendingDocument();
+          if (pending) {
+            requestAnimationFrame(() => webViewStartup.completeDocument(pending));
+          }
+        }}
+        onLoadProgress={({ nativeEvent }) => {
           if (
-            pending &&
-            !nativeEvent.loading &&
-            nativeEvent.navigationType === undefined &&
+            Platform.OS === 'ios' &&
+            nativeEvent.progress === 1 &&
             isTrustedDocument(nativeEvent.url)
           ) {
-            requestAnimationFrame(() => webViewStartup.completeDocument(pending));
+            const pending = webViewStartup.observeIOSDocumentLoad('progress-complete');
+            if (pending) {
+              requestAnimationFrame(() => webViewStartup.completeDocument(pending));
+            }
           }
         }}
         onHttpError={({ nativeEvent }) => {

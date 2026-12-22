@@ -7,7 +7,9 @@ const component = () => null;
 
 const mocks = vi.hoisted(() => {
   const extra: { appVariant?: string } = { appVariant: 'dev' };
+  const registerNavigationContainer = vi.fn<(ref: unknown) => void>();
   return {
+    registerNavigationContainer,
     init: vi.fn<(options: ReactNativeOptions) => void>(),
     log: vi.fn<(message: string) => void>(),
     capture: vi.fn<(error: Error) => void>(),
@@ -15,7 +17,13 @@ const mocks = vi.hoisted(() => {
     setTags: vi.fn<(tags: Record<string, unknown>) => void>(),
     wrap: vi.fn<(root: () => null) => () => null>((root) => root),
     replay: vi.fn<(options: object) => { name: string }>(() => ({ name: 'MobileReplay' })),
-    router: vi.fn<(options: object) => { name: string }>(() => ({ name: 'ExpoRouter' })),
+    tracing: vi.fn<(options: object) => { name: string }>(() => ({ name: 'ReactNativeTracing' })),
+    router: vi.fn<
+      (options: object) => { name: string; registerNavigationContainer: (ref: unknown) => void }
+    >(() => ({
+      name: 'ReactNavigation',
+      registerNavigationContainer,
+    })),
     startSpan: vi.fn<(options: object) => { end: (seconds: number) => void }>(),
     endSpan: vi.fn<(seconds: number) => void>(),
     constants: { executionEnvironment: 'standalone', expoConfig: { extra } },
@@ -28,7 +36,8 @@ vi.mock('@sentry/react-native', () => ({
   setUser: mocks.setUser,
   setTags: mocks.setTags,
   wrap: mocks.wrap,
-  expoRouterIntegration: mocks.router,
+  reactNavigationIntegration: mocks.router,
+  reactNativeTracingIntegration: mocks.tracing,
   mobileReplayIntegration: mocks.replay,
   getClient: () => undefined,
   startInactiveSpan: mocks.startSpan,
@@ -77,14 +86,21 @@ it('실제 진입점이 개발 환경과 관측 정책을 연결하며 SDK relea
   const integrations = options?.integrations;
   const configured =
     typeof integrations === 'function'
-      ? integrations([{ name: 'Console' }, { name: 'Dedupe' }, { name: 'NativeLinkedErrors' }])
+      ? integrations([
+          { name: 'Console' },
+          { name: 'Dedupe' },
+          { name: 'ExpoRouter' },
+          { name: 'NativeLinkedErrors' },
+        ])
       : integrations;
   expect(configured?.map(({ name }) => name)).toEqual([
     'NativeLinkedErrors',
-    'ExpoRouter',
+    'ReactNavigation',
+    'ReactNativeTracing',
     'MobileReplay',
   ]);
   expect(mocks.router).toHaveBeenCalledWith({ enableTimeToInitialDisplay: true });
+  expect(mocks.tracing).toHaveBeenCalledWith({ idleTimeoutMs: 30_000 });
   expect(mocks.replay).toHaveBeenCalledWith(
     expect.objectContaining({ networkCaptureBodies: false, networkDetailAllowUrls: [] }),
   );
@@ -96,6 +112,15 @@ it('실제 진입점이 개발 환경과 관측 정책을 연결하며 SDK relea
     }),
   );
 });
+it('준비된 공개 내비게이션 ref만 SDK에 등록한다', async () => {
+  const monitoring = await import('./index');
+  monitoring.registerMobileNavigation({ current: null });
+  expect(mocks.registerNavigationContainer).not.toHaveBeenCalled();
+  const ref = { current: {} };
+  monitoring.registerMobileNavigation(ref);
+  expect(mocks.registerNavigationContainer).toHaveBeenCalledExactlyOnceWith(ref);
+});
+
 it('로컬에서는 SDK·보고·루트 wrapper를 실행하지 않는다', async () => {
   vi.stubGlobal('__DEV__', true);
   const monitoring = await import('./index');

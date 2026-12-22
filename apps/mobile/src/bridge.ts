@@ -29,6 +29,7 @@ import { photoActions } from './photo/native-photo-runtime';
 import { copyClipboard } from './clipboard/copy-clipboard';
 import { flushStartupTiming, logStartupStatus, reportStartupTiming } from './monitoring';
 import { createStartupTracker } from './monitoring/startup';
+import { readStartupClock } from './monitoring/startup-clock';
 import { startupDisplay } from './monitoring/startup-display';
 
 const initialSafeAreaInsets = normalizeSafeAreaInsets(
@@ -44,20 +45,6 @@ const invalidInput = (): Promise<AuthResult> =>
 
 /** 브리지와 SDK가 공유하며 WebView 재마운트에도 보존하는 프로세스 범위 상태입니다. */
 export const pushNotificationState = new PushNotificationState();
-
-function readStartupClock() {
-  try {
-    const timing = 'rnStartupTiming' in performance ? performance.rnStartupTiming : undefined;
-    const start =
-      timing && typeof timing === 'object' && 'startTime' in timing ? timing.startTime : undefined;
-    return {
-      runtimeStart: typeof start === 'number' ? start : undefined,
-      timeOrigin: performance.timeOrigin,
-    };
-  } catch {
-    return { runtimeStart: undefined, timeOrigin: Number.NaN };
-  }
-}
 
 /** WebView의 문서가 바뀌어도 동일한 RN 실행을 유지합니다. */
 export const webViewStartup = createStartupTracker({

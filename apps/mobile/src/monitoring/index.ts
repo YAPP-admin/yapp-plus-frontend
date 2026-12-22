@@ -5,7 +5,7 @@ import { client } from '@yapp-plus/api/generated';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Updates from 'expo-updates';
 import type { SessionManager } from '../auth/session';
-import type { StartupStatusLog, StartupTiming } from './startup';
+import { STARTUP_LIMIT_MS, type StartupStatusLog, type StartupTiming } from './startup';
 import {
   readMonitoringConfig,
   scrubAttributes,
@@ -16,6 +16,7 @@ import {
 } from './policy';
 
 let initialized = false;
+let navigationIntegration: ReturnType<typeof Sentry.reactNavigationIntegration> | undefined;
 let navigationStarted = false;
 let pendingStartupTiming: StartupTiming | undefined;
 
@@ -92,6 +93,9 @@ export function initializeMobileMonitoring() {
     if (!config) {
       return;
     }
+    const navigation = Sentry.reactNavigationIntegration({ enableTimeToInitialDisplay: true });
+    // 단일 WebView 화면의 트랜잭션이 준비 신호보다 먼저 끝나지 않도록 기다립니다.
+    const tracing = Sentry.reactNativeTracingIntegration({ idleTimeoutMs: STARTUP_LIMIT_MS });
     Sentry.init({
       ...config,
       sendDefaultPii: false,
@@ -112,8 +116,10 @@ export function initializeMobileMonitoring() {
       replaysSessionSampleRate: 1,
       replaysOnErrorSampleRate: 1,
       integrations: (defaults) => [
-        ...defaults.filter(({ name }) => !['Console', 'Dedupe'].includes(name)),
-        Sentry.expoRouterIntegration({ enableTimeToInitialDisplay: true }),
+        // SDK의 기본 Expo Router 어댑터 대신 공개 내비게이션 ref를 사용합니다.
+        ...defaults.filter(({ name }) => !['Console', 'Dedupe', 'ExpoRouter'].includes(name)),
+        navigation,
+        tracing,
         Sentry.mobileReplayIntegration({
           maskAllText: true,
           maskAllImages: true,
@@ -123,6 +129,7 @@ export function initializeMobileMonitoring() {
         }),
       ],
     });
+    navigationIntegration = navigation;
     initialized = true;
     const stopObserving = Sentry.getClient()?.on('spanStart', (span) => {
       if (Sentry.spanToJSON(span).op === 'navigation') {
@@ -150,6 +157,18 @@ export function initializeMobileMonitoring() {
     Sentry.logger.info('모바일 모니터링 초기화');
   } catch {
     // 설정·SDK 초기화 실패 시 기존 앱 실행과 인증 복구를 유지합니다.
+  }
+}
+
+/** Expo Router의 공개 ref가 준비되면 화면 표시 계측을 연결합니다. */
+export function registerMobileNavigation(navigationRef: { current: unknown }) {
+  if (!navigationRef.current) {
+    return;
+  }
+  try {
+    navigationIntegration?.registerNavigationContainer(navigationRef);
+  } catch {
+    // SDK 연결 실패는 앱 탐색에 영향을 주지 않습니다.
   }
 }
 
