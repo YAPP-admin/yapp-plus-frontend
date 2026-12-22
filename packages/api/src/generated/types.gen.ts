@@ -75,6 +75,9 @@ export type ErrorResponse = {
     | 'GATHERING_POST_DELETE_CLOSED'
     | 'GATHERING_UNAVAILABLE'
     | 'GATHERING_NOT_FOUND'
+    | 'GATHERING_MEMBERSHIP_CLOSED'
+    | 'GATHERING_CAPACITY_REACHED'
+    | 'GATHERING_PARTICIPANT_INELIGIBLE'
     | 'GATHERING_POST_NOT_FOUND'
     | 'GATHERING_PHOTO_UNAVAILABLE'
     | 'GATHERING_POST_EDIT_CLOSED'
@@ -1047,6 +1050,46 @@ export type AfterpartyCountsResponse = {
   unansweredCount?: number;
 };
 
+export type AdminGatheringCreateRequest = {
+  /**
+   * 가입 승인·미탈퇴 모임장 사용자 ID
+   */
+  leaderUserId: number;
+  title: string;
+  subtitle: string;
+  thumbnailReference: string;
+  /**
+   * 모임장을 포함한 정원
+   */
+  capacity: number;
+  /**
+   * 생성 시각 이후의 모집 마감 시각
+   */
+  recruitmentClosesAt: string;
+  participationTarget: AdminGatheringTargetRequest;
+};
+
+export type AdminGatheringTargetRequest = {
+  /**
+   * 중복 없는 참여 대상 기수 ID. 하나 이상
+   */
+  generationIds: Array<number>;
+  /**
+   * 중복 없는 참여 대상 회원 분류. 하나 이상
+   */
+  memberCategories: Array<'PLAYER' | 'ACTIVE_STAFF' | 'FORMER_STAFF' | 'OB' | 'COMPLETED_MEMBER'>;
+};
+
+export type AdminGatheringCreatedResponse = {
+  gatheringId: number;
+  participationTarget: AdminGatheringCreatedTarget;
+};
+
+export type AdminGatheringCreatedTarget = {
+  generationIds: Array<number>;
+  memberCategories: Array<'PLAYER' | 'ACTIVE_STAFF' | 'FORMER_STAFF' | 'OB' | 'COMPLETED_MEMBER'>;
+};
+
 export type StaffLoginRequest = {
   loginId: string;
   password: string;
@@ -1328,6 +1371,49 @@ export type UserTeamPhotoUploaderResponse = {
   name: string | null;
 };
 
+export type WeeklyTeamPhotoFeedResponse = {
+  sessionId: number;
+  sessionTitle: string;
+  items: Array<WeeklyTeamPhotoResponse>;
+};
+
+export type WeeklyTeamPhotoResponse = {
+  photoId: number;
+  teamId: number;
+  teamName: string;
+  /**
+   * 탈퇴한 업로더는 null
+   */
+  uploader: WeeklyTeamPhotoUploaderResponse | null;
+  uploadedAt: string;
+  /**
+   * 한국 시간 MM.dd HH:mm
+   */
+  uploadedTime: string;
+  /**
+   * 제출 당시 팀 명단 중 운영진 정정을 반영한 출석·지각·조퇴 인원
+   */
+  attendedCount: number;
+  /**
+   * 제출 당시 팀 명단 인원
+   */
+  teamMemberCount: number;
+  /**
+   * 6개월 보관 만료 또는 객체 삭제 시 null
+   */
+  imageUrl: string | null;
+  /**
+   * 최대 5분. URL이 없으면 null
+   */
+  imageUrlExpiresAt: string | null;
+};
+
+export type WeeklyTeamPhotoUploaderResponse = {
+  userId: number;
+  name: string | null;
+  position: 'PM' | 'DESIGN' | 'ANDROID' | 'IOS' | 'WEB' | 'MOBILE' | 'SERVER' | 'AI_NATIVE' | null;
+};
+
 export type CurrentWeekSessionDetailResponse = {
   /**
    * 세션 식별자
@@ -1369,6 +1455,15 @@ export type CurrentWeekSessionDetailResponse = {
     | 'PENDING_APPROVAL'
     | 'ABSENT'
     | 'REJECTED';
+  attendanceDisplayStatus:
+    | 'UNDECIDED'
+    | 'PRESENT'
+    | 'LATE'
+    | 'EARLY_LEAVE'
+    | 'LATE_AND_EARLY_LEAVE'
+    | 'ABSENT'
+    | 'EXCUSED_ABSENCE'
+    | null;
   /**
    * 지금 팀 사진 제출 또는 재제출 가능 여부. REGULAR에서는 false
    */
@@ -1404,6 +1499,30 @@ export type CurrentWeekSessionResponse = {
    * 요일과 무관한 홈 선택 세션. 오늘 진행 중·예정·종료 순으로 선택하고 오늘 세션이 없으면 가장 가까운 미래 세션을 반환한다. 대상이 없으면 null
    */
   session: CurrentWeekSessionDetailResponse | null;
+};
+
+export type CurrentWeekTeamPhotoProgressResponse = {
+  sessionId: number;
+  sessionName: string;
+  approvedTeamCount: number;
+  totalTeamCount: number;
+  teams: Array<TeamPhotoProgressResponse>;
+};
+
+export type TeamPhotoProgressResponse = {
+  teamId: number;
+  teamName: string;
+  approved: boolean;
+  uploaderPosition:
+    | 'PM'
+    | 'DESIGN'
+    | 'ANDROID'
+    | 'IOS'
+    | 'WEB'
+    | 'MOBILE'
+    | 'SERVER'
+    | 'AI_NATIVE'
+    | null;
 };
 
 export type UserPostListItemResponse = {
@@ -1478,6 +1597,29 @@ export type UserGenerationListResponse = {
    * 기수 번호 내림차순의 전체 기수. 없으면 빈 배열
    */
   generations: Array<UserGenerationListItemResponse>;
+};
+
+export type GenerationTeamPhotoResponse = {
+  photoId: number;
+  teamId: number;
+  teamName: string;
+  approvedAt: string | null;
+  /**
+   * 최대 5분 버전 고정 URL. 삭제 또는 보관 만료 시 null.
+   */
+  imageUrl: string | null;
+  imageUrlExpiresAt: string | null;
+};
+
+export type GenerationTeamPhotoSessionResponse = {
+  sessionId: number;
+  title: string;
+  startsAt: string;
+  photos: Array<GenerationTeamPhotoResponse>;
+};
+
+export type GenerationTeamPhotosResponse = {
+  sessions: Array<GenerationTeamPhotoSessionResponse>;
 };
 
 export type CurrentGenerationSessionItemResponse = {
@@ -1795,6 +1937,7 @@ export type AppAfterpartyListItemResponse = {
   deadlineDisplay?: string;
   respondedCount?: number;
   state?: 'OPEN' | 'CLOSED' | 'ENDED';
+  response: 'UNANSWERED' | 'ATTENDING' | 'NOT_ATTENDING' | null;
   /**
    * 투표 마감 시각부터 true. 초대 등 사용자 권한은 별도 적용.
    */
@@ -2465,6 +2608,42 @@ export type AfterpartyRecipientCountResponse = {
   recipientCount?: number;
 };
 
+export type AdminGatheringListResponse = {
+  items: Array<AdminGatheringRowResponse>;
+  /**
+   * 이름 검색을 반영한 운영 중 탭의 전체 건수
+   */
+  operatingCount: number;
+  /**
+   * 이름 검색을 반영한 종료 탭의 전체 건수
+   */
+  endedCount: number;
+  /**
+   * 다음 페이지 커서. 마지막 페이지는 null
+   */
+  nextCursor: string | null;
+};
+
+export type AdminGatheringRowResponse = {
+  id: number;
+  title: string;
+  /**
+   * 모임장 이름. 이름이 비식별화된 경우 null
+   */
+  leaderName: string | null;
+  /**
+   * 모임장을 포함한 현재 인원
+   */
+  participantCount: number;
+  /**
+   * 모임장을 포함한 정원
+   */
+  capacity: number;
+  status: 'RECRUITING' | 'REJECTED' | 'ACTIVE' | 'ENDED';
+  createdAt: string;
+  recruitmentClosesAt: string;
+};
+
 export type AdminGatheringCertificationPostResponse = {
   id: number;
   /**
@@ -2503,6 +2682,10 @@ export type AdminGatheringCertificationResponse = {
    * 이번 주부터 1주차까지 최신순
    */
   weeks: Array<AdminGatheringCertificationWeekResponse>;
+  /**
+   * 참여 대상 설정. 전체 대상인 경우 null
+   */
+  participationTarget: AdminGatheringParticipationTargetResponse | null;
 };
 
 export type AdminGatheringCertificationWeekResponse = {
@@ -2520,6 +2703,16 @@ export type AdminGatheringCertificationWeekResponse = {
    * 삭제되지 않은 글 중 가장 먼저 작성된 글. 글이 없으면 null
    */
   post: AdminGatheringCertificationPostResponse | null;
+};
+
+export type AdminGatheringParticipationTargetResponse = {
+  generations: Array<AdminGatheringTargetGenerationResponse>;
+  memberCategories: Array<'PLAYER' | 'ACTIVE_STAFF' | 'FORMER_STAFF' | 'OB' | 'COMPLETED_MEMBER'>;
+};
+
+export type AdminGatheringTargetGenerationResponse = {
+  generationId: number;
+  generationNumber: number;
 };
 
 export type AdminGatheringCertificationCommentResponse = {
@@ -3534,6 +3727,54 @@ export type CorrectResponses = {
 };
 
 export type CorrectResponse = CorrectResponses[keyof CorrectResponses];
+
+export type AddMemberData = {
+  body?: never;
+  path: {
+    gatheringId: number;
+    userId: number;
+  };
+  query?: never;
+  url: '/api/admin/gatherings/{gatheringId}/members/{userId}';
+};
+
+export type AddMemberErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * STAFF_AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * GATHERING_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_MEMBERSHIP_CLOSED / GATHERING_CAPACITY_REACHED
+   */
+  409: ErrorResponse;
+  /**
+   * GATHERING_PARTICIPANT_INELIGIBLE
+   */
+  422: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type AddMemberError = AddMemberErrors[keyof AddMemberErrors];
+
+export type AddMemberResponses = {
+  /**
+   * 추가 성공 또는 이미 참여 중
+   */
+  204: void;
+};
+
+export type AddMemberResponse = AddMemberResponses[keyof AddMemberResponses];
 
 export type Respond1Data = {
   body: AdminAfterpartyResponseRequest;
@@ -5223,6 +5464,93 @@ export type Create6Responses = {
 
 export type Create6Response = Create6Responses[keyof Create6Responses];
 
+export type List3Data = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * 사이드바에서 선택한 기수 ID
+     */
+    generationId: string;
+    /**
+     * 운영 중(OPERATING, 기본값) 또는 종료(ENDED)
+     */
+    tab?: 'OPERATING' | 'ENDED';
+    /**
+     * 이름의 부분 문자열. 앞뒤 공백과 대소문자를 무시한다.
+     */
+    query?: string;
+    /**
+     * 같은 기수·탭·검색어의 이전 응답 nextCursor
+     */
+    cursor?: string;
+  };
+  url: '/api/admin/gatherings';
+};
+
+export type List3Errors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * STAFF_AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type List3Error = List3Errors[keyof List3Errors];
+
+export type List3Responses = {
+  /**
+   * 조회 성공
+   */
+  200: AdminGatheringListResponse;
+};
+
+export type List3Response = List3Responses[keyof List3Responses];
+
+export type Create7Data = {
+  body: AdminGatheringCreateRequest;
+  path?: never;
+  query?: never;
+  url: '/api/admin/gatherings';
+};
+
+export type Create7Errors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * STAFF_AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * GATHERING_PARTICIPANT_INELIGIBLE
+   */
+  422: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Create7Error = Create7Errors[keyof Create7Errors];
+
+export type Create7Responses = {
+  /**
+   * 소모임과 참여 대상 저장 성공
+   */
+  201: AdminGatheringCreatedResponse;
+};
+
+export type Create7Response = Create7Responses[keyof Create7Responses];
+
 export type LoginData = {
   body: StaffLoginRequest;
   path?: never;
@@ -5849,6 +6177,53 @@ export type Find5Responses = {
 
 export type Find5Response = Find5Responses[keyof Find5Responses];
 
+export type Read1Data = {
+  body?: never;
+  path: {
+    sessionId: number;
+  };
+  query?: never;
+  url: '/api/sessions/{sessionId}/team-attendance-photos/feed';
+};
+
+export type Read1Errors = {
+  /**
+   * TEAM_PHOTO_INVALID
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED 또는 TEAM_PHOTO_NOT_ELIGIBLE; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * TEAM_PHOTO_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * TEAM_PHOTO_UNAVAILABLE
+   */
+  409: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_CHECK_UNAVAILABLE 또는 TEAM_PHOTO_STORAGE_FAILED; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Read1Error = Read1Errors[keyof Read1Errors];
+
+export type Read1Responses = {
+  /**
+   * 조회 성공
+   */
+  200: WeeklyTeamPhotoFeedResponse;
+};
+
+export type Read1Response = Read1Responses[keyof Read1Responses];
+
 export type Find6Data = {
   body?: never;
   path?: never;
@@ -5882,7 +6257,48 @@ export type Find6Responses = {
 
 export type Find6Response = Find6Responses[keyof Find6Responses];
 
-export type List3Data = {
+export type Find7Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/sessions/current-week/team-attendance-photos';
+};
+
+export type Find7Errors = {
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * TEAM_PHOTO_PROGRESS_NOT_ELIGIBLE; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * TEAM_PHOTO_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * ACTIVE_GENERATION_CONFLICT
+   */
+  409: ErrorResponse;
+  /**
+   * ATTENDANCE_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Find7Error = Find7Errors[keyof Find7Errors];
+
+export type Find7Responses = {
+  /**
+   * 팀별 인증 현황 조회 성공
+   */
+  200: CurrentWeekTeamPhotoProgressResponse;
+};
+
+export type Find7Response = Find7Responses[keyof Find7Responses];
+
+export type List4Data = {
   body?: never;
   path?: never;
   query?: {
@@ -5895,7 +6311,7 @@ export type List3Data = {
   url: '/api/posts';
 };
 
-export type List3Errors = {
+export type List4Errors = {
   /**
    * INVALID_POST_REQUEST|INVALID_POST_CURSOR
    */
@@ -5906,16 +6322,16 @@ export type List3Errors = {
   401: ErrorResponse;
 };
 
-export type List3Error = List3Errors[keyof List3Errors];
+export type List4Error = List4Errors[keyof List4Errors];
 
-export type List3Responses = {
+export type List4Responses = {
   /**
    * OK
    */
   200: UserPostListResponse;
 };
 
-export type List3Response = List3Responses[keyof List3Responses];
+export type List4Response = List4Responses[keyof List4Responses];
 
 export type Detail4Data = {
   body?: never;
@@ -5959,14 +6375,14 @@ export type Detail4Responses = {
 
 export type Detail4Response = Detail4Responses[keyof Detail4Responses];
 
-export type List4Data = {
+export type List5Data = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/generations';
 };
 
-export type List4Errors = {
+export type List5Errors = {
   /**
    * AUTHENTICATION_FAILED
    */
@@ -5985,25 +6401,64 @@ export type List4Errors = {
   503: ErrorResponse;
 };
 
-export type List4Error = List4Errors[keyof List4Errors];
+export type List5Error = List5Errors[keyof List5Errors];
 
-export type List4Responses = {
+export type List5Responses = {
   /**
    * 전체 기수 목록 조회 성공
    */
   200: UserGenerationListResponse;
 };
 
-export type List4Response = List4Responses[keyof List4Responses];
+export type List5Response = List5Responses[keyof List5Responses];
 
-export type Find7Data = {
+export type Find8Data = {
+  body?: never;
+  path: {
+    generationId: number;
+  };
+  query?: never;
+  url: '/api/generations/{generationId}/team-attendance-photos';
+};
+
+export type Find8Errors = {
+  /**
+   * INVALID_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * TEAM_PHOTO_NOT_ELIGIBLE; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * TEAM_PHOTO_STORAGE_FAILED; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type Find8Error = Find8Errors[keyof Find8Errors];
+
+export type Find8Responses = {
+  /**
+   * 조회 성공
+   */
+  200: GenerationTeamPhotosResponse;
+};
+
+export type Find8Response = Find8Responses[keyof Find8Responses];
+
+export type Find9Data = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/generations/current/sessions';
 };
 
-export type Find7Errors = {
+export type Find9Errors = {
   /**
    * AUTHENTICATION_FAILED
    */
@@ -6018,18 +6473,18 @@ export type Find7Errors = {
   409: ErrorResponse;
 };
 
-export type Find7Error = Find7Errors[keyof Find7Errors];
+export type Find9Error = Find9Errors[keyof Find9Errors];
 
-export type Find7Responses = {
+export type Find9Responses = {
   /**
    * 조회 성공
    */
   200: CurrentGenerationSessionsResponse;
 };
 
-export type Find7Response = Find7Responses[keyof Find7Responses];
+export type Find9Response = Find9Responses[keyof Find9Responses];
 
-export type List5Data = {
+export type List6Data = {
   body?: never;
   path?: never;
   query?: {
@@ -6045,7 +6500,7 @@ export type List5Data = {
   url: '/api/gatherings';
 };
 
-export type List5Errors = {
+export type List6Errors = {
   /**
    * INVALID_GATHERING_REQUEST
    */
@@ -6064,16 +6519,16 @@ export type List5Errors = {
   503: ErrorResponse;
 };
 
-export type List5Error = List5Errors[keyof List5Errors];
+export type List6Error = List6Errors[keyof List6Errors];
 
-export type List5Responses = {
+export type List6Responses = {
   /**
    * 조회 성공
    */
   200: GatheringListResponse;
 };
 
-export type List5Response = List5Responses[keyof List5Responses];
+export type List6Response = List6Responses[keyof List6Responses];
 
 export type ParticipantsData = {
   body?: never;
@@ -6121,7 +6576,7 @@ export type ParticipantsResponses = {
 
 export type ParticipantsResponse = ParticipantsResponses[keyof ParticipantsResponses];
 
-export type Read1Data = {
+export type Read2Data = {
   body?: never;
   path: {
     /**
@@ -6138,7 +6593,7 @@ export type Read1Data = {
   url: '/api/gatherings/{gatheringId}/activity';
 };
 
-export type Read1Errors = {
+export type Read2Errors = {
   /**
    * INVALID_GATHERING_REQUEST
    */
@@ -6165,16 +6620,16 @@ export type Read1Errors = {
   503: ErrorResponse;
 };
 
-export type Read1Error = Read1Errors[keyof Read1Errors];
+export type Read2Error = Read2Errors[keyof Read2Errors];
 
-export type Read1Responses = {
+export type Read2Responses = {
   /**
    * 조회 성공
    */
   200: GatheringActivityResponse;
 };
 
-export type Read1Response = Read1Responses[keyof Read1Responses];
+export type Read2Response = Read2Responses[keyof Read2Responses];
 
 export type CompleteKakaoAuthorizationData = {
   body?: never;
@@ -6402,7 +6857,7 @@ export type CurrentWeekResponses = {
 
 export type CurrentWeekResponse = CurrentWeekResponses[keyof CurrentWeekResponses];
 
-export type Find8Data = {
+export type Find10Data = {
   body?: never;
   path?: never;
   query?: {
@@ -6411,7 +6866,7 @@ export type Find8Data = {
   url: '/api/attendance-history';
 };
 
-export type Find8Errors = {
+export type Find10Errors = {
   /**
    * INVALID_ATTENDANCE_HISTORY_CURSOR
    */
@@ -6434,16 +6889,16 @@ export type Find8Errors = {
   503: ErrorResponse;
 };
 
-export type Find8Error = Find8Errors[keyof Find8Errors];
+export type Find10Error = Find10Errors[keyof Find10Errors];
 
-export type Find8Responses = {
+export type Find10Responses = {
   /**
    * 조회 성공
    */
   200: AttendanceHistoryResponse;
 };
 
-export type Find8Response = Find8Responses[keyof Find8Responses];
+export type Find10Response = Find10Responses[keyof Find10Responses];
 
 export type MinimumData = {
   body?: never;
@@ -6476,7 +6931,7 @@ export type MinimumResponses = {
 
 export type MinimumResponse = MinimumResponses[keyof MinimumResponses];
 
-export type List6Data = {
+export type List7Data = {
   body?: never;
   path?: never;
   query?: {
@@ -6490,7 +6945,7 @@ export type List6Data = {
   url: '/api/afterparties';
 };
 
-export type List6Errors = {
+export type List7Errors = {
   /**
    * INVALID_AFTERPARTY_REQUEST
    */
@@ -6513,16 +6968,16 @@ export type List6Errors = {
   503: ErrorResponse;
 };
 
-export type List6Error = List6Errors[keyof List6Errors];
+export type List7Error = List7Errors[keyof List7Errors];
 
-export type List6Responses = {
+export type List7Responses = {
   /**
    * 성공
    */
   200: AppAfterpartyPageResponse;
 };
 
-export type List6Response = List6Responses[keyof List6Responses];
+export type List7Response = List7Responses[keyof List7Responses];
 
 export type Detail5Data = {
   body?: never;
@@ -6809,7 +7264,7 @@ export type AttendeesResponses = {
 
 export type AttendeesResponse = AttendeesResponses[keyof AttendeesResponses];
 
-export type Find9Data = {
+export type Find11Data = {
   body?: never;
   path: {
     userId: number;
@@ -6821,7 +7276,7 @@ export type Find9Data = {
   url: '/api/admin/users/{userId}/retained-history';
 };
 
-export type Find9Errors = {
+export type Find11Errors = {
   /**
    * INVALID_HISTORY_REQUEST
    */
@@ -6840,16 +7295,16 @@ export type Find9Errors = {
   503: ErrorResponse;
 };
 
-export type Find9Error = Find9Errors[keyof Find9Errors];
+export type Find11Error = Find11Errors[keyof Find11Errors];
 
-export type Find9Responses = {
+export type Find11Responses = {
   /**
    * 조회 성공; 이력이 없으면 빈 목록
    */
   200: RetainedHistoryPage;
 };
 
-export type Find9Response = Find9Responses[keyof Find9Responses];
+export type Find11Response = Find11Responses[keyof Find11Responses];
 
 export type FindPendingData = {
   body?: never;
@@ -6965,14 +7420,14 @@ export type FindCandidatesResponses = {
 
 export type FindCandidatesResponse = FindCandidatesResponses[keyof FindCandidatesResponses];
 
-export type List7Data = {
+export type List8Data = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/admin/generations';
 };
 
-export type List7Errors = {
+export type List8Errors = {
   /**
    * STAFF_AUTHENTICATION_FAILED
    */
@@ -6983,16 +7438,16 @@ export type List7Errors = {
   500: ErrorResponse;
 };
 
-export type List7Error = List7Errors[keyof List7Errors];
+export type List8Error = List8Errors[keyof List8Errors];
 
-export type List7Responses = {
+export type List8Responses = {
   /**
    * 전체 기수 목록 조회 성공
    */
   200: AdminGenerationListResponse;
 };
 
-export type List7Response = List7Responses[keyof List7Responses];
+export type List8Response = List8Responses[keyof List8Responses];
 
 export type CandidatesData = {
   body?: never;
@@ -7030,7 +7485,7 @@ export type CandidatesResponses = {
 
 export type CandidatesResponse = CandidatesResponses[keyof CandidatesResponses];
 
-export type List8Data = {
+export type List9Data = {
   body?: never;
   path: {
     generationId: number;
@@ -7040,7 +7495,7 @@ export type List8Data = {
   url: '/api/admin/generations/{generationId}/sessions/{sessionId}/team-attendance-photos';
 };
 
-export type List8Errors = {
+export type List9Errors = {
   /**
    * STAFF_AUTHENTICATION_FAILED
    */
@@ -7055,18 +7510,18 @@ export type List8Errors = {
   503: ErrorResponse;
 };
 
-export type List8Error = List8Errors[keyof List8Errors];
+export type List9Error = List9Errors[keyof List9Errors];
 
-export type List8Responses = {
+export type List9Responses = {
   /**
    * 팀 사진 목록
    */
   200: TeamPhotoListResponse;
 };
 
-export type List8Response = List8Responses[keyof List8Responses];
+export type List9Response = List9Responses[keyof List9Responses];
 
-export type List9Data = {
+export type List10Data = {
   body?: never;
   path: {
     generationId: number;
@@ -7085,7 +7540,7 @@ export type List9Data = {
   url: '/api/admin/generations/{generationId}/sessions/{sessionId}/attendance';
 };
 
-export type List9Errors = {
+export type List10Errors = {
   /**
    * INVALID_ATTENDANCE_REQUEST. size는 양수여야 한다.
    */
@@ -7104,18 +7559,18 @@ export type List9Errors = {
   503: ErrorResponse;
 };
 
-export type List9Error = List9Errors[keyof List9Errors];
+export type List10Error = List10Errors[keyof List10Errors];
 
-export type List9Responses = {
+export type List10Responses = {
   /**
    * PLAYER 출석 목록. nextCursor는 추가 페이지가 있을 때 마지막 반환 membershipId이며 마지막 페이지에서는 null이다.
    */
   200: AdminAttendanceListResponse;
 };
 
-export type List9Response = List9Responses[keyof List9Responses];
+export type List10Response = List10Responses[keyof List10Responses];
 
-export type List10Data = {
+export type List11Data = {
   body?: never;
   path: {
     generationId: number;
@@ -7129,7 +7584,7 @@ export type List10Data = {
   url: '/api/admin/generations/{generationId}/roster-entries';
 };
 
-export type List10Errors = {
+export type List11Errors = {
   /**
    * INVALID_ROSTER_LIST_REQUEST
    */
@@ -7148,16 +7603,16 @@ export type List10Errors = {
   500: ErrorResponse;
 };
 
-export type List10Error = List10Errors[keyof List10Errors];
+export type List11Error = List11Errors[keyof List11Errors];
 
-export type List10Responses = {
+export type List11Responses = {
   /**
    * 조회 성공
    */
   200: GenerationRosterListResponse;
 };
 
-export type List10Response = List10Responses[keyof List10Responses];
+export type List11Response = List11Responses[keyof List11Responses];
 
 export type Recipients1Data = {
   body?: never;
@@ -7237,7 +7692,7 @@ export type Detail6Responses = {
 
 export type Detail6Response = Detail6Responses[keyof Detail6Responses];
 
-export type List11Data = {
+export type List12Data = {
   body?: never;
   path: {
     generationId: number;
@@ -7251,7 +7706,7 @@ export type List11Data = {
   url: '/api/admin/generations/{generationId}/members';
 };
 
-export type List11Errors = {
+export type List12Errors = {
   /**
    * INVALID_MEMBER_REQUEST|INVALID_MEMBER_CURSOR
    */
@@ -7274,16 +7729,16 @@ export type List11Errors = {
   503: ErrorResponse;
 };
 
-export type List11Error = List11Errors[keyof List11Errors];
+export type List12Error = List12Errors[keyof List12Errors];
 
-export type List11Responses = {
+export type List12Responses = {
   /**
    * 조회 성공
    */
   200: AdminMemberListResponse;
 };
 
-export type List11Response = List11Responses[keyof List11Responses];
+export type List12Response = List12Responses[keyof List12Responses];
 
 export type TeamOptionsData = {
   body?: never;
@@ -7320,7 +7775,7 @@ export type TeamOptionsResponses = {
 
 export type TeamOptionsResponse = TeamOptionsResponses[keyof TeamOptionsResponses];
 
-export type List12Data = {
+export type List13Data = {
   body?: never;
   path: {
     generationId: number;
@@ -7334,7 +7789,7 @@ export type List12Data = {
   url: '/api/admin/generations/{generationId}/attendance-statistics';
 };
 
-export type List12Errors = {
+export type List13Errors = {
   /**
    * INVALID_REQUEST
    */
@@ -7357,16 +7812,16 @@ export type List12Errors = {
   503: ErrorResponse;
 };
 
-export type List12Error = List12Errors[keyof List12Errors];
+export type List13Error = List13Errors[keyof List13Errors];
 
-export type List12Responses = {
+export type List13Responses = {
   /**
    * 조회 성공. 승인 회원이 없으면 items는 빈 배열
    */
   200: AdminAttendanceStatisticsListResponse;
 };
 
-export type List12Response = List12Responses[keyof List12Responses];
+export type List13Response = List13Responses[keyof List13Responses];
 
 export type PreviewData = {
   body?: never;
@@ -7409,7 +7864,7 @@ export type PreviewResponses = {
 
 export type PreviewResponse = PreviewResponses[keyof PreviewResponses];
 
-export type Read2Data = {
+export type Read3Data = {
   body?: never;
   path: {
     /**
@@ -7421,7 +7876,7 @@ export type Read2Data = {
   url: '/api/admin/gatherings/{gatheringId}/certification-status';
 };
 
-export type Read2Errors = {
+export type Read3Errors = {
   /**
    * INVALID_GATHERING_REQUEST
    */
@@ -7444,16 +7899,16 @@ export type Read2Errors = {
   503: ErrorResponse;
 };
 
-export type Read2Error = Read2Errors[keyof Read2Errors];
+export type Read3Error = Read3Errors[keyof Read3Errors];
 
-export type Read2Responses = {
+export type Read3Responses = {
   /**
    * 조회 성공
    */
   200: AdminGatheringCertificationResponse;
 };
 
-export type Read2Response = Read2Responses[keyof Read2Responses];
+export type Read3Response = Read3Responses[keyof Read3Responses];
 
 export type Detail7Data = {
   body?: never;

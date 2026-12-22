@@ -4,7 +4,7 @@ import {
   delete3Mutation,
   readInfiniteQueryKey,
   readPostQueryKey,
-  read1InfiniteQueryKey,
+  read2InfiniteQueryKey,
 } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 
@@ -19,7 +19,7 @@ export function useStudyCommentDelete(gatheringId: string, postId: string) {
       const path = { gatheringId, postId };
       void client.invalidateQueries({ queryKey: readInfiniteQueryKey({ path }) });
       void client.invalidateQueries({ queryKey: readPostQueryKey({ path }) });
-      void client.invalidateQueries({ queryKey: read1InfiniteQueryKey({ path: { gatheringId } }) });
+      void client.invalidateQueries({ queryKey: read2InfiniteQueryKey({ path: { gatheringId } }) });
     },
   });
 }

@@ -56,7 +56,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
   })) satisfies AppAfterpartyDetailResponse[];
   const factory = createMswHandlers({ baseUrl });
   return [
-    factory.pick.list4(() =>
+    factory.pick.list5(() =>
       HttpResponse.json({
         generations: [
           { generationId: 12, generationNumber: 29, generationName: '29기' },
@@ -86,7 +86,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
         })),
       }),
     ),
-    factory.pick.list6(({ request }) => {
+    factory.pick.list7(({ request }) => {
       const filter = new URL(request.url).searchParams.get('filter');
       const items = dinings
         .filter((item) => !filter || filter === 'ALL' || item.state === filter)

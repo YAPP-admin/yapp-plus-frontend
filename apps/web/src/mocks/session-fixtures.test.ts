@@ -19,9 +19,11 @@ it('홈의 출석 대상과 일정이 같은 정규 세션을 가리킨다', () 
   const { currentWeekFixture, scheduleFixture } = createSessionFixtures(
     Date.parse('2026-11-08T00:00:00+09:00'),
   );
-  const { attendanceStatus, canSubmitTeamPhoto, ...session } = currentWeekFixture.session;
+  const { attendanceStatus, attendanceDisplayStatus, canSubmitTeamPhoto, ...session } =
+    currentWeekFixture.session;
   const { endDate: _endDate, ...scheduleSession } = session;
   expect(attendanceStatus).toBe('AVAILABLE');
+  expect(attendanceDisplayStatus).toBeNull();
   expect(canSubmitTeamPhoto).toBe(false);
   expect(
     scheduleFixture.sessions.find(({ sessionId }) => sessionId === session.sessionId),

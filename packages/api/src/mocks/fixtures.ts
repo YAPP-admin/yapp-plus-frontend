@@ -479,6 +479,7 @@ export const currentWeek = {
     endTime: '18:00:00',
     type: 'REGULAR',
     location: '개발용 교육장',
+    attendanceDisplayStatus: null,
     attendanceStatus: 'AVAILABLE',
     canSubmitTeamPhoto: false,
   },

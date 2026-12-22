@@ -9,7 +9,7 @@ import {
 import { useFlow } from '@stackflow/react';
 import { ApiError } from '@yapp-plus/api';
 import {
-  read1InfiniteOptions,
+  read2InfiniteOptions,
   readPostQueryKey,
   zErrorResponse,
   type GatheringActivityResponse,
@@ -95,7 +95,7 @@ export function studyActivityOptions(
   gatheringId: string,
   apiOptions: ReturnType<typeof useNativeAuthSession>['apiOptions'],
 ) {
-  const generated = read1InfiniteOptions({ ...apiOptions, path: { gatheringId } });
+  const generated = read2InfiniteOptions({ ...apiOptions, path: { gatheringId } });
   return {
     ...generated,
     queryFn: generated.queryFn === skipToken ? undefined : generated.queryFn,

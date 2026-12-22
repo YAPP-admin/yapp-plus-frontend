@@ -11,6 +11,7 @@ import {
 
 import type {
   AcknowledgeResponses,
+  AddMemberResponses,
   ApproveData,
   ApproveResponses,
   AttendeesResponses,
@@ -44,6 +45,8 @@ import type {
   Create5Responses,
   Create6Data,
   Create6Responses,
+  Create7Data,
+  Create7Responses,
   CreateData,
   CreateResponses,
   CurrentWeekResponses,
@@ -67,6 +70,8 @@ import type {
   Edit2Responses,
   EditData,
   EditResponses,
+  Find10Responses,
+  Find11Responses,
   Find1Responses,
   Find2Responses,
   Find3Responses,
@@ -89,6 +94,7 @@ import type {
   List10Responses,
   List11Responses,
   List12Responses,
+  List13Responses,
   List1Responses,
   List2Responses,
   List3Responses,
@@ -119,6 +125,7 @@ import type {
   PreviewResponses,
   Read1Responses,
   Read2Responses,
+  Read3Responses,
   ReadPostResponses,
   ReadResponses,
   ReceiveData,
@@ -1163,6 +1170,54 @@ export function handleCorrect(
       const body = response?.body;
       if (body !== undefined) {
         return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleAddMemberResponse = {
+  body: AddMemberResponses[204];
+  status?: 204;
+};
+
+/**
+ * Handler for the `PUT /api/admin/gatherings/{gatheringId}/members/{userId}` operation.
+ */
+export function handleAddMember(
+  response?:
+    | HandleAddMemberResponse
+    | HttpResponseResolver<
+        {
+          gatheringId: string;
+          userId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.put<
+    {
+      gatheringId: string;
+      userId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings/:gatheringId/members/:userId`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return new HttpResponse(body, { status: response?.status ?? 204 });
       }
       if (options?.responseFallback === 'passthrough') {
         return;
@@ -2948,6 +3003,74 @@ export function handleCreate6(
   );
 }
 
+export type HandleList3Response = {
+  body: List3Responses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/admin/gatherings` operation.
+ */
+export function handleList3(
+  response?: HandleList3Response | HttpResponseResolver<never, never>,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<never, never>(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleCreate7Response = {
+  body: Create7Responses[201];
+  status?: 201;
+};
+
+/**
+ * Handler for the `POST /api/admin/gatherings` operation.
+ */
+export function handleCreate7(
+  response?: HandleCreate7Response | HttpResponseResolver<never, Create7Data['body']>,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.post<never, Create7Data['body']>(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 201 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
 export type HandleLoginResponse = {
   body: LoginResponses[200];
   status?: 200;
@@ -3616,6 +3739,52 @@ export function handleFind5(
   );
 }
 
+export type HandleRead1Response = {
+  body: Read1Responses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/sessions/{sessionId}/team-attendance-photos/feed` operation.
+ */
+export function handleRead1(
+  response?:
+    | HandleRead1Response
+    | HttpResponseResolver<
+        {
+          sessionId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<
+    {
+      sessionId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/:sessionId/team-attendance-photos/feed`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
 export type HandleFind6Response = {
   body: Find6Responses[200];
   status?: 200;
@@ -3650,16 +3819,50 @@ export function handleFind6(
   );
 }
 
-export type HandleList3Response = {
-  body: List3Responses[200];
+export type HandleFind7Response = {
+  body: Find7Responses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/sessions/current-week/team-attendance-photos` operation.
+ */
+export function handleFind7(
+  response?: HandleFind7Response | HttpResponseResolver<never, never>,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<never, never>(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/sessions/current-week/team-attendance-photos`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleList4Response = {
+  body: List4Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/posts` operation.
  */
-export function handleList3(
-  response?: HandleList3Response | HttpResponseResolver<never, never>,
+export function handleList4(
+  response?: HandleList4Response | HttpResponseResolver<never, never>,
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
@@ -3730,16 +3933,16 @@ export function handleDetail4(
   );
 }
 
-export type HandleList4Response = {
-  body: List4Responses[200];
+export type HandleList5Response = {
+  body: List5Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/generations` operation.
  */
-export function handleList4(
-  response?: HandleList4Response | HttpResponseResolver<never, never>,
+export function handleList5(
+  response?: HandleList5Response | HttpResponseResolver<never, never>,
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
@@ -3764,16 +3967,62 @@ export function handleList4(
   );
 }
 
-export type HandleFind7Response = {
-  body: Find7Responses[200];
+export type HandleFind8Response = {
+  body: Find8Responses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/generations/{generationId}/team-attendance-photos` operation.
+ */
+export function handleFind8(
+  response?:
+    | HandleFind8Response
+    | HttpResponseResolver<
+        {
+          generationId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<
+    {
+      generationId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/generations/:generationId/team-attendance-photos`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleFind9Response = {
+  body: Find9Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/generations/current/sessions` operation.
  */
-export function handleFind7(
-  response?: HandleFind7Response | HttpResponseResolver<never, never>,
+export function handleFind9(
+  response?: HandleFind9Response | HttpResponseResolver<never, never>,
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
@@ -3798,16 +4047,16 @@ export function handleFind7(
   );
 }
 
-export type HandleList5Response = {
-  body: List5Responses[200];
+export type HandleList6Response = {
+  body: List6Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/gatherings` operation.
  */
-export function handleList5(
-  response?: HandleList5Response | HttpResponseResolver<never, never>,
+export function handleList6(
+  response?: HandleList6Response | HttpResponseResolver<never, never>,
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
@@ -3878,17 +4127,17 @@ export function handleParticipants(
   );
 }
 
-export type HandleRead1Response = {
-  body: Read1Responses[200];
+export type HandleRead2Response = {
+  body: Read2Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/gatherings/{gatheringId}/activity` operation.
  */
-export function handleRead1(
+export function handleRead2(
   response?:
-    | HandleRead1Response
+    | HandleRead2Response
     | HttpResponseResolver<
         {
           gatheringId: string;
@@ -4162,16 +4411,16 @@ export function handleCurrentWeek(
   );
 }
 
-export type HandleFind8Response = {
-  body: Find8Responses[200];
+export type HandleFind10Response = {
+  body: Find10Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/attendance-history` operation.
  */
-export function handleFind8(
-  response?: HandleFind8Response | HttpResponseResolver<never, never>,
+export function handleFind10(
+  response?: HandleFind10Response | HttpResponseResolver<never, never>,
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
@@ -4230,16 +4479,16 @@ export function handleMinimum(
   );
 }
 
-export type HandleList6Response = {
-  body: List6Responses[200];
+export type HandleList7Response = {
+  body: List7Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/afterparties` operation.
  */
-export function handleList6(
-  response?: HandleList6Response | HttpResponseResolver<never, never>,
+export function handleList7(
+  response?: HandleList7Response | HttpResponseResolver<never, never>,
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
@@ -4546,17 +4795,17 @@ export function handleAttendees(
   );
 }
 
-export type HandleFind9Response = {
-  body: Find9Responses[200];
+export type HandleFind11Response = {
+  body: Find11Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/users/{userId}/retained-history` operation.
  */
-export function handleFind9(
+export function handleFind11(
   response?:
-    | HandleFind9Response
+    | HandleFind11Response
     | HttpResponseResolver<
         {
           userId: string;
@@ -4718,16 +4967,16 @@ export function handleFindCandidates(
   );
 }
 
-export type HandleList7Response = {
-  body: List7Responses[200];
+export type HandleList8Response = {
+  body: List8Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations` operation.
  */
-export function handleList7(
-  response?: HandleList7Response | HttpResponseResolver<never, never>,
+export function handleList8(
+  response?: HandleList8Response | HttpResponseResolver<never, never>,
   options?: RequestHandlerOptions,
 ): HttpHandler {
   return http.get<never, never>(
@@ -4798,17 +5047,17 @@ export function handleCandidates(
   );
 }
 
-export type HandleList8Response = {
-  body: List8Responses[200];
+export type HandleList9Response = {
+  body: List9Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/team-attendance-photos` operation.
  */
-export function handleList8(
+export function handleList9(
   response?:
-    | HandleList8Response
+    | HandleList9Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -4846,17 +5095,17 @@ export function handleList8(
   );
 }
 
-export type HandleList9Response = {
-  body: List9Responses[200];
+export type HandleList10Response = {
+  body: List10Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/attendance` operation.
  */
-export function handleList9(
+export function handleList10(
   response?:
-    | HandleList9Response
+    | HandleList10Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -4894,17 +5143,17 @@ export function handleList9(
   );
 }
 
-export type HandleList10Response = {
-  body: List10Responses[200];
+export type HandleList11Response = {
+  body: List11Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations/{generationId}/roster-entries` operation.
  */
-export function handleList10(
+export function handleList11(
   response?:
-    | HandleList10Response
+    | HandleList11Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -5036,17 +5285,17 @@ export function handleDetail6(
   );
 }
 
-export type HandleList11Response = {
-  body: List11Responses[200];
+export type HandleList12Response = {
+  body: List12Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations/{generationId}/members` operation.
  */
-export function handleList11(
+export function handleList12(
   response?:
-    | HandleList11Response
+    | HandleList12Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -5128,17 +5377,17 @@ export function handleTeamOptions(
   );
 }
 
-export type HandleList12Response = {
-  body: List12Responses[200];
+export type HandleList13Response = {
+  body: List13Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations/{generationId}/attendance-statistics` operation.
  */
-export function handleList12(
+export function handleList13(
   response?:
-    | HandleList12Response
+    | HandleList13Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -5220,17 +5469,17 @@ export function handlePreview(
   );
 }
 
-export type HandleRead2Response = {
-  body: Read2Responses[200];
+export type HandleRead3Response = {
+  body: Read3Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status` operation.
  */
-export function handleRead2(
+export function handleRead3(
   response?:
-    | HandleRead2Response
+    | HandleRead3Response
     | HttpResponseResolver<
         {
           gatheringId: string;
@@ -5560,6 +5809,10 @@ export type MswHandlerFactories = {
    */
   correct: typeof handleCorrect;
   /**
+   * Handler for the `PUT /api/admin/gatherings/{gatheringId}/members/{userId}` operation.
+   */
+  addMember: typeof handleAddMember;
+  /**
    * Handler for the `PUT /api/admin/afterparties/{afterpartyId}/recipients/{recipientId}/response` operation.
    */
   respond1: typeof handleRespond1;
@@ -5724,6 +5977,14 @@ export type MswHandlerFactories = {
    */
   create6: typeof handleCreate6;
   /**
+   * Handler for the `GET /api/admin/gatherings` operation.
+   */
+  list3: typeof handleList3;
+  /**
+   * Handler for the `POST /api/admin/gatherings` operation.
+   */
+  create7: typeof handleCreate7;
+  /**
    * Handler for the `POST /api/admin/auth/sessions` operation.
    */
   login: typeof handleLogin;
@@ -5784,13 +6045,21 @@ export type MswHandlerFactories = {
    */
   find5: typeof handleFind5;
   /**
+   * Handler for the `GET /api/sessions/{sessionId}/team-attendance-photos/feed` operation.
+   */
+  read1: typeof handleRead1;
+  /**
    * Handler for the `GET /api/sessions/current-week` operation.
    */
   find6: typeof handleFind6;
   /**
+   * Handler for the `GET /api/sessions/current-week/team-attendance-photos` operation.
+   */
+  find7: typeof handleFind7;
+  /**
    * Handler for the `GET /api/posts` operation.
    */
-  list3: typeof handleList3;
+  list4: typeof handleList4;
   /**
    * Handler for the `GET /api/posts/{postId}` operation.
    */
@@ -5798,15 +6067,19 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/generations` operation.
    */
-  list4: typeof handleList4;
+  list5: typeof handleList5;
+  /**
+   * Handler for the `GET /api/generations/{generationId}/team-attendance-photos` operation.
+   */
+  find8: typeof handleFind8;
   /**
    * Handler for the `GET /api/generations/current/sessions` operation.
    */
-  find7: typeof handleFind7;
+  find9: typeof handleFind9;
   /**
    * Handler for the `GET /api/gatherings` operation.
    */
-  list5: typeof handleList5;
+  list6: typeof handleList6;
   /**
    * Handler for the `GET /api/gatherings/{gatheringId}/participants` operation.
    */
@@ -5814,7 +6087,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/gatherings/{gatheringId}/activity` operation.
    */
-  read1: typeof handleRead1;
+  read2: typeof handleRead2;
   /**
    * Handler for the `GET /api/auth/oidc/kakao/callback` operation.
    */
@@ -5846,7 +6119,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/attendance-history` operation.
    */
-  find8: typeof handleFind8;
+  find10: typeof handleFind10;
   /**
    * Handler for the `GET /api/app-versions/minimum` operation.
    */
@@ -5854,7 +6127,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/afterparties` operation.
    */
-  list6: typeof handleList6;
+  list7: typeof handleList7;
   /**
    * Handler for the `GET /api/afterparties/{afterpartyId}` operation.
    */
@@ -5882,7 +6155,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/users/{userId}/retained-history` operation.
    */
-  find9: typeof handleFind9;
+  find11: typeof handleFind11;
   /**
    * Handler for the `GET /api/admin/membership-approvals` operation.
    */
@@ -5898,7 +6171,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations` operation.
    */
-  list7: typeof handleList7;
+  list8: typeof handleList8;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/team-member-candidates` operation.
    */
@@ -5906,15 +6179,15 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/team-attendance-photos` operation.
    */
-  list8: typeof handleList8;
+  list9: typeof handleList9;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/sessions/{sessionId}/attendance` operation.
    */
-  list9: typeof handleList9;
+  list10: typeof handleList10;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/roster-entries` operation.
    */
-  list10: typeof handleList10;
+  list11: typeof handleList11;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/posts/{postId}/recipients` operation.
    */
@@ -5926,7 +6199,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/members` operation.
    */
-  list11: typeof handleList11;
+  list12: typeof handleList12;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/member-team-options` operation.
    */
@@ -5934,7 +6207,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/attendance-statistics` operation.
    */
-  list12: typeof handleList12;
+  list13: typeof handleList13;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/afterparties/recipient-count` operation.
    */
@@ -5942,7 +6215,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status` operation.
    */
-  read2: typeof handleRead2;
+  read3: typeof handleRead3;
   /**
    * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}` operation.
    */
@@ -6003,6 +6276,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     update2: wrap(handleUpdate2),
     detail1: wrap(handleDetail1),
     correct: wrap(handleCorrect),
+    addMember: wrap(handleAddMember),
     respond1: wrap(handleRespond1),
     register1: wrap(handleRegister1),
     find1: wrap(handleFind1),
@@ -6044,6 +6318,8 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     presign2: wrap(handlePresign2),
     list2: wrap(handleList2),
     create6: wrap(handleCreate6),
+    list3: wrap(handleList3),
+    create7: wrap(handleCreate7),
     login: wrap(handleLogin),
     delete3: wrap(handleDelete3),
     edit1: wrap(handleEdit1),
@@ -6059,14 +6335,17 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     find3: wrap(handleFind3),
     find4: wrap(handleFind4),
     find5: wrap(handleFind5),
-    find6: wrap(handleFind6),
-    list3: wrap(handleList3),
-    detail4: wrap(handleDetail4),
-    list4: wrap(handleList4),
-    find7: wrap(handleFind7),
-    list5: wrap(handleList5),
-    participants: wrap(handleParticipants),
     read1: wrap(handleRead1),
+    find6: wrap(handleFind6),
+    find7: wrap(handleFind7),
+    list4: wrap(handleList4),
+    detail4: wrap(handleDetail4),
+    list5: wrap(handleList5),
+    find8: wrap(handleFind8),
+    find9: wrap(handleFind9),
+    list6: wrap(handleList6),
+    participants: wrap(handleParticipants),
+    read2: wrap(handleRead2),
     completeKakaoAuthorization: wrap(handleCompleteKakaoAuthorization),
     startKakaoAuthorization: wrap(handleStartKakaoAuthorization),
     completeGoogleAuthorization: wrap(handleCompleteGoogleAuthorization),
@@ -6074,31 +6353,31 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     startAppleAuthorization: wrap(handleStartAppleAuthorization),
     mine: wrap(handleMine),
     currentWeek: wrap(handleCurrentWeek),
-    find8: wrap(handleFind8),
+    find10: wrap(handleFind10),
     minimum: wrap(handleMinimum),
-    list6: wrap(handleList6),
+    list7: wrap(handleList7),
     detail5: wrap(handleDetail5),
     summary: wrap(handleSummary),
     recipients: wrap(handleRecipients),
     edit2: wrap(handleEdit2),
     participants1: wrap(handleParticipants1),
     attendees: wrap(handleAttendees),
-    find9: wrap(handleFind9),
+    find11: wrap(handleFind11),
     findPending: wrap(handleFindPending),
     findDetail: wrap(handleFindDetail),
     findCandidates: wrap(handleFindCandidates),
-    list7: wrap(handleList7),
-    candidates: wrap(handleCandidates),
     list8: wrap(handleList8),
+    candidates: wrap(handleCandidates),
     list9: wrap(handleList9),
     list10: wrap(handleList10),
+    list11: wrap(handleList11),
     recipients1: wrap(handleRecipients1),
     detail6: wrap(handleDetail6),
-    list11: wrap(handleList11),
-    teamOptions: wrap(handleTeamOptions),
     list12: wrap(handleList12),
+    teamOptions: wrap(handleTeamOptions),
+    list13: wrap(handleList13),
     preview: wrap(handlePreview),
-    read2: wrap(handleRead2),
+    read3: wrap(handleRead3),
     detail7: wrap(handleDetail7),
     groups: wrap(handleGroups),
     recipients2: wrap(handleRecipients2),
@@ -6123,8 +6402,8 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.respond1, overrides.respond1),
       invoke(pick.get, overrides.get),
       invoke(pick.start, overrides.start),
-      invoke(pick.list8, overrides.list8),
       invoke(pick.list9, overrides.list9),
+      invoke(pick.list10, overrides.list10),
       invoke(pick.recipients1, overrides.recipients1),
       invoke(pick.detail6, overrides.detail6),
       invoke(pick.unlike, overrides.unlike),
@@ -6140,6 +6419,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.update2, overrides.update2),
       invoke(pick.detail1, overrides.detail1),
       invoke(pick.correct, overrides.correct),
+      invoke(pick.addMember, overrides.addMember),
       invoke(pick.delete4, overrides.delete4),
       invoke(pick.detail2, overrides.detail2),
       invoke(pick.update3, overrides.update3),
@@ -6176,18 +6456,19 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.create5, overrides.create5),
       invoke(pick.list2, overrides.list2),
       invoke(pick.create6, overrides.create6),
-      invoke(pick.find9, overrides.find9),
+      invoke(pick.find11, overrides.find11),
       invoke(pick.findCandidates, overrides.findCandidates),
       invoke(pick.candidates, overrides.candidates),
-      invoke(pick.list10, overrides.list10),
       invoke(pick.list11, overrides.list11),
-      invoke(pick.teamOptions, overrides.teamOptions),
       invoke(pick.list12, overrides.list12),
-      invoke(pick.read2, overrides.read2),
+      invoke(pick.teamOptions, overrides.teamOptions),
+      invoke(pick.list13, overrides.list13),
+      invoke(pick.read3, overrides.read3),
       invoke(pick.groups, overrides.groups),
       invoke(pick.recipients2, overrides.recipients2),
       invoke(pick.presign, overrides.presign),
       invoke(pick.presign1, overrides.presign1),
+      invoke(pick.read1, overrides.read1),
       invoke(pick.delete, overrides.delete),
       invoke(pick.readPost, overrides.readPost),
       invoke(pick.edit, overrides.edit),
@@ -6197,6 +6478,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.login, overrides.login),
       invoke(pick.find4, overrides.find4),
       invoke(pick.find7, overrides.find7),
+      invoke(pick.find9, overrides.find9),
       invoke(pick.revoke, overrides.revoke),
       invoke(pick.detail3, overrides.detail3),
       invoke(pick.update4, overrides.update4),
@@ -6208,13 +6490,16 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.list, overrides.list),
       invoke(pick.create1, overrides.create1),
       invoke(pick.find5, overrides.find5),
+      invoke(pick.find8, overrides.find8),
       invoke(pick.participants, overrides.participants),
-      invoke(pick.read1, overrides.read1),
+      invoke(pick.read2, overrides.read2),
       invoke(pick.participants1, overrides.participants1),
       invoke(pick.attendees, overrides.attendees),
       invoke(pick.renew, overrides.renew),
       invoke(pick.history, overrides.history),
       invoke(pick.create2, overrides.create2),
+      invoke(pick.list3, overrides.list3),
+      invoke(pick.create7, overrides.create7),
       invoke(pick.withdraw, overrides.withdraw),
       invoke(pick.find3, overrides.find3),
       invoke(pick.find6, overrides.find6),
@@ -6222,18 +6507,18 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.currentWeek, overrides.currentWeek),
       invoke(pick.minimum, overrides.minimum),
       invoke(pick.findPending, overrides.findPending),
-      invoke(pick.list7, overrides.list7),
+      invoke(pick.list8, overrides.list8),
       invoke(pick.replace, overrides.replace),
       invoke(pick.detail4, overrides.detail4),
       invoke(pick.detail5, overrides.detail5),
       invoke(pick.register1, overrides.register1),
       invoke(pick.verify, overrides.verify),
       invoke(pick.submit1, overrides.submit1),
-      invoke(pick.list3, overrides.list3),
       invoke(pick.list4, overrides.list4),
       invoke(pick.list5, overrides.list5),
-      invoke(pick.find8, overrides.find8),
       invoke(pick.list6, overrides.list6),
+      invoke(pick.find10, overrides.find10),
+      invoke(pick.list7, overrides.list7),
     ];
   };
   return { all, pick };

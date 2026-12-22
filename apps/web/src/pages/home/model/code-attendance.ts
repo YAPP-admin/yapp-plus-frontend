@@ -16,7 +16,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
-  find8QueryKey,
+  find10QueryKey,
   mineQueryKey,
   verifyMutation,
   verifyMutationKey,
@@ -242,7 +242,7 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
     },
     onSuccess: (_result, _variables, context) => {
       recordSubmission(true, context);
-      for (const queryKey of [options.queryKey, find8QueryKey(), mineQueryKey()]) {
+      for (const queryKey of [options.queryKey, find10QueryKey(), mineQueryKey()]) {
         void client.invalidateQueries({ queryKey });
       }
     },

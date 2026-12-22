@@ -5,7 +5,7 @@ import { VStack } from '@seed-design/react';
 import { useActivity, useActivityParams, useFlow } from '@stackflow/react';
 import { useSuspenseInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
-import { read1InfiniteQueryKey } from '@yapp-plus/api/generated';
+import { read2InfiniteQueryKey } from '@yapp-plus/api/generated';
 import { ActionButton, SnackbarProvider } from '@yapp-plus/ui';
 import { isAuthenticationError, useNativeAuthSession } from '@/features/auth';
 import { MoimPostReactions } from '@/features/moim-post';
@@ -86,7 +86,7 @@ function MissingPost({ gatheringId, onBack, deleted }: Props & { deleted?: boole
   useEffect(() => {
     if (deleted) {
       void client.invalidateQueries({
-        queryKey: read1InfiniteQueryKey({ path: { gatheringId } }),
+        queryKey: read2InfiniteQueryKey({ path: { gatheringId } }),
         refetchType: 'none',
       });
     }

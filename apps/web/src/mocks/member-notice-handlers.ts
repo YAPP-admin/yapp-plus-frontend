@@ -114,7 +114,7 @@ export function createMemberNoticeHandlers(
   });
   const { pick } = createMswHandlers({ baseUrl });
   return [
-    pick.list3(async ({ request }) => {
+    pick.list4(async ({ request }) => {
       const url = new URL(request.url);
       const cursor = url.searchParams.get('cursor');
       const type = url.searchParams.get('type') ?? 'ALL';

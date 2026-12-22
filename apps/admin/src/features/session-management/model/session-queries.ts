@@ -10,9 +10,9 @@ import { ApiError } from '@yapp-plus/api';
 import {
   get,
   find2Options,
-  list9InfiniteOptions,
-  list8,
-  list12Options,
+  list10InfiniteOptions,
+  list9,
+  list13Options,
   badge,
   decide,
   detail6Options,
@@ -103,7 +103,7 @@ export const sessionsQueryOptions = (generationId: number) => {
 };
 
 export const memberScoresQueryOptions = (generationId: number) => {
-  const options = list12Options({ path: { generationId } });
+  const options = list13Options({ path: { generationId } });
   return queryOptions({
     ...options,
     retry: false,
@@ -439,7 +439,7 @@ function toMemberViewModel(
 
 export const sessionAttendanceQueryOptions = (generationId: number, sessionId: string) => {
   const path = { generationId, sessionId: Number(sessionId) };
-  const generated = list9InfiniteOptions({ path, query: { size: '50' } });
+  const generated = list10InfiniteOptions({ path, query: { size: '50' } });
   return {
     ...generated,
     // 생성 타입에는 skipToken도 포함되지만 Suspense는 함수 queryFn만 허용합니다.
@@ -756,7 +756,7 @@ export const teamReviewsApiQueryOptions = (generationId: number, sessionId: stri
     queryKey: ['admin', 'generations', String(generationId), 'sessions', sessionId, 'team-reviews'],
     retry: false,
     queryFn: async ({ signal }) => {
-      const response = await list8({
+      const response = await list9({
         path: { generationId, sessionId: Number(sessionId) },
         signal,
         throwOnError: true,

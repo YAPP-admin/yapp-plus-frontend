@@ -103,7 +103,7 @@ export const createSessionHandlers = (
             : currentWeek.session,
       }),
     ),
-    pick.find7(async () => {
+    pick.find9(async () => {
       if (scheduleState === 'loading') {
         await delay(5_000);
       }

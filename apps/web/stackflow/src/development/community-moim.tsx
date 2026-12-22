@@ -9,7 +9,7 @@ import {
   useSuspenseInfiniteQuery,
 } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
-import { list5InfiniteOptions, type GatheringCardResponse } from '@yapp-plus/api/generated';
+import { list6InfiniteOptions, type GatheringCardResponse } from '@yapp-plus/api/generated';
 import { ActionButton, Snackbar, SnackbarProvider, Text, useSnackbarAdapter } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
 import {
@@ -158,7 +158,7 @@ function CommunityMoimList(props: {
 }) {
   const { apiOptions } = useNativeAuthSession();
   const client = useQueryClient();
-  const generated = list5InfiniteOptions({
+  const generated = list6InfiniteOptions({
     ...apiOptions,
     query: { filter: props.filter === 'all' ? 'ALL' : 'GATHERING' },
   });

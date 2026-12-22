@@ -10,6 +10,7 @@ import {
 import { client } from '../client.gen';
 import {
   acknowledge,
+  addMember,
   approve,
   attendees,
   authenticateApple,
@@ -32,6 +33,7 @@ import {
   create4,
   create5,
   create6,
+  create7,
   currentWeek,
   decide,
   delete_,
@@ -52,6 +54,8 @@ import {
   edit2,
   find,
   find1,
+  find10,
+  find11,
   find2,
   find3,
   find4,
@@ -74,6 +78,7 @@ import {
   list10,
   list11,
   list12,
+  list13,
   list2,
   list3,
   list4,
@@ -98,6 +103,7 @@ import {
   read,
   read1,
   read2,
+  read3,
   readPost,
   receive,
   recipients,
@@ -137,6 +143,9 @@ import type {
   AcknowledgeData,
   AcknowledgeError,
   AcknowledgeResponse,
+  AddMemberData,
+  AddMemberError,
+  AddMemberResponse,
   ApproveData,
   ApproveError,
   ApproveResponse,
@@ -194,6 +203,9 @@ import type {
   Create6Data,
   Create6Error,
   Create6Response,
+  Create7Data,
+  Create7Error,
+  Create7Response,
   CreateData,
   CreateError,
   CreateResponse,
@@ -251,6 +263,12 @@ import type {
   EditData,
   EditError,
   EditResponse,
+  Find10Data,
+  Find10Error,
+  Find10Response,
+  Find11Data,
+  Find11Error,
+  Find11Response,
   Find1Data,
   Find1Error,
   Find1Response,
@@ -317,6 +335,9 @@ import type {
   List12Data,
   List12Error,
   List12Response,
+  List13Data,
+  List13Error,
+  List13Response,
   List1Data,
   List1Error,
   List1Response,
@@ -388,6 +409,9 @@ import type {
   Read2Data,
   Read2Error,
   Read2Response,
+  Read3Data,
+  Read3Error,
+  Read3Response,
   ReadData,
   ReadError,
   ReadPostData,
@@ -1084,6 +1108,35 @@ export const correctMutation = (
       return data;
     },
     mutationKey: correctMutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const addMemberMutationKey = (options?: Partial<Options<AddMemberData>>) =>
+  createMutationKey('addMember', options);
+
+/**
+ * 어드민 소모임 멤버 추가
+ *
+ * COM-03·MEM-05. 모집 중 또는 활동 중에 대상 회원을 추가한다.
+ */
+export const addMemberMutation = (
+  options?: Partial<Options<AddMemberData>>,
+): UseMutationOptions<AddMemberResponse, AddMemberError, Options<AddMemberData>> => {
+  const mutationOptions: UseMutationOptions<
+    AddMemberResponse,
+    AddMemberError,
+    Options<AddMemberData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await addMember({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: addMemberMutationKey(options),
   };
   return mutationOptions;
 };
@@ -2375,6 +2428,95 @@ export const create6Mutation = (
   return mutationOptions;
 };
 
+export const list3QueryKey = (options: Options<List3Data>) => createQueryKey('list3', options);
+
+/**
+ * 어드민 소모임 목록 조회
+ *
+ * Staff 계정이 선택 기수를 대상으로 지정했거나 대상 기수가 없는 소모임을 20건씩 조회한다. 운영 중 탭은 활동 중이 모집 중보다 먼저 오며 각 그룹은 생성 시각·ID 내림차순이다. 종료 탭은 종료·반려를 생성 시각·ID 내림차순으로 반환한다. 이름 검색은 양쪽 탭 집계에 반영하며 목록에는 선택한 탭의 결과만 반환한다.
+ */
+export const list3Options = (options: Options<List3Data>) =>
+  queryOptions<List3Response, List3Error, List3Response, ReturnType<typeof list3QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await list3({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: list3QueryKey(options),
+  });
+
+export const list3InfiniteQueryKey = (options: Options<List3Data>): QueryKey<Options<List3Data>> =>
+  createQueryKey('list3', options, true);
+
+/**
+ * 어드민 소모임 목록 조회
+ *
+ * Staff 계정이 선택 기수를 대상으로 지정했거나 대상 기수가 없는 소모임을 20건씩 조회한다. 운영 중 탭은 활동 중이 모집 중보다 먼저 오며 각 그룹은 생성 시각·ID 내림차순이다. 종료 탭은 종료·반려를 생성 시각·ID 내림차순으로 반환한다. 이름 검색은 양쪽 탭 집계에 반영하며 목록에는 선택한 탭의 결과만 반환한다.
+ */
+export const list3InfiniteOptions = (options: Options<List3Data>) => {
+  const opts = infiniteQueryOptions<
+    List3Response,
+    List3Error,
+    InfiniteData<List3Response>,
+    QueryKey<Options<List3Data>>,
+    string | Pick<QueryKey<Options<List3Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<QueryKey<Options<List3Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+          typeof pageParam === 'object'
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await list3({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: list3InfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const create7MutationKey = (options?: Partial<Options<Create7Data>>) =>
+  createMutationKey('create7', options);
+
+/**
+ * 어드민 소모임 생성
+ *
+ * COM-03·MEM-05. 모임장 한 명으로 모집을 시작한다.
+ */
+export const create7Mutation = (
+  options?: Partial<Options<Create7Data>>,
+): UseMutationOptions<Create7Response, Create7Error, Options<Create7Data>> => {
+  const mutationOptions: UseMutationOptions<Create7Response, Create7Error, Options<Create7Data>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await create7({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: create7MutationKey(options),
+  };
+  return mutationOptions;
+};
+
 export const loginMutationKey = (options?: Partial<Options<LoginData>>) =>
   createMutationKey('login', options);
 
@@ -2813,6 +2955,27 @@ export const find5Options = (options: Options<Find5Data>) =>
     queryKey: find5QueryKey(options),
   });
 
+export const read1QueryKey = (options: Options<Read1Data>) => createQueryKey('read1', options);
+
+/**
+ * 팀 세션의 주차별 인증 사진 상세 피드 조회
+ *
+ * 가입 승인된 현재 활동 기수 PLAYER·STAFF가 이미 시작한 세션을 조회한다. 운영진이 승인한 사진만 업로드 시각·사진 ID 내림차순으로 반환한다. 승인 사진이 없으면 items는 빈 배열이다. 응답은 Cache-Control: no-store.
+ */
+export const read1Options = (options: Options<Read1Data>) =>
+  queryOptions<Read1Response, Read1Error, Read1Response, ReturnType<typeof read1QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await read1({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: read1QueryKey(options),
+  });
+
 export const find6QueryKey = (options?: Options<Find6Data>) => createQueryKey('find6', options);
 
 /**
@@ -2834,17 +2997,17 @@ export const find6Options = (options?: Options<Find6Data>) =>
     queryKey: find6QueryKey(options),
   });
 
-export const list3QueryKey = (options?: Options<List3Data>) => createQueryKey('list3', options);
+export const find7QueryKey = (options?: Options<Find7Data>) => createQueryKey('find7', options);
 
 /**
- * 열람 가능한 공지 목록 조회
+ * 이번 주 팀 세션 인증 현황 조회
  *
- * 전체 기수에서 현재 열람 가능한 글을 게시 시각과 ID 역순으로 20개씩 조회한다. 권한이 변하면 첫 페이지부터 다시 조회한다.
+ * KST 일~토에 시작한 TEAM 세션 중 진행 중인 세션 우선, 없으면 가장 최근에 종료된 세션을 조회한다. 가입 승인된 해당 기수 PLAYER와 STAFF만 접근할 수 있다. 삭제되지 않은 팀을 ID 오름차순으로 반환한다.
  */
-export const list3Options = (options?: Options<List3Data>) =>
-  queryOptions<List3Response, List3Error, List3Response, ReturnType<typeof list3QueryKey>>({
+export const find7Options = (options?: Options<Find7Data>) =>
+  queryOptions<Find7Response, Find7Error, Find7Response, ReturnType<typeof find7QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list3({
+      const { data } = await find7({
         ...options,
         ...queryKey[0],
         signal,
@@ -2852,30 +3015,51 @@ export const list3Options = (options?: Options<List3Data>) =>
       });
       return data;
     },
-    queryKey: list3QueryKey(options),
+    queryKey: find7QueryKey(options),
   });
 
-export const list3InfiniteQueryKey = (options?: Options<List3Data>): QueryKey<Options<List3Data>> =>
-  createQueryKey('list3', options, true);
+export const list4QueryKey = (options?: Options<List4Data>) => createQueryKey('list4', options);
 
 /**
  * 열람 가능한 공지 목록 조회
  *
  * 전체 기수에서 현재 열람 가능한 글을 게시 시각과 ID 역순으로 20개씩 조회한다. 권한이 변하면 첫 페이지부터 다시 조회한다.
  */
-export const list3InfiniteOptions = (options?: Options<List3Data>) => {
+export const list4Options = (options?: Options<List4Data>) =>
+  queryOptions<List4Response, List4Error, List4Response, ReturnType<typeof list4QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await list4({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: list4QueryKey(options),
+  });
+
+export const list4InfiniteQueryKey = (options?: Options<List4Data>): QueryKey<Options<List4Data>> =>
+  createQueryKey('list4', options, true);
+
+/**
+ * 열람 가능한 공지 목록 조회
+ *
+ * 전체 기수에서 현재 열람 가능한 글을 게시 시각과 ID 역순으로 20개씩 조회한다. 권한이 변하면 첫 페이지부터 다시 조회한다.
+ */
+export const list4InfiniteOptions = (options?: Options<List4Data>) => {
   const opts = infiniteQueryOptions<
-    List3Response,
-    List3Error,
-    InfiniteData<List3Response>,
-    QueryKey<Options<List3Data>>,
-    string | Pick<QueryKey<Options<List3Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    List4Response,
+    List4Error,
+    InfiniteData<List4Response>,
+    QueryKey<Options<List4Data>>,
+    string | Pick<QueryKey<Options<List4Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
-        const page: Pick<QueryKey<Options<List3Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+        const page: Pick<QueryKey<Options<List4Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
           typeof pageParam === 'object'
             ? pageParam
             : {
@@ -2884,7 +3068,7 @@ export const list3InfiniteOptions = (options?: Options<List3Data>) => {
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await list3({
+        const { data } = await list4({
           ...options,
           ...params,
           signal,
@@ -2892,7 +3076,7 @@ export const list3InfiniteOptions = (options?: Options<List3Data>) => {
         });
         return data;
       },
-      queryKey: list3InfiniteQueryKey(options),
+      queryKey: list4InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -2920,54 +3104,12 @@ export const detail4Options = (options: Options<Detail4Data>) =>
     queryKey: detail4QueryKey(options),
   });
 
-export const list4QueryKey = (options?: Options<List4Data>) => createQueryKey('list4', options);
+export const list5QueryKey = (options?: Options<List5Data>) => createQueryKey('list5', options);
 
 /**
  * 앱 전체 기수 목록 조회
  *
  * 승인된 앱 사용자에게 소속과 활동 기간에 관계없이 과거·현재·미래의 전체 기수를 번호 내림차순으로 반환한다. 페이지네이션 없이 반환하며, 등록된 기수가 없으면 빈 배열이다.
- */
-export const list4Options = (options?: Options<List4Data>) =>
-  queryOptions<List4Response, List4Error, List4Response, ReturnType<typeof list4QueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list4({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: list4QueryKey(options),
-  });
-
-export const find7QueryKey = (options?: Options<Find7Data>) => createQueryKey('find7', options);
-
-/**
- * 현재 기수 전체 세션 일정 조회
- *
- * 로그인 사용자의 소속 기수와 무관하게 현재 활동 중인 기수의 세션 일정을 모두 조회한다.
- */
-export const find7Options = (options?: Options<Find7Data>) =>
-  queryOptions<Find7Response, Find7Error, Find7Response, ReturnType<typeof find7QueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await find7({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: find7QueryKey(options),
-  });
-
-export const list5QueryKey = (options?: Options<List5Data>) => createQueryKey('list5', options);
-
-/**
- * 앱 모임 목록 조회
- *
- * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에는 모집 중·진행 중만 포함하며 진행 중은 CLOSED(마감)로 표시한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
  */
 export const list5Options = (options?: Options<List5Data>) =>
   queryOptions<List5Response, List5Error, List5Response, ReturnType<typeof list5QueryKey>>({
@@ -2983,27 +3125,90 @@ export const list5Options = (options?: Options<List5Data>) =>
     queryKey: list5QueryKey(options),
   });
 
-export const list5InfiniteQueryKey = (options?: Options<List5Data>): QueryKey<Options<List5Data>> =>
-  createQueryKey('list5', options, true);
+export const find8QueryKey = (options: Options<Find8Data>) => createQueryKey('find8', options);
+
+/**
+ * 현재 활동 기수의 팀 세션별 승인 사진 모아보기
+ *
+ * 해당 기수의 승인된 PLAYER·STAFF만 조회한다. 시작한 TEAM 세션을 시작 최신순으로, 운영진이 최종 승인한 사진을 승인 최신순으로 제공한다. 승인 사진이 없으면 세션 제목과 photos: []를 반환한다.
+ */
+export const find8Options = (options: Options<Find8Data>) =>
+  queryOptions<Find8Response, Find8Error, Find8Response, ReturnType<typeof find8QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await find8({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: find8QueryKey(options),
+  });
+
+export const find9QueryKey = (options?: Options<Find9Data>) => createQueryKey('find9', options);
+
+/**
+ * 현재 기수 전체 세션 일정 조회
+ *
+ * 로그인 사용자의 소속 기수와 무관하게 현재 활동 중인 기수의 세션 일정을 모두 조회한다.
+ */
+export const find9Options = (options?: Options<Find9Data>) =>
+  queryOptions<Find9Response, Find9Error, Find9Response, ReturnType<typeof find9QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await find9({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: find9QueryKey(options),
+  });
+
+export const list6QueryKey = (options?: Options<List6Data>) => createQueryKey('list6', options);
 
 /**
  * 앱 모임 목록 조회
  *
  * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에는 모집 중·진행 중만 포함하며 진행 중은 CLOSED(마감)로 표시한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
  */
-export const list5InfiniteOptions = (options?: Options<List5Data>) => {
+export const list6Options = (options?: Options<List6Data>) =>
+  queryOptions<List6Response, List6Error, List6Response, ReturnType<typeof list6QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await list6({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: list6QueryKey(options),
+  });
+
+export const list6InfiniteQueryKey = (options?: Options<List6Data>): QueryKey<Options<List6Data>> =>
+  createQueryKey('list6', options, true);
+
+/**
+ * 앱 모임 목록 조회
+ *
+ * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에는 모집 중·진행 중만 포함하며 진행 중은 CLOSED(마감)로 표시한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
+ */
+export const list6InfiniteOptions = (options?: Options<List6Data>) => {
   const opts = infiniteQueryOptions<
-    List5Response,
-    List5Error,
-    InfiniteData<List5Response>,
-    QueryKey<Options<List5Data>>,
-    string | Pick<QueryKey<Options<List5Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    List6Response,
+    List6Error,
+    InfiniteData<List6Response>,
+    QueryKey<Options<List6Data>>,
+    string | Pick<QueryKey<Options<List6Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
-        const page: Pick<QueryKey<Options<List5Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+        const page: Pick<QueryKey<Options<List6Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
           typeof pageParam === 'object'
             ? pageParam
             : {
@@ -3012,7 +3217,7 @@ export const list5InfiniteOptions = (options?: Options<List5Data>) => {
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await list5({
+        const { data } = await list6({
           ...options,
           ...params,
           signal,
@@ -3020,7 +3225,7 @@ export const list5InfiniteOptions = (options?: Options<List5Data>) => {
         });
         return data;
       },
-      queryKey: list5InfiniteQueryKey(options),
+      queryKey: list6InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -3053,17 +3258,17 @@ export const participantsOptions = (options: Options<ParticipantsData>) =>
     queryKey: participantsQueryKey(options),
   });
 
-export const read1QueryKey = (options: Options<Read1Data>) => createQueryKey('read1', options);
+export const read2QueryKey = (options: Options<Read2Data>) => createQueryKey('read2', options);
 
 /**
  * 소모임 활동 기록과 인증 글 조회
  *
  * COM-03·MEM-05. 승인·미탈퇴 사용자가 활동 중이거나 종료된 소모임을 열람한다. 주차 기준은 한국 시간이다. 주차 요약은 매 페이지 제공되며 삭제된 글·댓글은 집계에서 제외한다.
  */
-export const read1Options = (options: Options<Read1Data>) =>
-  queryOptions<Read1Response, Read1Error, Read1Response, ReturnType<typeof read1QueryKey>>({
+export const read2Options = (options: Options<Read2Data>) =>
+  queryOptions<Read2Response, Read2Error, Read2Response, ReturnType<typeof read2QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await read1({
+      const { data } = await read2({
         ...options,
         ...queryKey[0],
         signal,
@@ -3071,30 +3276,30 @@ export const read1Options = (options: Options<Read1Data>) =>
       });
       return data;
     },
-    queryKey: read1QueryKey(options),
+    queryKey: read2QueryKey(options),
   });
 
-export const read1InfiniteQueryKey = (options: Options<Read1Data>): QueryKey<Options<Read1Data>> =>
-  createQueryKey('read1', options, true);
+export const read2InfiniteQueryKey = (options: Options<Read2Data>): QueryKey<Options<Read2Data>> =>
+  createQueryKey('read2', options, true);
 
 /**
  * 소모임 활동 기록과 인증 글 조회
  *
  * COM-03·MEM-05. 승인·미탈퇴 사용자가 활동 중이거나 종료된 소모임을 열람한다. 주차 기준은 한국 시간이다. 주차 요약은 매 페이지 제공되며 삭제된 글·댓글은 집계에서 제외한다.
  */
-export const read1InfiniteOptions = (options: Options<Read1Data>) => {
+export const read2InfiniteOptions = (options: Options<Read2Data>) => {
   const opts = infiniteQueryOptions<
-    Read1Response,
-    Read1Error,
-    InfiniteData<Read1Response>,
-    QueryKey<Options<Read1Data>>,
-    string | Pick<QueryKey<Options<Read1Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    Read2Response,
+    Read2Error,
+    InfiniteData<Read2Response>,
+    QueryKey<Options<Read2Data>>,
+    string | Pick<QueryKey<Options<Read2Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
-        const page: Pick<QueryKey<Options<Read1Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+        const page: Pick<QueryKey<Options<Read2Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
           typeof pageParam === 'object'
             ? pageParam
             : {
@@ -3103,7 +3308,7 @@ export const read1InfiniteOptions = (options: Options<Read1Data>) => {
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await read1({
+        const { data } = await read2({
           ...options,
           ...params,
           signal,
@@ -3111,7 +3316,7 @@ export const read1InfiniteOptions = (options: Options<Read1Data>) => {
         });
         return data;
       },
-      queryKey: read1InfiniteQueryKey(options),
+      queryKey: read2InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -3304,17 +3509,17 @@ export const currentWeekOptions = (options?: Options<CurrentWeekData>) =>
     queryKey: currentWeekQueryKey(options),
   });
 
-export const find8QueryKey = (options?: Options<Find8Data>) => createQueryKey('find8', options);
+export const find10QueryKey = (options?: Options<Find10Data>) => createQueryKey('find10', options);
 
 /**
  * 현재 기수 본인 출석 이력과 세션 진행 요약 조회
  *
  * 현재 기수 PLAYER의 시작된 세션만 최신순으로 조회한다. 현재 기수 또는 PLAYER 자격이 없으면 빈 이력과 0/0 요약을 반환한다. 운영진 정정 또는 자동 판정에 따른 상세 출결 상태를 반환한다. 지각과 조퇴가 함께 있으면 두 값을 반환한다.
  */
-export const find8Options = (options?: Options<Find8Data>) =>
-  queryOptions<Find8Response, Find8Error, Find8Response, ReturnType<typeof find8QueryKey>>({
+export const find10Options = (options?: Options<Find10Data>) =>
+  queryOptions<Find10Response, Find10Error, Find10Response, ReturnType<typeof find10QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await find8({
+      const { data } = await find10({
         ...options,
         ...queryKey[0],
         signal,
@@ -3322,30 +3527,31 @@ export const find8Options = (options?: Options<Find8Data>) =>
       });
       return data;
     },
-    queryKey: find8QueryKey(options),
+    queryKey: find10QueryKey(options),
   });
 
-export const find8InfiniteQueryKey = (options?: Options<Find8Data>): QueryKey<Options<Find8Data>> =>
-  createQueryKey('find8', options, true);
+export const find10InfiniteQueryKey = (
+  options?: Options<Find10Data>,
+): QueryKey<Options<Find10Data>> => createQueryKey('find10', options, true);
 
 /**
  * 현재 기수 본인 출석 이력과 세션 진행 요약 조회
  *
  * 현재 기수 PLAYER의 시작된 세션만 최신순으로 조회한다. 현재 기수 또는 PLAYER 자격이 없으면 빈 이력과 0/0 요약을 반환한다. 운영진 정정 또는 자동 판정에 따른 상세 출결 상태를 반환한다. 지각과 조퇴가 함께 있으면 두 값을 반환한다.
  */
-export const find8InfiniteOptions = (options?: Options<Find8Data>) => {
+export const find10InfiniteOptions = (options?: Options<Find10Data>) => {
   const opts = infiniteQueryOptions<
-    Find8Response,
-    Find8Error,
-    InfiniteData<Find8Response>,
-    QueryKey<Options<Find8Data>>,
-    string | Pick<QueryKey<Options<Find8Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    Find10Response,
+    Find10Error,
+    InfiniteData<Find10Response>,
+    QueryKey<Options<Find10Data>>,
+    string | Pick<QueryKey<Options<Find10Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
-        const page: Pick<QueryKey<Options<Find8Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+        const page: Pick<QueryKey<Options<Find10Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
           typeof pageParam === 'object'
             ? pageParam
             : {
@@ -3354,7 +3560,7 @@ export const find8InfiniteOptions = (options?: Options<Find8Data>) => {
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await find8({
+        const { data } = await find10({
           ...options,
           ...params,
           signal,
@@ -3362,7 +3568,7 @@ export const find8InfiniteOptions = (options?: Options<Find8Data>) => {
         });
         return data;
       },
-      queryKey: find8InfiniteQueryKey(options),
+      queryKey: find10InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -3390,17 +3596,17 @@ export const minimumOptions = (options: Options<MinimumData>) =>
     queryKey: minimumQueryKey(options),
   });
 
-export const list6QueryKey = (options?: Options<List6Data>) => createQueryKey('list6', options);
+export const list7QueryKey = (options?: Options<List7Data>) => createQueryKey('list7', options);
 
 /**
  * 앱 뒤풀이 목록
  *
  * ALL/OPEN/CLOSED 필터. CLOSED는 ENDED 포함. 뒤풀이 시각·ID 내림차순으로 최대 20건. 커서는 같은 사용자·범위·필터에서 사용한다. 페이지 사이 상태나 조회 권한 변경에 따른 중복·누락을 허용한다.
  */
-export const list6Options = (options?: Options<List6Data>) =>
-  queryOptions<List6Response, List6Error, List6Response, ReturnType<typeof list6QueryKey>>({
+export const list7Options = (options?: Options<List7Data>) =>
+  queryOptions<List7Response, List7Error, List7Response, ReturnType<typeof list7QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list6({
+      const { data } = await list7({
         ...options,
         ...queryKey[0],
         signal,
@@ -3408,30 +3614,30 @@ export const list6Options = (options?: Options<List6Data>) =>
       });
       return data;
     },
-    queryKey: list6QueryKey(options),
+    queryKey: list7QueryKey(options),
   });
 
-export const list6InfiniteQueryKey = (options?: Options<List6Data>): QueryKey<Options<List6Data>> =>
-  createQueryKey('list6', options, true);
+export const list7InfiniteQueryKey = (options?: Options<List7Data>): QueryKey<Options<List7Data>> =>
+  createQueryKey('list7', options, true);
 
 /**
  * 앱 뒤풀이 목록
  *
  * ALL/OPEN/CLOSED 필터. CLOSED는 ENDED 포함. 뒤풀이 시각·ID 내림차순으로 최대 20건. 커서는 같은 사용자·범위·필터에서 사용한다. 페이지 사이 상태나 조회 권한 변경에 따른 중복·누락을 허용한다.
  */
-export const list6InfiniteOptions = (options?: Options<List6Data>) => {
+export const list7InfiniteOptions = (options?: Options<List7Data>) => {
   const opts = infiniteQueryOptions<
-    List6Response,
-    List6Error,
-    InfiniteData<List6Response>,
-    QueryKey<Options<List6Data>>,
-    string | Pick<QueryKey<Options<List6Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    List7Response,
+    List7Error,
+    InfiniteData<List7Response>,
+    QueryKey<Options<List7Data>>,
+    string | Pick<QueryKey<Options<List7Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
-        const page: Pick<QueryKey<Options<List6Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+        const page: Pick<QueryKey<Options<List7Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
           typeof pageParam === 'object'
             ? pageParam
             : {
@@ -3440,7 +3646,7 @@ export const list6InfiniteOptions = (options?: Options<List6Data>) => {
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await list6({
+        const { data } = await list7({
           ...options,
           ...params,
           signal,
@@ -3448,7 +3654,7 @@ export const list6InfiniteOptions = (options?: Options<List6Data>) => {
         });
         return data;
       },
-      queryKey: list6InfiniteQueryKey(options),
+      queryKey: list7InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -3741,17 +3947,17 @@ export const attendeesInfiniteOptions = (options: Options<AttendeesData>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const find9QueryKey = (options: Options<Find9Data>) => createQueryKey('find9', options);
+export const find11QueryKey = (options: Options<Find11Data>) => createQueryKey('find11', options);
 
 /**
  * 탈퇴 사용자 보존 사유 이력 조회
  *
  * 인증된 운영진이 현행 ATTENDANCE_SUBMISSION 사전보고·심사·가입 신청·출결·팀 사진 판단의 원문 사유를 시간순으로 조회한다. 구형 출결 보고 구조는 조회하지 않는다. 이름·전화번호·OIDC 식별자는 제공하지 않는다.
  */
-export const find9Options = (options: Options<Find9Data>) =>
-  queryOptions<Find9Response, Find9Error, Find9Response, ReturnType<typeof find9QueryKey>>({
+export const find11Options = (options: Options<Find11Data>) =>
+  queryOptions<Find11Response, Find11Error, Find11Response, ReturnType<typeof find11QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await find9({
+      const { data } = await find11({
         ...options,
         ...queryKey[0],
         signal,
@@ -3759,30 +3965,31 @@ export const find9Options = (options: Options<Find9Data>) =>
       });
       return data;
     },
-    queryKey: find9QueryKey(options),
+    queryKey: find11QueryKey(options),
   });
 
-export const find9InfiniteQueryKey = (options: Options<Find9Data>): QueryKey<Options<Find9Data>> =>
-  createQueryKey('find9', options, true);
+export const find11InfiniteQueryKey = (
+  options: Options<Find11Data>,
+): QueryKey<Options<Find11Data>> => createQueryKey('find11', options, true);
 
 /**
  * 탈퇴 사용자 보존 사유 이력 조회
  *
  * 인증된 운영진이 현행 ATTENDANCE_SUBMISSION 사전보고·심사·가입 신청·출결·팀 사진 판단의 원문 사유를 시간순으로 조회한다. 구형 출결 보고 구조는 조회하지 않는다. 이름·전화번호·OIDC 식별자는 제공하지 않는다.
  */
-export const find9InfiniteOptions = (options: Options<Find9Data>) => {
+export const find11InfiniteOptions = (options: Options<Find11Data>) => {
   const opts = infiniteQueryOptions<
-    Find9Response,
-    Find9Error,
-    InfiniteData<Find9Response>,
-    QueryKey<Options<Find9Data>>,
-    string | Pick<QueryKey<Options<Find9Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    Find11Response,
+    Find11Error,
+    InfiniteData<Find11Response>,
+    QueryKey<Options<Find11Data>>,
+    string | Pick<QueryKey<Options<Find11Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
-        const page: Pick<QueryKey<Options<Find9Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+        const page: Pick<QueryKey<Options<Find11Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
           typeof pageParam === 'object'
             ? pageParam
             : {
@@ -3791,7 +3998,7 @@ export const find9InfiniteOptions = (options: Options<Find9Data>) => {
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await find9({
+        const { data } = await find11({
           ...options,
           ...params,
           signal,
@@ -3799,7 +4006,7 @@ export const find9InfiniteOptions = (options: Options<Find9Data>) => {
         });
         return data;
       },
-      queryKey: find9InfiniteQueryKey(options),
+      queryKey: find11InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -3931,17 +4138,17 @@ export const findCandidatesOptions = (options: Options<FindCandidatesData>) =>
     queryKey: findCandidatesQueryKey(options),
   });
 
-export const list7QueryKey = (options?: Options<List7Data>) => createQueryKey('list7', options);
+export const list8QueryKey = (options?: Options<List8Data>) => createQueryKey('list8', options);
 
 /**
  * 관리 가능한 전체 기수 목록 조회
  *
  * STAFF는 별도 기수 소속 제한 없이 과거·현재·미래 전체 기수를 조회한다. 기수 번호·ID 내림차순이며 생성일 및 활동 여부로 제한하지 않는다. 페이지네이션 없이 반환하고, 등록된 기수가 없으면 빈 배열을 반환한다. 클라이언트는 첫 항목을 기본 기수로 선택할 수 있다.
  */
-export const list7Options = (options?: Options<List7Data>) =>
-  queryOptions<List7Response, List7Error, List7Response, ReturnType<typeof list7QueryKey>>({
+export const list8Options = (options?: Options<List8Data>) =>
+  queryOptions<List8Response, List8Error, List8Response, ReturnType<typeof list8QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list7({
+      const { data } = await list8({
         ...options,
         ...queryKey[0],
         signal,
@@ -3949,7 +4156,7 @@ export const list7Options = (options?: Options<List7Data>) =>
       });
       return data;
     },
-    queryKey: list7QueryKey(options),
+    queryKey: list8QueryKey(options),
   });
 
 export const candidatesQueryKey = (options: Options<CandidatesData>) =>
@@ -3979,33 +4186,12 @@ export const candidatesOptions = (options: Options<CandidatesData>) =>
     queryKey: candidatesQueryKey(options),
   });
 
-export const list8QueryKey = (options: Options<List8Data>) => createQueryKey('list8', options);
+export const list9QueryKey = (options: Options<List9Data>) => createQueryKey('list9', options);
 
 /**
  * 팀 출석 사진 및 전체 팀원 보고 조회
  *
  * 모든 Staff가 기수·세션의 전체 사진과 제출 당시 팀원·최신 종류별 보고를 조회한다. 사진은 제출 시각·ID 내림차순, 팀원은 membershipId 오름차순이다. 사진이 없으면 items는 빈 배열이며 6개월이 지난 사진의 readUrl은 null이다.
- */
-export const list8Options = (options: Options<List8Data>) =>
-  queryOptions<List8Response, List8Error, List8Response, ReturnType<typeof list8QueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list8({
-        ...options,
-        ...queryKey[0],
-        signal,
-        throwOnError: true,
-      });
-      return data;
-    },
-    queryKey: list8QueryKey(options),
-  });
-
-export const list9QueryKey = (options: Options<List9Data>) => createQueryKey('list9', options);
-
-/**
- * 세션 출석 현황 조회
- *
- * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. attendanceRegistered는 출결 행 존재 여부이며, status는 기존 형식과 호환된다. scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
  */
 export const list9Options = (options: Options<List9Data>) =>
   queryOptions<List9Response, List9Error, List9Response, ReturnType<typeof list9QueryKey>>({
@@ -4021,55 +4207,12 @@ export const list9Options = (options: Options<List9Data>) =>
     queryKey: list9QueryKey(options),
   });
 
-export const list9InfiniteQueryKey = (options: Options<List9Data>): QueryKey<Options<List9Data>> =>
-  createQueryKey('list9', options, true);
+export const list10QueryKey = (options: Options<List10Data>) => createQueryKey('list10', options);
 
 /**
  * 세션 출석 현황 조회
  *
  * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. attendanceRegistered는 출결 행 존재 여부이며, status는 기존 형식과 호환된다. scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
- */
-export const list9InfiniteOptions = (options: Options<List9Data>) => {
-  const opts = infiniteQueryOptions<
-    List9Response,
-    List9Error,
-    InfiniteData<List9Response>,
-    QueryKey<Options<List9Data>>,
-    number | Pick<QueryKey<Options<List9Data>>[0], 'body' | 'headers' | 'path' | 'query'>
-  >(
-    // @ts-ignore
-    {
-      queryFn: async ({ pageParam, queryKey, signal }) => {
-        // @ts-ignore
-        const page: Pick<QueryKey<Options<List9Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
-          typeof pageParam === 'object'
-            ? pageParam
-            : {
-                query: {
-                  cursor: pageParam,
-                },
-              };
-        const params = createInfiniteParams(queryKey, page);
-        const { data } = await list9({
-          ...options,
-          ...params,
-          signal,
-          throwOnError: true,
-        });
-        return data;
-      },
-      queryKey: list9InfiniteQueryKey(options),
-    },
-  );
-  return opts as Omit<typeof opts, 'initialData'>;
-};
-
-export const list10QueryKey = (options: Options<List10Data>) => createQueryKey('list10', options);
-
-/**
- * 기수의 사용 가능한 사전 명단 조회
- *
- * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
  */
 export const list10Options = (options: Options<List10Data>) =>
   queryOptions<List10Response, List10Error, List10Response, ReturnType<typeof list10QueryKey>>({
@@ -4090,9 +4233,9 @@ export const list10InfiniteQueryKey = (
 ): QueryKey<Options<List10Data>> => createQueryKey('list10', options, true);
 
 /**
- * 기수의 사용 가능한 사전 명단 조회
+ * 세션 출석 현황 조회
  *
- * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
+ * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. attendanceRegistered는 출결 행 존재 여부이며, status는 기존 형식과 호환된다. scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
  */
 export const list10InfiniteOptions = (options: Options<List10Data>) => {
   const opts = infiniteQueryOptions<
@@ -4100,7 +4243,7 @@ export const list10InfiniteOptions = (options: Options<List10Data>) => {
     List10Error,
     InfiniteData<List10Response>,
     QueryKey<Options<List10Data>>,
-    string | Pick<QueryKey<Options<List10Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    number | Pick<QueryKey<Options<List10Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
@@ -4124,6 +4267,71 @@ export const list10InfiniteOptions = (options: Options<List10Data>) => {
         return data;
       },
       queryKey: list10InfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, 'initialData'>;
+};
+
+export const list11QueryKey = (options: Options<List11Data>) => createQueryKey('list11', options);
+
+/**
+ * 기수의 사용 가능한 사전 명단 조회
+ *
+ * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
+ */
+export const list11Options = (options: Options<List11Data>) =>
+  queryOptions<List11Response, List11Error, List11Response, ReturnType<typeof list11QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await list11({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: list11QueryKey(options),
+  });
+
+export const list11InfiniteQueryKey = (
+  options: Options<List11Data>,
+): QueryKey<Options<List11Data>> => createQueryKey('list11', options, true);
+
+/**
+ * 기수의 사용 가능한 사전 명단 조회
+ *
+ * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
+ */
+export const list11InfiniteOptions = (options: Options<List11Data>) => {
+  const opts = infiniteQueryOptions<
+    List11Response,
+    List11Error,
+    InfiniteData<List11Response>,
+    QueryKey<Options<List11Data>>,
+    string | Pick<QueryKey<Options<List11Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<QueryKey<Options<List11Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+          typeof pageParam === 'object'
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await list11({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: list11InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -4225,17 +4433,17 @@ export const detail6Options = (options: Options<Detail6Data>) =>
     queryKey: detail6QueryKey(options),
   });
 
-export const list11QueryKey = (options: Options<List11Data>) => createQueryKey('list11', options);
+export const list12QueryKey = (options: Options<List12Data>) => createQueryKey('list12', options);
 
 /**
  * 기수 회원 목록
  *
  * 승인되고 탈퇴하지 않은 회원. 이름은 완전 일치, 필터는 AND. 가입 시각·회원 ID 역순, 20개 커서 페이지. 출석 점수는 해당 기수 PLAYER 이력이 없으면 null.
  */
-export const list11Options = (options: Options<List11Data>) =>
-  queryOptions<List11Response, List11Error, List11Response, ReturnType<typeof list11QueryKey>>({
+export const list12Options = (options: Options<List12Data>) =>
+  queryOptions<List12Response, List12Error, List12Response, ReturnType<typeof list12QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list11({
+      const { data } = await list12({
         ...options,
         ...queryKey[0],
         signal,
@@ -4243,31 +4451,31 @@ export const list11Options = (options: Options<List11Data>) =>
       });
       return data;
     },
-    queryKey: list11QueryKey(options),
+    queryKey: list12QueryKey(options),
   });
 
-export const list11InfiniteQueryKey = (
-  options: Options<List11Data>,
-): QueryKey<Options<List11Data>> => createQueryKey('list11', options, true);
+export const list12InfiniteQueryKey = (
+  options: Options<List12Data>,
+): QueryKey<Options<List12Data>> => createQueryKey('list12', options, true);
 
 /**
  * 기수 회원 목록
  *
  * 승인되고 탈퇴하지 않은 회원. 이름은 완전 일치, 필터는 AND. 가입 시각·회원 ID 역순, 20개 커서 페이지. 출석 점수는 해당 기수 PLAYER 이력이 없으면 null.
  */
-export const list11InfiniteOptions = (options: Options<List11Data>) => {
+export const list12InfiniteOptions = (options: Options<List12Data>) => {
   const opts = infiniteQueryOptions<
-    List11Response,
-    List11Error,
-    InfiniteData<List11Response>,
-    QueryKey<Options<List11Data>>,
-    string | Pick<QueryKey<Options<List11Data>>[0], 'body' | 'headers' | 'path' | 'query'>
+    List12Response,
+    List12Error,
+    InfiniteData<List12Response>,
+    QueryKey<Options<List12Data>>,
+    string | Pick<QueryKey<Options<List12Data>>[0], 'body' | 'headers' | 'path' | 'query'>
   >(
     // @ts-ignore
     {
       queryFn: async ({ pageParam, queryKey, signal }) => {
         // @ts-ignore
-        const page: Pick<QueryKey<Options<List11Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
+        const page: Pick<QueryKey<Options<List12Data>>[0], 'body' | 'headers' | 'path' | 'query'> =
           typeof pageParam === 'object'
             ? pageParam
             : {
@@ -4276,7 +4484,7 @@ export const list11InfiniteOptions = (options: Options<List11Data>) => {
                 },
               };
         const params = createInfiniteParams(queryKey, page);
-        const { data } = await list11({
+        const { data } = await list12({
           ...options,
           ...params,
           signal,
@@ -4284,7 +4492,7 @@ export const list11InfiniteOptions = (options: Options<List11Data>) => {
         });
         return data;
       },
-      queryKey: list11InfiniteQueryKey(options),
+      queryKey: list12InfiniteQueryKey(options),
     },
   );
   return opts as Omit<typeof opts, 'initialData'>;
@@ -4317,17 +4525,17 @@ export const teamOptionsOptions = (options: Options<TeamOptionsData>) =>
     queryKey: teamOptionsQueryKey(options),
   });
 
-export const list12QueryKey = (options: Options<List12Data>) => createQueryKey('list12', options);
+export const list13QueryKey = (options: Options<List13Data>) => createQueryKey('list13', options);
 
 /**
  * 기수별 출석 통계 조회
  *
  * 승인된 비탈퇴 회원 전체 또는 일치 Position을 페이지 없이 조회한다. 현재 저장된 마감 감점만 반영한다.
  */
-export const list12Options = (options: Options<List12Data>) =>
-  queryOptions<List12Response, List12Error, List12Response, ReturnType<typeof list12QueryKey>>({
+export const list13Options = (options: Options<List13Data>) =>
+  queryOptions<List13Response, List13Error, List13Response, ReturnType<typeof list13QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await list12({
+      const { data } = await list13({
         ...options,
         ...queryKey[0],
         signal,
@@ -4335,7 +4543,7 @@ export const list12Options = (options: Options<List12Data>) =>
       });
       return data;
     },
-    queryKey: list12QueryKey(options),
+    queryKey: list13QueryKey(options),
   });
 
 export const previewQueryKey = (options: Options<PreviewData>) =>
@@ -4360,17 +4568,17 @@ export const previewOptions = (options: Options<PreviewData>) =>
     queryKey: previewQueryKey(options),
   });
 
-export const read2QueryKey = (options: Options<Read2Data>) => createQueryKey('read2', options);
+export const read3QueryKey = (options: Options<Read3Data>) => createQueryKey('read3', options);
 
 /**
  * 진행 중인 소모임의 주차별 인증 현황 조회
  *
  * COM-03·MEM-05·ADM-01. 모든 백오피스 Staff가 선택 기수와 관계없이 활동 중인 소모임 한 곳을 조회한다.
  */
-export const read2Options = (options: Options<Read2Data>) =>
-  queryOptions<Read2Response, Read2Error, Read2Response, ReturnType<typeof read2QueryKey>>({
+export const read3Options = (options: Options<Read3Data>) =>
+  queryOptions<Read3Response, Read3Error, Read3Response, ReturnType<typeof read3QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await read2({
+      const { data } = await read3({
         ...options,
         ...queryKey[0],
         signal,
@@ -4378,7 +4586,7 @@ export const read2Options = (options: Options<Read2Data>) =>
       });
       return data;
     },
-    queryKey: read2QueryKey(options),
+    queryKey: read3QueryKey(options),
   });
 
 export const detail7QueryKey = (options: Options<Detail7Data>) =>

@@ -8,7 +8,7 @@ import type * as PhotoBridge from '@yapp-plus/app-bridge/web';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { list4QueryKey } from '@yapp-plus/api/generated';
+import { list5QueryKey } from '@yapp-plus/api/generated';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { SettlementCreatePage } from './settlement-create-page';
@@ -83,7 +83,7 @@ it('기수 조회 오류를 복구해도 등록 초안을 유지한다', async (
   server.use(
     http.get(`${apiBaseUrl}/api/generations`, () => new HttpResponse(null, { status: 503 })),
   );
-  act(() => client.removeQueries({ queryKey: list4QueryKey() }));
+  act(() => client.removeQueries({ queryKey: list5QueryKey() }));
   await user.click(screen.getByRole('button', { name: '뒤로가기' }));
   expect(await screen.findByText('정산 후보를 불러오지 못했어요.')).toBeVisible();
   server.use(

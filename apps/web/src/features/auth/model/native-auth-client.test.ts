@@ -2,9 +2,9 @@ import {
   detail4,
   detail4Options,
   find6,
-  find7,
+  find9,
   find6Options,
-  find7Options,
+  find9Options,
 } from '@yapp-plus/api/generated';
 import type { AuthResult, AuthSession } from '@yapp-plus/app-bridge';
 import { http, HttpResponse } from 'msw';
@@ -53,7 +53,7 @@ beforeEach(() => {
   controller = new AbortController();
 });
 
-it.each([find6, find7])(
+it.each([find6, find9])(
   '401에서 native 갱신 후 원래 SDK 조회만 한 번 재시도한다',
   async (request) => {
     const tokens: (string | null)[] = [];
@@ -286,9 +286,9 @@ const sessionQueries = [
   },
   {
     name: '일정',
-    options: find7Options,
+    options: find9Options,
     fetch: (client: QueryClient, auth: AuthSession) =>
-      client.fetchQuery(find7Options(nativeAuthClientOptions(auth))),
+      client.fetchQuery(find9Options(nativeAuthClientOptions(auth))),
   },
   {
     name: '공지 상세',
