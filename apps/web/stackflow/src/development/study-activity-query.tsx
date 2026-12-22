@@ -136,6 +136,9 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
   );
   const activity = (
     <StudyActivity
+      onEditPost={
+        active ? (postId) => flow.push('StudyCertEdit', { gatheringId, postId }) : undefined
+      }
       onDeletePost={active ? deletion.onDeletePost : undefined}
       deletingPostId={deletion.deletingPostId}
       studyId={gatheringId}

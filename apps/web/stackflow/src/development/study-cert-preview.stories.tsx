@@ -66,6 +66,18 @@ export const Edit: Story = {
   ),
 };
 
+export const EditDraft: Story = {
+  name: '인증 수정 · 본문 선택 및 저장 준비 중',
+  render: () => (
+    <StudyCertEditPage
+      post={{ ...studyActivityPostsFixture[1], body: '' }}
+      weeks={certificationWeeks}
+      requirements={{ minPhotos: 1, bodyRequired: false }}
+      onCancel={() => {}}
+    />
+  ),
+};
+
 export const EditDisabled: Story = {
   name: '내 인증 · 삭제만 허용',
   render: () => (
