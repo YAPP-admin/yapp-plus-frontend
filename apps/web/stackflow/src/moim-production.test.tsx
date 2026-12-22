@@ -76,6 +76,7 @@ it.each(SESSION_RESULTS)(
     for (const path of [
       '/gatherings/7',
       '/gatherings/7/posts/3',
+      '/gatherings/7/posts/3/edit',
       '/dev/moim',
       '/dev/moim/missing',
       '/dev/moim/studies/preview-study',

@@ -166,5 +166,8 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite, uploadOri
       delete active.photos;
     }
   }
-  return { mutateAsync, isPending: mutation.isPending, error: mutation.error };
+  function clearUploaded() {
+    draft.current?.uploaded.clear();
+  }
+  return { mutateAsync, clearUploaded, isPending: mutation.isPending, error: mutation.error };
 }

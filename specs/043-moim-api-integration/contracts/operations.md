@@ -22,7 +22,7 @@
 | `DELETE /api/gatherings/{gatheringId}/posts/{postId}/comments/{commentId}`  | 204 본문 없음                                   | [YAP-229](https://linear.app/yappplus/issue/YAP-229) 댓글 삭제      | 227 · 종료 제한과 `canDelete` 확인                        |
 | `DELETE /api/gatherings/{gatheringId}/posts/{postId}`                       | 204 본문 없음                                   | [YAP-230](https://linear.app/yappplus/issue/YAP-230) 인증 글 삭제   | 225 · 현재 참여·작성자·활동 상태 판정 확인                |
 | `POST /api/gatherings/{gatheringId}/posts/{postId}/photo-uploads`           | 201 `GatheringPhotoReservationResponse`         | [YAP-231](https://linear.app/yappplus/issue/YAP-231) 수정 사진 예약 | 225 · 수정 권한과 서명 업로드 허용 범위 확인              |
-| `PUT /api/gatherings/{gatheringId}/posts/{postId}`                          | 204 본문 없음                                   | [YAP-232](https://linear.app/yappplus/issue/YAP-232) 인증 글 수정   | 231 · 수정 권한 확인, 주차 변경 확정 전 원래 주차 유지    |
+| `PUT /api/gatherings/{gatheringId}/posts/{postId}`                          | 204 본문 없음                                   | [YAP-232](https://linear.app/yappplus/issue/YAP-232) 인증 글 수정   | 231 · 현재 참여 중인 작성자, 현재·지난 주차 허용          |
 | `GET /api/admin/gatherings/{gatheringId}/certification-status`              | 200 `AdminGatheringCertificationResponse`       | [YAP-233](https://linear.app/yappplus/issue/YAP-233) 인증 현황      | 221 · ADM-01의 선택 기수와 Staff 접근 범위 확인           |
 | `GET /api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}` | 200 `AdminGatheringCertificationDetailResponse` | [YAP-234](https://linear.app/yappplus/issue/YAP-234) 주차 상세      | 233 · 현황과 동일한 접근 조건 확인                        |
 

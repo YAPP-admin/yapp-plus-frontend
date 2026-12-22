@@ -12,6 +12,7 @@ it.skipIf(!MOIM_PREVIEW_BUILD_ENABLED)('개발 웹 빌드는 모임 검수 경�
       'MoimPreview',
       'StudyDetail',
       'StudyCertDetail',
+      'StudyCertEdit',
       'StudyDetailPreview',
       'StudyCertComposePreview',
       'StudyCertDetailPreview',

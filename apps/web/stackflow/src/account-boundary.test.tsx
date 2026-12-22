@@ -931,7 +931,9 @@ it.each(
     { status: 'SIGNED_OUT' },
     { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus: 'PENDING' },
   ].flatMap((result) =>
-    ['/gatherings/7?tab=activity', '/gatherings/7/posts/3'].map((path) => ({ result, path })),
+    ['/gatherings/7?tab=activity', '/gatherings/7/posts/3', '/gatherings/7/posts/3/edit'].map(
+      (path) => ({ result, path }),
+    ),
   ),
 )(
   '소모임 $path 직접 진입 시 $result.status 상태에서 보호된 데이터를 요청하지 않는다',

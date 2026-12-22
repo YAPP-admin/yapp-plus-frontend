@@ -61,6 +61,7 @@ declare module '@stackflow/config' {
     MoimPreview: EmptyActivityParams;
     StudyDetail: { gatheringId: string; tab?: 'participants' | 'activity' };
     StudyCertDetail: { gatheringId: string; postId: string };
+    StudyCertEdit: { gatheringId: string; postId: string };
     StudyDetailPreview: {
       studyId: string;
       tab?: 'participants' | 'activity';
@@ -104,6 +105,15 @@ export const activityComponents = {
     import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
       ? import('./development/study-cert-detail-activity').then(({ StudyCertDetailActivity }) => ({
           default: StudyCertDetailActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  StudyCertEdit: lazy<Register['StudyCertEdit']>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/study-cert-edit-activity').then(({ StudyCertEditActivity }) => ({
+          default: StudyCertEditActivity,
         }))
       : import('./activities/activities').then(({ NotFoundActivity }) => ({
           default: NotFoundActivity,
@@ -353,6 +363,17 @@ function studyParents(source?: string) {
     { activityName: 'MoimPreview' as const, activityParams: {} },
   ];
 }
+
+function certificationParents(gatheringId: string) {
+  return [
+    ...studyParents('community'),
+    {
+      activityName: 'StudyDetail' as const,
+      activityParams: { gatheringId, tab: 'activity' as const },
+    },
+  ];
+}
+
 function activityParents(studyId = '', source?: string) {
   return [
     ...studyParents(source),
@@ -513,16 +534,19 @@ export const stackflowConfig = defineConfig({
             name: 'StudyCertDetail' as const,
             route: {
               path: '/gatherings/:gatheringId/posts/:postId',
-              defaultHistory: initialHistory(({ gatheringId = '' }) => {
-                const parents = studyParents('community');
-                return [
-                  ...parents,
-                  {
-                    activityName: 'StudyDetail' as const,
-                    activityParams: { gatheringId, tab: 'activity' as const },
-                  },
-                ];
-              }),
+              defaultHistory: initialHistory(({ gatheringId = '' }) =>
+                certificationParents(gatheringId),
+              ),
+            },
+          },
+          {
+            name: 'StudyCertEdit' as const,
+            route: {
+              path: '/gatherings/:gatheringId/posts/:postId/edit',
+              defaultHistory: initialHistory(({ gatheringId = '', postId = '' }) => [
+                ...certificationParents(gatheringId),
+                { activityName: 'StudyCertDetail', activityParams: { gatheringId, postId } },
+              ]),
             },
           },
           {
