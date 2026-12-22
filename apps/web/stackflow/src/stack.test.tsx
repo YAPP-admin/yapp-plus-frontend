@@ -276,6 +276,7 @@ afterEach(async () => {
   }
   vi.restoreAllMocks();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   window.history.replaceState({}, '', '/');
 });
@@ -1478,13 +1479,20 @@ it('알 수 없는 커뮤니티 탭은 뒤풀이를 기본으로 사용한다', 
 
 it('프로덕션 뒤풀이 상세 직접 진입도 목록으로 복귀한다', async () => {
   vi.stubEnv('DEV', false);
-  window.history.replaceState({}, '', '/dining/1');
-  renderStack({ native: true });
+  window.history.replaceState({}, '', '/dining/1?source=home_banner');
+  const events: AnalyticsEvent[] = [];
+  renderStack({ native: true, reducedMotion: true, capture: (event) => events.push(event) });
   const detail = await waitForTopHeading('참석 여부');
+  const views = () => events.filter((event) => event.name === 'dining_viewed');
+  await waitFor(() => expect(views()).toHaveLength(1));
+  expect(views()[0]?.properties).not.toHaveProperty('source');
   await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/dining'));
   expect(screen.getByRole('tab', { name: '커뮤니티' })).toBeVisible();
   expect(screen.getByRole('tab', { name: '홈' })).toBeVisible();
+  await userEvent.click(await screen.findByRole('heading', { name: '세션 뒤풀이' }));
+  await waitFor(() => expect(views().at(-1)?.properties?.source).toBe('community_list'));
+  expect(window.location.search).toBe('');
 });
 
 it('회식 신청 직접 진입은 실제 상세를 조회하고 뒤로가면 부모 상세로 복귀한다', async () => {
@@ -1536,12 +1544,37 @@ it('운영에서는 정산 개발 화면을 노출하지 않는다', async () =>
 it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다시 누르면 응답 결과를 보여준다', async () => {
   vi.stubEnv('DEV', false);
   vi.stubEnv('VITE_API_MOCKING', 'false');
-  renderStack({ native: true, reducedMotion: true });
+  const events: AnalyticsEvent[] = [];
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(private notify: (entries: { intersectionRatio: number }[]) => void) {}
+      observe(target: Element) {
+        if (target.matches('a')) {
+          this.notify([{ intersectionRatio: 1 }]);
+        }
+      }
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  renderStack({
+    native: true,
+    reducedMotion: true,
+    staleTime: Infinity,
+    capture: (event) => {
+      if (event.name.startsWith('dining_')) {
+        events.push(event);
+        throw new Error('분석 전송 실패');
+      }
+    },
+  });
   const banner = await screen.findByRole(
     'link',
     { name: '세션 뒤풀이 투표하기' },
     { timeout: 5000 },
   );
+  expect(banner.getAttribute('href')?.replace(/\/$/, '')).toBe('/dining/1');
   banner.focus();
   await userEvent.keyboard('{Enter}');
   await waitFor(() => expect(window.location.pathname).toBe('/dining/1'));
@@ -1549,6 +1582,25 @@ it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다
   await userEvent.click(detail.getByRole('radio', { name: '참석' }));
   await userEvent.click(detail.getByRole('button', { name: '제출하기' }));
   expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
+  expect(events.map((event) => event.name)).toEqual([
+    'dining_banner_viewed',
+    'dining_banner_clicked',
+    'dining_viewed',
+    'dining_rsvp_submitted',
+  ]);
+  expect(events[2]?.properties).toEqual({
+    dining_id: '1',
+    source: 'home_banner',
+    survey_status: 'OPEN',
+    has_responded: false,
+    can_respond: true,
+  });
+  expect(events[3]?.properties).toEqual({
+    dining_id: '1',
+    response: 'ATTENDING',
+    is_edit: false,
+    hours_before_close: expect.any(Number),
+  });
   await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/'));
   await userEvent.click(await screen.findByRole('link', { name: '세션 뒤풀이 투표하기' }));
@@ -1556,6 +1608,15 @@ it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다
   expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
   expect(detail.queryByRole('button', { name: '제출하기' })).not.toBeInTheDocument();
   expect(detail.getByRole('link', { name: '수정' })).toBeVisible();
+  expect(
+    events
+      .filter((event) => event.name === 'dining_banner_viewed')
+      .map((event) => event.properties),
+  ).toEqual([
+    { dining_id: '1', has_responded: false },
+    { dining_id: '1', has_responded: true },
+  ]);
+  expect(events.filter((event) => event.name === 'dining_rsvp_submitted')).toHaveLength(1);
 });
 
 it('홈 회식 배너는 기존 상세로 이동하고 뒤로가면 홈 미리보기로 돌아온다', async () => {

@@ -199,28 +199,15 @@ export { HomePage } from './ui/home-page';
 
 페이지 전용 이벤트는 `pages/<화면>/model`에 둡니다. 순수 함수의 반환 타입에 이벤트 이름과
 필수 속성을 명시합니다. 입력은 이미 검증된 조회 결과에서 필요한 필드만 받습니다.
-뒤풀이 상세에서는 서버의 조사 상태를 그대로 쓰고, 알 수 없는 진입 경로는 생략합니다.
+[뒤풀이 상세](../apps/web/src/pages/dining/model/dining-analytics.ts)는 서버 조사 상태와 본인 응답을 사용하고, 출처는 실제 링크에서 전달한 값만 허용합니다.
+조회 성공과 오류 처리가 끝난 위치에 `useDiningExposure(query.data, source)`를 연결합니다.
 
 ```ts
-type DiningExposureInput = Required<Pick<AppAfterpartyDetailResponse, 'afterpartyId' | 'state'>>;
-type DiningViewedEvent = {
-  name: 'dining_viewed';
-  properties: { dining_id: string; survey_status: DiningExposureInput['state'] };
-};
-
-function createDiningViewedEvent(dining: DiningExposureInput): DiningViewedEvent {
-  return {
-    name: 'dining_viewed',
-    properties: { dining_id: String(dining.afterpartyId), survey_status: dining.state },
-  };
-}
-
-function useDiningExposure(dining: DiningExposureInput) {
-  useScreenExposure(() => createDiningViewedEvent(dining));
+function useDiningExposure(dining: DiningExposureInput, source?: DiningSource) {
+  useScreenExposure(() => createDiningViewedEvent(dining, Date.now(), source));
 }
 ```
 
-화면에서는 조회 성공과 오류 처리가 끝난 위치에 `useDiningExposure(query.data)`를 연결합니다.
 `useScreenExposure`가 화면 활성 상태와 앱 전면 상태를 구독합니다. 같은 구간의 재조회는
 추가로 기록하지 않고, 다음 노출에서 최신 입력을 읽습니다. 화면별로 구독이나 중복 방지용
 상태를 만들지 않습니다. 일정의 정상 빈 목록은 노출에 포함합니다. 출석 점수가 미제공인 경우처럼

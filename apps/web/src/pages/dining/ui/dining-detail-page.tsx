@@ -1,13 +1,14 @@
 /** 서버에서 조회한 뒤풀이 정보와 본인 응답을 표시합니다. */
 'use client';
 
-import { useDiningExposure } from '../model/dining-analytics';
+import { useDiningExposure, type DiningSource } from '../model/dining-analytics';
 import { BackButton } from '@/app/navigation/back-button';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { DiningSettlementSection, type DiningSettlementSummary } from './dining-settlement-section';
 import { DiningLiveSettlements } from './dining-live-settlements';
 import { Text } from '@yapp-plus/ui';
 import { Box, HStack, VStack } from '@seed-design/react';
+import { isDiningSurveyOpen } from '../model/dining-model';
 import { useDiningDetail } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningResponseForm } from './dining-response-form';
@@ -26,9 +27,11 @@ import { detailPage, page } from './dining-page.css';
 /** 서버 응답을 기준으로 미응답 투표와 응답 결과·정산 영역을 표시합니다. */
 export function DiningDetailPage({
   diningId,
+  source,
   settlements,
 }: {
   diningId: string;
+  source?: DiningSource;
   settlements?: readonly DiningSettlementSummary[];
 }) {
   const backButton = (
@@ -44,7 +47,7 @@ export function DiningDetailPage({
         diningId={diningId}
         fallbackHeader={<DiningHeader title="뒤풀이" backButton={backButton} />}
       >
-        <DiningDetailContent diningId={diningId} settlements={settlements} />
+        <DiningDetailContent diningId={diningId} source={source} settlements={settlements} />
       </DiningQueryBoundary>
     </VStack>
   );
@@ -52,16 +55,18 @@ export function DiningDetailPage({
 
 function DiningDetailContent({
   diningId,
+  source,
   settlements,
 }: {
   diningId: string;
+  source?: DiningSource;
   settlements?: readonly DiningSettlementSummary[];
 }) {
   const query = useDiningDetail(diningId);
   const dining = query.data;
-  useDiningExposure(dining);
+  useDiningExposure(dining, source);
   const { settlementOpen } = dining;
-  const canRespond = dining.state === 'OPEN' && Date.parse(dining.deadline) > query.dataUpdatedAt;
+  const canRespond = isDiningSurveyOpen(dining, query.dataUpdatedAt);
   const showResponseForm = !settlementOpen && canRespond && dining.response === 'UNANSWERED';
   return (
     <DiningPageFrame

@@ -479,11 +479,11 @@ export function DiningListActivity() {
 }
 
 export function DiningDetailActivity() {
-  const { diningId } = useActivityParams<'DiningDetail'>();
+  const { diningId, source } = useActivityParams<'DiningDetail'>();
   return (
     <ActivityScreen title="뒤풀이" snackbarPosition="safeArea">
       <PageShell header={null} plain>
-        <DiningDetailPage diningId={diningId} />
+        <DiningDetailPage diningId={diningId} source={source} />
       </PageShell>
     </ActivityScreen>
   );

@@ -9,6 +9,7 @@ import { seedPlugin } from '@seed-design/stackflow';
 import { type ComponentProps, type ReactNode } from 'react';
 import type { TabsState } from '@/app/navigation/tab';
 import { activityPopPlugin } from '@/shared/lib/activity-pop';
+import type { DiningSource } from '@/pages/dining';
 import type { SettlementListSelection } from '@/pages/settlement';
 import './settlement-params';
 import type { QueryClient } from '@tanstack/react-query';
@@ -70,7 +71,7 @@ declare module '@stackflow/config' {
     StudyCertDetailPreview: { studyId: string; postId: string; source?: 'community' };
     StudyCertEditPreview: { studyId: string; postId: string; source?: 'community' };
 
-    DiningDetail: { diningId: string };
+    DiningDetail: { diningId: string; source?: DiningSource };
   }
 }
 
@@ -265,7 +266,7 @@ export const activityComponents = {
       default: DiningListActivity,
     })),
   ),
-  DiningDetail: lazy<{ diningId: string }>(() =>
+  DiningDetail: lazy<Register['DiningDetail']>(() =>
     import('./activities/activities').then(({ DiningDetailActivity }) => ({
       default: DiningDetailActivity,
     })),
@@ -320,6 +321,11 @@ function initialHistory(history: NonNullable<Route<never>['defaultHistory']>): t
       skipDefaultHistorySetupTransition: true,
     };
   };
+}
+
+// 내부 링크의 출처를 URL에 남기거나 외부 쿼리에서 복원하지 않습니다.
+function diningRouteParams({ diningId }: ActivityBaseParams) {
+  return { diningId: diningId ?? '' };
 }
 
 const teamPhotoRoute = {
@@ -638,6 +644,8 @@ export const stackflowConfig = defineConfig({
       name: 'DiningDetail',
       route: {
         path: '/dining/:diningId',
+        encode: diningRouteParams,
+        decode: diningRouteParams,
         defaultHistory: initialHistory(() => [
           { activityName: 'Tabs', activityParams: { initialTab: 'community' } },
         ]),
