@@ -10,6 +10,7 @@ import {
 const state = vi.hoisted(() => ({
   canQuery: true,
   currentSessionId: 42 as number | undefined,
+  weekError: null as Error | null,
   progress: {} as Record<string, unknown>,
   generation: {} as Record<string, unknown>,
   gallery: {} as Record<string, unknown>,
@@ -49,11 +50,12 @@ vi.mock('@/features/team-attendance', () => ({
     error.body.code === 'TEAM_PHOTO_NOT_FOUND',
   useTeamAttendanceGalleryAccess: () => ({ canQuery: state.canQuery, apiOptions: {} }),
   useCurrentWeekTeamPhotoProgress: () => state.progress,
-  useCurrentWeekTeamPhotoSession: () => ({
-    sessionId: state.currentSessionId,
-    error: null,
-    refetch,
-  }),
+  useCurrentWeekTeamPhotoSession: () => {
+    if (state.weekError) {
+      throw state.weekError;
+    }
+    return { sessionId: state.currentSessionId, error: null, refetch };
+  },
   useTeamAttendancePhotoUrls: (photos: unknown[]) => {
     state.photos = photos;
     return {
@@ -89,6 +91,7 @@ beforeEach(() => {
   state.canQuery = true;
   state.galleryCalls = 0;
   state.currentSessionId = 42;
+  state.weekError = null;
   state.progress = {
     isSuccess: true,
     data: {
@@ -208,4 +211,11 @@ it('이번 주 팀 세션이 없으면 현황 조회 없이 지난 사진 목록
   render(<TeamAttendanceGalleryPage FeedLink={TestFeedLink} />);
   expect(screen.getByText('서버 세션 제목')).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('세션 조회의 404는 현황 API의 정상 부재와 구분한다', () => {
+  state.weekError = new ApiError(404, { code: 'TEAM_PHOTO_NOT_FOUND' });
+  render(<TeamAttendanceGalleryPage FeedLink={TestFeedLink} />);
+  expect(screen.getByRole('alert')).toHaveTextContent('이번 주 현황을 불러오지 못했어요.');
+  expect(screen.getByText('서버 세션 제목')).toBeInTheDocument();
 });

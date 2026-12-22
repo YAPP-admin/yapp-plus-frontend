@@ -225,9 +225,6 @@ function AccessError({ error, onReset }: { error: unknown; onReset: () => void }
 }
 
 function renderProgressError({ error, resetErrorBoundary }: FallbackProps) {
-  if (isMissingTeamPhotoProgress(error)) {
-    return null;
-  }
   if (error instanceof ApiError && [401, 403].includes(error.status)) {
     throw error;
   }
@@ -239,6 +236,10 @@ function renderProgressError({ error, resetErrorBoundary }: FallbackProps) {
       </button>
     </div>
   );
+}
+
+function renderPhotoProgressError(props: FallbackProps) {
+  return isMissingTeamPhotoProgress(props.error) ? null : renderProgressError(props);
 }
 
 function ProgressGate() {
@@ -261,7 +262,7 @@ function ProgressGate() {
   }
   return (
     <LocalErrorBoundary
-      fallbackRender={renderProgressError}
+      fallbackRender={renderPhotoProgressError}
       shouldReport={(error) => !isMissingTeamPhotoProgress(error)}
     >
       <Suspense fallback={null}>
