@@ -12,6 +12,21 @@ const ITEMS: ImageViewerItem[] = [
   { id: 'second', src: 'https://images.example.com/second.png', alt: '두 번째 사진' },
 ];
 
+it('보호 사진을 녹화에서 제외하고 조회 결과가 사라지면 즉시 숨긴다', () => {
+  const navigation = {
+    imageId: 'first',
+    onSelect: vi.fn<(id: string) => void>(),
+    onClose: vi.fn<() => void>(),
+  };
+  const { rerender } = render(<ImageViewer items={ITEMS} navigation={navigation} privateContent />);
+  const dialog = screen.getByRole('dialog', { name: '이미지 전체보기' });
+  expect(dialog).toHaveAttribute('data-analytics-private', 'true');
+  expect(dialog).toHaveAttribute('data-sentry-block', 'true');
+  expect(within(dialog).getByAltText('첫 사진')).toHaveAttribute('referrerpolicy', 'no-referrer');
+  rerender(<ImageViewer items={[]} navigation={navigation} privateContent />);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
 function Gallery({
   items = ITEMS,
   onMenuChange,

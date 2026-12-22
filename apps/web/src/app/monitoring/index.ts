@@ -1,7 +1,7 @@
 /** 웹 앱에서만 Sentry를 초기화하고 예상 밖 오류를 비동기로 전달합니다. */
 import * as Sentry from '@sentry/react';
 import { isYappPlusWebViewUserAgent } from '@yapp-plus/app-bridge';
-import { PRIVATE_PHOTO_PATH } from '@/shared/lib/analytics/privacy';
+import { PRIVATE_PHOTO_PATH, PRIVATE_TEAM_PHOTO_PATH } from '@/shared/lib/analytics/privacy';
 import { installApiDiagnostics } from './api-errors';
 import { readWebMonitoringConfig, webErrorContext } from './policy';
 
@@ -20,35 +20,33 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
     const clientType = isYappPlusWebViewUserAgent(globalThis.navigator?.userAgent)
       ? 'webview'
       : 'browser';
-    const protectPhotos =
+    const protectGatheringPhotos =
       config.environment === 'development' && (import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED);
+    const privatePaths = [
+      PRIVATE_TEAM_PHOTO_PATH,
+      ...(protectGatheringPhotos ? [PRIVATE_PHOTO_PATH] : []),
+    ];
+    const isPrivatePhoto = (url: string) => privatePaths.some((path) => url.includes(path));
     Sentry.init({
       ...config,
       initialScope: {
         tags: { app: 'web', runtime: 'browser', client_type: clientType },
         attributes: { client_type: clientType },
       },
-      ...(protectPhotos && {
-        ignoreSpans: [PRIVATE_PHOTO_PATH],
-        beforeBreadcrumb: (crumb) =>
-          typeof crumb.data?.url === 'string' && crumb.data.url.includes(PRIVATE_PHOTO_PATH)
-            ? null
-            : crumb,
-      }),
+      ignoreSpans: privatePaths,
+      beforeBreadcrumb: (crumb) =>
+        typeof crumb.data?.url === 'string' && isPrivatePhoto(crumb.data.url) ? null : crumb,
       integrations: [
         Sentry.browserTracingIntegration({
-          shouldCreateSpanForRequest: (url) => !protectPhotos || !url.includes(PRIVATE_PHOTO_PATH),
+          shouldCreateSpanForRequest: (url) => !isPrivatePhoto(url),
         }),
         Sentry.browserProfilingIntegration(),
-        protectPhotos
-          ? Sentry.replayIntegration({
-              beforeAddRecordingEvent: (event) =>
-                event.data.tag === 'performanceSpan' &&
-                event.data.payload.description.includes(PRIVATE_PHOTO_PATH)
-                  ? null
-                  : event,
-            })
-          : Sentry.replayIntegration(),
+        Sentry.replayIntegration({
+          beforeAddRecordingEvent: (event) =>
+            event.data.tag === 'performanceSpan' && isPrivatePhoto(event.data.payload.description)
+              ? null
+              : event,
+        }),
       ],
       tracesSampleRate: 1,
       tracePropagationTargets: [],
