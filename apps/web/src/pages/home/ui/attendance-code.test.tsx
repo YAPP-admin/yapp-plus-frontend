@@ -2,7 +2,7 @@ import { createSessionFixtures } from '@/mocks/session-fixtures';
 import { createAttendanceFixtures } from '@/mocks/attendance-fixtures';
 import { createSessionHandlers, currentWeekFixture } from '@/mocks/session-handlers';
 import { createMemberAttendanceHandlers } from '@/mocks/member-attendance-handlers';
-import { find6QueryKey, find8Options } from '@yapp-plus/api/generated';
+import { find6QueryKey, find10Options } from '@yapp-plus/api/generated';
 import { getAppBridge } from '@yapp-plus/app-bridge/web';
 import type { LocationResult } from '@yapp-plus/app-bridge';
 import type { CurrentWeekSessionResponse } from '@yapp-plus/api/generated';
@@ -792,7 +792,7 @@ it('목업 출석 성공은 홈 완료 표시와 이미 조회한 출석 내역�
     ...createMemberAttendanceHandlers(apiBaseUrl, undefined, undefined, attendance),
   );
   const view = setup();
-  const options = { ...find8Options(), staleTime: Infinity };
+  const options = { ...find10Options(), staleTime: Infinity };
   const before = await view.client.fetchQuery(options);
   expect(before.items.find(({ sessionId }) => sessionId === 39902)?.attendanceDetails).toEqual([
     'UNDECIDED',

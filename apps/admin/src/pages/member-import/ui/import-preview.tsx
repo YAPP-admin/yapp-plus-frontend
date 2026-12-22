@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Dialog, Portal, RadioGroup, RadioGroupField, Text } from '@seed-design/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { list10InfiniteQueryKey, register2Mutation } from '@yapp-plus/api/generated';
+import { list11InfiniteQueryKey, register2Mutation } from '@yapp-plus/api/generated';
 import { ActionButton } from '@yapp-plus/ui';
 import { X } from 'lucide-react';
 import type { Member } from '~/features/member-management';
@@ -131,7 +131,7 @@ function ApiImportPreview({
     onSuccess: () => {
       // 완료 안내를 유지하고 조회 화면 진입 시 최신 명단을 가져옵니다.
       void queryClient.invalidateQueries({
-        queryKey: list10InfiniteQueryKey({ path: { generationId } }),
+        queryKey: list11InfiniteQueryKey({ path: { generationId } }),
         refetchType: 'none',
       });
     },

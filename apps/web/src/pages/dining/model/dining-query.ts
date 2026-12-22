@@ -1,11 +1,7 @@
 /** 생성 API의 조회·인증 경계를 연결하고 화면에 필요한 응답 필드를 검증합니다. */
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-  detail5Options,
-  zAppAfterpartyDetailResponse,
-  zAppAfterpartyListItemResponse,
-  zAppAfterpartyPageResponse,
-} from '@yapp-plus/api/generated';
+import { detail5Options, zAppAfterpartyDetailResponse } from '@yapp-plus/api/generated';
+import { diningPageResponseSchema } from '@/features/dining';
 import { useNativeAuthSession } from '@/features/auth';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
@@ -14,8 +10,8 @@ const DINING_ID = zAppAfterpartyDetailResponse.shape.afterpartyId
   .unwrap()
   .refine((id) => id > 0 && Number.isSafeInteger(id), '유효한 회식 ID가 필요합니다.');
 /** 목록의 필수 표시값만 보강하며 응답 수와 상태는 서버 값을 사용합니다. */
-export const diningListSchema = zAppAfterpartyPageResponse.extend({
-  items: zAppAfterpartyListItemResponse
+export const diningListSchema = diningPageResponseSchema.extend({
+  items: diningPageResponseSchema.shape.items.element
     .required({ deadline: true, respondedCount: true, state: true })
     .extend({ afterpartyId: DINING_ID })
     .array(),

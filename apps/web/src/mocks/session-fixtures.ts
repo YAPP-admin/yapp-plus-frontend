@@ -49,6 +49,7 @@ export function createSessionFixtures(now: number) {
         type: currentSession.type,
         location: currentSession.location,
         // 시연은 실제 요일·시간에 관계없이 코드 입력을 확인할 수 있다.
+        attendanceDisplayStatus: null,
         attendanceStatus: 'AVAILABLE',
         canSubmitTeamPhoto: false,
       },

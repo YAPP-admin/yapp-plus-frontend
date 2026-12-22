@@ -14,14 +14,13 @@ import {
   find3Options,
   list,
   listQueryKey,
-  list6InfiniteOptions,
+  list7InfiniteOptions,
   summaryOptions,
-  zAppAfterpartyPageResponse,
-  zAppAfterpartyListItemResponse,
   zSettlementListResponse,
   zSettlementListItemResponse,
   zSettlementSummaryResponse,
 } from '@yapp-plus/api/generated';
+import { diningPageResponseSchema } from '@/features/dining';
 import { useNativeAuthSession } from '@/features/auth';
 import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { shouldThrowQueryError, useThrowQueryError } from '@/shared/lib/query-error-policy';
@@ -37,8 +36,8 @@ const TIME = new Intl.DateTimeFormat('ko-KR', {
 });
 const ID = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const AMOUNT = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-const PARTIES = zAppAfterpartyPageResponse.extend({
-  items: zAppAfterpartyListItemResponse.extend({ afterpartyId: ID }).array(),
+const PARTIES = diningPageResponseSchema.extend({
+  items: diningPageResponseSchema.shape.items.element.extend({ afterpartyId: ID }).array(),
 });
 const SETTLEMENTS = zSettlementListResponse.extend({
   items: zSettlementListItemResponse.extend({ settlementId: ID, myAmount: AMOUNT }).array(),
@@ -58,7 +57,11 @@ export function useSettlementList() {
     select: (data) => ID.parse(data.userId),
   });
   useThrowQueryError(profile);
-  const generated = list6InfiniteOptions({ ...apiOptions, query: { filter: 'ALL' } });
+  const generated = list7InfiniteOptions({
+    ...apiOptions,
+    query: { filter: 'ALL' },
+    responseValidator: (data) => PARTIES.parseAsync(data),
+  });
   const scopedKey = { ...generated.queryKey[0], purpose: 'settlement' };
   const queryKey: [typeof scopedKey] = [scopedKey];
   const parties = useSuspenseInfiniteQuery(

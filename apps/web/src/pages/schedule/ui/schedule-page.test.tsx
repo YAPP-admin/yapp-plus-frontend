@@ -1,7 +1,7 @@
 import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { createAppQueryClient } from '@/app/providers';
-import { find7Options } from '@yapp-plus/api/generated';
+import { find9Options } from '@yapp-plus/api/generated';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, delay } from 'msw';
@@ -154,11 +154,11 @@ it('재조회 실패는 기존 목록을 유지하고 다음 갱신으로 복구
   const { client } = renderPage();
   await screen.findByText('기획 세션');
   server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
-  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getByText('기획 세션')).toBeVisible();
   server.use(http.get(url, () => HttpResponse.json(response)));
-  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
   expect(await screen.findByText('기획 세션')).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
@@ -193,7 +193,7 @@ it('준비된 일정은 활성·전면 구간마다 한 번만 기록하고 화�
   setActive(true);
   expect(events).toHaveLength(1);
   setActive(true);
-  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
   expect(events).toHaveLength(1);
   setActive(false);
   setActive(true);
@@ -230,7 +230,7 @@ it('시간 경과만으로 바꾸지 않고 재조회 시 지난 일정 표시�
   const item = await screen.findByRole('article', { name: '11.7 (토) 기획 세션' });
   vi.setSystemTime(new Date('2026-11-07T09:00:00Z'));
   expect(item).toHaveAccessibleName('11.7 (토) 기획 세션');
-  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
   await waitFor(() => expect(item).toHaveAccessibleName('11.7 (토) 기획 세션 (종료)'));
 });
 
@@ -261,10 +261,10 @@ it.each([
   const item = await screen.findByRole('article', { name: '11.22 (일) 얍크샵' });
   expect(within(item).getByText(`오후 2시 30분 ~ ${endDateLabel}오전 10시`)).toBeVisible();
   vi.setSystemTime(new Date(`${endDate}T09:59:59+09:00`));
-  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
   expect(item).toHaveAccessibleName('11.22 (일) 얍크샵');
   vi.setSystemTime(new Date(`${endDate}T10:00:00+09:00`));
-  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
   await waitFor(() => expect(item).toHaveAccessibleName('11.22 (일) 얍크샵 (종료)'));
 });
 
@@ -289,7 +289,7 @@ it('네트워크 재조회 실패는 기존 목록을 유지하고 다음 갱신
   const { client } = renderPage();
   await screen.findByText('기획 세션');
   server.use(http.get(url, () => HttpResponse.error()));
-  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getByText('기획 세션')).toBeVisible();
   server.use(
@@ -300,7 +300,7 @@ it('네트워크 재조회 실패는 기존 목록을 유지하고 다음 갱신
       }),
     ),
   );
-  await act(() => client.invalidateQueries({ queryKey: find7Options().queryKey }));
+  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
   expect(await screen.findByText('복구된 일정')).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

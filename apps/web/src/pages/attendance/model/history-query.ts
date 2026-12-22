@@ -1,5 +1,5 @@
 import {
-  find8InfiniteOptions,
+  find10InfiniteOptions,
   zAttendanceHistoryResponse,
   type AttendanceHistoryResponse,
 } from '@yapp-plus/api/generated';
@@ -14,8 +14,8 @@ const historySchema = zAttendanceHistoryResponse
   )
   .refine(({ nextCursor }) => nextCursor === null || nextCursor.length > 0, '빈 커서입니다.');
 
-export function historyQueryOptions(options?: Parameters<typeof find8InfiniteOptions>[0]) {
-  const generated = find8InfiniteOptions({
+export function historyQueryOptions(options?: Parameters<typeof find10InfiniteOptions>[0]) {
+  const generated = find10InfiniteOptions({
     ...options,
     responseTransformer: (data) => historySchema.parseAsync(data),
   });

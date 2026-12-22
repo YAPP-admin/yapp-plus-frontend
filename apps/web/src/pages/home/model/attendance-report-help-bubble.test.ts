@@ -19,6 +19,7 @@ const week = {
     endTime: '18:00:00',
     location: '교육장 A',
     attendanceStatus: 'NOT_OPEN',
+    attendanceDisplayStatus: null,
     canSubmitTeamPhoto: false,
     roadAddress: null,
     latitude: null,

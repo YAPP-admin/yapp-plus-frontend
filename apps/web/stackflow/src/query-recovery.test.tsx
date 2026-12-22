@@ -1,6 +1,6 @@
 /** 실제 탭·상세 탐색에서 조회 복구와 캐시 수명을 검증합니다. */
 import { QueryClientProvider } from '@tanstack/react-query';
-import { find7Options } from '@yapp-plus/api/generated';
+import { find9Options } from '@yapp-plus/api/generated';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -100,7 +100,7 @@ it('첫 진입 전 캐시 오류도 수동 재시도 전까지 유지한다', as
   );
   const client = createAppQueryClient();
   await expect(
-    client.fetchQuery(find7Options({ retry: 0, kyOptions: { throwHttpErrors: false } })),
+    client.fetchQuery(find9Options({ retry: 0, kyOptions: { throwHttpErrors: false } })),
   ).rejects.toBeDefined();
   const { user } = await renderStack('/schedule', client);
   await screen.findByRole('button', { name: '다시 시도' });
@@ -156,7 +156,7 @@ it.each([false, true])('탭 복귀는 기존 stale 재조회 정책을 유지한
   await user.click(screen.getByRole('tab', { name: /^홈$/ }));
   await screen.findByRole('heading', { name: '홈' });
   if (stale) {
-    const key = find7Options().queryKey;
+    const key = find9Options().queryKey;
     act(() => {
       client.setQueryData(key, (current) => current, { updatedAt: Date.now() - 31_000 });
     });
@@ -308,7 +308,7 @@ it('상세 복귀가 다른 탭의 stale 조회를 실행하지 않는다', asyn
   await user.click(screen.getByRole('link', { name: '출석 내역' }));
   await screen.findByRole('heading', { name: '출석 내역', level: 1 });
   act(() => {
-    client.setQueryData(find7Options().queryKey, (current) => current, {
+    client.setQueryData(find9Options().queryKey, (current) => current, {
       updatedAt: Date.now() - 31_000,
     });
     actions.pop();
@@ -331,7 +331,7 @@ it('비활성 탭도 캐시 무효화 후 조회를 유지한다', async () => {
   await user.click(screen.getByRole('tab', { name: 'MY' }));
   await screen.findByText('92점');
   await act(async () => {
-    await client.invalidateQueries({ queryKey: find7Options().queryKey });
+    await client.invalidateQueries({ queryKey: find9Options().queryKey });
   });
   await waitFor(() => expect(calls).toBe(2));
   await user.click(screen.getByRole('tab', { name: '일정' }));

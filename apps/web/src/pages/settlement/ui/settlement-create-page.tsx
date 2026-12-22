@@ -3,7 +3,7 @@ import { Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
 import { Fragment, Suspense, useId, useState, type ReactNode } from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
-import { find3Options, list4Options, participants1Options } from '@yapp-plus/api/generated';
+import { find3Options, list5Options, participants1Options } from '@yapp-plus/api/generated';
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
@@ -176,7 +176,7 @@ function SettlementCreateView({
         select: (data: unknown) => settlementCandidatesSchema.parse(data),
       },
       find3Options(apiOptions),
-      list4Options(apiOptions),
+      list5Options(apiOptions),
     ],
   });
   useSettlementStep(step, draft.onStepReady);

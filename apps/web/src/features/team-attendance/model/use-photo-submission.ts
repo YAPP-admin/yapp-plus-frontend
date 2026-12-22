@@ -5,7 +5,7 @@ import { ApiError } from '@yapp-plus/api';
 import {
   find1QueryKey,
   find6QueryKey,
-  find8InfiniteQueryKey,
+  find10InfiniteQueryKey,
   presignMutation,
   submitMutation,
   type CreateClientConfig,
@@ -122,7 +122,7 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
         throw createSubmissionUncertainError();
       }
       void queryClient.invalidateQueries({ queryKey: find6QueryKey(apiOptions) });
-      void queryClient.invalidateQueries({ queryKey: find8InfiniteQueryKey(apiOptions) });
+      void queryClient.invalidateQueries({ queryKey: find10InfiniteQueryKey(apiOptions) });
       void queryClient.invalidateQueries({
         queryKey: find1QueryKey({ ...apiOptions, path: { sessionId: input.target.sessionId } }),
       });

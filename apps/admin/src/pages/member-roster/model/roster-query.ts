@@ -1,9 +1,9 @@
 /** 사전 명단의 생성 SDK 옵션에 커서 탐색 정책을 연결합니다. */
-import { list10InfiniteOptions, type GenerationRosterListResponse } from '@yapp-plus/api/generated';
+import { list11InfiniteOptions, type GenerationRosterListResponse } from '@yapp-plus/api/generated';
 
 /** 기수별 캐시를 사용하며 마지막 페이지의 null 커서에서 조회를 종료합니다. */
 export function rosterQueryOptions(generationId: number) {
-  const generated = list10InfiniteOptions({
+  const generated = list11InfiniteOptions({
     path: { generationId },
   });
   return {

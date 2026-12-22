@@ -11,7 +11,7 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 import {
   find1QueryKey,
   find6Options,
-  list6QueryKey,
+  list7QueryKey,
   type AppAfterpartyListItemResponse,
 } from '@yapp-plus/api/generated';
 import { fakeAppAfterpartyListItemResponse } from '@yapp-plus/api/generated/faker';
@@ -276,7 +276,7 @@ describe('HomePage', () => {
     onTestFinished(() => {
       vi.unstubAllGlobals();
     });
-    let item: ReturnType<typeof homeDining> & { response?: string | null } = {
+    let item: Omit<ReturnType<typeof homeDining>, 'response'> & { response?: string | null } = {
       ...homeDining(),
       response: 'UNANSWERED',
     };
@@ -293,7 +293,7 @@ describe('HomePage', () => {
     intersect(1);
     intersect(0);
     intersect(1);
-    const key = list6QueryKey({ query: { filter: 'OPEN' } });
+    const key = list7QueryKey({ query: { filter: 'OPEN' } });
     item = { ...item, title: '변경', response: 'NOT_ATTENDING' };
     await act(() => client.invalidateQueries({ queryKey: key }));
     await screen.findByRole('link', { name: '변경 투표하기' });
@@ -348,7 +348,7 @@ describe('HomePage', () => {
       );
       const { client } = renderHome();
       await waitFor(() =>
-        expect(client.getQueryState(list6QueryKey({ query: { filter: 'OPEN' } }))?.status).toBe(
+        expect(client.getQueryState(list7QueryKey({ query: { filter: 'OPEN' } }))?.status).toBe(
           'success',
         ),
       );
@@ -450,7 +450,7 @@ describe('HomePage', () => {
       ),
     );
     const { client, rerender, renderTree } = renderHome();
-    const key = list6QueryKey({ query: { filter: 'OPEN' } });
+    const key = list7QueryKey({ query: { filter: 'OPEN' } });
     await waitFor(() => expect(client.getQueryState(key)?.status).toBe('success'));
     rerender(renderTree(false));
     items = [homeDining()];

@@ -8,7 +8,7 @@ Ky 클라이언트·SDK·타입·Zod·TanStack Query 옵션·MSW 핸들러·Fake
 
 ```sh
 mise exec -- pnpm install --frozen-lockfile
-OPENAPI_INPUT=https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com/v3/api-docs \
+OPENAPI_INPUT=https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com/v3/api-docs \
   mise exec -- pnpm --filter @yapp-plus/api generate
 mise exec -- node --run check
 ```
@@ -147,3 +147,5 @@ setup이 제거되지 않는다. 추후 sideEffects를 제한하면 ./src/setup.
 2026-12-08 개발 서버 명세 스냅샷(SHA-256 `0e3f9e39c2779f297a6fdf03fc9557f5e80d87f1d8ab73ce4f372a7ad6d94374`)으로 재생성했다. 개발 명세의 기본 서버 URL은 개발 서버이며 앱은 환경별 API 주소를 별도로 설정한다. 운영 배포 전 서버 계약 호환성을 확인한다.
 
 2026-12-21 개발 서버 명세 스냅샷(SHA-256 `0aaa17985ded367dd7b8e368046b4d14cfd15695b49c102556370b866d748cae`)으로 재생성했다. 소모임 회원 API 13개와 어드민 API 2개가 추가되어 기존 일부 생성 함수 이름이 바뀌었다. 신규 소모임 성공 mock은 각 연동 작업에서 추가한다.
+
+2026-12-22 개발 명세 스냅샷(SHA-256 `0b5ea282e50c810a09e17e82125d273d9671ae53bcc39a3620b6a55d2536b6c8`)으로 재생성했다. 팀 세션 사진 조회 3개와 어드민 소모임 3개 계약을 포함하며, 기존 생성 함수 15개의 호출부를 경로 기준으로 맞췄다. [YAP-235](https://linear.app/yappplus/issue/YAP-235)

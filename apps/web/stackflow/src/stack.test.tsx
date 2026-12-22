@@ -1,6 +1,6 @@
 import {
   participantsQueryKey,
-  read1InfiniteQueryKey,
+  read2InfiniteQueryKey,
   readPostQueryKey,
   readInfiniteQueryKey,
 } from '@yapp-plus/api/generated';
@@ -2582,7 +2582,7 @@ it('활동 순서와 첫 페이지 요약을 보존하고 재조회 후 완료 �
   expect(screen.queryByRole('button', { name: '인증하기' })).toBeNull();
   refreshed = true;
   const refetch = () =>
-    queryClient.refetchQueries({ queryKey: read1InfiniteQueryKey({ path: { gatheringId: '7' } }) });
+    queryClient.refetchQueries({ queryKey: read2InfiniteQueryKey({ path: { gatheringId: '7' } }) });
   await act(refetch);
   await waitFor(() =>
     expect(activityWeekLabels()).toEqual(['1주 활동 인증 완료', '2주 활동 인증 없음']),
@@ -3422,7 +3422,7 @@ it('본인 글의 활동 권한 재조회에 실패하면 캐시된 쓰기 권�
   ).toBeVisible();
   server.use(http.get(activityUrl, () => new HttpResponse(null, { status: 503 })));
   await act(() =>
-    queryClient.refetchQueries({ queryKey: read1InfiniteQueryKey({ path: { gatheringId: '7' } }) }),
+    queryClient.refetchQueries({ queryKey: read2InfiniteQueryKey({ path: { gatheringId: '7' } }) }),
   );
   await waitFor(() =>
     expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull(),
@@ -3943,7 +3943,7 @@ it.each([400, 404, 409, 503])(
     server.use(http.get(activityUrl, () => new HttpResponse(null, { status })));
     await act(() =>
       queryClient.refetchQueries({
-        queryKey: read1InfiniteQueryKey({ path: { gatheringId: '7' } }),
+        queryKey: read2InfiniteQueryKey({ path: { gatheringId: '7' } }),
       }),
     );
     expect(

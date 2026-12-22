@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { ApiError } from '@yapp-plus/api';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { currentWeekFixture } from '@/mocks/session-handlers';
-import { find1QueryKey, find6QueryKey, find8InfiniteQueryKey } from '@yapp-plus/api/generated';
+import { find1QueryKey, find6QueryKey, find10InfiniteQueryKey } from '@yapp-plus/api/generated';
 import {
   teamAttendanceTargetSchema,
   type SubmissionError,
@@ -29,7 +29,7 @@ const input: SubmissionInput = {
 };
 
 const apiOptions = { baseUrl: apiBaseUrl, auth: 'test-token' };
-const historyKey = find8InfiniteQueryKey(apiOptions);
+const historyKey = find10InfiniteQueryKey(apiOptions);
 const weekKey = find6QueryKey(apiOptions);
 const photoKey = find1QueryKey({ ...apiOptions, path: { sessionId: 1 } });
 const otherPhotoKey = find1QueryKey({ ...apiOptions, path: { sessionId: 2 } });

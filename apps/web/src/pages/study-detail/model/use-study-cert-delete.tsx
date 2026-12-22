@@ -5,7 +5,7 @@ import { ApiError } from '@yapp-plus/api';
 import {
   deleteMutation,
   deleteMutationKey,
-  read1InfiniteQueryKey,
+  read2InfiniteQueryKey,
   readInfiniteQueryKey,
   readPostOptions,
   readPostQueryKey,
@@ -19,7 +19,7 @@ export function useStudyCertDelete(gatheringId: string, onRemoved?: () => void) 
   const client = useQueryClient();
   const { apiOptions } = useNativeAuthSession();
   const snackbar = useSnackbarAdapter();
-  const activityKey = read1InfiniteQueryKey({ path: { gatheringId } });
+  const activityKey = read2InfiniteQueryKey({ path: { gatheringId } });
   function notify(message: string) {
     snackbar.create({
       render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,

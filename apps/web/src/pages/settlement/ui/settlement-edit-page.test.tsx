@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
-import { detailQueryKey, list4QueryKey } from '@yapp-plus/api/generated';
+import { detailQueryKey, list5QueryKey } from '@yapp-plus/api/generated';
 import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
@@ -179,7 +179,7 @@ it('선택한 기수가 삭제되면 최신 기수를 표시하고 기존 선택
   await user.click(await screen.findByRole('button', { name: /정산할 사람/ }));
   await user.click(await screen.findByRole('combobox', { name: '기수' }));
   await user.click(await screen.findByRole('option', { name: '27기' }));
-  client.setQueryData(list4QueryKey(), {
+  client.setQueryData(list5QueryKey(), {
     generations: [{ generationId: 12, generationNumber: 29, generationName: '29기' }],
   });
   await waitFor(() =>

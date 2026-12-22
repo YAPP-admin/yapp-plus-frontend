@@ -5,7 +5,7 @@ import {
   createMutation,
   readInfiniteQueryKey,
   readPostQueryKey,
-  read1InfiniteQueryKey,
+  read2InfiniteQueryKey,
 } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 
@@ -36,7 +36,7 @@ export function useStudyCommentCreate(
   const path = { gatheringId, postId };
   const commentsQueryKey = readInfiniteQueryKey({ path });
   const postQueryKey = readPostQueryKey({ path });
-  const activityQueryKey = read1InfiniteQueryKey({ path: { gatheringId } });
+  const activityQueryKey = read2InfiniteQueryKey({ path: { gatheringId } });
 
   async function refreshQueries() {
     await Promise.all([

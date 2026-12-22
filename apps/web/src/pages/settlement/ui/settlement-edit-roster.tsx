@@ -3,7 +3,7 @@ import { useSuspenseQueries } from '@tanstack/react-query';
 import { VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import { ErrorState } from '@/shared/ui/error-state';
-import { find3Options, list4Options, participants1Options } from '@yapp-plus/api/generated';
+import { find3Options, list5Options, participants1Options } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useSettlementRecipients } from '../model/use-settlement-status';
 import {
@@ -44,7 +44,7 @@ export function SettlementEditRoster({
         select: (data: unknown) => settlementCandidatesSchema.parse(data),
       },
       find3Options(apiOptions),
-      list4Options(apiOptions),
+      list5Options(apiOptions),
     ],
   });
   const generations = generationList.data.generations;

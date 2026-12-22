@@ -5,7 +5,7 @@ import {
   likeMutation,
   unlikeMutation,
   readPostQueryKey,
-  read1InfiniteQueryKey,
+  read2InfiniteQueryKey,
   type GatheringActivityPostDetailResponse,
   type GatheringPostLikeResponse,
 } from '@yapp-plus/api/generated';
@@ -23,7 +23,7 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
   const client = useQueryClient();
   const path = { gatheringId, postId };
   const detail = { queryKey: readPostQueryKey({ path }) };
-  const activity = { queryKey: read1InfiniteQueryKey({ path: { gatheringId } }) };
+  const activity = { queryKey: read2InfiniteQueryKey({ path: { gatheringId } }) };
 
   const options = { ...apiOptions, path };
   const addOptions = likeMutation(options);

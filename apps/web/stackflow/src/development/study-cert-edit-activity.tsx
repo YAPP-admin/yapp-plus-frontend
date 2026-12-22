@@ -12,7 +12,7 @@ import {
   readPost,
   readPostOptions,
   readPostQueryKey,
-  read1InfiniteQueryKey,
+  read2InfiniteQueryKey,
   zErrorResponse,
   zGatheringPostEditRequest,
 } from '@yapp-plus/api/generated';
@@ -241,7 +241,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
       void client.invalidateQueries({
         queryKey: readPostQueryKey({ path: { gatheringId, postId } }),
       });
-      void client.invalidateQueries({ queryKey: read1InfiniteQueryKey({ path: { gatheringId } }) });
+      void client.invalidateQueries({ queryKey: read2InfiniteQueryKey({ path: { gatheringId } }) });
       if (parent?.name === 'StudyCertDetail') {
         onBack();
       } else {
@@ -261,7 +261,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
         }
         if (code.success && code.data.code === 'GATHERING_POST_FUTURE_WEEK') {
           void client.invalidateQueries({
-            queryKey: read1InfiniteQueryKey({ path: { gatheringId } }),
+            queryKey: read2InfiniteQueryKey({ path: { gatheringId } }),
           });
           setError('선택한 주차를 다시 확인해 주세요.');
         } else if (cause.status === 403 || cause.status === 409) {

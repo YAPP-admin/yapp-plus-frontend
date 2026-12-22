@@ -13,6 +13,9 @@ import type {
   AcknowledgeData,
   AcknowledgeErrors,
   AcknowledgeResponses,
+  AddMemberData,
+  AddMemberErrors,
+  AddMemberResponses,
   ApproveData,
   ApproveErrors,
   ApproveResponses,
@@ -73,6 +76,9 @@ import type {
   Create6Data,
   Create6Errors,
   Create6Responses,
+  Create7Data,
+  Create7Errors,
+  Create7Responses,
   CreateData,
   CreateErrors,
   CreateResponses,
@@ -130,6 +136,12 @@ import type {
   EditData,
   EditErrors,
   EditResponses,
+  Find10Data,
+  Find10Errors,
+  Find10Responses,
+  Find11Data,
+  Find11Errors,
+  Find11Responses,
   Find1Data,
   Find1Errors,
   Find1Responses,
@@ -196,6 +208,9 @@ import type {
   List12Data,
   List12Errors,
   List12Responses,
+  List13Data,
+  List13Errors,
+  List13Responses,
   List1Data,
   List1Errors,
   List1Responses,
@@ -268,6 +283,9 @@ import type {
   Read2Data,
   Read2Errors,
   Read2Responses,
+  Read3Data,
+  Read3Errors,
+  Read3Responses,
   ReadData,
   ReadErrors,
   ReadPostData,
@@ -373,6 +391,7 @@ import type {
 } from './types.gen';
 import {
   zAcknowledgeResponse,
+  zAddMemberResponse,
   zApproveResponse,
   zAttendeesResponse,
   zAuthenticateAppleResponse,
@@ -388,6 +407,7 @@ import {
   zCreate4Response,
   zCreate5Response,
   zCreate6Response,
+  zCreate7Response,
   zCreateResponse,
   zCurrentWeekResponse,
   zDecideResponse,
@@ -407,6 +427,8 @@ import {
   zEdit1Response,
   zEdit2Response,
   zEditResponse,
+  zFind10Response,
+  zFind11Response,
   zFind1Response,
   zFind2Response,
   zFind3Response,
@@ -429,6 +451,7 @@ import {
   zList10Response,
   zList11Response,
   zList12Response,
+  zList13Response,
   zList1Response,
   zList2Response,
   zList3Response,
@@ -452,6 +475,7 @@ import {
   zPreviewResponse,
   zRead1Response,
   zRead2Response,
+  zRead3Response,
   zReadPostResponse,
   zReadResponse,
   zRecipients1Response,
@@ -978,6 +1002,27 @@ export const correct = <ThrowOnError extends boolean = false>(
       'Content-Type': 'application/json',
       ...options.headers,
     },
+  });
+
+/**
+ * 어드민 소모임 멤버 추가
+ *
+ * COM-03·MEM-05. 모집 중 또는 활동 중에 대상 회원을 추가한다.
+ */
+export const addMember = <ThrowOnError extends boolean = false>(
+  options: Options<AddMemberData, ThrowOnError>,
+): RequestResult<AddMemberResponses, AddMemberErrors, ThrowOnError> =>
+  (options.client ?? client).put<AddMemberResponses, AddMemberErrors, ThrowOnError>({
+    responseValidator: async (data) => await zAddMemberResponse.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/gatherings/{gatheringId}/members/{userId}',
+    ...options,
   });
 
 /**
@@ -1888,6 +1933,52 @@ export const create6 = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 어드민 소모임 목록 조회
+ *
+ * Staff 계정이 선택 기수를 대상으로 지정했거나 대상 기수가 없는 소모임을 20건씩 조회한다. 운영 중 탭은 활동 중이 모집 중보다 먼저 오며 각 그룹은 생성 시각·ID 내림차순이다. 종료 탭은 종료·반려를 생성 시각·ID 내림차순으로 반환한다. 이름 검색은 양쪽 탭 집계에 반영하며 목록에는 선택한 탭의 결과만 반환한다.
+ */
+export const list3 = <ThrowOnError extends boolean = false>(
+  options: Options<List3Data, ThrowOnError>,
+): RequestResult<List3Responses, List3Errors, ThrowOnError> =>
+  (options.client ?? client).get<List3Responses, List3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList3Response.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/gatherings',
+    ...options,
+  });
+
+/**
+ * 어드민 소모임 생성
+ *
+ * COM-03·MEM-05. 모임장 한 명으로 모집을 시작한다.
+ */
+export const create7 = <ThrowOnError extends boolean = false>(
+  options: Options<Create7Data, ThrowOnError>,
+): RequestResult<Create7Responses, Create7Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create7Responses, Create7Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate7Response.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/gatherings',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Staff 로그인
  *
  * DBA가 발급한 로그인 아이디와 비밀번호로 Staff 전용 access token을 발급한다.
@@ -2213,6 +2304,27 @@ export const find5 = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 팀 세션의 주차별 인증 사진 상세 피드 조회
+ *
+ * 가입 승인된 현재 활동 기수 PLAYER·STAFF가 이미 시작한 세션을 조회한다. 운영진이 승인한 사진만 업로드 시각·사진 ID 내림차순으로 반환한다. 승인 사진이 없으면 items는 빈 배열이다. 응답은 Cache-Control: no-store.
+ */
+export const read1 = <ThrowOnError extends boolean = false>(
+  options: Options<Read1Data, ThrowOnError>,
+): RequestResult<Read1Responses, Read1Errors, ThrowOnError> =>
+  (options.client ?? client).get<Read1Responses, Read1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zRead1Response.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/sessions/{sessionId}/team-attendance-photos/feed',
+    ...options,
+  });
+
+/**
  * 이번 주 세션 조회
  *
  * 현재 활동 기수의 비삭제 REGULAR·TEAM을 요일과 무관하게 조회한다. 진행 중(startsAt<=now<endsAt)은 시작시각·ID 역순, 오늘 예정은 시작시각·ID 오름차순, 종료는 종료시각·시작시각·ID 역순으로 우선 선택한다. 오늘 세션이 없으면 가장 가까운 미래 세션을 시작시각·ID 오름차순으로 선택하며 주차 제한은 없다. 오늘은 KST 자정 이상 다음 날 자정 미만이다. 전날 시작한 세션도 아직 진행 중이면 우선 후보에 포함하며 endDate는 KST 종료 날짜다. weekStartDate/weekEndDate는 현재 KST 일요일~토요일이며 선택 세션은 이 범위 밖일 수 있다. 현재 기수 PLAYER가 아니면 NOT_ELIGIBLE이다. 운영진이 출석·지각·조퇴로 확정하면 실제 시각 없이도 CHECKED_IN이며, 결석·공결로 확정하면 보존된 실제 시각과 무관하게 NOT_OPEN으로 추가 인증을 막는다. 그 외에는 본인의 현재 체크인 기록이 있으면 CHECKED_IN을 우선 반환하며 세션 종료 후에도 유지한다. TEAM 최신 사진이 심사 중이면 제출 당시 선택·미선택 팀원 모두 PENDING_APPROVAL이다. 승인 사진 미선택은 ABSENT, 반려 사진 선택은 REJECTED이며 종료 후에도 유지한다. 제출 가능 여부는 canSubmitTeamPhoto를 확인한다. REGULAR에는 적용하지 않는다. 개인 STAFF 정정과 CHECKED_IN이 확인 중보다 우선한다. 미인증·미마감 상태에서 REGULAR는 시작 20분 전부터, TEAM은 시작 정각부터 종료 직전까지 AVAILABLE이다. 그 외 미인증 상태는 NOT_OPEN이다. 사진 제출만으로 체크인이 완료되지는 않으며 운영진 승인 등으로 체크인 기록이 생성되어야 한다.
@@ -2234,15 +2346,36 @@ export const find6 = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 이번 주 팀 세션 인증 현황 조회
+ *
+ * KST 일~토에 시작한 TEAM 세션 중 진행 중인 세션 우선, 없으면 가장 최근에 종료된 세션을 조회한다. 가입 승인된 해당 기수 PLAYER와 STAFF만 접근할 수 있다. 삭제되지 않은 팀을 ID 오름차순으로 반환한다.
+ */
+export const find7 = <ThrowOnError extends boolean = false>(
+  options?: Options<Find7Data, ThrowOnError>,
+): RequestResult<Find7Responses, Find7Errors, ThrowOnError> =>
+  (options?.client ?? client).get<Find7Responses, Find7Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind7Response.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/sessions/current-week/team-attendance-photos',
+    ...options,
+  });
+
+/**
  * 열람 가능한 공지 목록 조회
  *
  * 전체 기수에서 현재 열람 가능한 글을 게시 시각과 ID 역순으로 20개씩 조회한다. 권한이 변하면 첫 페이지부터 다시 조회한다.
  */
-export const list3 = <ThrowOnError extends boolean = false>(
-  options?: Options<List3Data, ThrowOnError>,
-): RequestResult<List3Responses, List3Errors, ThrowOnError> =>
-  (options?.client ?? client).get<List3Responses, List3Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList3Response.parseAsync(data),
+export const list4 = <ThrowOnError extends boolean = false>(
+  options?: Options<List4Data, ThrowOnError>,
+): RequestResult<List4Responses, List4Errors, ThrowOnError> =>
+  (options?.client ?? client).get<List4Responses, List4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList4Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2280,11 +2413,11 @@ export const detail4 = <ThrowOnError extends boolean = false>(
  *
  * 승인된 앱 사용자에게 소속과 활동 기간에 관계없이 과거·현재·미래의 전체 기수를 번호 내림차순으로 반환한다. 페이지네이션 없이 반환하며, 등록된 기수가 없으면 빈 배열이다.
  */
-export const list4 = <ThrowOnError extends boolean = false>(
-  options?: Options<List4Data, ThrowOnError>,
-): RequestResult<List4Responses, List4Errors, ThrowOnError> =>
-  (options?.client ?? client).get<List4Responses, List4Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList4Response.parseAsync(data),
+export const list5 = <ThrowOnError extends boolean = false>(
+  options?: Options<List5Data, ThrowOnError>,
+): RequestResult<List5Responses, List5Errors, ThrowOnError> =>
+  (options?.client ?? client).get<List5Responses, List5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList5Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2297,15 +2430,36 @@ export const list4 = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 현재 활동 기수의 팀 세션별 승인 사진 모아보기
+ *
+ * 해당 기수의 승인된 PLAYER·STAFF만 조회한다. 시작한 TEAM 세션을 시작 최신순으로, 운영진이 최종 승인한 사진을 승인 최신순으로 제공한다. 승인 사진이 없으면 세션 제목과 photos: []를 반환한다.
+ */
+export const find8 = <ThrowOnError extends boolean = false>(
+  options: Options<Find8Data, ThrowOnError>,
+): RequestResult<Find8Responses, Find8Errors, ThrowOnError> =>
+  (options.client ?? client).get<Find8Responses, Find8Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind8Response.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/generations/{generationId}/team-attendance-photos',
+    ...options,
+  });
+
+/**
  * 현재 기수 전체 세션 일정 조회
  *
  * 로그인 사용자의 소속 기수와 무관하게 현재 활동 중인 기수의 세션 일정을 모두 조회한다.
  */
-export const find7 = <ThrowOnError extends boolean = false>(
-  options?: Options<Find7Data, ThrowOnError>,
-): RequestResult<Find7Responses, Find7Errors, ThrowOnError> =>
-  (options?.client ?? client).get<Find7Responses, Find7Errors, ThrowOnError>({
-    responseValidator: async (data) => await zFind7Response.parseAsync(data),
+export const find9 = <ThrowOnError extends boolean = false>(
+  options?: Options<Find9Data, ThrowOnError>,
+): RequestResult<Find9Responses, Find9Errors, ThrowOnError> =>
+  (options?.client ?? client).get<Find9Responses, Find9Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind9Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2322,11 +2476,11 @@ export const find7 = <ThrowOnError extends boolean = false>(
  *
  * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에는 모집 중·진행 중만 포함하며 진행 중은 CLOSED(마감)로 표시한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
  */
-export const list5 = <ThrowOnError extends boolean = false>(
-  options?: Options<List5Data, ThrowOnError>,
-): RequestResult<List5Responses, List5Errors, ThrowOnError> =>
-  (options?.client ?? client).get<List5Responses, List5Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList5Response.parseAsync(data),
+export const list6 = <ThrowOnError extends boolean = false>(
+  options?: Options<List6Data, ThrowOnError>,
+): RequestResult<List6Responses, List6Errors, ThrowOnError> =>
+  (options?.client ?? client).get<List6Responses, List6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList6Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2364,11 +2518,11 @@ export const participants = <ThrowOnError extends boolean = false>(
  *
  * COM-03·MEM-05. 승인·미탈퇴 사용자가 활동 중이거나 종료된 소모임을 열람한다. 주차 기준은 한국 시간이다. 주차 요약은 매 페이지 제공되며 삭제된 글·댓글은 집계에서 제외한다.
  */
-export const read1 = <ThrowOnError extends boolean = false>(
-  options: Options<Read1Data, ThrowOnError>,
-): RequestResult<Read1Responses, Read1Errors, ThrowOnError> =>
-  (options.client ?? client).get<Read1Responses, Read1Errors, ThrowOnError>({
-    responseValidator: async (data) => await zRead1Response.parseAsync(data),
+export const read2 = <ThrowOnError extends boolean = false>(
+  options: Options<Read2Data, ThrowOnError>,
+): RequestResult<Read2Responses, Read2Errors, ThrowOnError> =>
+  (options.client ?? client).get<Read2Responses, Read2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zRead2Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2490,11 +2644,11 @@ export const currentWeek = <ThrowOnError extends boolean = false>(
  *
  * 현재 기수 PLAYER의 시작된 세션만 최신순으로 조회한다. 현재 기수 또는 PLAYER 자격이 없으면 빈 이력과 0/0 요약을 반환한다. 운영진 정정 또는 자동 판정에 따른 상세 출결 상태를 반환한다. 지각과 조퇴가 함께 있으면 두 값을 반환한다.
  */
-export const find8 = <ThrowOnError extends boolean = false>(
-  options?: Options<Find8Data, ThrowOnError>,
-): RequestResult<Find8Responses, Find8Errors, ThrowOnError> =>
-  (options?.client ?? client).get<Find8Responses, Find8Errors, ThrowOnError>({
-    responseValidator: async (data) => await zFind8Response.parseAsync(data),
+export const find10 = <ThrowOnError extends boolean = false>(
+  options?: Options<Find10Data, ThrowOnError>,
+): RequestResult<Find10Responses, Find10Errors, ThrowOnError> =>
+  (options?.client ?? client).get<Find10Responses, Find10Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind10Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2525,11 +2679,11 @@ export const minimum = <ThrowOnError extends boolean = false>(
  *
  * ALL/OPEN/CLOSED 필터. CLOSED는 ENDED 포함. 뒤풀이 시각·ID 내림차순으로 최대 20건. 커서는 같은 사용자·범위·필터에서 사용한다. 페이지 사이 상태나 조회 권한 변경에 따른 중복·누락을 허용한다.
  */
-export const list6 = <ThrowOnError extends boolean = false>(
-  options?: Options<List6Data, ThrowOnError>,
-): RequestResult<List6Responses, List6Errors, ThrowOnError> =>
-  (options?.client ?? client).get<List6Responses, List6Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList6Response.parseAsync(data),
+export const list7 = <ThrowOnError extends boolean = false>(
+  options?: Options<List7Data, ThrowOnError>,
+): RequestResult<List7Responses, List7Errors, ThrowOnError> =>
+  (options?.client ?? client).get<List7Responses, List7Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList7Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2672,11 +2826,11 @@ export const attendees = <ThrowOnError extends boolean = false>(
  *
  * 인증된 운영진이 현행 ATTENDANCE_SUBMISSION 사전보고·심사·가입 신청·출결·팀 사진 판단의 원문 사유를 시간순으로 조회한다. 구형 출결 보고 구조는 조회하지 않는다. 이름·전화번호·OIDC 식별자는 제공하지 않는다.
  */
-export const find9 = <ThrowOnError extends boolean = false>(
-  options: Options<Find9Data, ThrowOnError>,
-): RequestResult<Find9Responses, Find9Errors, ThrowOnError> =>
-  (options.client ?? client).get<Find9Responses, Find9Errors, ThrowOnError>({
-    responseValidator: async (data) => await zFind9Response.parseAsync(data),
+export const find11 = <ThrowOnError extends boolean = false>(
+  options: Options<Find11Data, ThrowOnError>,
+): RequestResult<Find11Responses, Find11Errors, ThrowOnError> =>
+  (options.client ?? client).get<Find11Responses, Find11Errors, ThrowOnError>({
+    responseValidator: async (data) => await zFind11Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2754,11 +2908,11 @@ export const findCandidates = <ThrowOnError extends boolean = false>(
  *
  * STAFF는 별도 기수 소속 제한 없이 과거·현재·미래 전체 기수를 조회한다. 기수 번호·ID 내림차순이며 생성일 및 활동 여부로 제한하지 않는다. 페이지네이션 없이 반환하고, 등록된 기수가 없으면 빈 배열을 반환한다. 클라이언트는 첫 항목을 기본 기수로 선택할 수 있다.
  */
-export const list7 = <ThrowOnError extends boolean = false>(
-  options?: Options<List7Data, ThrowOnError>,
-): RequestResult<List7Responses, List7Errors, ThrowOnError> =>
-  (options?.client ?? client).get<List7Responses, List7Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList7Response.parseAsync(data),
+export const list8 = <ThrowOnError extends boolean = false>(
+  options?: Options<List8Data, ThrowOnError>,
+): RequestResult<List8Responses, List8Errors, ThrowOnError> =>
+  (options?.client ?? client).get<List8Responses, List8Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList8Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2796,11 +2950,11 @@ export const candidates = <ThrowOnError extends boolean = false>(
  *
  * 모든 Staff가 기수·세션의 전체 사진과 제출 당시 팀원·최신 종류별 보고를 조회한다. 사진은 제출 시각·ID 내림차순, 팀원은 membershipId 오름차순이다. 사진이 없으면 items는 빈 배열이며 6개월이 지난 사진의 readUrl은 null이다.
  */
-export const list8 = <ThrowOnError extends boolean = false>(
-  options: Options<List8Data, ThrowOnError>,
-): RequestResult<List8Responses, List8Errors, ThrowOnError> =>
-  (options.client ?? client).get<List8Responses, List8Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList8Response.parseAsync(data),
+export const list9 = <ThrowOnError extends boolean = false>(
+  options: Options<List9Data, ThrowOnError>,
+): RequestResult<List9Responses, List9Errors, ThrowOnError> =>
+  (options.client ?? client).get<List9Responses, List9Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList9Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2817,11 +2971,11 @@ export const list8 = <ThrowOnError extends boolean = false>(
  *
  * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. attendanceRegistered는 출결 행 존재 여부이며, status는 기존 형식과 호환된다. scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
  */
-export const list9 = <ThrowOnError extends boolean = false>(
-  options: Options<List9Data, ThrowOnError>,
-): RequestResult<List9Responses, List9Errors, ThrowOnError> =>
-  (options.client ?? client).get<List9Responses, List9Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList9Response.parseAsync(data),
+export const list10 = <ThrowOnError extends boolean = false>(
+  options: Options<List10Data, ThrowOnError>,
+): RequestResult<List10Responses, List10Errors, ThrowOnError> =>
+  (options.client ?? client).get<List10Responses, List10Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList10Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2838,11 +2992,11 @@ export const list9 = <ThrowOnError extends boolean = false>(
  *
  * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
  */
-export const list10 = <ThrowOnError extends boolean = false>(
-  options: Options<List10Data, ThrowOnError>,
-): RequestResult<List10Responses, List10Errors, ThrowOnError> =>
-  (options.client ?? client).get<List10Responses, List10Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList10Response.parseAsync(data),
+export const list11 = <ThrowOnError extends boolean = false>(
+  options: Options<List11Data, ThrowOnError>,
+): RequestResult<List11Responses, List11Errors, ThrowOnError> =>
+  (options.client ?? client).get<List11Responses, List11Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList11Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2901,11 +3055,11 @@ export const detail6 = <ThrowOnError extends boolean = false>(
  *
  * 승인되고 탈퇴하지 않은 회원. 이름은 완전 일치, 필터는 AND. 가입 시각·회원 ID 역순, 20개 커서 페이지. 출석 점수는 해당 기수 PLAYER 이력이 없으면 null.
  */
-export const list11 = <ThrowOnError extends boolean = false>(
-  options: Options<List11Data, ThrowOnError>,
-): RequestResult<List11Responses, List11Errors, ThrowOnError> =>
-  (options.client ?? client).get<List11Responses, List11Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList11Response.parseAsync(data),
+export const list12 = <ThrowOnError extends boolean = false>(
+  options: Options<List12Data, ThrowOnError>,
+): RequestResult<List12Responses, List12Errors, ThrowOnError> =>
+  (options.client ?? client).get<List12Responses, List12Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList12Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2943,11 +3097,11 @@ export const teamOptions = <ThrowOnError extends boolean = false>(
  *
  * 승인된 비탈퇴 회원 전체 또는 일치 Position을 페이지 없이 조회한다. 현재 저장된 마감 감점만 반영한다.
  */
-export const list12 = <ThrowOnError extends boolean = false>(
-  options: Options<List12Data, ThrowOnError>,
-): RequestResult<List12Responses, List12Errors, ThrowOnError> =>
-  (options.client ?? client).get<List12Responses, List12Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList12Response.parseAsync(data),
+export const list13 = <ThrowOnError extends boolean = false>(
+  options: Options<List13Data, ThrowOnError>,
+): RequestResult<List13Responses, List13Errors, ThrowOnError> =>
+  (options.client ?? client).get<List13Responses, List13Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList13Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2985,11 +3139,11 @@ export const preview = <ThrowOnError extends boolean = false>(
  *
  * COM-03·MEM-05·ADM-01. 모든 백오피스 Staff가 선택 기수와 관계없이 활동 중인 소모임 한 곳을 조회한다.
  */
-export const read2 = <ThrowOnError extends boolean = false>(
-  options: Options<Read2Data, ThrowOnError>,
-): RequestResult<Read2Responses, Read2Errors, ThrowOnError> =>
-  (options.client ?? client).get<Read2Responses, Read2Errors, ThrowOnError>({
-    responseValidator: async (data) => await zRead2Response.parseAsync(data),
+export const read3 = <ThrowOnError extends boolean = false>(
+  options: Options<Read3Data, ThrowOnError>,
+): RequestResult<Read3Responses, Read3Errors, ThrowOnError> =>
+  (options.client ?? client).get<Read3Responses, Read3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zRead3Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',

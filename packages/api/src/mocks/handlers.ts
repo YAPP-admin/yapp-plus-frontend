@@ -178,7 +178,7 @@ export function createApiMockHandlers(
 
     const attendance = empty
       ? { items: [], nextCursor: null }
-      : generatedFaker.fakeList9Response200({
+      : generatedFaker.fakeList10Response200({
           faker: (() => {
             const faker = new Faker({ locale: [en, base] });
             faker.seed(107);
@@ -531,7 +531,7 @@ export function createApiMockHandlers(
       `${normalizedBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
       ({ params }) => {
         const sessionKey = `${String(params.generationId)}:${String(params.sessionId)}`;
-        return response(getAttendance(sessionKey), schemas.zList9Response, 200);
+        return response(getAttendance(sessionKey), schemas.zList10Response, 200);
       },
     ),
     http.patch(
@@ -633,7 +633,7 @@ export function createApiMockHandlers(
           empty ? fixtures.emptyWeek : fixtures.currentWeek,
           schemas.zFind6Response,
         ),
-        find7: fakerResponse(generatedFaker.fakeFind7Response200, schemas.zFind7Response),
+        find9: fakerResponse(generatedFaker.fakeFind9Response200, schemas.zFind9Response),
         findPending: fakerResponse(
           generatedFaker.fakeFindPendingResponse200,
           schemas.zFindPendingResponse,
@@ -646,12 +646,12 @@ export function createApiMockHandlers(
           generatedFaker.fakeFindCandidatesResponse200,
           schemas.zFindCandidatesResponse,
         ),
-        list7: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
+        list8: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
         candidates: fakerResponse(
           generatedFaker.fakeCandidatesResponse200,
           schemas.zCandidatesResponse,
         ),
-        list9: fakerResponse(generatedFaker.fakeList9Response200, schemas.zList9Response),
+        list10: fakerResponse(generatedFaker.fakeList10Response200, schemas.zList10Response),
         recipients1: fixedResponse(
           empty ? fixtures.emptyRecipients : fixtures.postRecipients,
           schemas.zRecipients1Response,
