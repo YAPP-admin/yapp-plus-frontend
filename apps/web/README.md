@@ -42,6 +42,18 @@ VITE_API_MOCKING=true mise exec -- node --run dev:web
 모킹은 생성 client의 base URL을 기준으로 구성합니다. 주소를 바꿀 때는 worker 초기화 전에
 client 설정을 적용하고 페이지를 새로고침합니다.
 
+## 팀 세션 인증 모아보기 검수
+
+다음 명령으로 홈 배너, 인증 목록과 상세 피드를 합성 데이터로 확인합니다.
+
+```sh
+VITE_TEAM_ATTENDANCE_GALLERY=true VITE_API_MOCKING=true mise exec -- node --run dev:web
+```
+
+배포 빌드의 기본값은 비활성입니다. 전체 공지와 운영 서버의 조회 권한·응답 호환성을 확인한 뒤
+운영 설정에서 `VITE_TEAM_ATTENDANCE_GALLERY=true`로 빌드합니다. 복구가 필요하면 이 값을
+비활성화해 다시 빌드합니다. 서버의 공개 조회 차단은 서버에서 적용합니다.
+
 ## 초기화 실패와 worker 갱신
 
 준비 안내가 오류 안내로 바뀌면 개발자 도구의 오류와 `/mockServiceWorker.js` 응답을 확인합니다.

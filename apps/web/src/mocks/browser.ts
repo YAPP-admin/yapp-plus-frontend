@@ -1,3 +1,4 @@
+import { createTeamAttendanceGalleryHandlers } from './team-attendance-gallery-handlers';
 import { createMemberSettlementStatusHandlers } from './member-settlement-status-handlers';
 import { createMemberSettlementSendHandlers } from './member-settlement-send-handlers';
 import { createMemberSettlementHandlers } from './member-settlement-handlers';
@@ -41,6 +42,9 @@ export function startMocking(): Promise<void> {
     const attendance = createAttendanceFixtures(fixtures);
     const noticeState = new URLSearchParams(window.location.search).get('noticeState');
     const worker = setupWorker(
+      ...(import.meta.env.VITE_TEAM_ATTENDANCE_GALLERY === 'true'
+        ? createTeamAttendanceGalleryHandlers(baseUrl, window.location.origin)
+        : []),
       ...createMemberProfileHandlers(baseUrl),
       ...createMemberDiningHandlers(baseUrl),
       ...createMemberSettlementStatusHandlers(baseUrl),
