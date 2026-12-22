@@ -10,6 +10,11 @@ import {
   type RefreshSessionInput,
 } from '@yapp-plus/app-bridge';
 import { getAppBridge, type LinkedAppBridge } from '@yapp-plus/app-bridge/web';
+import {
+  recordStartupAuthTiming,
+  type StartupAuthAttempt,
+  type StartupAuthOutcome,
+} from '@/shared/lib/monitoring/startup';
 
 const getBrowserUserAgent = (): string =>
   typeof navigator === 'undefined' ? '' : navigator.userAgent;
@@ -74,20 +79,45 @@ export const completeNativeSignup = async (
 };
 
 /** 앱 재실행 시 native 세션을 복구합니다. */
-export const getNativeSession = async (): Promise<AuthResult | undefined> => {
+export const getNativeSession = async (
+  attempt: StartupAuthAttempt = 'initial',
+  signal?: AbortSignal,
+): Promise<AuthResult | undefined> => {
   const bridge = getNativeBridge();
 
   if (!bridge) {
     return undefined;
   }
   traceNativeBridge('getSession', 'requested');
+  const startMs = performance.now();
+  let endMs: number | undefined;
+  let outcome: StartupAuthOutcome = 'failure';
   try {
-    const result = normalizeAuthResult(await bridge.getSession());
+    const response = await bridge.getSession();
+    endMs = performance.now();
+    const result = normalizeAuthResult(response);
+    if (result?.status === 'CANCELLED') {
+      outcome = 'cancelled';
+    } else if (result?.status === 'ERROR' || result?.status === 'UNAVAILABLE') {
+      if (result.code === 'UNSUPPORTED') {
+        outcome = 'unsupported';
+      }
+    } else if (result) {
+      outcome = 'success';
+    }
     traceNativeBridge('getSession', 'received', result);
     return result;
   } catch (error) {
+    endMs ??= performance.now();
     traceNativeBridge('getSession', 'failed');
     throw error;
+  } finally {
+    recordStartupAuthTiming(
+      startMs,
+      endMs ?? startMs,
+      attempt,
+      signal?.aborted ? 'cancelled' : outcome,
+    );
   }
 };
 

@@ -34,11 +34,11 @@
 
 ## 4단계 · US2 실제 인증 대기 (P1)
 
-- [ ] T015 [P] [US2] `apps/web/src/features/auth/model/native-auth.test.ts`에 SDK 오류, 호출 횟수, 원래 응답과 예외 보존 사례를 추가한다.
-- [ ] T016 [P] [US2] `apps/web/src/app/monitoring/transport.test.ts`에서 실제 브리지 계측 경로와 전송 속성·시간·민감값 부재를 검증한다.
-- [ ] T017 [US2] `apps/web/src/shared/lib/monitoring/startup.ts`에 호출 시간 기록과 문서별 최초 목적지 상태를 구현한다.
-- [ ] T018 [US2] `apps/web/src/features/auth/model/native-auth.ts`에서 실제 getSession 경계만 감싸고 기존 정규화와 오류를 유지한다.
-- [ ] T019 [US2] `apps/web/src/features/auth/model/session.tsx`에서 유효성 검사를 통과한 복원 결과를 반영하고 `apps/web/src/features/auth/model/session.test.tsx`로 취소와 수동 복구를 검증한다.
+- [x] T015 [P] [US2] `apps/web/src/features/auth/model/native-auth.test.ts`에 SDK 오류, 호출 횟수, 원래 응답과 예외 보존 사례를 추가한다.
+- [x] T016 [P] [US2] `apps/web/src/app/monitoring/transport.test.ts`에서 실제 브리지 계측 경로와 전송 속성·시간·민감값 부재를 검증한다.
+- [x] T017 [US2] `apps/web/src/shared/lib/monitoring/startup.ts`에 호출 시간 기록을 구현한다. 최초 목적지 상태는 인증 세대를 검증하는 operations.ts에서 관리한다.
+- [x] T018 [US2] `apps/web/src/features/auth/model/native-auth.ts`에서 실제 getSession 경계만 감싸고 기존 정규화와 오류를 유지한다.
+- [x] T019 [US2] `apps/web/src/features/auth/model/session.tsx`에서 유효성 검사를 통과한 복원 결과를 반영하고 `apps/web/src/features/auth/model/session.test.tsx`로 취소와 수동 복구를 검증한다.
 
 공유 요청 한 건과 실제 재시도 한 건의 시간을 각각 확인한다. SDK 장애로 인증 요청이 늘어나면 실패다.
 

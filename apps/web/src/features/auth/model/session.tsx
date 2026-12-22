@@ -2,10 +2,24 @@
 
 import type { AuthResult, AuthSession } from '@yapp-plus/app-bridge';
 import { queryOptions, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { getNativeSession, isNativeWebView } from './native-auth';
 import { nativeAuthClientOptions } from './native-auth-client';
-import { nativeSessionQueryKey, readAuthSession } from './operations';
+import {
+  getStartupAuthRestore,
+  nativeSessionQueryKey,
+  restoreNativeSession,
+  subscribeStartupAuthRestore,
+  type StartupAuthRestore,
+} from './operations';
 import { isAuthenticationRequiredResult } from './auth-error';
 import { applyAccountBoundary } from './account';
 
@@ -30,6 +44,8 @@ type NativeAuthSessionContextValue = Readonly<{
   unsupported: boolean;
   canRetry: boolean;
   isRecovering: boolean;
+  /** 사용자가 시작한 인증이나 뒤늦은 복원 응답을 제외한 최초 실행 정보입니다. */
+  startupRestore: StartupAuthRestore;
   retry: () => void;
 }>;
 
@@ -40,6 +56,7 @@ const browserContext: NativeAuthSessionContextValue = {
   unsupported: false,
   canRetry: false,
   isRecovering: false,
+  startupRestore: { destination: 'excluded', hadFailure: false },
   retry: () => {},
 };
 
@@ -60,7 +77,7 @@ export const nativeSessionQueryOptions = (isNative: boolean) =>
         return { status: 'SIGNED_OUT' } satisfies AuthResult;
       }
 
-      return readAuthSession(client, signal, getNativeSession);
+      return restoreNativeSession(client, signal, (attempt) => getNativeSession(attempt, signal));
     },
     retry: false,
     networkMode: 'always',
@@ -120,6 +137,10 @@ export function NativeAuthSessionProvider({ children }: { children: ReactNode })
   const client = useQueryClient();
   const [isNative] = useState(() => isNativeWebView());
   const query = useSuspenseQuery(nativeSessionQueryOptions(isNative));
+  const startupRestore = useSyncExternalStore(
+    useCallback((listener) => subscribeStartupAuthRestore(client, listener), [client]),
+    () => getStartupAuthRestore(client),
+  );
   const state = isNative
     ? (resultToState(query.data) ?? { phase: 'UNAVAILABLE' as const })
     : { phase: 'BROWSER' as const };
@@ -148,6 +169,7 @@ export function NativeAuthSessionProvider({ children }: { children: ReactNode })
           query.data.code === 'UNSUPPORTED',
         canRetry: isNative && canRecover(query.data),
         isRecovering: query.isFetching,
+        startupRestore: isNative ? startupRestore : browserContext.startupRestore,
         retry: () => {
           if (isNative && canRecover(query.data)) {
             void query.refetch().catch(() => {

@@ -1,6 +1,7 @@
 /** QueryClient 수명 안에서 인증 결과와 화면 callback의 유효성을 함께 관리합니다. */
 import { CancelledError, type QueryClient } from '@tanstack/react-query';
 import { AUTH_ERROR_CODE, type AuthResult } from '@yapp-plus/app-bridge';
+import type { StartupAuthAttempt } from '@/shared/lib/monitoring/startup';
 import { applyAccountBoundary } from './account';
 import {
   RefreshedSessionRejectedError,
@@ -12,9 +13,18 @@ export const nativeSessionQueryKey = ['native-auth', 'session'] as const;
 export type AuthOperation = { generation: number; result?: AuthResult };
 export type AuthOperationKind = 'authenticate' | 'signup' | 'logout' | 'withdraw';
 
+/** 최초 자동 복원에서 결정한 화면과 수동 복구 전 실패 여부입니다. */
+export type StartupAuthRestore = Readonly<{
+  destination: 'pending' | 'home' | 'login' | 'excluded' | 'cancelled';
+  hadFailure: boolean;
+}>;
+
 type OperationState = {
   generation: number;
   authenticating?: AuthOperation;
+  restoreRequests: number;
+  startupRestore: StartupAuthRestore;
+  startupRestoreListeners: Set<() => void>;
 };
 
 export class AuthBusyError extends Error {
@@ -29,11 +39,32 @@ const states = new WeakMap<QueryClient, OperationState>();
 const stateFor = (client: QueryClient): OperationState => {
   let state = states.get(client);
   if (!state) {
-    state = { generation: 0 };
+    state = {
+      generation: 0,
+      restoreRequests: 0,
+      startupRestore: { destination: 'pending', hadFailure: false },
+      startupRestoreListeners: new Set(),
+    };
     states.set(client, state);
   }
   return state;
 };
+
+function updateStartupAuthRestore(state: OperationState, snapshot: StartupAuthRestore) {
+  state.startupRestore = snapshot;
+  for (const listener of state.startupRestoreListeners) {
+    listener();
+  }
+}
+
+/** 인증 결과가 그대로여도 수동 인증의 시작을 즉시 계측에 알립니다. */
+export function subscribeStartupAuthRestore(client: QueryClient, listener: () => void) {
+  const { startupRestoreListeners } = stateFor(client);
+  startupRestoreListeners.add(listener);
+  return () => {
+    startupRestoreListeners.delete(listener);
+  };
+}
 
 const unavailable: AuthResult = { status: 'UNAVAILABLE', code: 'OUTCOME_UNKNOWN', retryable: true };
 const cancelled: AuthResult = { status: 'CANCELLED' };
@@ -65,6 +96,7 @@ export const beginAuthOperation = (client: QueryClient, kind: AuthOperationKind)
   }
 
   const operation = { generation: ++state.generation };
+  updateStartupAuthRestore(state, { ...state.startupRestore, destination: 'excluded' });
   if (authenticating) {
     state.authenticating = operation;
   }
@@ -90,7 +122,9 @@ export const markAuthRequired = (client: QueryClient): boolean => {
   }
 
   // 진행 중인 세션 조회·갱신이 재인증 요구를 이전 로그인 상태로 되돌리지 못하게 합니다.
-  stateFor(client).generation += 1;
+  const state = stateFor(client);
+  state.generation += 1;
+  updateStartupAuthRestore(state, { ...state.startupRestore, destination: 'excluded' });
   // 여기서 실패한 Suspense query를 제거하면 이전 인증 문맥이 같은 조회를 반복할 수 있습니다.
   client.setQueryData(nativeSessionQueryKey, {
     status: 'ERROR',
@@ -176,6 +210,7 @@ export const readAuthSession = async (
   client: QueryClient,
   signal: AbortSignal,
   request: () => Promise<AuthResult | undefined>,
+  onAcceptedResult?: (result: AuthResult) => void,
 ): Promise<AuthResult> => {
   const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
   if (isAuthenticationRequiredResult(current)) {
@@ -199,6 +234,47 @@ export const readAuthSession = async (
   }
 
   applyAccountBoundary(client, result);
+  onAcceptedResult?.(result);
   traceSessionApplied(result.status);
   return result;
 };
+
+/** 해당 문서의 자동 세션 복원만 대상으로 하며 업무 요청의 토큰 갱신은 포함하지 않습니다. */
+export function restoreNativeSession(
+  client: QueryClient,
+  signal: AbortSignal,
+  request: (attempt: StartupAuthAttempt) => Promise<AuthResult | undefined>,
+): Promise<AuthResult> {
+  const state = stateFor(client);
+  return readAuthSession(
+    client,
+    signal,
+    () => request(state.restoreRequests++ === 0 ? 'initial' : 'retry'),
+    (result) => {
+      if (state.startupRestore.destination !== 'pending') {
+        return;
+      }
+      if (result.status === 'ERROR' || result.status === 'UNAVAILABLE') {
+        updateStartupAuthRestore(state, { destination: 'pending', hadFailure: true });
+        return;
+      }
+      if (result.status === 'AUTHENTICATING') {
+        return;
+      }
+      let destination: StartupAuthRestore['destination'] = 'excluded';
+      if (result.status === 'SIGNED_IN' && result.reviewTransition !== 'PENDING_TO_APPROVED') {
+        destination = 'home';
+      } else if (result.status === 'SIGNED_OUT') {
+        destination = 'login';
+      } else if (result.status === 'CANCELLED') {
+        destination = 'cancelled';
+      }
+      updateStartupAuthRestore(state, { ...state.startupRestore, destination });
+    },
+  );
+}
+
+/** 취소되거나 뒤늦게 도착한 조회 결과를 제외한 자동 복원 판정을 읽습니다. */
+export function getStartupAuthRestore(client: QueryClient): StartupAuthRestore {
+  return stateFor(client).startupRestore;
+}

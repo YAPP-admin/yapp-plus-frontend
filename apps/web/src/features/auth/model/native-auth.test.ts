@@ -1,3 +1,4 @@
+import type { startInactiveSpan } from '@sentry/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { getNativeSession, isVerifiedLoginError, signInWithNative } from './native-auth';
 
@@ -5,11 +6,17 @@ const bridge = vi.hoisted(() => ({
   getSession: vi.fn<() => Promise<unknown>>(),
   signIn: vi.fn<() => Promise<unknown>>(),
 }));
+const sentry = vi.hoisted(() => ({
+  start:
+    vi.fn<(options: Parameters<typeof startInactiveSpan>[0]) => { end: (time: number) => void }>(),
+}));
+vi.mock('@sentry/react', () => ({ getClient: () => ({}), startInactiveSpan: sentry.start }));
 vi.mock('@yapp-plus/app-bridge/web', () => ({ getAppBridge: () => bridge }));
 afterEach(() => {
   vi.restoreAllMocks();
   bridge.getSession.mockReset();
   bridge.signIn.mockReset();
+  sentry.start.mockReset();
 });
 
 it('검증된 로그인 오류만 상세 분석에 허용한다', async () => {
@@ -27,6 +34,7 @@ it('일반 브라우저에서는 native RPC를 호출하지 않는다', async ()
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Browser');
   expect(await getNativeSession()).toBeUndefined();
   expect(bridge.getSession).not.toHaveBeenCalled();
+  expect(sentry.start).not.toHaveBeenCalled();
 });
 
 it('WebView에서는 capability 사전 검사 없이 세션 RPC 결과를 반환한다', async () => {
@@ -74,4 +82,51 @@ it('잘못된 브리지 응답은 세션 없이 INVALID_RESPONSE로 반환한다
     code: 'INVALID_RESPONSE',
     retryable: false,
   });
+});
+
+function throwSentryError(): never {
+  throw new Error('Sentry unavailable');
+}
+
+it.each(['start', 'end'])(
+  'Sentry %s 오류에도 세션 조회를 한 번만 실행하고 응답을 보존한다',
+  async (failure) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
+    vi.spyOn(performance, 'now').mockReturnValueOnce(10).mockReturnValueOnce(85);
+    if (failure === 'start') {
+      sentry.start.mockImplementation(throwSentryError);
+    } else {
+      sentry.start.mockReturnValue({ end: throwSentryError });
+    }
+    bridge.getSession.mockResolvedValue({ status: 'SIGNED_OUT' });
+
+    await expect(getNativeSession()).resolves.toEqual({ status: 'SIGNED_OUT' });
+    expect(bridge.getSession).toHaveBeenCalledTimes(1);
+    expect(sentry.start).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each(['failure', 'cancelled'] as const)('RPC 예외를 보존하며 %s로 기록한다', async (outcome) => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
+  vi.spyOn(performance, 'now').mockReturnValueOnce(10).mockReturnValueOnce(85);
+  const error = new Error('RPC error');
+  const controller = new AbortController();
+  bridge.getSession.mockImplementationOnce(() => {
+    if (outcome === 'cancelled') {
+      controller.abort();
+    }
+    return Promise.reject(error);
+  });
+  sentry.start.mockReturnValue({ end: vi.fn<() => void>() });
+
+  await expect(getNativeSession('retry', controller.signal)).rejects.toBe(error);
+  expect(bridge.getSession).toHaveBeenCalledTimes(1);
+  expect(sentry.start).toHaveBeenCalledWith(
+    expect.objectContaining({
+      attributes: expect.objectContaining({
+        'startup.attempt': 'retry',
+        'startup.outcome': outcome,
+      }),
+    }),
+  );
 });
