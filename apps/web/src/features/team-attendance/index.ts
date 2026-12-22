@@ -12,6 +12,8 @@ export {
 export type { TeamAttendanceReceipt } from './model/use-photo-submission';
 export {
   isTeamAttendanceGalleryEnabled,
+  isMissingTeamPhotoProgress,
+  isMissingTeamPhotoProgressQuery,
   useTeamAttendanceGalleryAccess,
   useCurrentWeekTeamPhotoProgress,
 } from './model/team-attendance-gallery';

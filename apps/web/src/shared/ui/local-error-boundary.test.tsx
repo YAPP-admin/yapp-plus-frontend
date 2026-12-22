@@ -100,3 +100,16 @@ it('지역에서 처리한 오류만 앱 보고 callback으로 전달한다', ()
   );
   expect(reportError).not.toHaveBeenCalled();
 });
+
+it('호출자가 정상 부재로 판단한 오류는 상위 보고에서 제외한다', () => {
+  const reportError = vi.fn<(error: unknown) => void>();
+  const error = new Error('정상 부재');
+  render(
+    <ErrorBoundaryPolicyProvider policy={{ shouldRethrow: () => false, reportError }}>
+      <LocalErrorBoundary fallback={null} shouldReport={(value) => value !== error}>
+        <Thrower error={error} />
+      </LocalErrorBoundary>
+    </ErrorBoundaryPolicyProvider>,
+  );
+  expect(reportError).not.toHaveBeenCalled();
+});
