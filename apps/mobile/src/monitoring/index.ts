@@ -5,6 +5,7 @@ import { client } from '@yapp-plus/api/generated';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Updates from 'expo-updates';
 import type { SessionManager } from '../auth/session';
+import type { StartupStatusLog, StartupTiming } from './startup';
 import {
   readMonitoringConfig,
   scrubAttributes,
@@ -15,6 +16,65 @@ import {
 } from './policy';
 
 let initialized = false;
+let navigationStarted = false;
+let pendingStartupTiming: StartupTiming | undefined;
+
+/** 수집이 켜진 화면에서만 Sentry 표시 계측을 마운트합니다. */
+export function isMobileMonitoringEnabled() {
+  return initialized;
+}
+
+function sendStartupTiming({ name, startSeconds, endSeconds, attempt }: StartupTiming) {
+  try {
+    Sentry.startInactiveSpan({
+      name,
+      op: name === 'webview.start_delay' ? 'app.start.webview' : 'app.start.ready',
+      parentSpan: null,
+      startTime: startSeconds,
+      attributes: { 'startup.attempt': attempt, 'startup.outcome': 'success' },
+    }).end(endSeconds);
+  } catch {
+    // 전송 실패로 최초 실행을 재판정하지 않습니다.
+  }
+}
+
+/** 첫 탐색 트랜잭션이 시작될 때까지 최초 WebView 구간을 보관합니다. */
+export function reportStartupTiming(timing: StartupTiming) {
+  if (!initialized) {
+    return;
+  }
+  if (!navigationStarted && timing.name === 'webview.start_delay') {
+    pendingStartupTiming = timing;
+    return;
+  }
+  flushStartupTiming();
+  sendStartupTiming(timing);
+}
+
+/** 첫 탐색 또는 계측 종료 시 보관한 구간을 최대 한 번 전송합니다. */
+export function flushStartupTiming() {
+  const timing = pendingStartupTiming;
+  pendingStartupTiming = undefined;
+  if (timing) {
+    sendStartupTiming(timing);
+  }
+}
+
+/** WebView 초기 실행의 실패·중단·시계 정보 누락을 로그로 남깁니다. */
+export function logStartupStatus({ attempt, outcome, stage }: StartupStatusLog) {
+  if (!initialized) {
+    return;
+  }
+  try {
+    Sentry.logger.info('WebView 초기 실행 계측 상태', {
+      'startup.attempt': attempt,
+      'startup.outcome': outcome,
+      'startup.stage': stage,
+    });
+  } catch {
+    // 진단 실패를 화면에 전파하지 않습니다.
+  }
+}
 
 /** 로컬·Expo Go·불완전한 설정에서는 no-op이며 초기화 실패가 앱 시작을 막지 않습니다. */
 export function initializeMobileMonitoring() {
@@ -53,7 +113,7 @@ export function initializeMobileMonitoring() {
       replaysOnErrorSampleRate: 1,
       integrations: (defaults) => [
         ...defaults.filter(({ name }) => !['Console', 'Dedupe'].includes(name)),
-        Sentry.expoRouterIntegration(),
+        Sentry.expoRouterIntegration({ enableTimeToInitialDisplay: true }),
         Sentry.mobileReplayIntegration({
           maskAllText: true,
           maskAllImages: true,
@@ -64,6 +124,13 @@ export function initializeMobileMonitoring() {
       ],
     });
     initialized = true;
+    const stopObserving = Sentry.getClient()?.on('spanStart', (span) => {
+      if (Sentry.spanToJSON(span).op === 'navigation') {
+        navigationStarted = true;
+        stopObserving?.();
+        queueMicrotask(flushStartupTiming);
+      }
+    });
     client.interceptors.error.use((error) => {
       if (error instanceof Error) {
         reportMobileError(error);
