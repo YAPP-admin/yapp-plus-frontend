@@ -2654,14 +2654,15 @@ it('글을 바꾸면 이전 댓글과 권한을 지우고 새 글의 댓글만 �
   );
   const { actions } = openPostWithComments();
   await screen.findByText('인증 댓글');
-  expect(screen.getByRole('button', { name: /댓글 수정/ })).toBeDisabled();
-  expect(screen.getByRole('button', { name: /댓글 삭제/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /댓글 수정/ })).toBeEnabled();
+  expect(screen.getByRole('button', { name: /댓글 삭제/ })).toBeEnabled();
   await act(() =>
     actions.replace('StudyCertDetail', { gatheringId: '7', postId: '4' }, { animate: false }),
   );
   expect(await screen.findByText('다른 글의 댓글')).toBeVisible();
   expect(screen.queryByText('인증 댓글')).toBeNull();
-  expect(screen.queryByRole('button', { name: /댓글 수정|댓글 삭제/ })).toBeNull();
+  expect(screen.getByRole('button', { name: /댓글 수정/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: /댓글 삭제/ })).toBeDisabled();
 });
 
 it.each([403, 404])(
@@ -3496,3 +3497,127 @@ it('댓글 등록 중 글을 찾을 수 없으면 안내를 표시하고 화면�
   expect(screen.queryByRole('button', { name: '활동 목록으로' })).toBeNull();
   expect(request).toHaveBeenCalledOnce();
 }, 15000);
+
+const ownCommentUrl = `${commentsUrl}/1`;
+
+async function startCommentEdit() {
+  await userEvent.click(
+    await screen.findByRole('button', { name: /인증 댓글 댓글 수정$/ }, { timeout: 10000 }),
+  );
+  const input = screen.getByRole('textbox', { name: '댓글 수정' });
+  fireEvent.change(input, { target: { value: '  수정한 내용  ' } });
+  return input;
+}
+
+async function confirmCommentDelete() {
+  await userEvent.click(
+    await screen.findByRole('button', { name: /인증 댓글 댓글 삭제$/ }, { timeout: 10000 }),
+  );
+  const dialog = await screen.findByRole('alertdialog');
+  await userEvent.click(within(dialog).getByRole('button', { name: '삭제' }));
+}
+
+it('비멤버의 본인 댓글 수정은 초안을 분리하고 최초 시각과 순서, 집계를 유지한다', async () => {
+  const activity = mockActivity();
+  const gate = holdResponse();
+  const saved = {
+    ...comment,
+    body: '수정한 내용',
+    edited: true,
+    editedAt: new Date().toISOString(),
+  };
+  const bodies: unknown[] = [];
+  const patch = async ({ request }: { request: Request }) => {
+    bodies.push(await request.json());
+    await gate.ready;
+    return HttpResponse.json(saved);
+  };
+  let reads = 0;
+  server.use(
+    http.patch(ownCommentUrl, patch),
+    http.get(commentsUrl, () =>
+      HttpResponse.json({
+        items: [{ ...comment, id: 2, authorId: 2, body: '다른 댓글' }, reads++ ? saved : comment],
+        nextCursor: null,
+      }),
+    ),
+  );
+  const { queryClient } = openPostWithComments(2);
+  fireEvent.change(await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 }), {
+    target: { value: '등록 초안' },
+  });
+  const section = within(await screen.findByRole('region', { name: '댓글' }));
+  expect(section.getAllByRole('listitem')).toHaveLength(2);
+  const before = section.getAllByRole('listitem')[1]?.textContent;
+  const calls = activity.mock.calls.length;
+  const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+  const input = await startCommentEdit();
+  const form = screen.getByRole('form', { name: '댓글 수정' });
+  act(() => {
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+  });
+  await waitFor(() => expect(bodies).toEqual([{ body: '수정한 내용' }]));
+  expect(input).toBeDisabled();
+  gate.release();
+  await screen.findByText('(수정됨)');
+  expect(section.getAllByRole('listitem')[1]?.textContent).toBe(
+    before?.replace('인증 댓글', '수정한 내용 (수정됨)'),
+  );
+  expect(screen.getByRole('textbox', { name: '댓글 작성' })).toHaveValue('등록 초안');
+  expect(section.getByRole('heading')).toHaveTextContent('댓글 2');
+  expect(invalidate).toHaveBeenCalledExactlyOnceWith({
+    queryKey: readInfiniteQueryKey({ path: { gatheringId: '7', postId: '3' } }),
+  });
+  expect(activity).toHaveBeenCalledTimes(calls);
+  await waitFor(() => expect(reads).toBe(2));
+});
+
+it.each([1, 0])('댓글 수가 %i일 때 삭제 204 이후 서버 집계를 그대로 반영한다', async (count) => {
+  let deleted = false;
+  mockActivity();
+  server.use(
+    http.delete(ownCommentUrl, () => {
+      deleted = true;
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get(commentsUrl, () =>
+      HttpResponse.json({ items: deleted ? [] : [comment], nextCursor: null }),
+    ),
+    http.get(postUrl, () =>
+      HttpResponse.json({ ...postDetail, commentCount: deleted ? 0 : count }),
+    ),
+  );
+  window.history.replaceState({}, '', postPath);
+  renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  await confirmCommentDelete();
+  expect(await screen.findByText('아직 댓글이 없어요.')).toBeVisible();
+  expect(await screen.findByRole('heading', { name: '댓글 0' })).toBeVisible();
+});
+
+it.each([403, 404, 409])('댓글 수정 %i 오류를 안내하고 수정 초안을 유지한다', async (status) => {
+  mockActivity();
+  server.use(http.patch(ownCommentUrl, () => new HttpResponse(null, { status })));
+  openPostWithComments();
+  const input = await startCommentEdit();
+  await userEvent.click(screen.getByRole('button', { name: '댓글 수정 완료' }));
+  expect(await screen.findByText('댓글을 수정하지 못했어요')).toBeVisible();
+  expect(input).toHaveValue('  수정한 내용  ');
+  expect(input).toBeEnabled();
+  expect(screen.getByText('인증 댓글')).toBeVisible();
+});
+
+it.each([404, 409, '통신'])('댓글 삭제 %s 오류를 안내하고 댓글을 유지한다', async (status) => {
+  mockActivity();
+  server.use(
+    http.delete(ownCommentUrl, () =>
+      typeof status === 'number' ? new HttpResponse(null, { status }) : HttpResponse.error(),
+    ),
+  );
+  openPostWithComments();
+  await confirmCommentDelete();
+  expect(await screen.findByText('댓글을 삭제하지 못했어요')).toBeVisible();
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(screen.getByText('인증 댓글')).toBeVisible();
+  expect(screen.getByRole('button', { name: /인증 댓글 댓글 삭제$/ })).toBeEnabled();
+});
