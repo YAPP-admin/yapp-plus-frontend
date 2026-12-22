@@ -51,10 +51,8 @@
 
 ## Modern Web Guidance
 
-- 웹 UI·CSS·클라이언트 로직을 수정하기 전에 [Modern Web Guidance 사용법](docs/modern-web-guidance.md)에
-  따라 `modern-web-guidance@1.0.0`의 검색·조회 절차를 적용합니다.
-- 제품 명세, 타입 안전성, SEED·Stackflow·WebView 계약이 우선합니다. 호환성은 `.mwgrc`와 실제
-  지원 범위로 판단하며 무검증 HTML 속성 단언, 빌드 타깃·fallback 변경, 실험 기능은 별도 검토합니다.
+- 웹 플랫폼 동작·접근성·성능·호환성 판단이 필요한 웹 변경에는
+  [Modern Web Guidance 사용법](docs/modern-web-guidance.md)에 따라 관련 가이드를 조회합니다.
 
 ## 검증
 
