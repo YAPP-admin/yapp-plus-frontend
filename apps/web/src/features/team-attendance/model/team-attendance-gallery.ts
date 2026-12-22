@@ -1,7 +1,31 @@
 /** 공개 설정과 인증 세션을 확인하고 홈과 목록에서 이번 주 인증 현황을 공유합니다. */
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { find7Options } from '@yapp-plus/api/generated';
+import { ApiError } from '@yapp-plus/api';
+import { find7Options, find7QueryKey } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
+
+/** 이번 주에 대상 세션이 없는 서버 응답만 정상 부재로 취급합니다. */
+export function isMissingTeamPhotoProgress(error: unknown) {
+  return (
+    error instanceof ApiError &&
+    error.status === 404 &&
+    typeof error.body === 'object' &&
+    error.body !== null &&
+    'code' in error.body &&
+    error.body.code === 'TEAM_PHOTO_NOT_FOUND'
+  );
+}
+
+/** 같은 오류 코드라도 다른 API의 오류 보고에는 영향을 주지 않습니다. */
+export function isMissingTeamPhotoProgressQuery(error: unknown, queryKey: readonly unknown[]) {
+  const key = queryKey[0];
+  return (
+    isMissingTeamPhotoProgress(error) &&
+    typeof key === 'object' &&
+    key !== null &&
+    Reflect.get(key, '_id') === Reflect.get(find7QueryKey()[0], '_id')
+  );
+}
 
 /** 운영 공지 이후 설정을 활성화하며 정적 화면에서는 조회나 공개 안내를 사용하지 않습니다. */
 export function isTeamAttendanceGalleryEnabled() {

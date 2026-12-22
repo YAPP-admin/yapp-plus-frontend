@@ -9,11 +9,13 @@ export function LocalErrorBoundary({
   fallback,
   fallbackRender,
   resetKeys,
+  shouldReport,
 }: {
   children: ReactNode;
   fallback?: ReactNode;
   fallbackRender?: (props: FallbackProps) => ReactNode;
   resetKeys?: unknown[];
+  shouldReport?: (error: unknown) => boolean;
 }) {
   const { shouldRethrow, reportError } = useErrorBoundaryPolicy();
 
@@ -22,7 +24,7 @@ export function LocalErrorBoundary({
       {({ reset }) => (
         <ErrorBoundary
           onError={(error) => {
-            if (!shouldRethrow(error)) {
+            if (!shouldRethrow(error) && (shouldReport?.(error) ?? true)) {
               reportError?.(error);
             }
           }}
