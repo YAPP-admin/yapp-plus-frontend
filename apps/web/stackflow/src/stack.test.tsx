@@ -330,6 +330,7 @@ afterEach(async () => {
   }
   vi.restoreAllMocks();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   window.history.replaceState({}, '', '/');
@@ -929,10 +930,10 @@ describe('Stackflow FSD 화면 연결', () => {
     expect(screen.queryByRole('button', { name: '인증 사진 제출하기' })).not.toBeInTheDocument();
   });
 
-  it('가입 상태 직접 진입은 Login fallback과 가입 입력 흐름을 유지한다', async () => {
+  it('가입 상태에 직접 진입한 뒤 뒤로가면 로그인 화면으로 돌아간다', async () => {
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/signup/status');
-    const rendered = renderStack();
+    renderStack();
 
     const statusScreen = await waitForTopHeading('운영진 승인을 기다리고 있어요...');
     await user.click(statusScreen.getByRole('button', { name: '뒤로가기' }));
@@ -943,14 +944,6 @@ describe('Stackflow FSD 화면 연결', () => {
     await user.click(loginScreen.getByRole('button', { name: '애플로 계속하기' }));
     const dialog = await screen.findByRole('alertdialog', { name: '앗, 오류가 발생했어요!' });
     expect(within(dialog).getByText(/YAPP\+ 앱에서 이용할 수 있어요/)).toBeInTheDocument();
-
-    rendered.unmount();
-    window.history.replaceState({}, '', '/signup');
-    renderStack();
-    const signupScreen = await waitForTopHeading('이름을 입력해 주세요');
-    await user.type(signupScreen.getByRole('textbox', { name: '이름을 입력해 주세요' }), '홍길동');
-    await user.click(signupScreen.getByRole('button', { name: '다음' }));
-    expect(await waitForTopHeading('휴대폰 번호를 입력해 주세요')).toBeTruthy();
   });
 
   it('완료·개발 경로와 reduced motion 셸을 실제 화면에 연결한다', async () => {
@@ -958,7 +951,13 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/signup/complete');
     const rendered = renderStack();
     const completeScreen = await waitForTopHeading('회원가입을 완료했어요!');
-    await user.click(completeScreen.getByRole('link', { name: '시작하기' }));
+    const start = completeScreen.getByRole('link', { name: '시작하기' });
+    expect(start).toHaveAttribute('href', '/');
+    expect(completeScreen.getByRole('main').querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    await user.click(start);
     expect(await waitForTopHeading('홈')).toBeTruthy();
     rendered.unmount();
 
@@ -1007,7 +1006,8 @@ describe('Stackflow FSD 화면 연결', () => {
     await user.type(name, '김야뿌');
     await user.click(signup.getByRole('button', { name: '다음' }));
 
-    const phone = await screen.findByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' });
+    const phoneScreen = await waitForTopHeading('휴대폰 번호를 입력해 주세요');
+    const phone = phoneScreen.getByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' });
     expect(phone).toHaveFocus();
     await user.click(screen.getByRole('button', { name: '뒤로가기' }));
 
@@ -1057,6 +1057,7 @@ describe('Stackflow FSD 화면 연결', () => {
       'DevRoutes',
       'StudyDetail',
       'StudyCertDetail',
+      'StudyCertEdit',
       'MoimPreview',
       'StudyDetailPreview',
       'StudyCertComposePreview',
@@ -1641,13 +1642,20 @@ it('알 수 없는 커뮤니티 탭은 뒤풀이를 기본으로 사용한다', 
 
 it('프로덕션 뒤풀이 상세 직접 진입도 목록으로 복귀한다', async () => {
   vi.stubEnv('DEV', false);
-  window.history.replaceState({}, '', '/dining/1');
-  renderStack({ native: true });
+  window.history.replaceState({}, '', '/dining/1?source=home_banner');
+  const events: AnalyticsEvent[] = [];
+  renderStack({ native: true, reducedMotion: true, capture: (event) => events.push(event) });
   const detail = await waitForTopHeading('참석 여부');
+  const views = () => events.filter((event) => event.name === 'dining_viewed');
+  await waitFor(() => expect(views()).toHaveLength(1));
+  expect(views()[0]?.properties).not.toHaveProperty('source');
   await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/dining'));
   expect(screen.getByRole('tab', { name: '커뮤니티' })).toBeVisible();
   expect(screen.getByRole('tab', { name: '홈' })).toBeVisible();
+  await userEvent.click(await screen.findByRole('heading', { name: '세션 뒤풀이' }));
+  await waitFor(() => expect(views().at(-1)?.properties?.source).toBe('community_list'));
+  expect(window.location.search).toBe('');
 });
 
 it('회식 신청 직접 진입은 실제 상세를 조회하고 뒤로가면 부모 상세로 복귀한다', async () => {
@@ -1699,12 +1707,37 @@ it('운영에서는 정산 개발 화면을 노출하지 않는다', async () =>
 it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다시 누르면 응답 결과를 보여준다', async () => {
   vi.stubEnv('DEV', false);
   vi.stubEnv('VITE_API_MOCKING', 'false');
-  renderStack({ native: true, reducedMotion: true });
+  const events: AnalyticsEvent[] = [];
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(private notify: (entries: { intersectionRatio: number }[]) => void) {}
+      observe(target: Element) {
+        if (target.matches('a')) {
+          this.notify([{ intersectionRatio: 1 }]);
+        }
+      }
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  renderStack({
+    native: true,
+    reducedMotion: true,
+    staleTime: Infinity,
+    capture: (event) => {
+      if (event.name.startsWith('dining_')) {
+        events.push(event);
+        throw new Error('분석 전송 실패');
+      }
+    },
+  });
   const banner = await screen.findByRole(
     'link',
     { name: '세션 뒤풀이 투표하기' },
     { timeout: 5000 },
   );
+  expect(banner.getAttribute('href')?.replace(/\/$/, '')).toBe('/dining/1');
   banner.focus();
   await userEvent.keyboard('{Enter}');
   await waitFor(() => expect(window.location.pathname).toBe('/dining/1'));
@@ -1712,6 +1745,25 @@ it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다
   await userEvent.click(detail.getByRole('radio', { name: '참석' }));
   await userEvent.click(detail.getByRole('button', { name: '제출하기' }));
   expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
+  expect(events.map((event) => event.name)).toEqual([
+    'dining_banner_viewed',
+    'dining_banner_clicked',
+    'dining_viewed',
+    'dining_rsvp_submitted',
+  ]);
+  expect(events[2]?.properties).toEqual({
+    dining_id: '1',
+    source: 'home_banner',
+    survey_status: 'OPEN',
+    has_responded: false,
+    can_respond: true,
+  });
+  expect(events[3]?.properties).toEqual({
+    dining_id: '1',
+    response: 'ATTENDING',
+    is_edit: false,
+    hours_before_close: expect.any(Number),
+  });
   await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/'));
   await userEvent.click(await screen.findByRole('link', { name: '세션 뒤풀이 투표하기' }));
@@ -1719,6 +1771,15 @@ it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다
   expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
   expect(detail.queryByRole('button', { name: '제출하기' })).not.toBeInTheDocument();
   expect(detail.getByRole('link', { name: '수정' })).toBeVisible();
+  expect(
+    events
+      .filter((event) => event.name === 'dining_banner_viewed')
+      .map((event) => event.properties),
+  ).toEqual([
+    { dining_id: '1', has_responded: false },
+    { dining_id: '1', has_responded: true },
+  ]);
+  expect(events.filter((event) => event.name === 'dining_rsvp_submitted')).toHaveLength(1);
 });
 
 it('홈 회식 배너는 기존 상세로 이동하고 뒤로가면 홈 미리보기로 돌아온다', async () => {
@@ -3784,3 +3845,235 @@ it.each([404, 409, '통신'])('댓글 삭제 %s 오류를 안내하고 댓글을
   expect(screen.getByText('인증 댓글')).toBeVisible();
   expect(screen.getByRole('button', { name: /인증 댓글 댓글 삭제$/ })).toBeEnabled();
 });
+function setupCertificationEdit(
+  path: string,
+  {
+    authorId = 1,
+    canWrite = true,
+    body = '인증 본문',
+  }: {
+    authorId?: number | null;
+    canWrite?: boolean;
+    body?: string | null;
+  } = {},
+) {
+  const post = { ...postDetail, authorId, body };
+  const activity = {
+    weeks: [
+      { week: 1, completed: true },
+      { week: 2, completed: true },
+    ],
+    items: authorId === null ? [] : [{ ...certification(3, 2, '김야뿌', '목록 본문'), authorId }],
+    canWrite,
+    nextCursor: null,
+  };
+  const save = vi.fn<() => Response>(() => new HttpResponse(null, { status: 204 }));
+  server.use(
+    http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
+    http.get(activityUrl, () => HttpResponse.json(activity)),
+    http.get(postUrl, () => HttpResponse.json(post)),
+    http.get(commentsUrl, () => HttpResponse.json({ items: [], nextCursor: null })),
+    http.put(postUrl, save),
+  );
+  window.history.replaceState({}, '', path);
+  const { queryClient } = renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+  return { queryClient, save, post, activity };
+}
+
+it.each(['/gatherings/7?tab=activity', postPath])(
+  '인증 수정 · %s에서 상세 원본을 복원하고 주차를 바꾼 후 취소한다',
+  async (path) => {
+    const user = userEvent.setup();
+    const { save, queryClient, post } = setupCertificationEdit(path);
+    await user.click(
+      await screen.findByRole('button', { name: '내 활동 인증 관리' }, { timeout: 10000 }),
+    );
+    await user.click(await screen.findByRole('menuitem', { name: '수정' }));
+    const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
+    expect(location.pathname).toBe(`${postPath}/edit`);
+    const body = form.getByRole('textbox');
+    expect(body).toHaveValue('인증 본문');
+    expect(form.getAllByRole('img').map((img) => img.getAttribute('src'))).toEqual(post.photoUrls);
+    const week = form.getByRole('combobox', { name: '주차' });
+    expect(week).toHaveTextContent('2주차');
+    await user.click(week);
+    await user.click(await screen.findByRole('option', { name: '1주차' }));
+    await user.clear(body);
+    await user.type(body, '새 초안');
+    await user.click(form.getByRole('button', { name: '사진 1 삭제' }));
+    post.body = '재조회한 본문';
+    await act(() =>
+      queryClient.refetchQueries({
+        queryKey: readPostQueryKey({ path: { gatheringId: '7', postId: '3' } }),
+      }),
+    );
+    expect(body).toHaveValue('새 초안');
+    expect(week).toHaveTextContent('1주차');
+    expect(form.getByRole('img')).toHaveAttribute('src', post.photoUrls[1]);
+    await user.click(form.getByRole('button', { name: '뒤로가기' }));
+    await waitFor(() => expect(location.pathname + location.search).toBe(path));
+    expect(save).not.toHaveBeenCalled();
+    expect(screen.queryByDisplayValue('새 초안')).toBeNull();
+  },
+  15000,
+);
+
+it('인증 수정 · 직접 진입하면 빈 본문을 복원하고 뒤로가기로 글 상세와 활동 탭에 돌아간다', async () => {
+  setupCertificationEdit(`${postPath}/edit`, { body: null });
+  const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
+  expect(form.getByRole('textbox')).toHaveValue('');
+  expect(form.getByRole('button', { name: '수정 완료' })).toBeEnabled();
+  window.history.back();
+  await waitFor(() => expect(location.pathname).toBe(postPath));
+  window.history.back();
+  await waitFor(() =>
+    expect(location.pathname + location.search).toBe('/gatherings/7?tab=activity'),
+  );
+}, 15000);
+
+it.each([400, 404, 409, 503])(
+  '인증 수정 · 활동 재조회가 %i로 실패해도 작성하던 초안을 유지한다',
+  async (status) => {
+    const { queryClient } = setupCertificationEdit(`${postPath}/edit`);
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 });
+    const input = within(form).getByRole('textbox');
+    await user.clear(input);
+    await user.type(input, '작성 중');
+    server.use(http.get(activityUrl, () => new HttpResponse(null, { status })));
+    await act(() =>
+      queryClient.refetchQueries({
+        queryKey: read1InfiniteQueryKey({ path: { gatheringId: '7' } }),
+      }),
+    );
+    expect(
+      within(screen.getByRole('form', { name: '인증 수정' })).getByRole('textbox'),
+    ).toHaveValue('작성 중');
+    expect(screen.queryByText('수정할 인증 글을 불러오지 못했어요')).toBeNull();
+  },
+  15000,
+);
+
+it('인증 수정 · 기존 사진을 삭제하고 본문과 주차를 저장한다', async () => {
+  const { save } = setupCertificationEdit(`${postPath}/edit`);
+  const user = userEvent.setup();
+  const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
+  await user.click(form.getByRole('button', { name: '사진 1 삭제' }));
+  await user.clear(form.getByRole('textbox'));
+  await user.click(form.getByRole('combobox', { name: '주차' }));
+  await user.click(await screen.findByRole('option', { name: '1주차' }));
+  const requests: unknown[] = [];
+  server.use(
+    http.put(postUrl, async ({ request }) => {
+      requests.push(await request.json());
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  await user.click(form.getByRole('button', { name: '수정 완료' }));
+  await waitFor(() =>
+    expect(requests).toEqual([{ weekNumber: 1, body: null, photoReferences: ['storage/a'] }]),
+  );
+  await waitFor(() => expect(location.pathname).toBe(postPath));
+  expect(save).not.toHaveBeenCalled();
+}, 15000);
+
+it('인증 수정 · 저장이 거부되면 본문과 사진 초안을 보존한다', async () => {
+  setupCertificationEdit(`${postPath}/edit`);
+  const user = userEvent.setup();
+  const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
+  await user.clear(form.getByRole('textbox'));
+  await user.type(form.getByRole('textbox'), '유지할 본문');
+  server.use(
+    http.put(postUrl, () =>
+      HttpResponse.json({ code: 'INVALID_GATHERING_REQUEST', message: '오류' }, { status: 400 }),
+    ),
+  );
+  await user.click(form.getByRole('button', { name: '수정 완료' }));
+  expect(await form.findByRole('alert')).toHaveTextContent('수정 내용을 확인');
+  expect(form.getByRole('textbox')).toHaveValue('유지할 본문');
+  expect(form.getAllByRole('img')).toHaveLength(2);
+}, 15000);
+
+it('인증 수정 · 새 사진을 예약하고 전송한 참조를 기존 사진 뒤에 저장한다', async () => {
+  setupCertificationEdit(`${postPath}/edit`);
+  const user = userEvent.setup();
+  const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
+  const requests: unknown[] = [];
+  let authorization: string | null = null;
+  server.use(
+    http.post(`${postUrl}/photo-uploads`, () =>
+      HttpResponse.json(
+        {
+          reference: 'gathering-post-uploads/new',
+          uploadUrl: 'https://storage.test/gathering-post-uploads/new',
+          uploadHeaders: { 'Content-Type': 'image/png' },
+          uploadExpiresAt: new Date(Date.now() + 300000).toISOString(),
+          reservationExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+        },
+        { status: 201 },
+      ),
+    ),
+    http.put('https://storage.test/gathering-post-uploads/new', ({ request }) => {
+      authorization = request.headers.get('authorization');
+      return new HttpResponse(null, { status: 200 });
+    }),
+    http.put(postUrl, async ({ request }) => {
+      requests.push(await request.json());
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  await user.upload(
+    form.getByLabelText('사진 선택'),
+    new File(['abc'], 'test.png', { type: 'image/png' }),
+  );
+  await user.click(form.getByRole('button', { name: '수정 완료' }));
+  await waitFor(() =>
+    expect(requests).toEqual([
+      {
+        weekNumber: 2,
+        body: '인증 본문',
+        photoReferences: ['storage/b', 'storage/a', 'gathering-post-uploads/new'],
+      },
+    ]),
+  );
+  expect(authorization).toBeNull();
+}, 15000);
+
+it('인증 수정 · 서버 내용이 다르면 초안을 보존하고 재시도를 허용한다', async () => {
+  setupCertificationEdit(`${postPath}/edit`);
+  const user = userEvent.setup();
+  const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
+  await user.clear(form.getByRole('textbox'));
+  await user.type(form.getByRole('textbox'), '저장 결과 확인');
+  let calls = 0;
+  server.use(
+    http.put(postUrl, () => {
+      calls += 1;
+      return HttpResponse.error();
+    }),
+  );
+  await user.click(form.getByRole('button', { name: '수정 완료' }));
+  expect(await form.findByRole('alert')).toHaveTextContent('저장된 내용이 달라요');
+  expect(form.getByRole('textbox')).toHaveValue('저장 결과 확인');
+  expect(form.getByRole('button', { name: '수정 완료' })).toBeEnabled();
+  expect(calls).toBe(1);
+  server.use(http.put(postUrl, () => new HttpResponse(null, { status: 204 })));
+  await user.click(form.getByRole('button', { name: '수정 완료' }));
+  await waitFor(() => expect(location.pathname).toBe(postPath));
+}, 15000);
+
+it('인증 수정 · 서버 결과를 읽지 못하면 초안을 유지하고 재전송을 막는다', async () => {
+  setupCertificationEdit(`${postPath}/edit`);
+  const user = userEvent.setup();
+  const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
+  await user.clear(form.getByRole('textbox'));
+  await user.type(form.getByRole('textbox'), '확인할 초안');
+  server.use(
+    http.put(postUrl, () => HttpResponse.error()),
+    http.get(postUrl, () => new HttpResponse(null, { status: 503 })),
+  );
+  await user.click(form.getByRole('button', { name: '수정 완료' }));
+  expect(await form.findByRole('alert')).toHaveTextContent('수정 결과를 확인하지 못했어요');
+  expect(form.getByRole('textbox')).toHaveValue('확인할 초안');
+  expect(form.getByRole('button', { name: '수정 완료' })).toBeDisabled();
+}, 15000);

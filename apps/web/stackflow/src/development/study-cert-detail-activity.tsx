@@ -130,7 +130,7 @@ function PostWithActivityPermission({
 }: Pick<Props, 'gatheringId'> & { render: (canWrite: boolean) => ReactNode }) {
   const { apiOptions } = useNativeAuthSession();
   const activity = useSuspenseInfiniteQuery(studyActivityOptions(gatheringId, apiOptions));
-  // 재조회 실패 시 남은 캐시만으로 삭제 권한을 부여하지 않습니다.
+  // 재조회 실패 시 남은 캐시만으로 수정·삭제 권한을 부여하지 않습니다.
   return render(!activity.isError && (activity.data.pages[0]?.canWrite ?? false));
 }
 
@@ -172,6 +172,7 @@ function PostContent({
   onHeightChange: (height: number) => void;
 }) {
   const { session } = useNativeAuthSession();
+  const flow = useFlow();
   const query = useStudyCertPost(gatheringId, postId);
   const { data } = query;
   const photos = useStudyPhotoRecovery(query.refetch);
@@ -197,6 +198,7 @@ function PostContent({
   const retryRead = like.needsConfirmation && query.isRefetchError;
   const renderDetail = (canWrite: boolean) => (
     <StudyCertDetail
+      onEditPost={() => flow.push('StudyCertEdit', { gatheringId, postId })}
       onDeletePost={deletion.onDeletePost}
       deletingPostId={deletion.deletingPostId}
       reactions={

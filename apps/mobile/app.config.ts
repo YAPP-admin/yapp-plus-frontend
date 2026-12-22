@@ -104,7 +104,18 @@ const config: ExpoConfig = {
       },
     ],
     'expo-secure-store',
-    'expo-splash-screen',
+    [
+      'expo-splash-screen',
+      {
+        ios: {
+          image: './assets/splash.png',
+          backgroundColor: '#FF6600',
+          resizeMode: 'cover',
+          // 그라데이션을 화면 전체에 표시합니다. Expo SDK 갱신 시 옵션 지원 여부를 확인합니다.
+          enableFullScreenImage_legacy: true,
+        },
+      },
+    ],
     '@react-native-firebase/app',
     '@react-native-firebase/messaging',
     [

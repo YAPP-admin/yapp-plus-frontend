@@ -9,6 +9,7 @@ import { seedPlugin } from '@seed-design/stackflow';
 import { type ComponentProps, type ReactNode } from 'react';
 import type { TabsState } from '@/app/navigation/tab';
 import { activityPopPlugin } from '@/shared/lib/activity-pop';
+import type { DiningSource } from '@/pages/dining';
 import type { SettlementListSelection } from '@/pages/settlement';
 import './settlement-params';
 import type { QueryClient } from '@tanstack/react-query';
@@ -62,6 +63,7 @@ declare module '@stackflow/config' {
     MoimPreview: EmptyActivityParams;
     StudyDetail: { gatheringId: string; tab?: 'participants' | 'activity' };
     StudyCertDetail: { gatheringId: string; postId: string };
+    StudyCertEdit: { gatheringId: string; postId: string };
     StudyDetailPreview: {
       studyId: string;
       tab?: 'participants' | 'activity';
@@ -71,7 +73,7 @@ declare module '@stackflow/config' {
     StudyCertDetailPreview: { studyId: string; postId: string; source?: 'community' };
     StudyCertEditPreview: { studyId: string; postId: string; source?: 'community' };
 
-    DiningDetail: { diningId: string };
+    DiningDetail: { diningId: string; source?: DiningSource };
   }
 }
 
@@ -105,6 +107,15 @@ export const activityComponents = {
     import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
       ? import('./development/study-cert-detail-activity').then(({ StudyCertDetailActivity }) => ({
           default: StudyCertDetailActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  StudyCertEdit: lazy<Register['StudyCertEdit']>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/study-cert-edit-activity').then(({ StudyCertEditActivity }) => ({
+          default: StudyCertEditActivity,
         }))
       : import('./activities/activities').then(({ NotFoundActivity }) => ({
           default: NotFoundActivity,
@@ -266,7 +277,7 @@ export const activityComponents = {
       default: DiningListActivity,
     })),
   ),
-  DiningDetail: lazy<{ diningId: string }>(() =>
+  DiningDetail: lazy<Register['DiningDetail']>(() =>
     import('./activities/activities').then(({ DiningDetailActivity }) => ({
       default: DiningDetailActivity,
     })),
@@ -323,6 +334,11 @@ function initialHistory(history: NonNullable<Route<never>['defaultHistory']>): t
   };
 }
 
+// 내부 링크의 출처를 URL에 남기거나 외부 쿼리에서 복원하지 않습니다.
+function diningRouteParams({ diningId }: ActivityBaseParams) {
+  return { diningId: diningId ?? '' };
+}
+
 const teamPhotoRoute = {
   path: '/team-attendance/:stage(upload|complete)',
   encode: ({ stage = 'upload', error, sessionId }) => ({
@@ -354,6 +370,17 @@ function studyParents(source?: string) {
     { activityName: 'MoimPreview' as const, activityParams: {} },
   ];
 }
+
+function certificationParents(gatheringId: string) {
+  return [
+    ...studyParents('community'),
+    {
+      activityName: 'StudyDetail' as const,
+      activityParams: { gatheringId, tab: 'activity' as const },
+    },
+  ];
+}
+
 function activityParents(studyId = '', source?: string) {
   return [
     ...studyParents(source),
@@ -514,16 +541,19 @@ export const stackflowConfig = defineConfig({
             name: 'StudyCertDetail' as const,
             route: {
               path: '/gatherings/:gatheringId/posts/:postId',
-              defaultHistory: initialHistory(({ gatheringId = '' }) => {
-                const parents = studyParents('community');
-                return [
-                  ...parents,
-                  {
-                    activityName: 'StudyDetail' as const,
-                    activityParams: { gatheringId, tab: 'activity' as const },
-                  },
-                ];
-              }),
+              defaultHistory: initialHistory(({ gatheringId = '' }) =>
+                certificationParents(gatheringId),
+              ),
+            },
+          },
+          {
+            name: 'StudyCertEdit' as const,
+            route: {
+              path: '/gatherings/:gatheringId/posts/:postId/edit',
+              defaultHistory: initialHistory(({ gatheringId = '', postId = '' }) => [
+                ...certificationParents(gatheringId),
+                { activityName: 'StudyCertDetail', activityParams: { gatheringId, postId } },
+              ]),
             },
           },
           {
@@ -639,6 +669,8 @@ export const stackflowConfig = defineConfig({
       name: 'DiningDetail',
       route: {
         path: '/dining/:diningId',
+        encode: diningRouteParams,
+        decode: diningRouteParams,
         defaultHistory: initialHistory(() => [
           { activityName: 'Tabs', activityParams: { initialTab: 'community' } },
         ]),

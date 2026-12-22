@@ -1,8 +1,17 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./packages/config/oxlint/base.json"],
+  "jsPlugins": [
+    { "name": "query", "specifier": "@tanstack/eslint-plugin-query" },
+    { "name": "router", "specifier": "@tanstack/eslint-plugin-router" },
+    { "name": "testing-library", "specifier": "eslint-plugin-testing-library" }
+  ],
   "options": {
-    "typeAware": true
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "settings": {
+    "testing-library/utils-module": "off"
   },
   "ignorePatterns": [
     ".agents/**",
@@ -23,6 +32,50 @@
   ],
   "overrides": [
     {
+      "files": [
+        "apps/web/**/*.{spec,test}.{js,jsx,ts,tsx}",
+        "apps/admin/**/*.{spec,test}.{js,jsx,ts,tsx}",
+        "packages/ui/**/*.{spec,test}.{js,jsx,ts,tsx}"
+      ],
+      "rules": {
+        "testing-library/await-async-events": "error",
+        "testing-library/await-async-queries": "error",
+        "testing-library/await-async-utils": "error",
+        "testing-library/no-await-sync-queries": "error",
+        "testing-library/no-debugging-utils": "error",
+        "testing-library/no-global-regexp-flag-in-query": "error",
+        "testing-library/no-promise-in-fire-event": "error",
+        "testing-library/no-render-in-lifecycle": "error",
+        "testing-library/no-wait-for-side-effects": "error",
+        "testing-library/no-wait-for-snapshot": "error",
+        "testing-library/prefer-find-by": "error"
+      }
+    },
+    {
+      "files": ["apps/admin/src/**/*.{js,jsx,ts,tsx,mjs,cjs}"],
+      "rules": {
+        "router/create-route-property-order": "error",
+        "router/no-unselected-router-state": "error",
+        "router/route-param-names": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/web/stackflow/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/admin/src/**/*.{js,jsx,ts,tsx,mjs,cjs}"
+      ],
+      "rules": {
+        "query/exhaustive-deps": "error",
+        "query/infinite-query-property-order": "error",
+        "query/mutation-property-order": "error",
+        "query/no-rest-destructuring": "error",
+        "query/no-unstable-deps": "error",
+        "query/prefer-query-options": "error",
+        "query/stable-query-client": "error"
+      }
+    },
+    {
       "files": ["apps/web/**/*.{js,jsx,ts,tsx,mjs,cjs}"],
       "plugins": [
         "eslint",
@@ -33,8 +86,33 @@
         "promise",
         "react",
         "jsx-a11y",
-        "vitest"
+        "vitest",
+        "jsdoc"
       ]
+    },
+    {
+      "files": ["**/*.config.{js,ts,mjs,cjs}", "apps/mobile/scripts/**/*.ts"],
+      "plugins": [
+        "eslint",
+        "typescript",
+        "unicorn",
+        "oxc",
+        "import",
+        "promise",
+        "react",
+        "jsx-a11y",
+        "vitest",
+        "jsdoc",
+        "node"
+      ],
+      "rules": {
+        "node/global-require": "error",
+        "node/handle-callback-err": "error",
+        "node/no-exports-assign": "error",
+        "node/no-mixed-requires": "error",
+        "node/no-new-require": "error",
+        "node/no-path-concat": "error"
+      }
     },
     {
       "files": ["**/*.{spec,test}.{js,jsx,ts,tsx}"],

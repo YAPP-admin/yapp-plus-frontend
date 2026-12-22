@@ -54,3 +54,8 @@ iOS 초기 후보는 posthog-react-native 4.87.3·@posthog/react-native-plugin 2
 ## 최종 수집 책임 결정
 
 사용자 결정으로 네이티브 오류·크래시는 Sentry, 운영 WebView 행동 분석·녹화는 PostHog가 담당한다. 위 RN SDK 조사·후보는 이전 검토 이력이며 현재 설치·구현 지침이 아니다. 사용처 없는 PostHog RN SDK·plugin과 application/device/localization 직접 의존성을 제거한다.
+
+## 뒤풀이 목록 응답 (YAP-157)
+
+2026-12-22 [개발 명세](https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com/v3/api-docs)의 목록에는 본인 응답이 있으며 조사 대상이 아니면 null이다. [운영 명세](https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com/v3/api-docs)에는 이 필드와 목록·상세의 settlementOpen, 상세의 hyperlink가 없다.
+[YAP-235](https://linear.app/yappplus/issue/YAP-235)의 공용 계약 갱신 전까지 생성 SDK가 보존하는 추가 필드만 홈에서 상세 응답 enum으로 검증한다. 배너 클릭률을 위해 추가 조회하거나 전체 응답자 수로 개인 상태를 추정하지 않는다.

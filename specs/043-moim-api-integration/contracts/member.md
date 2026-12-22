@@ -38,7 +38,7 @@
 - **W8** 현재 회원 ID와 작성자 ID가 일치하면 수정·삭제 버튼을 모두 표시하고 `canEdit`·`canDelete`로 각각 활성화한다. 수정 초안은 등록 초안과 분리한다. 삭제 204에는 응답 본문이 없고 재삭제도 같은 결과이므로 집계를 직접 차감하지 않는다.
 - **W9** 권한이 확인된 본인 글만 삭제 확인을 제공한다. 204 응답에는 JSON 파싱을 하지 않는다. 마지막 글을 삭제했는지 화면에서 판정하지 않는다.
 - **W10** `GatheringPhotoReservationRequest`는 JPEG·PNG의 contentType, sizeBytes(1~10,485,760), 파일 SHA-256의 표준 Base64인 checksumSha256을 보낸다. 업로드 주소와 헤더를 검증한 뒤 앱 인증 훅이 없는 별도 Ky 요청으로 원본 파일을 PUT한다. 서명된 헤더를 지키고 자동 재전송하지 않는다. uploadExpiresAt과 reservationExpiresAt을 구분한다.
-- **W11** `GatheringPostEditRequest`에 weekNumber, body, photoReferences를 모두 포함한다. 기존 주차를 보존하고 본문을 지우면 null로 보낸다. 본문은 확장 자소 클러스터 기준 최대 500자, 사진은 1~10장이다. 미완료 업로드가 있으면 저장하지 않는다.
+- **W11** `GatheringPostEditRequest`에 weekNumber, body, photoReferences를 모두 포함한다. 기존 주차를 기본 선택하고 활동 첫 페이지의 `weeks`에서 현재·지난 주차로 변경할 수 있다. 완료한 주차도 포함한다. 본문을 지우면 null로 보낸다. 본문은 확장 자소 클러스터 기준 최대 500자, 사진은 1~10장이다. 미완료 업로드가 있으면 저장하지 않는다.
 - **D5·D6** 등록과 신규 사진 전송은 별도 계약 대기다. W10은 postId가 필요하다. D5가 완료되기 전에는 실제 등록 제출을 열지 않는다.
 
 ## 실패 처리

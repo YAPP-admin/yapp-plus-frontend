@@ -744,13 +744,13 @@ it.each(['오류 후 닫기', '화면 제거'])(
     );
     const view = setup();
     const user = await enter();
-    const submit = screen.getByRole('button', { name: '위치 확인 후 출석하기' });
-    fireEvent.click(submit);
-    await waitFor(() => expect(submit).toBeDisabled());
-    fireEvent.click(submit);
+    const submitButton = screen.getByRole('button', { name: '위치 확인 후 출석하기' });
+    fireEvent.click(submitButton);
+    await waitFor(() => expect(submitButton).toBeDisabled());
+    fireEvent.click(submitButton);
     await waitFor(() => expect(received).toHaveBeenCalledOnce());
     expect(nativeLocation.request).toHaveBeenCalledOnce();
-    expect(submit).toBeDisabled();
+    expect(submitButton).toBeDisabled();
     for (const input of screen.getAllByRole('textbox')) {
       expect(input).toBeDisabled();
     }

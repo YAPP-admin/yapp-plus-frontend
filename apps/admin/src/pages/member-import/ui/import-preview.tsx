@@ -121,7 +121,10 @@ function ApiImportPreview({
   );
   const hasTooManyRows = validatedRows.length > MAX_IMPORT_ROWS;
   const canFetchRoster = isValid && !hasGenerationMismatch && !hasTooManyRows;
-  const query = useMemberImportRosterQuery({ generationId, enabled: canFetchRoster });
+  const { query, rosterEntries, isFetchingAllPages } = useMemberImportRosterQuery({
+    generationId,
+    enabled: canFetchRoster,
+  });
   const queryClient = useQueryClient();
   const registration = useMutation({
     ...register2Mutation(),
@@ -144,7 +147,7 @@ function ApiImportPreview({
     );
   }
 
-  if (canFetchRoster && query.isFetchingAllPages) {
+  if (canFetchRoster && isFetchingAllPages) {
     return (
       <output className={status} aria-live="polite">
         <Text as="strong">{result.fileName} 파일을 읽었어요.</Text>
@@ -166,7 +169,7 @@ function ApiImportPreview({
   }
 
   const rows = canFetchRoster
-    ? classifyMemberImportRowsByRosterEntries(validatedRows, query.rosterEntries)
+    ? classifyMemberImportRowsByRosterEntries(validatedRows, rosterEntries)
     : classifyMemberImportRowsByRosterEntries(validatedRows, []);
   const blockingNotice = getBlockingNotice({
     hasGenerationMismatch,

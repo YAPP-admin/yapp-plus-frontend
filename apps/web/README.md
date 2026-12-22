@@ -62,7 +62,14 @@ mise exec -- pnpm --filter @yapp-plus/web exec msw init public --save
 mise exec -- pnpm --filter @yapp-plus/web test
 ```
 
-[vitest.setup.ts](vitest.setup.ts)가 [테스트 서버](src/mocks/server.ts)를 시작하고,
+기본 명령은 두 Vitest 프로젝트를 함께 실행합니다.
+
+- `unit`은 DOM, API 클라이언트 설정, MSW가 필요 없는 순수 함수와 스키마 테스트를
+  `.unit.test.ts`로 작성할 때 사용합니다. Node.js에서 공통 초기화 없이 실행합니다.
+- `integration`은 나머지 테스트를 happy-dom에서 실행합니다. 화면을 렌더링하지 않아도
+  MSW나 브라우저 API를 쓰면 기존 `.test.ts` 또는 `.test.tsx` 이름을 유지합니다.
+
+`integration`에서는 [vitest.setup.ts](vitest.setup.ts)가 [테스트 서버](src/mocks/server.ts)를 시작하고,
 각 테스트 전에 생성 client를 `https://api.yapp.test`로 설정합니다.
 테스트 종료 후 기존 렌더 cleanup과 `resetHandlers`를 실행하고 파일 종료 시 서버를 닫습니다.
 브라우저 플래그나 별도의 `listen` 호출은 필요하지 않습니다.

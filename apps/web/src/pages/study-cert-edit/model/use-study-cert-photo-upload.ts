@@ -7,15 +7,13 @@ import type { AuthResult } from '@yapp-plus/app-bridge';
 import { nativeSessionQueryKey, useNativeAuthSession } from '@/features/auth';
 import type { MoimPostPhoto } from '@/features/moim-post-editor';
 import { calculateFileChecksum, useFileUpload } from '@/shared/lib/use-file-upload';
-import { isUploadOrigin, uploadDestination, validatePhoto } from './photo-reservation';
+import { uploadDestination, validatePhoto } from './photo-reservation';
 
 type Target = {
   gatheringId: string;
   post: Pick<GatheringActivityPostDetailResponse, 'id' | 'authorId'>;
   /** 같은 모임의 활동 첫 페이지에서 확인한 현재 참여 및 활동 가능 여부입니다. */
   canWrite: boolean;
-  /** 개발 저장소의 CORS와 서명 PUT을 확인한 뒤에만 지정합니다. */
-  uploadOrigin: string | undefined;
 };
 type Uploaded = { file: File; reference: string; expiresAt: number };
 type Draft = {
@@ -38,7 +36,7 @@ function uploadError(error: unknown) {
 }
 
 /** 새 파일의 선택 순서로 참조를 반환합니다. 같은 편집 세션에서 재시도할 때 유효한 성공분만 재사용합니다. */
-export function useStudyCertPhotoUpload({ gatheringId, post, canWrite, uploadOrigin }: Target) {
+export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target) {
   const { phase, session, apiOptions } = useNativeAuthSession();
   const client = useQueryClient();
   const { uploadFile } = useFileUpload();
@@ -54,14 +52,7 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite, uploadOri
     Number.isSafeInteger(post.id) &&
     post.id > 0;
 
-  const scope = JSON.stringify([
-    session?.userId,
-    session?.sessionId,
-    gatheringId,
-    postId,
-    allowed,
-    uploadOrigin,
-  ]);
+  const scope = JSON.stringify([session?.userId, session?.sessionId, gatheringId, postId, allowed]);
 
   function checkSession(signal: AbortSignal) {
     signal.throwIfAborted();
@@ -82,7 +73,7 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite, uploadOri
     gcTime: 0,
     mutationFn: async () => {
       const active = draft.current;
-      if (!active?.photos || active.scope !== scope || !isUploadOrigin(uploadOrigin)) {
+      if (!active?.photos || active.scope !== scope) {
         throw new Error('사진 업로드를 사용할 수 없어요.');
       }
       const { photos, uploaded, signal } = active;
@@ -114,7 +105,7 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite, uploadOri
           if (response.status !== 201) {
             throw new Error('사진 예약에 실패했어요.');
           }
-          await uploadFile(file, uploadDestination(uploadOrigin, data), signal);
+          await uploadFile(file, uploadDestination(data), signal);
           checkSession(signal);
           uploaded.set(id, {
             file,
@@ -166,5 +157,8 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite, uploadOri
       delete active.photos;
     }
   }
-  return { mutateAsync, isPending: mutation.isPending, error: mutation.error };
+  function clearUploaded() {
+    draft.current?.uploaded.clear();
+  }
+  return { mutateAsync, clearUploaded, isPending: mutation.isPending, error: mutation.error };
 }

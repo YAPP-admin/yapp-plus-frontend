@@ -259,6 +259,82 @@ describe('HomePage', () => {
     ).toBeVisible();
   });
 
+  it('실제 노출된 배너만 활성·전면 구간과 뒤풀이별로 기록하고 클릭은 최신 응답을 쓴다', async ({
+    onTestFinished,
+  }) => {
+    let intersect!: (ratio: number) => void;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: { intersectionRatio: number }[]) => void) {
+          intersect = (intersectionRatio) => callback([{ intersectionRatio }]);
+        }
+        observe = vi.fn<() => void>();
+        disconnect = vi.fn<() => void>();
+      },
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    let item: ReturnType<typeof homeDining> & { response?: string | null } = {
+      ...homeDining(),
+      response: 'UNANSWERED',
+    };
+    server.use(
+      http.get(`${apiBaseUrl}/api/afterparties`, () =>
+        HttpResponse.json({ items: [item], nextCursor: null }),
+      ),
+    );
+    const { client, events, renderTree, rerender } = renderHome();
+    const bannerEvents = () => events.filter((event) => event.name.startsWith('dining_banner_'));
+    const banner = await screen.findByRole('link', { name: /투표하기/ });
+    intersect(0);
+    expect(bannerEvents()).toEqual([]);
+    intersect(1);
+    intersect(0);
+    intersect(1);
+    const key = list6QueryKey({ query: { filter: 'OPEN' } });
+    item = { ...item, title: '변경', response: 'NOT_ATTENDING' };
+    await act(() => client.invalidateQueries({ queryKey: key }));
+    await screen.findByRole('link', { name: '변경 투표하기' });
+    intersect(1);
+    banner.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(banner);
+    const view = 'dining_banner_viewed';
+    const answered = { dining_id: '42', has_responded: true };
+    expect(bannerEvents()).toEqual([
+      { name: view, properties: { dining_id: '42', has_responded: false } },
+      { name: 'dining_banner_clicked', properties: answered },
+    ]);
+    rerender(renderTree(false));
+    intersect(1);
+    rerender(renderTree(true));
+    intersect(1);
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    intersect(1);
+    visibility.mockRestore();
+    document.dispatchEvent(new Event('visibilitychange'));
+    intersect(1);
+    for (const [afterpartyId, rawResponse] of [
+      [43, 'UNKNOWN'],
+      [44, null],
+      [45, undefined],
+    ] as const) {
+      item = { ...item, afterpartyId, title: String(afterpartyId), response: rawResponse };
+      await act(() => client.invalidateQueries({ queryKey: key }));
+      await screen.findByRole('link', { name: `${afterpartyId} 투표하기` });
+      intersect(1);
+    }
+    expect(bannerEvents().slice(2)).toEqual([
+      { name: view, properties: answered },
+      { name: view, properties: answered },
+      { name: view, properties: { dining_id: '43' } },
+      { name: view, properties: { dining_id: '44' } },
+      { name: view, properties: { dining_id: '45' } },
+    ]);
+  });
+
   it.each(['빈 목록', '모두 마감'] as const)(
     '뒤풀이 %s이면 배너를 표시하지 않는다',
     async (state) => {
@@ -413,11 +489,12 @@ describe('HomePage', () => {
       HttpResponse.json({ items: [homeDining()], nextCursor: null }),
     );
     server.use(http.get(`${apiBaseUrl}/api/afterparties`, request));
-    const { client } = renderHome({ dining: { id: '7', title: '미리보기 뒤풀이' } });
-    expect(screen.getByRole('link', { name: '미리보기 뒤풀이 투표하기' })).toHaveAttribute(
-      'href',
-      '/dining/7',
-    );
+    const { client, events } = renderHome({ dining: { id: '7', title: '미리보기 뒤풀이' } });
+    const banner = screen.getByRole('link', { name: '미리보기 뒤풀이 투표하기' });
+    expect(banner).toHaveAttribute('href', '/dining/7');
+    banner.addEventListener('click', (event) => event.preventDefault());
+    fireEvent.click(banner);
+    expect(events.some((event) => event.name.startsWith('dining_banner_'))).toBe(false);
     await waitFor(() => expect(client.isFetching()).toBe(0));
     expect(request).not.toHaveBeenCalled();
   });
@@ -428,15 +505,17 @@ describe('HomePage', () => {
 
   it('이번 주 공지 3개가 각각의 공지 상세 페이지로 연결된다', async () => {
     renderDemo();
-    expect(await screen.findByRole('link', { name: '6주차 세션 안내' })).toHaveAttribute(
+    const notices = within(screen.getByRole('region', { name: '이번 주 공지' }));
+    expect(notices.getByRole('heading', { level: 2, name: '이번 주 공지' })).toBeInTheDocument();
+    expect(await notices.findByRole('link', { name: '6주차 세션 안내' })).toHaveAttribute(
       'href',
       '/notices/1',
     );
-    expect(screen.getByRole('link', { name: '사용자 테스트 결과 제출' })).toHaveAttribute(
+    expect(notices.getByRole('link', { name: '사용자 테스트 결과 제출' })).toHaveAttribute(
       'href',
       '/notices/2',
     );
-    expect(screen.getByRole('link', { name: '운영진 전달 사항' })).toHaveAttribute(
+    expect(notices.getByRole('link', { name: '운영진 전달 사항' })).toHaveAttribute(
       'href',
       '/notices/3',
     );
@@ -516,17 +595,6 @@ describe('HomePage', () => {
     expect(events.some(({ name }) => name === 'attendance_report_started')).toBe(false);
 
     expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it('이번 주 공지 목록을 제공한다', async () => {
-    renderDemo();
-    const section = screen.getByRole('region', { name: '이번 주 공지' });
-    expect(
-      within(section).getByRole('heading', { level: 2, name: '이번 주 공지' }),
-    ).toBeInTheDocument();
-    expect(await within(section).findByText('6주차 세션 안내')).toBeInTheDocument();
-    expect(within(section).getByText('사용자 테스트 결과 제출')).toBeInTheDocument();
-    expect(within(section).getByText('운영진 전달 사항')).toBeInTheDocument();
   });
 });
 
@@ -1066,7 +1134,8 @@ it('주 경계를 지난 캐시로 복귀하면 staleTime과 무관하게 새 �
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  client.setQueryData([...find6Options().queryKey], response, {
+  const weeklySessionQueryKey = [...find6Options().queryKey];
+  client.setQueryData(weeklySessionQueryKey, response, {
     updatedAt: Date.parse('2026-11-07T14:59:59Z'),
   });
   server.use(

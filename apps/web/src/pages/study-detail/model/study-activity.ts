@@ -97,7 +97,7 @@ export function toCertificationComments(
     }));
 }
 
-/** 작성자와 현재 참여자의 활동 권한이 확인될 때만 인증 글 삭제를 허용합니다. */
+/** 작성자와 현재 참여자의 활동 권한이 확인될 때만 인증 글 수정·삭제를 허용합니다. */
 export function toCertificationPost(
   studyId: string,
   item: GatheringActivityPostResponse | GatheringActivityPostDetailResponse,
@@ -123,7 +123,7 @@ export function toCertificationPost(
     likeCount: item.likeCount,
     commentCount: item.commentCount,
     isMine,
-    canEdit: false,
+    canEdit: isMine && canWrite,
     canDelete: isMine && canWrite,
   };
 }

@@ -9,19 +9,19 @@ export function isAddressSearchAvailable(): boolean {
   return getAddressSearchKey() !== null;
 }
 
-export function addressSearchQueryOptions(conditions: AddressSearchConditions) {
+export function addressSearchQueryOptions({ keyword, page }: AddressSearchConditions) {
   return queryOptions({
     placeholderData: keepPreviousData,
     staleTime: 0,
     gcTime: 0,
-    queryKey: ['admin', 'address-search', conditions.keyword, conditions.page],
-    enabled: conditions.keyword.length > 0 && isAddressSearchAvailable(),
+    queryKey: ['admin', 'address-search', keyword, page],
+    enabled: keyword.length > 0 && isAddressSearchAvailable(),
     queryFn: () => {
       const approvalKey = getAddressSearchKey();
-      if (!conditions.keyword || !approvalKey) {
+      if (!keyword || !approvalKey) {
         throw new Error('주소 검색 조건이 준비되지 않았습니다.');
       }
-      return searchAddresses({ ...conditions, approvalKey });
+      return searchAddresses({ keyword, page, approvalKey });
     },
   });
 }

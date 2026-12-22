@@ -5,7 +5,7 @@
 원문: [이벤트 트래킹 설계](https://app.notion.com/p/yapp-workspace/4212106a0e8480b684ebe0beb6f8c7d6?source=copy_link).
 노션 내보내기 대신 사용자가 제공한 2026-11-28 16:56:37·45·51·58 스크린샷 4장을 확인했다. 원문 우선순위는 P0 14개·P1 17개·P2 9개다.
 아래는 원문 이름·속성·트리거를 옮기고 별도로 합의된 수정·누락을 명시한 계약이다. S=string, N=number, B=boolean, 없음=사용자 정의 속성 없음.
-원문 중 `대상`은 32개, `보류`는 미구현·서버 책임 8개다. [YAP-159](https://linear.app/yappplus/issue/YAP-159)에서 추가한 3개와 사전보고의 실제 허용 속성은 아래 사전보고 수집 경계를 따른다.
+원문 중 `대상`은 33개, `보류`는 미구현·서버 책임 7개다. [YAP-159](https://linear.app/yappplus/issue/YAP-159)에서 추가한 3개와 사전보고의 실제 허용 속성은 아래 사전보고 수집 경계를 따른다.
 
 ## P0 — 14개
 
@@ -24,7 +24,7 @@
 | settlement_created          | settlement_id:S, dining_id:S, participant_count:N, per_person_amount:N, is_amount_edited:B, proof_photo_count:N, roster_added_count:N, roster_removed_count:N | 등록 성공 응답                 | 대상: 정산 구현 확인                                |
 | settlement_list_viewed      | entry:S, pending_count:N, pending_amount:N                                                                                                                    | 보낼 금액 화면 노출            | 대상: 정산 구현 확인                                |
 | settlement_marked_paid      | settlement_id:S, hours_since_created:N                                                                                                                        | 송금 완료 탭 성공              | 대상: 정산 구현 확인                                |
-| dining_rsvp_submitted       | dining_id:S, round1:S, round2:S, is_edit:B, hours_before_close:N                                                                                              | 제출 성공 응답                 | 보류: 실제 제출 미연결                              |
+| dining_rsvp_submitted       | dining_id:S, response:S, is_edit:B, hours_before_close:N?                                                                                                     | 제출 성공 응답                 | 대상: 단일 응답으로 변경                            |
 
 ## P1 — 17개
 
@@ -41,7 +41,7 @@
 | settlement_create_started   | dining_id:S, existing_settlement_count:N                                     | 정산 입력 화면 노출           | 대상: 정산 구현 확인                |
 | settlement_account_copied   | settlement_id:S                                                              | 계좌 복사 버튼 탭             | 대상: 정산 구현 확인                |
 | settlement_status_viewed    | settlement_id:S, paid_ratio:N                                                | 내 정산 현황 화면 노출        | 대상: 정산 구현 확인                |
-| dining_viewed               | dining_id:S, survey_status:S, source:S                                       | 회식 상세 노출                | 대상                                |
+| dining_viewed               | dining_id:S, survey_status:S, source:S?, has_responded:B, can_respond:B      | 회식 상세 노출                | 대상                                |
 | home_viewed                 | session_state:S, session_type:S, days_to_session:N                           | 홈 노출·앱 전면 복귀          | 대상                                |
 | notification_opened         | notification_id:S, notification_type:S, channel:S, minutes_since_sent:N      | 알림 목록 항목 클릭·푸시 열기 | 대상                                |
 | my_attendance_viewed        | total_score:N, absence_count:N, is_warning:B                                 | 출석 내역 화면 노출           | 대상                                |
@@ -121,7 +121,7 @@ is_edit는 폼 초기화 시 기존 reportId가 있으면 true, 없으면 false�
 | settlement_account_copied | settlement-send-card의 계좌 복사 클릭                      | 원문의 클릭 기준 유지, settlement_id만 전달. 클립보드 원문 제외                                                                                      |
 | settlement_status_viewed  | settlement-status-content의 서버 요약이 준비된 활성 노출   | paid_ratio는 paidCount/debtorCount, 분모가 0이면 생략. 페이지에 불러온 명단 수로 계산하지 않음                                                       |
 
-조회 이벤트는 활성 구간당 1회이며 재조회·페이지 추가 로드로 중복 기록하지 않는다. 수정 필드의 고정 이름과 최초 비교 기준은 구현 시 실제 폼 계약에 맞춰 명시한다. 회식 참석 여부 제출 화면은 여전히 준비 안내뿐이므로 dining_rsvp_submitted는 보류한다. 소모임 4개와 서버·관리자 책임 3개도 보류를 유지한다.
+조회 이벤트는 활성 구간당 1회이며 재조회·페이지 추가 로드로 중복 기록하지 않는다. 수정 필드의 고정 이름과 최초 비교 기준은 구현 시 실제 폼 계약에 맞춰 명시한다. 소모임 4개와 서버·관리자 책임 3개는 보류를 유지한다.
 
 ## 사전보고 수집 경계 (YAP-159)
 
@@ -165,7 +165,7 @@ is_edit는 폼 초기화 시 기존 reportId가 있으면 true, 없으면 false�
 
 ## 기타 조회 수집 경계
 
-- dining_viewed는 실제 회식 상세 응답이 준비된 활성·전면 구간마다 기록한다. dining_id는 afterpartyId, survey_status는 서버의 state(OPEN/CLOSED/ENDED)다. 진입 경로 source는 실제로 전달되지 않아 생략한다.
+- dining_viewed는 실제 회식 상세 응답이 준비된 활성·전면 구간마다 기록한다. dining_id는 afterpartyId, survey_status는 서버의 state(OPEN/CLOSED/ENDED)다. 출처와 응답 상태는 아래 뒤풀이 계약을 따른다.
 - my_attendance_viewed는 출석 내역 화면의 점수·경고 조회가 available일 때 기록한다. 마이페이지 요약 카드는 대상이 아니다. total_score·absence_count는 서버 점수 응답, is_warning은 기존 absentCount>=10 판정을 사용한다. 점수 미제공·오류는 이벤트로 대신하지 않는다.
 - schedule_tab_viewed는 일정 조회가 준비된 활성·전면 구간마다 기록한다. 정상 빈 목록은 포함하고 준비 안내·로딩·오류는 제외한다.
 - attendance_rules_viewed는 마이페이지의 실제 규칙 Dialog가 열릴 때 source=my로 기록한다. 닫기는 기록하지 않는다.
@@ -209,3 +209,10 @@ is_edit는 폼 초기화 시 기존 reportId가 있으면 true, 없으면 false�
 - settlement_paid_reverted는 되돌리기 Dialog의 최종 확인 클릭마다 기록한다. Dialog 열기·취소·UNPAID 성공 응답에는 추가 기록하지 않는다. 과거 송금 완료 시각은 없어 seconds_since_marked를 생략한다.
 - settlement_account_copied는 복사 버튼 클릭마다 기록한다. 복사 실패도 원문 기준인 클릭에 포함하며 성공 알림·재렌더에는 추가 기록하지 않는다.
 - 세 이벤트에는 실제 settlement_id와 확인 가능한 시간 차이만 전달한다. 계좌·예금주·사진·클립보드 원문은 보내지 않는다. 새 분석용 state·ref·effect·useCallback은 추가하지 않는다.
+
+## 뒤풀이 전환 (YAP-157)
+
+- `dining_banner_viewed`는 홈 활성·전면 구간에 실제 보인 배너마다 한 번, `dining_banner_clicked`는 실제 링크 클릭마다 기록한다. 허용 속성은 문자열 `dining_id`와 선택적 `has_responded`뿐이다.
+- 목록과 상세의 본인 응답이 UNANSWERED면 false, ATTENDING·NOT_ATTENDING이면 true다. 목록에서 확인할 수 없으면 속성을 생략한다.
+- `dining_viewed`의 source는 실제 링크에서 전달한 home_banner·community_list만 허용한다. can_respond는 OPEN이고 마감 전이며 정산 화면이 아니면 true다.
+- `dining_rsvp_submitted`는 같은 계정의 저장 성공마다 요청한 ATTENDING·NOT_ATTENDING 중 하나와 기존 응답 유무(is_edit)를 보낸다. hours_before_close는 (마감 시각 − 서버 응답 시각)의 시간 단위 차이며 시각이 없으면 생략한다.

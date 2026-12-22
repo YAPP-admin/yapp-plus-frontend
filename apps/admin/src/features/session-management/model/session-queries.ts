@@ -605,6 +605,7 @@ export const teamReviewDecisionMutationOptions = (generationId: number, sessionI
     },
   });
 
+/** 출석 명단을 끝까지 조회하고 원본 조회 상태와 화면용 회원 명단을 반환한다. */
 export function useSessionAttendanceQuery(generationId: number, sessionId: string) {
   const query = useSuspenseInfiniteQuery(sessionAttendanceQueryOptions(generationId, sessionId));
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = query;
@@ -616,12 +617,12 @@ export function useSessionAttendanceQuery(generationId: number, sessionId: strin
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   return {
-    ...query,
+    query,
     members: data.pages.flatMap((page) => page.items.map(toMemberViewModel)),
   };
 }
 
-/** 화면의 다른 API 실패가 출석 명단 조회를 막지 않도록 non-suspense query로 제공합니다. */
+/** 다른 API와 독립적인 조회 상태 및 평탄화한 출석 명단을 제공합니다. */
 export function useSessionAttendanceQueryState(generationId: number, sessionId: string) {
   const query = useInfiniteQuery(sessionAttendanceQueryOptions(generationId, sessionId));
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = query;
@@ -633,7 +634,7 @@ export function useSessionAttendanceQueryState(generationId: number, sessionId: 
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   return {
-    ...query,
+    query,
     members: data?.pages.flatMap((page) => page.items.map(toMemberViewModel)) ?? [],
   };
 }
@@ -646,7 +647,6 @@ function toAttendanceCodeViewModel(response: AttendanceCodeResponse): Attendance
 }
 
 export const attendanceCodeApiQueryOptions = (generationId: number, sessionId: string) => {
-  const path = { generationId, sessionId: Number(sessionId) };
   return queryOptions({
     queryKey: [
       'admin',
@@ -659,7 +659,11 @@ export const attendanceCodeApiQueryOptions = (generationId: number, sessionId: s
     retry: false,
     queryFn: async ({ signal }) => {
       try {
-        const response = await get({ path, signal, throwOnError: true });
+        const response = await get({
+          path: { generationId, sessionId: Number(sessionId) },
+          signal,
+          throwOnError: true,
+        });
         return toAttendanceCodeViewModel(response.data);
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
@@ -748,12 +752,15 @@ function toTeamReviewViewModel(photo: TeamPhotoWithUrl): TeamReviewViewModel {
 }
 
 export const teamReviewsApiQueryOptions = (generationId: number, sessionId: string) => {
-  const path = { generationId, sessionId: Number(sessionId) };
   return queryOptions({
     queryKey: ['admin', 'generations', String(generationId), 'sessions', sessionId, 'team-reviews'],
     retry: false,
     queryFn: async ({ signal }) => {
-      const response = await list8({ path, signal, throwOnError: true });
+      const response = await list8({
+        path: { generationId, sessionId: Number(sessionId) },
+        signal,
+        throwOnError: true,
+      });
       return response.data.items.map(toTeamReviewViewModel);
     },
   });

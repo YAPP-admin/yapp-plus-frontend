@@ -62,23 +62,16 @@ describe('네이티브 단발 위치 요청', () => {
     runtime.getPosition.mockResolvedValue({ ...reading(), accuracy });
     expect(await actions.requestCurrentLocation()).toEqual(failure('LOCATION_UNAVAILABLE'));
   });
-  it.each(['성공', '검증 실패', '취득 실패', '시간 초과'])(
-    '%s로 끝난 위치 요청을 결과로 변환한다',
-    async (outcome) => {
-      const { runtime, actions } = setup();
-      if (outcome === '검증 실패') {
-        runtime.getPosition.mockResolvedValue({ ...reading(), latitude: NaN });
-      }
-      if (outcome === '취득 실패') {
-        runtime.getPosition.mockRejectedValue(new Error('취득 실패'));
-      }
-      if (outcome === '시간 초과') {
-        runtime.getPosition.mockResolvedValue(null);
-      }
-      const result = await actions.requestCurrentLocation();
-      expect(result.status).toBe(outcome === '성공' ? 'SUCCESS' : 'ERROR');
-    },
-  );
+  it('위도가 유효하지 않으면 위치를 사용할 수 없다고 알린다', async () => {
+    const { runtime, actions } = setup();
+    runtime.getPosition.mockResolvedValue({ ...reading(), latitude: NaN });
+    expect(await actions.requestCurrentLocation()).toEqual(failure('LOCATION_UNAVAILABLE'));
+  });
+  it('제한 시간 안에 측정값을 받지 못하면 시간 초과를 반환한다', async () => {
+    const { runtime, actions } = setup();
+    runtime.getPosition.mockResolvedValue(null);
+    expect(await actions.requestCurrentLocation()).toEqual(failure('TIMEOUT'));
+  });
   it('권한 선택 중에는 시간 제한 없이 중복 요청을 막는다', async () => {
     const { runtime, actions } = setup();
     const pending = deferred<LocationPermission>();

@@ -70,6 +70,8 @@ const canRecover = (result: AuthResult | undefined): boolean =>
 
 /** 최초 세션 조회 뒤에는 사용자가 요청할 때만 다시 조회합니다. */
 export const nativeSessionQueryOptions = (isNative: boolean) =>
+  // 브라우저 여부는 provider 수명 동안 고정되며 인증 작업이 이 공용 키를 공유합니다.
+  // oxlint-disable-next-line query/exhaustive-deps
   queryOptions<AuthResult>({
     queryKey: nativeSessionQueryKey,
     queryFn: async ({ client, signal }) => {

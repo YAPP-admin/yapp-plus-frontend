@@ -8,9 +8,9 @@ import * as styles from './moim-post-editor.css';
 
 /** 사진의 File과 식별자는 화면 초안에만 보관하며 미리보기 URL은 포함하지 않습니다. */
 export type MoimPostPhoto = NonNullable<AttachmentInput.RootProps['acceptedFileEntries']>[number];
-/** 수정 시 유지할 기존 사진 뒤에 새 파일을 붙입니다. 기존 주소의 수명은 상위에서 관리합니다. */
+/** 기존 사진의 참조와 표시 주소를 보존하고 뒤에 새 파일을 붙입니다. 주소의 수명은 상위에서 관리합니다. */
 export type MoimPostDraft = {
-  savedPhotos?: readonly { src: string; alt: string }[];
+  savedPhotos?: readonly { src: string; alt: string; reference?: string }[];
   photos: MoimPostPhoto[];
   body: string;
 };

@@ -1,5 +1,7 @@
 /** 현재 뒤풀이 목록을 정산용 캐시로 읽고, 불러온 뒤풀이마다 전체 정산을 한 번에 조회합니다. */
 import {
+  infiniteQueryOptions,
+  queryOptions,
   useSuspenseQueries,
   useQueryClient,
   type QueryFunctionContext,
@@ -59,14 +61,16 @@ export function useSettlementList() {
   const generated = list6InfiniteOptions({ ...apiOptions, query: { filter: 'ALL' } });
   const scopedKey = { ...generated.queryKey[0], purpose: 'settlement' };
   const queryKey: [typeof scopedKey] = [scopedKey];
-  const parties = useSuspenseInfiniteQuery({
-    ...generated,
-    queryKey,
-    queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
-    initialPageParam: { query: { filter: 'ALL' } },
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-    select: ({ pages }) => pages.flatMap((page) => PARTIES.parse(page).items),
-  });
+  const parties = useSuspenseInfiniteQuery(
+    infiniteQueryOptions({
+      ...generated,
+      queryKey,
+      queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
+      initialPageParam: { query: { filter: 'ALL' } },
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+      select: ({ pages }) => pages.flatMap((page) => PARTIES.parse(page).items),
+    }),
+  );
   useThrowQueryError({ error: parties.error, isFetching: parties.isFetching, data: parties.data });
   const groups = useSuspenseQueries({
     queries: parties.data.map((party) => {
@@ -75,7 +79,9 @@ export function useSettlementList() {
         path: { afterpartyId: party.afterpartyId },
         query: { all: true },
       };
-      return {
+      // 인증 정보와 요청 훅은 키에 넣지 않으며 계정 전환은 캐시 경계에서 처리합니다.
+      // oxlint-disable-next-line query/exhaustive-deps
+      return queryOptions({
         queryKey: [...listQueryKey(options), 'entries'],
         queryFn: async ({ signal }: QueryFunctionContext): Promise<SettlementListEntry[]> => {
           const { data } = await list({ ...options, signal, throwOnError: true });
@@ -118,7 +124,7 @@ export function useSettlementList() {
               }),
           );
         },
-      };
+      });
     }),
   });
   useRefetchOnScreenReturn({

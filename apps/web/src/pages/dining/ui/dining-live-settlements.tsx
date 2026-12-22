@@ -1,5 +1,9 @@
 /** 회식별 정산 목록과 요약을 조회합니다. 정산자에게 0으로 내려오는 myAmount를 청구액으로 사용하지 않습니다. */
-import { useSuspenseInfiniteQuery, useSuspenseQueries } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  useSuspenseInfiniteQuery,
+  useSuspenseQueries,
+} from '@tanstack/react-query';
 import { Suspense } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { z } from 'zod';
@@ -64,12 +68,14 @@ function SettlementList({ diningId, settlementOpen }: DiningSettlementProps) {
     ...apiOptions,
     path: { afterpartyId: Number(diningId) },
   });
-  const list = useSuspenseInfiniteQuery({
-    ...generated,
-    queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
-    initialPageParam: { path: { afterpartyId: Number(diningId) } },
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-  });
+  const list = useSuspenseInfiniteQuery(
+    infiniteQueryOptions({
+      ...generated,
+      queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
+      initialPageParam: { path: { afterpartyId: Number(diningId) } },
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+    }),
+  );
   const items = list.data.pages
     .flatMap((page) => LIST_SCHEMA.parse(page).items)
     .filter((item) => item.isMe || item.paymentStatus !== null);
