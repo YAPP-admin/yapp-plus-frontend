@@ -21,7 +21,10 @@
   "devDependencies": {
     "@commitlint/cli": "21.2.2",
     "@commitlint/config-conventional": "21.2.2",
+    "@tanstack/eslint-plugin-query": "5.108.9",
+    "@tanstack/eslint-plugin-router": "1.163.0",
     "@types/node": "catalog:",
+    "eslint-plugin-testing-library": "7.16.3",
     "expo-doctor": "catalog:",
     "lefthook": "2.1.12",
     "oxfmt": "0.66.0",
