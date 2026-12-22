@@ -2,7 +2,7 @@
 import * as Sentry from '@sentry/react';
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
-import { find7 } from '@yapp-plus/api/generated';
+import { find9 } from '@yapp-plus/api/generated';
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
 import { getNativeSession, nativeSessionQueryKey } from '@/features/auth';
@@ -117,7 +117,7 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
       HttpResponse.json({ generationId: 1, generationNumber: 1, sessions: [null] }),
     ),
   );
-  const invalid = await find7({
+  const invalid = await find9({
     throwOnError: false,
     responseTransformer: (value) => z.object({ sessions: z.array(z.string()) }).parseAsync(value),
   });
