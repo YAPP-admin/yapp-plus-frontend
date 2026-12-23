@@ -1,12 +1,24 @@
 /** 이번 주 인증 현황과 기수별 승인 사진을 표시합니다. */
 import { Suspense, type ComponentType, type ReactNode } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
-import { Grid, HStack, Skeleton, VStack, VisuallyHidden } from '@seed-design/react';
-import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { Grid, HStack, PullToRefresh, Skeleton, VStack, VisuallyHidden } from '@seed-design/react';
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
-import { find8Options, find9Options } from '@yapp-plus/api/generated';
+import {
+  find7QueryKey,
+  find8Options,
+  find8QueryKey,
+  find9Options,
+  type Find9Response,
+} from '@yapp-plus/api/generated';
 import { BackButton } from '@/app/navigation/back-button';
 import {
+  currentWeekQueryOptions,
   useCurrentWeekTeamPhotoProgress,
   useCurrentWeekTeamPhotoSession,
   useTeamAttendanceGalleryAccess,
@@ -15,7 +27,7 @@ import {
 } from '@/features/team-attendance';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useRefetchOnScreenReturn, useScreenActiveContext } from '@/shared/lib/screen-activity';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import * as styles from './team-attendance-gallery-page.css';
@@ -32,42 +44,71 @@ type Props = { FeedLink: ComponentType<TeamAttendanceFeedLinkProps> };
 
 /** 이번 주 현황과 승인된 사진 아카이브를 별도 조회합니다. */
 export function TeamAttendanceGalleryPage({ FeedLink }: Props) {
-  const { canQuery } = useTeamAttendanceGalleryAccess();
-  const active = useScreenActiveContext();
+  const { apiOptions, canQuery } = useTeamAttendanceGalleryAccess();
+  const client = useQueryClient();
+  const generation = useQuery({ ...find9Options(apiOptions), enabled: canQuery });
+
+  async function refreshArchive() {
+    const result = await generation.refetch();
+    const generationId = result.data?.generationId;
+    if (
+      result.isSuccess &&
+      generationId &&
+      Number.isSafeInteger(generationId) &&
+      generationId > 0
+    ) {
+      await client.invalidateQueries({
+        queryKey: find8QueryKey({ ...apiOptions, path: { generationId } }),
+        exact: true,
+      });
+    }
+  }
+
+  async function refresh() {
+    await Promise.all([
+      client.invalidateQueries({
+        queryKey: currentWeekQueryOptions(apiOptions).queryKey,
+        exact: true,
+      }),
+      client.invalidateQueries({ queryKey: find7QueryKey(apiOptions), exact: true }),
+      refreshArchive(),
+    ]);
+  }
+
   return (
-    <VStack minHeight="100%" bg="bg.layerBasement">
-      <HStack as="header" align="center" justify="space-between" className={styles.header}>
-        <BackButton
-          fallbackActivityName="Tabs"
-          fallbackActivityParams={{ initialTab: 'home' }}
-          iconOnly
-        />
-        <h1 className={styles.heading} data-analytics-public>
-          팀 세션 인증
-        </h1>
-        <span className={styles.headerSpacer} />
-      </HStack>
-      <VStack as="main" gap="x2" pb="x4" data-analytics-private data-sentry-block>
-        {canQuery ? (
-          <LocalErrorBoundary fallbackRender={renderAccessError}>
-            {active && (
+    <ScreenPullToRefresh onRefresh={refresh} disabled={!canQuery}>
+      <VStack minHeight="100%" bg="bg.layerBasement">
+        <HStack as="header" align="center" justify="space-between" className={styles.header}>
+          <BackButton
+            fallbackActivityName="Tabs"
+            fallbackActivityParams={{ initialTab: 'home' }}
+            iconOnly
+          />
+          <h1 className={styles.heading} data-analytics-public>
+            팀 세션 인증
+          </h1>
+          <span className={styles.headerSpacer} />
+        </HStack>
+        <VStack as="main" gap="x2" pb="x4" data-analytics-private data-sentry-block>
+          {canQuery ? (
+            <LocalErrorBoundary fallbackRender={renderAccessError}>
               <LocalErrorBoundary fallbackRender={renderProgressError}>
                 <Suspense fallback={null}>
                   <ProgressGate />
                 </Suspense>
               </LocalErrorBoundary>
-            )}
-            <LocalErrorBoundary fallbackRender={renderArchiveError}>
-              <Suspense fallback={<GallerySkeleton />}>
-                <Gallery FeedLink={FeedLink} />
-              </Suspense>
+              <LocalErrorBoundary fallbackRender={renderArchiveError}>
+                <Suspense fallback={<GallerySkeleton />}>
+                  <Gallery FeedLink={FeedLink} generation={generation} />
+                </Suspense>
+              </LocalErrorBoundary>
             </LocalErrorBoundary>
-          </LocalErrorBoundary>
-        ) : (
-          <p className={styles.message}>팀 세션 인증을 확인할 수 없어요.</p>
-        )}
+          ) : (
+            <p className={styles.message}>팀 세션 인증을 확인할 수 없어요.</p>
+          )}
+        </VStack>
       </VStack>
-    </VStack>
+    </ScreenPullToRefresh>
   );
 }
 
@@ -87,15 +128,25 @@ function GallerySkeleton() {
   );
 }
 
-function Gallery({ FeedLink }: Props) {
-  const { apiOptions } = useTeamAttendanceGalleryAccess();
-  const generation = useSuspenseQuery(find9Options(apiOptions));
-  useThrowQueryError(generation);
-  const generationId = generation.data.generationId;
+function Gallery({
+  FeedLink,
+  generation,
+}: Props & { generation: UseQueryResult<Find9Response, unknown> }) {
+  // 기수 구독은 새로고침과 공유하며 최초 일반 오류는 이 영역에서 재시도합니다.
+  useThrowQueryError({ error: generation.error, isFetching: generation.isFetching, data: null });
+  if (generation.isPending) {
+    return <GallerySkeleton />;
+  }
+  const generationId = generation.data?.generationId;
   if (generation.error instanceof ApiError && [401, 403].includes(generation.error.status)) {
     return null;
   }
-  if (generation.error || !Number.isSafeInteger(generationId) || generationId <= 0) {
+  if (
+    generation.error ||
+    !generationId ||
+    !Number.isSafeInteger(generationId) ||
+    generationId <= 0
+  ) {
     return (
       <div className={styles.message} role="alert">
         목록을 불러오지 못했어요.{' '}
@@ -111,7 +162,6 @@ function Gallery({ FeedLink }: Props) {
 function Archive({ generationId, FeedLink }: Props & { generationId: number }) {
   const { apiOptions } = useTeamAttendanceGalleryAccess();
   const gallery = useSuspenseQuery(find8Options({ ...apiOptions, path: { generationId } }));
-  useRefetchOnScreenReturn({ isStale: !gallery.isError, refetch: gallery.refetch });
   useThrowQueryError(gallery);
   const accessDenied =
     gallery.error instanceof ApiError && [401, 403].includes(gallery.error.status);
@@ -308,7 +358,7 @@ function Progress({ sessionId }: { sessionId: number }) {
         value={data.approvedTeamCount}
         aria-label="팀 인증 진행률"
       />
-      <HStack as="ul" gap="x4" className={styles.teams}>
+      <HStack as="ul" gap="x4" className={styles.teams} {...PullToRefresh.preventPull}>
         {data.teams.map((team) => (
           <VStack as="li" key={team.teamId} align="center" gap="x1_5" className={styles.team}>
             <span className={styles.avatarWrap}>

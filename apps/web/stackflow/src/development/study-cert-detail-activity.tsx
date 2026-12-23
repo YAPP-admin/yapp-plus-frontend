@@ -5,7 +5,11 @@ import { VStack } from '@seed-design/react';
 import { useActivity, useActivityParams, useFlow } from '@stackflow/react';
 import { useSuspenseInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
-import { read2InfiniteQueryKey } from '@yapp-plus/api/generated';
+import {
+  read2InfiniteQueryKey,
+  readPostQueryKey,
+  readInfiniteQueryKey,
+} from '@yapp-plus/api/generated';
 import { ActionButton, SnackbarProvider } from '@yapp-plus/ui';
 import { isAuthenticationError, useNativeAuthSession } from '@/features/auth';
 import { MoimPostReactions } from '@/features/moim-post';
@@ -18,6 +22,7 @@ import {
 } from '@/pages/study-detail';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { useSnackbarMessage } from '@/shared/ui/use-snackbar-message';
 import { ActivityScreen } from '../activities/activity-screen';
@@ -82,7 +87,7 @@ type Props = { gatheringId: string; onBack: () => void };
 
 function MissingPost({ gatheringId, onBack, deleted }: Props & { deleted?: boolean }) {
   const client = useQueryClient();
-  // 브라우저 뒤로가기로 복귀해도 활동 탭에서 삭제된 글과 주차 요약을 다시 확인합니다.
+  // 삭제를 확인한 글의 활동 목록은 무효화하며 조회는 직접 갱신과 기본 재조회에 맡깁니다.
   useEffect(() => {
     if (deleted) {
       void client.invalidateQueries({
@@ -171,7 +176,8 @@ function PostContent({
   deletion: ReturnType<typeof useStudyCertDelete>;
   onHeightChange: (height: number) => void;
 }) {
-  const { session } = useNativeAuthSession();
+  const { session, apiOptions } = useNativeAuthSession();
+  const client = useQueryClient();
   const flow = useFlow();
   const query = useStudyCertPost(gatheringId, postId);
   const { data } = query;
@@ -232,10 +238,24 @@ function PostContent({
     />
   );
 
+  const isAuthor = session?.userId === data.authorId;
+  async function refreshPost() {
+    const options = { ...apiOptions, path: { gatheringId, postId } };
+    await Promise.all([
+      client.invalidateQueries({ queryKey: readPostQueryKey(options), exact: true }),
+      client.invalidateQueries({ queryKey: readInfiniteQueryKey(options), exact: true }),
+      isAuthor &&
+        client.invalidateQueries({
+          queryKey: studyActivityOptions(gatheringId, apiOptions).queryKey,
+          exact: true,
+        }),
+    ]);
+  }
+
   const detail = (
     <>
       {deletion.recovery}
-      {session?.userId === data.authorId ? (
+      {isAuthor ? (
         <LocalErrorBoundary
           resetKeys={[gatheringId, postId]}
           fallbackRender={() => renderDetail(false)}
@@ -252,15 +272,20 @@ function PostContent({
   const photoFallback = renderPhotoFallback(photos, onBack);
 
   return (
-    <VStack minHeight="100%" gap="x0">
-      {photoFallback ?? detail}
-      <StudyCertCommentSection
-        gatheringId={gatheringId}
-        postId={postId}
-        totalCount={data.commentCount}
-        hidden={!!photoFallback}
-        onHeightChange={onHeightChange}
-      />
-    </VStack>
+    <ScreenPullToRefresh
+      onRefresh={refreshPost}
+      disabled={photoFallback !== null || deletion.deletingPostId !== undefined || like.pending}
+    >
+      <VStack minHeight="100%" gap="x0">
+        {photoFallback ?? detail}
+        <StudyCertCommentSection
+          gatheringId={gatheringId}
+          postId={postId}
+          totalCount={data.commentCount}
+          hidden={!!photoFallback}
+          onHeightChange={onHeightChange}
+        />
+      </VStack>
+    </ScreenPullToRefresh>
   );
 }

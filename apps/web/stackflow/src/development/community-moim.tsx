@@ -19,7 +19,8 @@ import {
   type MoimFilter,
   type MoimListItem,
 } from '@/pages/moim-list';
-import { useScreenActiveContext, useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { useScreenActiveContext } from '@/shared/lib/screen-activity';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
@@ -170,7 +171,6 @@ function CommunityMoimList(props: {
       getNextPageParam: (page) => page.nextCursor ?? undefined,
     }),
   );
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const loadMoreRef = useLoadMoreObserver(
     query.hasNextPage && !query.isFetching && !query.isFetchNextPageError,
@@ -179,7 +179,7 @@ function CommunityMoimList(props: {
     },
   );
   const items = query.data.pages.flatMap((page) => page.items.map(toMoimItem));
-  return (
+  const list = (
     <MoimListPage
       {...props}
       items={items}
@@ -209,5 +209,12 @@ function CommunityMoimList(props: {
         </>
       }
     />
+  );
+  return (
+    <ScreenPullToRefresh
+      onRefresh={() => client.invalidateQueries({ queryKey: generated.queryKey, exact: true })}
+    >
+      {list}
+    </ScreenPullToRefresh>
   );
 }
