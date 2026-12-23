@@ -25,6 +25,7 @@ export function FilterSelect<T extends string>({
         value={[value]}
         onValueChange={(values) => {
           const next = options.find((option) => option === values[0]);
+
           if (next !== undefined) {
             onChange(next);
           }

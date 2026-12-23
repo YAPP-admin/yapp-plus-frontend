@@ -11,6 +11,7 @@ export function initializeBrowserMonitoring(env: Record<string, unknown>) {
   if (initialized) {
     return;
   }
+
   try {
     const config = readMonitoringConfig({
       enabled: env.VITE_SENTRY_ENABLED,
@@ -18,6 +19,7 @@ export function initializeBrowserMonitoring(env: Record<string, unknown>) {
       environment: env.VITE_SENTRY_ENVIRONMENT,
       release: env.VITE_SENTRY_RELEASE,
     });
+
     if (!config) {
       return;
     }
@@ -33,6 +35,7 @@ export function initializeBrowserMonitoring(env: Record<string, unknown>) {
               if ('sid' in session) {
                 session.did = Sentry.getIsolationScope().getUser()?.id?.toString();
               }
+
               if ('ipAddress' in session) {
                 session.ipAddress = undefined;
               }
@@ -93,6 +96,7 @@ export function getBrowserErrorHandlers() {
   if (!initialized) {
     return undefined;
   }
+
   return {
     onCaughtError: Sentry.reactErrorHandler(),
     onUncaughtError: Sentry.reactErrorHandler(),

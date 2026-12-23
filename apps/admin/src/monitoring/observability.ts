@@ -4,6 +4,7 @@ import type { CloudflareOptions } from '@sentry/cloudflare';
 import { normalizeMonitoringUrl, scrubDiagnosticText, scrubDiagnosticAttributes } from './policy';
 
 type Options = CloudflareOptions;
+
 /** span의 측정값·연결 정보를 보존하면서 URL과 민감 속성을 정제합니다. */
 export const scrubSpan: NonNullable<Options['beforeSendSpan']> = (span) => ({
   ...span,
@@ -16,6 +17,7 @@ export const scrubSpan: NonNullable<Options['beforeSendSpan']> = (span) => ({
     attributes: scrubDiagnosticAttributes(link.attributes),
   })),
 });
+
 /** 명시적 로그의 진단 문구·측정값은 유지하고 민감값만 제거합니다. */
 export const scrubLog: NonNullable<Options['beforeSendLog']> = (log) => ({
   ...log,
@@ -28,6 +30,7 @@ export function scrubReplayMetadata(event: Sentry.Event) {
   if (event.type !== 'replay_event') {
     return event;
   }
+
   return {
     ...event,
     user: event.user?.id === undefined ? undefined : { id: event.user.id },
@@ -60,9 +63,11 @@ export const scrubReplayEvent: NonNullable<
 > = (event) => {
   if (event.data.tag === 'breadcrumb') {
     const payload = event.data.payload;
+
     if (payload.category === 'console' || payload.category.startsWith('ui.')) {
       return null;
     }
+
     return {
       ...event,
       data: {
@@ -75,8 +80,10 @@ export const scrubReplayEvent: NonNullable<
       },
     };
   }
+
   if (event.data.tag === 'performanceSpan') {
     const payload = event.data.payload;
+
     return {
       ...event,
       data: {
@@ -91,5 +98,6 @@ export const scrubReplayEvent: NonNullable<
       },
     };
   }
+
   return event;
 };

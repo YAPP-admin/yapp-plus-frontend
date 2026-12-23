@@ -16,6 +16,7 @@ function SessionAttendanceRoute() {
   const { sessionId } = Route.useParams();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+
   return (
     <SessionAttendancePage
       sessionId={sessionId}

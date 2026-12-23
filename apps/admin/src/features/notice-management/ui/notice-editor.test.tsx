@@ -42,6 +42,7 @@ describe('공지 에디터', () => {
       await user.click(screen.getByRole('button', { name: '링크' }));
       const input = screen.getByLabelText('링크 주소');
       await user.type(input, composing ? 'https://example.com' : 'javascript:alert(1)');
+
       // 조합 중 Enter의 기본 동작 취소 여부는 저수준 키 이벤트로 확인합니다.
       // oxlint-disable-next-line testing-library/prefer-user-event
       expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: composing })).toBe(false);

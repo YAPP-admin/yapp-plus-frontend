@@ -214,9 +214,11 @@ describe('관리자 라우팅', () => {
       http.patch(`${apiBaseUrl}/api/admin/afterparties/9001`, async ({ request }) => {
         const body: unknown = await request.json();
         updateBodies.push(body);
+
         // 일정은 offset 포함 문자열이라 생성 Zod의 UTC 형식과 다르므로 제목만 검증해 반영합니다.
         const { title } = zAfterpartyUpdateRequest.pick({ title: true }).parse(body);
         afterparty = { ...afterparty, title };
+
         return HttpResponse.json(afterparty);
       }),
     );
@@ -283,6 +285,7 @@ describe('관리자 라우팅', () => {
 
   it('개발 환경의 회원 목록에 고정 예시 입력을 전달한다', async () => {
     vi.stubEnv('DEV', true);
+
     try {
       await renderRoute('/members');
       expect(await screen.findByRole('table', { name: '33기 회원 목록' })).toBeVisible();
@@ -294,6 +297,7 @@ describe('관리자 라우팅', () => {
 
   it('운영 환경의 회원 목록은 생성 API 응답을 표시한다', async () => {
     vi.stubEnv('DEV', false);
+
     try {
       await renderRoute('/members');
       expect(await screen.findByRole('table', { name: '33기 회원 목록' })).toBeVisible();
@@ -368,6 +372,7 @@ describe('관리자 라우팅', () => {
     server.use(
       http.get(`${apiBaseUrl}/api/admin/generations`, () => {
         generationRequestCount += 1;
+
         return HttpResponse.json({ generations: [] });
       }),
     );
@@ -428,6 +433,7 @@ describe('관리자 라우팅', () => {
     server.use(
       http.get(`${apiBaseUrl}/api/admin/generations`, () => {
         generationRequests += 1;
+
         return generationRequests === 1
           ? HttpResponse.json({}, { status: 401 })
           : HttpResponse.json({
@@ -454,6 +460,7 @@ describe('관리자 라우팅', () => {
     const remove = vi.spyOn(localStorage, 'removeItem').mockImplementation(() => {
       throw new Error('storage unavailable');
     });
+
     try {
       await user.click(button);
       expect(await screen.findByText('로그아웃하지 못했어요. 다시 시도해 주세요.')).toBeVisible();
@@ -471,9 +478,11 @@ describe('관리자 라우팅', () => {
     server.use(
       http.get(`${apiBaseUrl}/api/admin/generations`, () => {
         generationRequestCount += 1;
+
         if (generationRequestCount === 1) {
           return HttpResponse.json({ code: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
         }
+
         return HttpResponse.json({
           generations: [{ generationId: 33, generationNumber: 33, generationName: '33기' }],
         });
@@ -562,6 +571,7 @@ describe('관리자 라우팅', () => {
     await user.click(screen.getByRole('combobox', { name: '이도윤 대상 팀' }));
     const orbitOptions = await screen.findAllByRole('option', { name: 'Orbit으로 배정' });
     const orbitOption = orbitOptions.find((option) => option.closest('[data-hidden]') === null);
+
     if (orbitOption === undefined) {
       throw new Error('Orbit 배정 옵션을 찾을 수 없습니다.');
     }
@@ -661,6 +671,7 @@ describe('세션 목록 탐색', () => {
     const filter = await screen.findByRole('radio', { name: '전체' });
 
     const addSession = screen.getByRole('button', { name: '세션 추가' });
+
     for (let index = 0; index < 20 && document.activeElement !== addSession; index += 1) {
       await user.tab();
     }
@@ -851,6 +862,7 @@ describe('회원 목록 URL 상태', () => {
     const input = await screen.findByRole('searchbox');
     await user.click(input);
     fireEvent.compositionStart(input);
+
     // 조합 도중 부분 입력 상태를 직접 전달해 URL 동기화를 검증합니다.
     // oxlint-disable-next-line testing-library/prefer-user-event
     fireEvent.change(input, { target: { value: 'ㅎ' } });
@@ -911,6 +923,7 @@ describe('회원 목록 URL 상태', () => {
       await renderRoute(path);
 
       expect(await screen.findByRole('searchbox')).toHaveValue('');
+
       for (const filter of screen.getAllByRole('combobox').filter((combobox) => {
         return combobox.getAttribute('aria-label') !== '기수 선택';
       })) {
@@ -1017,6 +1030,7 @@ describe('명단 업로드 진입점', () => {
       ),
       http.post(`${apiBaseUrl}/api/admin/generations/:generationId/roster-registrations`, () => {
         registered = true;
+
         return HttpResponse.json(
           {
             registrationId: 9001,
@@ -1032,6 +1046,7 @@ describe('명단 업로드 진입점', () => {
     );
     const router = await renderRoute('/members');
     const rosterLink = await screen.findByRole('link', { name: '업로드 명단' });
+
     for (let index = 0; index < 20 && document.activeElement !== rosterLink; index += 1) {
       await user.tab();
     }
@@ -1157,6 +1172,7 @@ describe('명단 업로드 진입점', () => {
     await waitForAdminWorkspace();
 
     const targetLink = screen.getByRole('link', { name: '명단 업로드' });
+
     for (let index = 0; index < 20 && document.activeElement !== targetLink; index += 1) {
       await user.tab();
     }
@@ -1167,6 +1183,7 @@ describe('명단 업로드 진입점', () => {
 
     // 화면 전환 후 포커스 시작점을 정하고 실제 Tab 순서로 복귀 링크에 접근한다.
     screen.getByRole('link', { name: 'YAPP+ Admin' }).focus();
+
     for (let index = 0; index < 20 && document.activeElement !== backLink; index += 1) {
       await user.tab();
     }
@@ -1251,6 +1268,7 @@ describe('공지 목록 URL 상태', () => {
     await waitForAdminWorkspace();
 
     const targetLink = screen.getByRole('link', { name: '공지 목록' });
+
     for (let index = 0; index < 20 && document.activeElement !== targetLink; index += 1) {
       await user.tab();
     }
@@ -1407,6 +1425,7 @@ describe('공지 작성·수정 진입점', () => {
     server.use(
       http.post(`${apiBaseUrl}/api/admin/generations/:generationId/posts`, async ({ request }) => {
         createNotice(await request.json());
+
         return HttpResponse.json({ postId: 104 }, { status: 201 });
       }),
     );
@@ -1414,6 +1433,7 @@ describe('공지 작성·수정 진입점', () => {
     await renderRoute('/notices/new');
     await user.type(await screen.findByRole('textbox', { name: '제목' }), '과제 안내');
     await user.click(screen.getByRole('radio', { name: '과제' }));
+
     for (const job of jobs) {
       await user.click(screen.getByRole('checkbox', { name: job }));
     }
@@ -1532,6 +1552,7 @@ describe('공지 미저장 이탈', () => {
     const originalUrl = window.location.href;
     window.history.replaceState(null, '', '/notices?category=submission');
     const history = createBrowserHistory();
+
     try {
       const router = await renderRoute('/notices?category=submission', history);
       await user.click(await screen.findByRole('link', { name: '공지 작성' }));
@@ -1628,6 +1649,7 @@ describe('알림 발송 내역 탐색', () => {
     await waitForAdminWorkspace();
 
     const targetLink = screen.getByRole('link', { name: '알림 발송 내역' });
+
     for (let index = 0; index < 20 && document.activeElement !== targetLink; index += 1) {
       await user.tab();
     }
@@ -1677,6 +1699,7 @@ describe('알림 발송 내역 탐색', () => {
       http.post(`${apiBaseUrl}/api/admin/notifications`, async ({ request }) => {
         requestBody = await request.json();
         idempotencyKey = request.headers.get('Idempotency-Key');
+
         return HttpResponse.json(
           { id: 2001, status: 'QUEUED', scheduledAt: null },
           { status: 202 },
@@ -1794,10 +1817,12 @@ describe('세션 관리 목록', () => {
     server.use(
       http.put(`${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId`, () => {
         updateRequestCount += 1;
+
         return new HttpResponse(null, { status: 204 });
       }),
       http.delete(`${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId`, () => {
         deleteRequestCount += 1;
+
         return new HttpResponse(null, { status: 204 });
       }),
     );

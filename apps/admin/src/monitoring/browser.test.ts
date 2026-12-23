@@ -59,6 +59,7 @@ it('개발/운영 기능과 기본 integration·마스킹을 유지하며 한 �
     tracePropagationTargets: [],
     dataCollection: { userInfo: false, httpBodies: [] },
   });
+
   if (typeof options?.integrations !== 'function') {
     throw new Error('integration 설정 없음');
   }
@@ -129,8 +130,9 @@ it('Query/Mutation은 원래 오류와 재시도 정책을 유지하며 보고�
   const { createAdminQueryClient } = await import('../query-client');
   const client = createAdminQueryClient();
   const error = new ApiError(503, { private: 'body' });
+
+  // 각 테스트의 독립 QueryClient에서 동일 오류 인스턴스 전달만 검증합니다.
   await expect(
-    // 각 테스트의 독립 QueryClient에서 동일 오류 인스턴스 전달만 검증합니다.
     // oxlint-disable-next-line query/exhaustive-deps
     client.fetchQuery({ queryKey: ['test'], queryFn: () => Promise.reject(error) }),
   ).rejects.toBe(error);

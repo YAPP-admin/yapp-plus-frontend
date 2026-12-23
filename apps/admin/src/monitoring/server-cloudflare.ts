@@ -24,9 +24,11 @@ export function wrapCloudflareHandler(
   return {
     fetch(request, opts) {
       let fetchRequest = () => entry.fetch(request, opts);
+
       try {
         const runtime: unknown = Reflect.get(request, 'runtime');
         const cloudflare = isRecord(runtime) ? runtime.cloudflare : undefined;
+
         if (
           isRecord(cloudflare) &&
           isRecord(cloudflare.env) &&
@@ -35,6 +37,7 @@ export function wrapCloudflareHandler(
         ) {
           const { env, context } = cloudflare;
           const options = readOptions(env);
+
           if (options.enabled !== false) {
             const wrapped = withSentry(() => options, {
               fetch(req: Request, _env: Record<string, unknown>, _context: object) {
@@ -47,6 +50,7 @@ export function wrapCloudflareHandler(
       } catch {
         // 앱이 소유한 설정·래퍼 구성 실패만 우회합니다.
       }
+
       return fetchRequest();
     },
   };
@@ -65,6 +69,7 @@ export const sentryGlobalRequestMiddleware = createMiddleware().server(async ({ 
     captureException(error, {
       mechanism: { type: 'auto.middleware.tanstackstart.request', handled: false },
     });
+
     throw error;
   }
 });
@@ -82,6 +87,7 @@ export const sentryGlobalFunctionMiddleware = createMiddleware({ type: 'function
           captureException(error, {
             mechanism: { type: 'auto.middleware.tanstackstart.server_function', handled: false },
           });
+
           throw error;
         }
       },

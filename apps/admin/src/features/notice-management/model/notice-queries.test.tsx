@@ -93,6 +93,7 @@ describe('공지 변경 후 캐시 처리', () => {
       detail2QueryKey({ path: { generationId: 33, postId: 8 } }),
       recipients1InfiniteQueryKey({ path: { generationId: 33, postId: 8 } }),
     ];
+
     for (const key of [...changed, ...unchanged]) {
       client.setQueryData(key, {});
     }
@@ -103,9 +104,11 @@ describe('공지 변경 후 캐시 처리', () => {
         body: { title: '변경한 제목', contentMarkdown: '본문', imageKeys: [] },
       });
     });
+
     for (const key of changed) {
       expect(client.getQueryState(key)?.isInvalidated).toBe(true);
     }
+
     for (const key of unchanged) {
       expect(client.getQueryState(key)?.isInvalidated).toBe(false);
     }

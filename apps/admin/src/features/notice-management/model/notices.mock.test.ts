@@ -24,6 +24,7 @@ describe('공지 모의 저장소', () => {
     ]);
     expect(store.listMembers()).toHaveLength(4);
     const seed = store.listNotices()[0];
+
     if (!seed) {
       throw new Error('예시 공지가 없습니다.');
     }
@@ -88,6 +89,7 @@ describe('공지 모의 저장소', () => {
     const spy = vi.spyOn(crypto, 'randomUUID').mockImplementation(() => {
       throw new Error('예시 실패');
     });
+
     try {
       expect(() => store.createNotice(input)).toThrow('예시 실패');
     } finally {
@@ -99,13 +101,16 @@ describe('공지 모의 저장소', () => {
     const seed = createNoticeStore().listNotices();
     const store = createNoticeStore(seed);
     const before = store.listNotices();
+
     for (const notice of seed) {
       notice.bodyDocument.content = [];
     }
+
     for (const notice of store.listNotices()) {
       notice.readAtByMemberId = {};
       notice.bodyDocument.content = [];
     }
+
     for (const member of store.listMembers()) {
       member.name = '외부 변경';
     }

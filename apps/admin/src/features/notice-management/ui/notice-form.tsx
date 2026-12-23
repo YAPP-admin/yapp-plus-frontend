@@ -91,6 +91,7 @@ export function NoticeForm({
   /** 제출 종류 경계를 넘으면 대상·마감·방법을 함께 초기화한다. */
   function changeCategory(category: NoticeFormValues['category']) {
     const previous = form.getFieldValue('category');
+
     if ((previous === 'submission') !== (category === 'submission')) {
       form.setFieldValue('audience', 'all');
       form.setFieldValue('submission', emptySubmission());
@@ -105,6 +106,7 @@ export function NoticeForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
+
         if (!onSubmit || submitDisabled || isPending || form.state.isSubmitting) {
           return;
         }
@@ -359,6 +361,7 @@ function NoticeRadioField<T extends string>({
       disabled={disabled}
       onValueChange={(nextValue) => {
         const selected = options.find((option) => option.value === nextValue);
+
         if (selected) {
           onChange(selected.value);
         }

@@ -13,6 +13,7 @@ configureApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 configureAdminApiClient();
 client.interceptors.error.use((error) => {
   reportAdminError(error);
+
   return error;
 });
 

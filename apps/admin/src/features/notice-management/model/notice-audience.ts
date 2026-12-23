@@ -24,6 +24,7 @@ export function reconcileReadRecords(
   nextMembers: readonly Member[],
 ): ReadRecords {
   const previousIds = new Set(previousMembers.map((member) => member.id));
+
   return Object.fromEntries(
     nextMembers.map(({ id }) => [
       id,

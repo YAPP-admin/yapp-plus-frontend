@@ -11,6 +11,7 @@ export const Route = createFileRoute('/_dashboard/members/roster')({
 
 function MemberRosterRoute() {
   const { currentGeneration } = useAdminGeneration();
+
   return (
     <MemberRosterPage
       generationId={currentGeneration.generationId}

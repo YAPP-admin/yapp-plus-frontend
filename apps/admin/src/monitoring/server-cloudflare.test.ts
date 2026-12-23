@@ -23,6 +23,7 @@ function createRequest() {
   const env = { SENTRY_ENABLED: 'true' };
   const context = { waitUntil: vi.fn<(promise: Promise<unknown>) => void>() };
   Object.defineProperty(request, 'runtime', { value: { cloudflare: { env, context } } });
+
   return { request, env, context };
 }
 
@@ -34,6 +35,7 @@ it('Nitro 바인딩과 실행 컨텍스트를 SDK에 전달하고 Start 옵션�
   const sdkFetch = vi.fn<SdkFetch>();
   sdk.wrap.mockImplementation((_options, handler) => {
     sdkFetch.mockImplementation(handler.fetch);
+
     return { fetch: sdkFetch };
   });
   const opts = { context: { nonce: 'test-nonce' }, inlineCss: false };
@@ -59,8 +61,10 @@ it.each(['config', 'sdk'])('%s 초기화가 실패해도 요청을 한 번 처�
     if (failure === 'config') {
       throw new Error('config');
     }
+
     return { enabled: true };
   };
+
   if (failure === 'sdk') {
     sdk.wrap.mockImplementation(() => {
       throw new Error('wrapper setup');

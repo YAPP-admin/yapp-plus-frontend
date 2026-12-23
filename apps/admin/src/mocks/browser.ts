@@ -8,6 +8,7 @@ export function startMocking(): Promise<void> {
   // StrictMode와 여러 소비자가 같은 worker 시작을 기다리도록 한다.
   startPromise ??= (async () => {
     const baseUrl = client.getConfig().baseUrl;
+
     if (!baseUrl) {
       throw new Error('모킹할 API base URL이 없습니다.');
     }
@@ -23,5 +24,6 @@ export function startMocking(): Promise<void> {
       onUnhandledRequest: onUnhandledApiRequest(baseUrl),
     });
   })();
+
   return startPromise;
 }

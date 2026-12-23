@@ -27,6 +27,7 @@ const bodyDocument = {
     { type: 'paragraph', content: [{ type: 'text', text: '화면 검증용 예시 공지입니다.' }] },
   ],
 };
+
 // 이미지 수정을 취소했을 때 원본을 확인할 수 있는 합성 PNG다.
 const exampleImage = new Blob(
   [
@@ -100,9 +101,11 @@ export function createNoticeStore(initial: readonly Notice[] = fixtures) {
   /** 현재 공지를 찾고 없으면 생성으로 대체하지 않고 오류를 반환한다. */
   function requireNotice(id: string) {
     const notice = notices.find((item) => item.id === id);
+
     if (!notice) {
       throw new NoticeError('not-found', '공지를 찾을 수 없습니다.');
     }
+
     return notice;
   }
 
@@ -111,15 +114,19 @@ export function createNoticeStore(initial: readonly Notice[] = fixtures) {
     listMembers() {
       return structuredClone(members);
     },
+
     /** 작성일 내림차순, 동률 ID순으로 전체 공지를 반환한다. */
     listNotices() {
       return notices.toSorted(compareCreatedNotices).map(cloneNotice);
     },
+
     /** 없는 공지는 null이며 조회 오류와 구별된다. */
     getNotice(id: string) {
       const notice = notices.find((item) => item.id === id);
+
       return notice ? cloneNotice(notice) : null;
     },
+
     /** 모든 계산과 복제가 성공한 뒤 한 번에 반영한다. 새 대상은 전원 미열람이다. */
     createNotice(input: NoticeContent) {
       const content = noticeContentSchema.parse(input);
@@ -134,8 +141,10 @@ export function createNoticeStore(initial: readonly Notice[] = fixtures) {
       );
       const result = cloneNotice(notice);
       notices = [...notices, notice];
+
       return result;
     },
+
     /** 작성일·질문 수와 대상 교집합의 읽음 기록을 유지하며 성공 직전에 원본을 교체한다. */
     updateNotice(id: string, input: NoticeContent) {
       const previous = requireNotice(id);
@@ -155,8 +164,10 @@ export function createNoticeStore(initial: readonly Notice[] = fixtures) {
       );
       const result = cloneNotice(notice);
       notices = notices.map((item) => (item.id === id ? notice : item));
+
       return result;
     },
+
     /** 존재하는 대상 공지만 삭제한다. */
     deleteNotice(id: string) {
       requireNotice(id);
@@ -173,5 +184,6 @@ export function getBrowserNoticeStore() {
     throw new NoticeError('unavailable', '공지 관리 기능을 준비 중입니다.');
   }
   browserStore ??= createNoticeStore();
+
   return browserStore;
 }

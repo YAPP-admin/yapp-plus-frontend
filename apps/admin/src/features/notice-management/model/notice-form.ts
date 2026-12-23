@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { noticeInputSchema, type Notice } from './notice';
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1_000;
+
 // 한국 표준시는 UTC보다 9시간 빠르다.
 const KOREA_UTC_OFFSET_MS = 9 * MILLISECONDS_PER_HOUR;
 

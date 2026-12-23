@@ -100,6 +100,7 @@ function invalidateGeneratedNoticeQueries(
   void client.invalidateQueries({
     queryKey: list1InfiniteQueryKey({ path: { generationId } }),
   });
+
   if (postId !== undefined) {
     const path = { generationId, postId };
     void client.invalidateQueries({ queryKey: detail2QueryKey({ path }) });

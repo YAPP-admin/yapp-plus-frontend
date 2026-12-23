@@ -69,6 +69,7 @@ describe('팀 생성·변경 예정 검증', () => {
     });
 
     expect(result.success).toBe(false);
+
     if (result.success) {
       return;
     }

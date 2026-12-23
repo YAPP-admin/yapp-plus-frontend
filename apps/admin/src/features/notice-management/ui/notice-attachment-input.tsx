@@ -37,6 +37,7 @@ export function NoticeAttachmentInput({
   const [errors, setErrors] = useState<string[]>([]);
   const imageValidation = useMutation({
     mutationFn: validateNoticeAttachmentImages,
+
     // 로컬 이미지 확인은 네트워크 연결 여부와 무관하게 실행한다.
     networkMode: 'always',
     onSuccess: ({ accepted, rejected }, candidates) => {
@@ -72,10 +73,12 @@ export function NoticeAttachmentInput({
       if (error) {
         setErrors([error]);
       }
+
       return false;
     }
 
     setErrors([]);
+
     return true;
   }
 
@@ -83,6 +86,7 @@ export function NoticeAttachmentInput({
   const errorItems = errors.map((message) => {
     const count = (errorCounts.get(message) ?? 0) + 1;
     errorCounts.set(message, count);
+
     return { message, key: `${message}-${count}` };
   });
 

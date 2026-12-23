@@ -11,13 +11,16 @@ async function withStore<T>(operation: (store: Store) => T): Promise<T> {
   if (!import.meta.env.DEV || import.meta.env.SSR || typeof window === 'undefined') {
     throw new NoticeError('unavailable', '공지 관리 기능을 준비 중입니다.');
   }
+
   try {
     const { getBrowserNoticeStore } = await import('./notices.mock');
+
     return operation(getBrowserNoticeStore());
   } catch (error) {
     if (error instanceof NoticeError) {
       throw error;
     }
+
     throw new NoticeError(
       error instanceof z.ZodError ? 'validation' : 'unknown',
       error instanceof z.ZodError
