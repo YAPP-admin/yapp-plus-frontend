@@ -15,7 +15,9 @@ async function setup(result: TeamAttendanceResult = FIXTURES[0].result) {
     const [open, setOpen] = useState(false);
     return (
       <>
-        <button onClick={() => setOpen(true)}>결과 열기</button>
+        <button type="button" onClick={() => setOpen(true)}>
+          결과 열기
+        </button>
         <TeamAttendanceResultSheet
           result={result}
           open={open}

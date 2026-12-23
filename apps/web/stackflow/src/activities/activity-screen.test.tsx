@@ -61,7 +61,7 @@ it('safeArea를 확보하고 실제 스크롤 영역의 시작점에 따라 tone
   );
   const { unmount, rerender } = render(
     <ActivityScreen title="홈" background="layerBasement">
-      <button>화면 동작</button>
+      <button type="button">화면 동작</button>
     </ActivityScreen>,
   );
   expect(screen.getByTestId('screen')).toHaveAttribute('data-offset', 'safeArea');

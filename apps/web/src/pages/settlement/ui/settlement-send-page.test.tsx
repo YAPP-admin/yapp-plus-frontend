@@ -34,7 +34,9 @@ afterEach(() => {
 vi.mock('@/features/auth', () => ({
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 function mount(diningId = '1') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const events: AnalyticsEvent[] = [];

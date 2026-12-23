@@ -13,7 +13,9 @@ import { DiningDetailPage } from './dining-detail-page';
 
 const observer = vi.hoisted(() => ({ trigger: undefined as (() => void) | undefined }));
 vi.mock('@stackflow/react', () => ({ useActivity: () => ({ isActive: true }) }));
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({ children }: { children: React.ReactNode }) => (
     <a href="/attendance">{children}</a>

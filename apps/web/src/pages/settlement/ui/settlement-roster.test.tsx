@@ -8,7 +8,9 @@ import { fakeSettlementCandidateResponse } from '@yapp-plus/api/generated/faker'
 import { apiBaseUrl, server } from '@/mocks/server';
 import { SettlementCreatePage } from './settlement-create-page';
 
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 afterEach(() => vi.unstubAllEnvs());
 function mount() {
   vi.stubEnv('VITE_API_MOCKING', 'true');

@@ -17,7 +17,9 @@ import { useSettlementSubmission } from './use-settlement-submission';
 vi.mock('@/features/auth', () => ({
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({ children }: { children: ReactNode }) => <a href="/my/settlements">{children}</a>,
 }));

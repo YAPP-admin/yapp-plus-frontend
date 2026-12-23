@@ -11,7 +11,9 @@ import {
 import { ErrorState } from '@/shared/ui/error-state';
 import { SettlementListPage } from './settlement-list-page';
 
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({
     children,
@@ -165,7 +167,7 @@ it('조회 오류는 빈 결과와 추가 목록 대신 표시하고 탭·필터
       emptyMessage="빈 결과 안내"
       errorFallback={<ErrorState variant="page" title="정산 목록 조회 실패" onRetry={retry} />}
     >
-      <button>더 보기</button>
+      <button type="button">더 보기</button>
     </SettlementListPage>,
   );
   expect(screen.getByRole('heading', { name: '뒤풀이 정산' })).toBeVisible();

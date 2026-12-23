@@ -127,7 +127,9 @@ function setup(
     const [open, setOpen] = useState(true);
     return (
       <>
-        <button onClick={() => setOpen(true)}>폼 열기</button>
+        <button type="button" onClick={() => setOpen(true)}>
+          폼 열기
+        </button>
         {open && (
           <SessionForm
             initialValues={initialValues}

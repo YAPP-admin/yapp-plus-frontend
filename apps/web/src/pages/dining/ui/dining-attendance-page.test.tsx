@@ -10,7 +10,9 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 import { nativeSessionQueryKey } from '@/features/auth';
 import { DiningAttendancePage } from './dining-attendance-page';
 
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 const onOpenChange = vi.fn<(open: boolean) => void>();
 const submitted = vi.fn<(message: string) => void>();
 function mount(

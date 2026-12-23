@@ -25,7 +25,9 @@ vi.mock('@/features/auth', () => ({
   isAuthenticationError: (error: unknown) => error instanceof ApiError && error.status === 401,
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 
 function mount(
   diningId = '4',
