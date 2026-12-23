@@ -13,6 +13,7 @@ function setup() {
   configureAnalyticsCapture(client, (event) => {
     events.push(event);
   });
+
   return { client, events };
 }
 

@@ -104,6 +104,7 @@ function setup() {
     </QueryClientProvider>
   );
   const view = render(tree());
+
   return {
     client,
     events,
@@ -117,11 +118,13 @@ async function enter(code = '0123') {
   await waitFor(() =>
     expect(screen.getByRole('button', { name: '위치 확인 후 출석하기' })).toBeEnabled(),
   );
+
   // happy-dom은 Drawer 전환의 기본 transform을 계산하지 않습니다.
   screen.getByRole('dialog').style.transform = 'none';
   const user = userEvent.setup();
   await user.click(screen.getByRole('textbox', { name: '출석 코드 1번째 자리' }));
   await user.paste(code);
+
   return user;
 }
 
@@ -168,6 +171,7 @@ it('앞자리 0을 붙여넣고 Enter로 실제 코드·인증을 전송한 뒤 
   const order: string[] = [];
   nativeLocation.request.mockImplementation(() => {
     order.push('location');
+
     return Promise.resolve(locationSuccess);
   });
   const request = vi.fn<(body: unknown, authorization: string | null) => void>();
@@ -183,6 +187,7 @@ it('앞자리 0을 붙여넣고 Enter로 실제 코드·인증을 전송한 뒤 
           }),
         ),
       );
+
       return HttpResponse.json(success);
     }),
   );
@@ -260,6 +265,7 @@ it('범위 밖 표본은 차단하고 수동 재시도에서 새 표본으로 �
   await user.click(submit);
   expect(await screen.findByRole('alert')).toHaveTextContent('100m 이내');
   expect(screen.getByRole('button', { name: '위치 다시 확인' })).toBeEnabled();
+
   for (const input of screen.getAllByRole('textbox')) {
     expect(input).toHaveAttribute('aria-invalid', 'false');
   }
@@ -337,6 +343,7 @@ it.each([
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(screen.queryByRole('button', { name: '앱 설정 열기' }) !== null).toBe(settings);
     expect(screen.getByRole('textbox', { name: '출석 코드 1번째 자리' })).toHaveValue('0');
+
     for (const input of screen.getAllByRole('textbox')) {
       expect(input).toHaveAttribute('aria-invalid', 'false');
       expect(input).not.toHaveAccessibleDescription(message);
@@ -403,6 +410,7 @@ it('위치 확인과 서버 출석 처리 진행 상태를 구분해 알린다',
   server.use(
     http.post(verifyUrl, async () => {
       await attendance;
+
       return HttpResponse.json(success);
     }),
   );
@@ -464,6 +472,7 @@ it('최초 조회 대기와 오류를 시트 안에 표시하고 재시도로 �
   server.use(
     http.get(weekUrl, async () => {
       await response;
+
       return HttpResponse.json({ code: 'UNAVAILABLE' }, { status: 400 });
     }),
   );
@@ -561,6 +570,7 @@ it.each(['회원 변경', '로그아웃'])(
       http.post(verifyUrl, async () => {
         received();
         await pending;
+
         return HttpResponse.json(success);
       }),
     );
@@ -662,6 +672,7 @@ it.each([
     http.get(weekUrl, lookup),
     http.post(verifyUrl, async ({ request: req }) => {
       request(await req.json());
+
       return HttpResponse.json({ code }, { status });
     }),
   );
@@ -679,6 +690,7 @@ it('오프라인 제출은 연결 복구 후에도 자동으로 전송하지 않
   server.use(
     http.post(verifyUrl, () => {
       request();
+
       return HttpResponse.json(success);
     }),
   );
@@ -728,6 +740,7 @@ it.each(['오류 후 닫기', '화면 제거'])(
       http.post(verifyUrl, async () => {
         received();
         await response;
+
         if (boundary === '화면 제거') {
           server.use(
             http.get(weekUrl, () =>
@@ -738,6 +751,7 @@ it.each(['오류 후 닫기', '화면 제거'])(
             ),
           );
         }
+
         return boundary === '오류 후 닫기'
           ? HttpResponse.json({ code: 'INVALID_ATTENDANCE_CODE' }, { status: 400 })
           : HttpResponse.json(success);
@@ -752,12 +766,14 @@ it.each(['오류 후 닫기', '화면 제거'])(
     await waitFor(() => expect(received).toHaveBeenCalledOnce());
     expect(nativeLocation.request).toHaveBeenCalledOnce();
     expect(submitButton).toBeDisabled();
+
     for (const input of screen.getAllByRole('textbox')) {
       expect(input).toBeDisabled();
     }
     await user.keyboard('{Escape}');
     expect(view.onOpenChange).not.toHaveBeenCalled();
     const removed = boundary === '화면 제거';
+
     if (removed) {
       view.close();
     }
@@ -814,6 +830,7 @@ it('조회 중 코드 입력을 숨기고 시트를 닫을 수 있다', async ()
   server.use(
     http.get(weekUrl, async () => {
       await delay('infinite');
+
       return HttpResponse.json(week);
     }),
   );

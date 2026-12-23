@@ -74,6 +74,7 @@ export function AttendanceCodeSheet({ onComplete, ...props }: AttendanceCodeShee
   const { isNative } = useNativeAuthSession();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const mockBrowser = import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true';
+
   if (!isNative && !mockBrowser) {
     return (
       <CodeSheetShell {...props}>
@@ -81,6 +82,7 @@ export function AttendanceCodeSheet({ onComplete, ...props }: AttendanceCodeShee
       </CodeSheetShell>
     );
   }
+
   return (
     <CodeSheetShell {...props} dismissible={!isSubmitting}>
       <LocalErrorBoundary fallbackRender={renderCodeSheetError}>
@@ -98,6 +100,7 @@ export function AttendanceCodeSheet({ onComplete, ...props }: AttendanceCodeShee
 
 function CodeSheetShell({ children, ...props }: BottomSheetRootProps & { children: ReactNode }) {
   const layerIndex = useActivityZIndexBase();
+
   return (
     <BottomSheetRoot {...props}>
       <BottomSheetContent
@@ -179,6 +182,7 @@ function AttendanceCodeContent({
 
   useEffect(() => {
     onSubmittingChange(attendance.isPending);
+
     return () => onSubmittingChange(false);
   }, [attendance.isPending, onSubmittingChange]);
 
@@ -214,6 +218,7 @@ function AttendanceCodeContent({
             {(field) => {
               const validationIssue = field.state.meta.errors[0];
               const codeError = validationIssue?.message;
+
               return (
                 <AttendanceCodeInputGroup
                   value={field.state.value}
@@ -310,6 +315,7 @@ function AttendanceCodeInputGroup({
     const nextValue = [...value];
     nextValue[index] = inputValue.slice(-1);
     onChange(nextValue);
+
     if (inputValue && index < 3) {
       inputsRef.current[index + 1]?.focus();
     }
@@ -389,6 +395,7 @@ export function TeamGuideSheet({
   photoError: string | null;
 }) {
   const layerIndex = useActivityZIndexBase();
+
   return (
     <BottomSheetRoot {...props}>
       <BottomSheetContent

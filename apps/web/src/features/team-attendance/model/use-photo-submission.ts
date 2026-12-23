@@ -19,6 +19,7 @@ import {
 
 /** 인증 Provider가 제공하는 SDK 설정. PUT에는 전달하지 않는다. */
 export type SubmissionApiOptions = ReturnType<CreateClientConfig>;
+
 /** 서버 접수 확인과 제출 당시 명단이다. 운영진의 출석 승인을 의미하지 않는다. */
 export type TeamAttendanceReceipt = {
   photoId: number;
@@ -86,6 +87,7 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
     }
 
     let imageKey: string;
+
     try {
       signal.throwIfAborted();
       const checksumSha256 = await calculateFileChecksum(input.photo, signal);
@@ -105,9 +107,11 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
       signal.throwIfAborted();
     } catch (error) {
       presign.reset();
+
       if (isFinalAuthenticationError(error)) {
         throw error;
       }
+
       throw createSubmissionFailedError();
     }
 
@@ -118,6 +122,7 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
         body: toSubmitTeamPhotoRequest(imageKey, input.selectedMembershipIds),
       });
       const photoId = receipt.photoId;
+
       if (!Number.isSafeInteger(photoId) || photoId <= 0 || receipt.status !== 'PENDING') {
         throw createSubmissionUncertainError();
       }
@@ -126,6 +131,7 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
       void queryClient.invalidateQueries({
         queryKey: find1QueryKey({ ...apiOptions, path: { sessionId: input.target.sessionId } }),
       });
+
       return {
         photoId,
         submittedAt: receipt.submittedAt,
@@ -139,14 +145,17 @@ export function usePhotoSubmission(apiOptions: SubmissionApiOptions) {
       if (isFinalAuthenticationError(error)) {
         throw error;
       }
+
       if (error instanceof ApiError && TEAM_PHOTO_ERROR_MESSAGE_BY_HTTP_STATUS[error.status]) {
         throw createSubmissionFailedError(error.status);
       }
+
       throw error instanceof SubmissionError ? error : createSubmissionUncertainError();
     } finally {
       presign.reset();
       submit.reset();
     }
   }
+
   return { submitPhoto };
 }

@@ -21,6 +21,7 @@ export function ScreenPullToRefresh({
   disabled = false,
 }: ScreenPullToRefreshProps) {
   const active = useScreenActiveContext();
+
   return (
     <PullToRefreshRoot
       disabled={disabled || !active}

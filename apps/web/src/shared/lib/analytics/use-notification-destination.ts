@@ -16,6 +16,7 @@ export function useNotificationDestination(destination: NotificationDestination)
     if (!active || !data?.pending?.activityId) {
       return undefined;
     }
+
     return observeAppForeground((foreground) => {
       if (foreground) {
         recordNotificationDestination(

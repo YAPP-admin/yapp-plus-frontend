@@ -10,6 +10,7 @@ export function useTeamPhotoViewer(): ImageViewerNavigation {
   const params = useActivityParams<'Tabs'>();
   const flow = useStepFlow('Tabs');
   const imageId = active ? (params.imageId ?? null) : null;
+
   return {
     imageId,
     onSelect: (id) => {

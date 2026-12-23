@@ -64,6 +64,7 @@ it('홈의 401 갱신을 세션 cache에 반영하고 다음 일정 요청이 �
     http.get(`${apiBaseUrl}/api/*`, ({ request }) => {
       const token = request.headers.get('Authorization');
       tokens.push(token);
+
       return token === 'Bearer test-one'
         ? HttpResponse.json({ status: 401 }, { status: 401 })
         : HttpResponse.json({
@@ -86,6 +87,7 @@ it('홈의 401 갱신을 세션 cache에 반영하고 다음 일정 요청이 �
   await client.fetchQuery(find6Options(nativeAuthClientOptions(first, client)));
   const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
   expect(current).toEqual({ status: 'SIGNED_IN', reviewTransition: 'NONE', session: renewed });
+
   if (current?.status !== 'SIGNED_IN') {
     throw new Error('로그인 세션이 없습니다.');
   }
@@ -111,6 +113,7 @@ it.each(['logout', 'withdraw', 'account', 'resume'] as const)(
     });
     bridge.refreshNativeSession.mockImplementation(() => {
       started();
+
       return pending;
     });
     const home = find6Options(nativeAuthClientOptions(first, client));
@@ -120,6 +123,7 @@ it.each(['logout', 'withdraw', 'account', 'resume'] as const)(
     const oldRequest = client.fetchQuery(home).catch((error: unknown) => error);
     await start;
     let expected: AuthResult;
+
     if (kind === 'logout') {
       expected = { status: 'SIGNED_OUT' };
       bridge.signOutNative.mockResolvedValue(expected);
@@ -138,12 +142,14 @@ it.each(['logout', 'withdraw', 'account', 'resume'] as const)(
         reviewTransition: 'NONE',
         session: { ...first, userId: 2, sessionId: 'two', accessToken: 'test-two' },
       };
+
       if (kind === 'resume') {
         bridge.getNativeSession.mockResolvedValue(expected);
         client.mount();
         const unsubscribe = new QueryObserver(client, nativeSessionQueryOptions(true)).subscribe(
           () => {},
         );
+
         try {
           await client.refetchQueries({ queryKey: nativeSessionQueryOptions(true).queryKey });
         } finally {
@@ -246,12 +252,14 @@ it('점수 401 복구 후 내역 조회가 갱신 토큰을 사용하고 이름�
   server.use(
     http.get(`${apiBaseUrl}/api/attendance-scores/me`, ({ request }) => {
       tokens.push(request.headers.get('Authorization'));
+
       return tokens.length === 1
         ? HttpResponse.json({ status: 401 }, { status: 401 })
         : HttpResponse.json(scoreFixture);
     }),
     http.get(`${apiBaseUrl}/api/attendance-history`, ({ request }) => {
       tokens.push(request.headers.get('Authorization'));
+
       return HttpResponse.json(historyFixture);
     }),
   );
@@ -282,6 +290,7 @@ it('계정 전환은 이전 프로필·점수·내역 지연 응답을 새 계�
     http.get(`${apiBaseUrl}/api/users/me`, async () => {
       started++;
       await pending;
+
       return HttpResponse.json({
         userId: 1,
         name: '이전 회원',
@@ -294,11 +303,13 @@ it('계정 전환은 이전 프로필·점수·내역 지연 응답을 새 계�
     http.get(`${apiBaseUrl}/api/attendance-scores/me`, async () => {
       started++;
       await pending;
+
       return HttpResponse.json(scoreFixture);
     }),
     http.get(`${apiBaseUrl}/api/attendance-history`, async () => {
       started++;
       await pending;
+
       return HttpResponse.json(historyFixture);
     }),
   );
@@ -345,6 +356,7 @@ it('출석 내역 최초 요청의 401도 갱신 후 같은 페이지를 재시�
     http.get(`${apiBaseUrl}/api/attendance-history`, ({ request }) => {
       tokens.push(request.headers.get('Authorization'));
       expect(new URL(request.url).searchParams.has('cursor')).toBe(false);
+
       return tokens.length === 1
         ? HttpResponse.json({ status: 401 }, { status: 401 })
         : HttpResponse.json(historyFixture);

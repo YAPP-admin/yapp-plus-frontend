@@ -9,6 +9,7 @@ export function useCommentInputMultiline() {
 
   useEffect(() => {
     const input = inputRef.current;
+
     if (!active || !input) {
       return undefined;
     }
@@ -18,10 +19,12 @@ export function useCommentInputMultiline() {
         return;
       }
       const lineHeight = Number.parseFloat(getComputedStyle(input).lineHeight);
+
       // 최소 높이로 생기는 여백을 감안해 한 줄과 두 줄 높이의 중간값으로 구분합니다.
       setMultiline(entry.contentRect.height >= lineHeight * 1.5);
     });
     observer.observe(input);
+
     return () => observer.disconnect();
   }, [active]);
 

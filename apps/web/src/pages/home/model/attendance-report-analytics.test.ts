@@ -33,6 +33,7 @@ it('요약 조회에는 세션만 포함하고 작성 단계부터 수정 여부
     name: 'attendance_report_reviewed',
     properties: { session_id: '42' },
   });
+
   for (const editing of [true, false]) {
     const properties = { session_id: '42', is_edit: editing };
     expect(createReportFormViewedEvent(42, editing)).toStrictEqual({

@@ -4,6 +4,7 @@ import { Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 /** 새 메시지가 오면 이전 안내를 닫고 가장 최근 메시지만 표시합니다. */
 export function useSnackbarMessage() {
   const snackbar = useSnackbarAdapter();
+
   return (message: string) => {
     snackbar.dismiss();
     snackbar.create({

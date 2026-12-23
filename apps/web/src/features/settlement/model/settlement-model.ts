@@ -7,36 +7,48 @@
 export type Settlement = Readonly<{
   /** 정산 한 건의 식별자입니다. 같은 회식에도 여러 정산이 존재할 수 있습니다. */
   id: string;
+
   /** 이 정산이 속한 회식의 식별자입니다. 보낼 돈 상세에서는 이 값으로 여러 정산을 묶습니다. */
   diningId: string;
+
   /** 비용을 먼저 결제하고 돈을 받을 회원입니다. 명단에는 포함하지만 송금 요청에서는 제외합니다. */
   payerId: string;
+
   /** 비용을 나눌 고유 회원 ID 목록입니다. 정산자를 정확히 한 번 포함하며 본인 외 대상이 필요합니다. */
   memberIds: readonly string[];
+
   /** 실제 결제한 총액(원)입니다. 본인 몫을 포함하며 양의 안전한 정수여야 합니다. */
   totalAmount: number;
+
   /** 대상 한 명에게 요청할 금액(원)입니다. 기본값은 버림 계산이지만 사용자가 직접 수정할 수 있습니다. */
   chargeAmount: number;
+
   /** 송금 안내에 표시할 계좌입니다. 필수 입력 여부만 검증하며 실제 은행 계좌의 유효성을 보장하지 않습니다. */
   account: Readonly<{
     /** 화면에서 선택한 은행 표시명입니다. API의 은행 코드 계약은 아닙니다. */
     bankName: string;
+
     /** 앞자리 0·하이픈을 보존하는 문자열입니다. 복사할 때도 입력 문자열 그대로 사용합니다. */
     number: string;
+
     /** 계좌에 표시할 예금주 이름입니다. 현재 로그인 회원 이름과 같다고 가정하지 않습니다. */
     holder: string;
   }>;
+
   /** 선택 입력인 증빙 이미지 목록입니다. 최대 5장이며 배열의 첫 이미지가 대표입니다. */
   proofs: readonly Readonly<{
     /** 삭제·미리보기 대상을 구분하는 이미지 식별자입니다. */
     id: string;
+
     /** 미리보기 URL입니다. File은 폼이 보유하고 제출 후 URL 해제 책임은 개발 공급부가 가집니다. */
     url: string;
   }>[];
+
   /** 사용자가 남긴 송금 완료 표시입니다. 본인 외 명단의 회원별 최대 한 건이며 기록이 없으면 미완료입니다. */
   transfers: readonly Readonly<{
     /** 송금 표시의 주체입니다. memberIds에 속하며 payerId와 달라야 합니다. */
     memberId: string;
+
     /** 완료 표시 시각(epoch 밀리초)입니다. null은 미완료이며 은행의 실제 입금 확인 시각은 아닙니다. */
     completedAt: number | null;
   }>[];
@@ -54,6 +66,7 @@ export function selectSettlementMemberIds(
   members: readonly Readonly<{
     /** 회식 명단에서 회원을 식별하는 ID입니다. */
     id: string;
+
     /** null은 미응답입니다. FIRST·SECOND는 각각 1차·2차 참석 여부이며 둘 중 하나만 참이어도 포함합니다. */
     attendance: Readonly<{ FIRST: boolean; SECOND: boolean }> | null;
   }>[],
@@ -76,9 +89,11 @@ export function selectSettlementMemberIds(
  */
 export function calculateSettlementShare(totalAmount: number, memberCount: number) {
   const amountPerMember = totalAmount / memberCount;
+
   return {
     // 실제 기본 청구액은 원 단위 버림입니다. 나머지 금액을 특정 회원에게 추가 배분하지 않습니다.
     chargeAmount: Math.floor(amountPerMember),
+
     // 소수 셋째 자리까지 반올림한 표시용 문자열입니다. 이를 선택해도 실제 청구액은 변하지 않습니다.
     decimalAmount: amountPerMember.toFixed(3),
   };
@@ -102,6 +117,7 @@ export function updateSettlementAmounts(
     totalAmount === previous.totalAmount &&
     previous.memberIds.length === memberIds.length &&
     memberIds.every((id) => previous.memberIds.includes(id));
+
   return {
     totalAmount,
     memberIds,
@@ -122,15 +138,20 @@ export function summarizeSettlement(settlement: Settlement) {
   const completedCount = settlement.transfers.filter(
     ({ completedAt }) => completedAt !== null,
   ).length;
+
   return {
     /** 정산자를 제외한 송금 대상 인원입니다. */
     recipientCount,
+
     /** 완료 시각이 있는 송금 표시의 개수입니다. */
     completedCount,
+
     /** 정산자가 받을 총액입니다. 본인 몫이 포함된 totalAmount와 다릅니다. */
     totalRequested: settlement.chargeAmount * recipientCount,
+
     /** 아직 완료 표시하지 않은 대상에게 받을 금액입니다. */
     remainingAmount: settlement.chargeAmount * (recipientCount - completedCount),
+
     /** 한 명이라도 완료하면 금액·명단·계좌 정보 수정이 잠깁니다. 화면은 계좌에도 이 값을 적용합니다. 마지막 완료를 되돌리면 해제되며 증빙은 잠그지 않습니다. */
     amountsLocked: completedCount > 0,
   };

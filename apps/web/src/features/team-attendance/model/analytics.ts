@@ -68,6 +68,7 @@ export function createTeamCertSubmittedEvent(input: {
   now: number;
 }): TeamCertSubmittedEvent {
   const { sessionId, teamId, taggedMemberCount, teamSize, isResubmission, session, now } = input;
+
   return {
     name: 'team_cert_submitted',
     properties: {

@@ -11,6 +11,7 @@ function Thrower({ error }: { error: Error | null }) {
   if (error) {
     throw error;
   }
+
   return <p>정상 콘텐츠</p>;
 }
 
@@ -22,6 +23,7 @@ describe('LocalErrorBoundary', () => {
     const onReset = vi.fn<() => void>();
     function Subject() {
       const [error, setError] = useState<Error | null>(new Error('조회 실패'));
+
       return (
         <>
           <button

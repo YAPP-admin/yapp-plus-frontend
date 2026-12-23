@@ -27,9 +27,11 @@ export function createHomeViewedEvent(
     return { name: 'home_viewed', properties: { session_state: 'NO_SESSION' } };
   }
   const properties = { session_state: session.attendanceStatus, session_type: session.type };
+
   try {
     const days =
       (koreanTimestamp(session.date) - koreanTimestamp(koreanDateString(now))) / 86_400_000;
+
     return {
       name: 'home_viewed',
       properties: { ...properties, days_to_session: days },

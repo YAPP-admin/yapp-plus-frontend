@@ -15,6 +15,7 @@ export function memberNoticeCategoryLabel(category: MemberNoticeCategory): strin
 
 export function memberNoticeDateLabel(date: string): string {
   const timestamp = koreanTimestamp(date);
+
   return new Intl.DateTimeFormat('ko-KR', {
     timeZone: 'Asia/Seoul',
     year: 'numeric',
@@ -31,8 +32,10 @@ export function memberNoticeDeadlineLabel(daysUntilDeadline: number | null): str
   if (daysUntilDeadline === null) {
     return undefined;
   }
+
   if (daysUntilDeadline === 0) {
     return 'D-day';
   }
+
   return daysUntilDeadline > 0 ? `D-${daysUntilDeadline}` : `D+${-daysUntilDeadline}`;
 }

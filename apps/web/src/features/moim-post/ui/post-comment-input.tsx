@@ -13,13 +13,16 @@ export type MoimPostCommentInputProps = {
   postId: string;
   canComment: boolean;
   onCreateComment: (input: { postId: string; body: string }) => void;
+
   /** 지정하면 상위가 초안과 성공 후 초기화를 소유합니다. */
   draft?: { value: string; onChange: (value: string) => void };
+
   /** 등록·수정 요청 중 입력과 제출, 수정 취소를 잠급니다. */
   submitting?: boolean;
   maxGraphemeCount?: number;
   edit?: {
     comment: MoimPostComment;
+
     /** 상위가 초안을 관리하면 사진 재조회로 입력창이 다시 열려도 편집 내용을 복원합니다. */
     draft?: { value: string; onChange: (value: string) => void };
     onEditComment: (input: { commentId: string; body: string }) => void;
@@ -38,6 +41,7 @@ export function MoimPostCommentInput({
   edit,
 }: MoimPostCommentInputProps) {
   const [value, setValue] = useState('');
+
   if (edit) {
     return (
       <CommentForm
@@ -53,6 +57,7 @@ export function MoimPostCommentInput({
       />
     );
   }
+
   return (
     <CommentForm
       value={draft?.value ?? value}
@@ -61,6 +66,7 @@ export function MoimPostCommentInput({
       maxGraphemeCount={maxGraphemeCount}
       onSubmit={(body) => {
         onCreateComment({ postId, body });
+
         if (!draft) {
           setValue('');
         }
@@ -90,9 +96,11 @@ function CommentForm({
 }) {
   const [draft, setDraft] = useState(initialValue);
   const { inputRef, multiline } = useCommentInputMultiline();
+
   // 입력 중 ref가 다시 연결돼도 사용자가 옮긴 포커스와 커서 위치를 유지합니다.
   useLayoutEffect(() => {
     const input = inputRef.current;
+
     if (editing && input) {
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);
@@ -102,6 +110,7 @@ function CommentForm({
   const value = controlledValue ?? draft;
   const body = value.trim();
   const canSubmit = enabled && body.length > 0;
+
   return (
     <div>
       {editing && (
@@ -122,6 +131,7 @@ function CommentForm({
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
+
           if (!canSubmit) {
             return;
           }
@@ -136,6 +146,7 @@ function CommentForm({
           value={value}
           onValueChange={(next) => {
             const nextValue = maxGraphemeCount === undefined ? next.value : next.slicedValue;
+
             if (onValueChange) {
               onValueChange(nextValue);
             } else {

@@ -50,6 +50,7 @@ function failureMessage(failure: Extract<PickPhotosResult, { status: 'ERROR' }>)
     case 'UNSUPPORTED':
       break;
   }
+
   return '사진을 준비하지 못했어요. 다시 시도해 주세요.';
 }
 
@@ -58,6 +59,7 @@ export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | vo
   const mountedRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
+
     return () => {
       mountedRef.current = false;
     };
@@ -66,6 +68,7 @@ export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | vo
     networkMode: 'always',
     mutationFn: async (input: PickPhotosInput): Promise<string | null> => {
       let result: PickPhotosResult;
+
       if (!isPhotoPickerSupported() && input.maxFiles === 1) {
         const legacy = await pickAttendancePhoto({ source: input.source });
         result =
@@ -75,17 +78,22 @@ export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | vo
       } else {
         result = await pickPhotos(input);
       }
+
       if (!mountedRef.current || result.status === 'CANCELLED') {
         return null;
       }
+
       if (result.status === 'ERROR') {
         throw new PhotoPickerError(result.code, failureMessage(result));
       }
+
       try {
         const files = result.photos.map((photo) => {
           const bytes = Uint8Array.from(atob(photo.base64), (char) => char.charCodeAt(0));
+
           return new File([bytes], photo.filename, { type: photo.contentType });
         });
+
         if (files.length) {
           await onPrepared(files);
         }
@@ -97,11 +105,13 @@ export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | vo
         );
       }
       const failure = result.failures[0];
+
       return failure
         ? `${result.failures.length}장의 사진을 추가하지 못했어요. ${failureMessage({ status: 'ERROR', code: failure })}`
         : null;
     },
   });
+
   return {
     isPending: mutation.isPending,
     error: mutation.error?.message ?? mutation.data ?? null,

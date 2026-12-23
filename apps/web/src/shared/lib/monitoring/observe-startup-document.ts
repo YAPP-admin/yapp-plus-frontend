@@ -48,5 +48,6 @@ export function observeStartupDocument(
   } catch {
     stopObservation();
   }
+
   return stop;
 }

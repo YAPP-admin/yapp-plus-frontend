@@ -50,6 +50,7 @@ it.each(['access', 'write'])(
       if (failure === 'access') {
         throw new Error('접근 거부');
       }
+
       return {
         getItem: () => null,
         setItem: () => {

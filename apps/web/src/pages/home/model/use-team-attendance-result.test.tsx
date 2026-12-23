@@ -62,6 +62,7 @@ function setup({
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
       scheduleRequests++;
+
       return HttpResponse.json({ generationId: 28, generationNumber: 28, sessions });
     }),
     http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
@@ -82,6 +83,7 @@ function setup({
     http.get(`${apiBaseUrl}/api/attendance-history`, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
       cursors.push(cursor);
+
       return HttpResponse.json({
         summary: { totalSessionCount: 3, startedSessionCount: 3 },
         items: cursor ? items.slice(1) : items.slice(0, 1),
@@ -90,6 +92,7 @@ function setup({
     }),
     http.get(`${apiBaseUrl}/api/sessions/:sessionId/team-attendance-photos`, ({ params }) => {
       calls.push(Number(params.sessionId));
+
       return failure
         ? HttpResponse.json({ code: 'FORBIDDEN', message: '접근 불가' }, { status: 403 })
         : HttpResponse.json({ photo: { ...PHOTO, photoId: invalidPhoto ? -1 : PHOTO.photoId } });
@@ -103,14 +106,17 @@ function setup({
   );
   function PhotoResult({ session }: { session: CurrentWeekSessionDetailResponse }) {
     const result = useTeamAttendanceResult(API, session, NOW);
+
     return result ? <output data-testid="result">{JSON.stringify(result)}</output> : null;
   }
   function Result() {
     const week = useQuery(currentWeekQueryOptions(API));
     const session = week.data?.session;
+
     if (!week.isSuccess) {
       return null;
     }
+
     return session && needsResultPhoto(session, NOW) ? (
       <PhotoResult session={session} />
     ) : (
@@ -126,6 +132,7 @@ function setup({
       </ErrorBoundary>
     </QueryClientProvider>,
   );
+
   return {
     calls,
     cursors,

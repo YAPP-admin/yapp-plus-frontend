@@ -9,6 +9,7 @@ import { reportHandleArea, sheetContent, sheetHandleBar } from './home-page.css'
 function ReportPreview(props: ComponentProps<typeof AttendanceReportSummary>) {
   const [open, setOpen] = useState(true);
   const titleId = useId();
+
   return (
     <VStack align="center" justify="center" gap="x5" minHeight="100vh" px="x4">
       <h1>출결 보고 미리보기</h1>

@@ -57,6 +57,7 @@ it('명세에 있는 헤더를 보낸 요청은 전송한다', async () => {
   let receivedKey: string | null = null;
   const send = vi.fn<({ request }: { request: Request }) => Response>(({ request }) => {
     receivedKey = request.headers.get('Idempotency-Key');
+
     return HttpResponse.json({ id: 1, status: 'QUEUED', scheduledAt: null }, { status: 202 });
   });
   server.use(http.post(`${apiBaseUrl}/api/admin/notifications`, send));

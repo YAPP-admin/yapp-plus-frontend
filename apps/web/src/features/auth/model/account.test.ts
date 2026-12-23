@@ -30,6 +30,7 @@ const signIn = (client: QueryClient, userId: number, tokenVersion = 1) => {
   const operation = beginAuthOperation(client, 'authenticate');
   const result = applyAuthResult(client, operation, 'authenticate', session(userId, tokenVersion));
   finishAuthOperation(client, operation);
+
   return result;
 };
 
@@ -166,6 +167,7 @@ it('계정 경계가 HTTP query에 전달한 AbortSignal도 취소한다', async
       queryKey: SCHEDULE_QUERY_KEY,
       queryFn: ({ signal }) => {
         requestSignal = signal;
+
         return new Promise<never>((_resolve, reject) => {
           signal.addEventListener('abort', () => reject(new Error('요청 취소')), { once: true });
         });

@@ -29,6 +29,7 @@ function setup() {
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
+
   return { ...hook, prepared, client };
 }
 

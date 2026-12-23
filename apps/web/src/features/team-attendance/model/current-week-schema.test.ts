@@ -17,6 +17,7 @@ it('생성 queryOptions로 목업의 주간 응답을 변환 없이 받는다', 
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
       scheduleRequest();
+
       return HttpResponse.error();
     }),
   );

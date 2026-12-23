@@ -67,6 +67,7 @@ function confetti(
     [7, 7, -2, 0, -3, 0].map((y) => ({ translate: `0 ${y}px` })),
     ['ease-in-out', 'ease-out', 'ease-in-out', 'ease-in-out', 'ease-in-out'],
   );
+
   return style({ ...groupMotion, animation: playOnce(DURATION, fadeIn, sway, float) });
 }
 

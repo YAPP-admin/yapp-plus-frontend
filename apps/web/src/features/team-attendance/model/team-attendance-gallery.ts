@@ -19,6 +19,7 @@ export function isMissingTeamPhotoProgress(error: unknown) {
 /** 같은 오류 코드라도 다른 API의 오류 보고에는 영향을 주지 않습니다. */
 export function isMissingTeamPhotoProgressQuery(error: unknown, queryKey: readonly unknown[]) {
   const key = queryKey[0];
+
   return (
     isMissingTeamPhotoProgress(error) &&
     typeof key === 'object' &&
@@ -30,6 +31,7 @@ export function isMissingTeamPhotoProgressQuery(error: unknown, queryKey: readon
 /** 본인 출석 권한과 독립적으로 인증 세션을 확인합니다. 세션의 열람 권한은 서버가 검증합니다. */
 export function useTeamAttendanceGalleryAccess() {
   const { phase, apiOptions } = useNativeAuthSession();
+
   return {
     apiOptions,
     canQuery:
@@ -44,5 +46,6 @@ export function useTeamAttendanceGalleryAccess() {
 /** 인증과 화면 활성 상태를 확인한 컴포넌트에서만 호출합니다. */
 export function useCurrentWeekTeamPhotoProgress() {
   const { apiOptions } = useTeamAttendanceGalleryAccess();
+
   return useSuspenseQuery(find7Options(apiOptions));
 }

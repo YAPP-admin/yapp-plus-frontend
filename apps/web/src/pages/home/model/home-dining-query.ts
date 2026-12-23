@@ -9,6 +9,7 @@ const HOME_DINING_PAGE_SCHEMA = diningPageResponseSchema.extend({
     .required({ deadline: true })
     .extend({
       afterpartyId: diningPageResponseSchema.shape.items.element.shape.afterpartyId.positive(),
+
       // 홈 배너는 처음 보는 응답 상태에서도 투표 진입을 유지합니다.
       response: diningPageResponseSchema.shape.items.element.shape.response.catch(null),
     })

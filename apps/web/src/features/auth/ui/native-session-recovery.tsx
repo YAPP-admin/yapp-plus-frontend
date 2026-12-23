@@ -8,6 +8,7 @@ import { useNativeAuthSession } from '../model/session';
  */
 export function NativeSessionRecovery({ onGoToLogin }: { onGoToLogin: () => void }) {
   const { unsupported, canRetry, isRecovering, retry } = useNativeAuthSession();
+
   return (
     <VStack as="main" gap="x4" p="x6" align="center" justify="center" minHeight="100dvh">
       <Text as="h1" textStyle="t7Bold">

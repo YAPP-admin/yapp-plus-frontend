@@ -33,6 +33,7 @@ export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryCli
               return response;
             }
             request.signal.throwIfAborted();
+
             if (retryCount > 0) {
               // QueryCache의 오류 훅에서 처리해야 진행 중인 자기 조회를 취소하지 않습니다.
               throw new QuerySessionUnauthorizedError(session);
@@ -42,6 +43,7 @@ export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryCli
                 sessionId: session.sessionId,
                 tokenVersion: session.tokenVersion,
               });
+
               // 다른 계정의 응답은 현재 요청의 인증 상태로 적용하지 않습니다.
               if (
                 result?.status === 'SIGNED_IN' &&
@@ -50,18 +52,22 @@ export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryCli
               ) {
                 return { status: 'CANCELLED' as const };
               }
+
               return result;
             };
             const result = client
               ? await readAuthSession(client, request.signal, refresh)
               : await refresh();
+
             if (client && (result?.status === 'SIGNED_IN' || result?.status === 'SIGNED_OUT')) {
               client.setQueryData(nativeSessionQueryKey, result);
             }
+
             if (client && isAuthenticationRequiredResult(result)) {
               markAuthRequired(client);
             }
             request.signal.throwIfAborted();
+
             if (
               result?.status !== 'SIGNED_IN' ||
               result.session.userId !== session.userId ||
@@ -71,10 +77,12 @@ export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryCli
               if (client) {
                 throw new QuerySessionUnauthorizedError(session);
               }
+
               return response;
             }
             const headers = new Headers(request.headers);
             headers.set('Authorization', `Bearer ${result.session.accessToken}`);
+
             return ky.retry({ request: new Request(request, { headers }), delay: 0 });
           },
         ],

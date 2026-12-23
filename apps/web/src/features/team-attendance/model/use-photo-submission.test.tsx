@@ -49,6 +49,7 @@ function setup() {
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
+
   return { ...hook, client };
 }
 
@@ -80,6 +81,7 @@ it('확인 시 imageKey와 명단을 생성 API에 접수한다', async () => {
     http.put('https://storage.test/photo', () => new HttpResponse(null, { status: 200 })),
     http.post(endpoint, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json(
         { photoId: 12, submittedAt: '2026-11-16T00:00:00Z', status: 'PENDING' },
         { status: 201 },

@@ -8,6 +8,7 @@ function Photo({ height = 600, expired = false }) {
   const src = expired
     ? null
     : `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${height}"><rect width="800" height="${height}" fill="#eee"/><path d="M0 0L800 ${height}M800 0L0 ${height}" stroke="#666" stroke-width="12"/><text x="400" y="80" text-anchor="middle" font-size="36">800 × ${height}</text><text x="400" y="${height - 40}" text-anchor="middle" font-size="36">END</text></svg>`)}`;
+
   return (
     <TeamPhotoThumbnail
       key={`${height}:${expired}`}

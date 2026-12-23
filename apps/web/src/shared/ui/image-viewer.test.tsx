@@ -36,6 +36,7 @@ function Gallery({
 }) {
   const [imageId, setImageId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <>
       <button type="button" onClick={() => setImageId(items[0]?.id ?? null)}>
@@ -203,6 +204,7 @@ it('상단 뒤로가기와 메뉴 오버레이는 메뉴 닫기 요청을 한 �
   const user = userEvent.setup();
   render(<Gallery items={LINKED_ITEMS} onMenuChange={onMenuChange} />);
   await user.click(screen.getByRole('button', { name: '사진 열기' }));
+
   for (const control of ['전체보기 뒤로가기', '이미지 메뉴 닫기']) {
     await user.click(screen.getByRole('button', { name: '이미지 메뉴' }));
     await screen.findByRole('menu');

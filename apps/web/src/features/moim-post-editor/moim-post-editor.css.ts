@@ -6,6 +6,7 @@ export const row = style({
   overflowX: 'auto',
   padding: `${vars.$dimension.x1} ${vars.$dimension.x1} ${vars.$dimension.x1} 0`,
 });
+
 // SEED의 textarea 크기별 기본 높이보다 모임 본문의 최소 높이를 우선합니다.
 export const textarea = style({ selectors: { '&&': { minHeight: 200 } } });
 

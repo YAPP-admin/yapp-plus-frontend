@@ -35,6 +35,7 @@ export function useHomeDiningAnalytics(dining?: Banner) {
   useEffect(() => {
     // Stackflow Link는 nullable ref를 받지 않아 내부 제목에서 링크를 찾습니다.
     const link = titleRef.current?.closest('a');
+
     if (!active || !id || !link || typeof IntersectionObserver === 'undefined') {
       return undefined;
     }
@@ -45,6 +46,7 @@ export function useHomeDiningAnalytics(dining?: Banner) {
     };
     const unsubscribe = observeAppForeground((foreground) => {
       stop();
+
       if (!foreground) {
         return;
       }
@@ -60,6 +62,7 @@ export function useHomeDiningAnalytics(dining?: Banner) {
       observer = current;
       observer.observe(link);
     });
+
     return () => {
       stop();
       unsubscribe();
@@ -74,5 +77,6 @@ export function useHomeDiningAnalytics(dining?: Banner) {
       });
     }
   };
+
   return { titleRef, onClick };
 }

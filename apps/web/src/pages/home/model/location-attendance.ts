@@ -88,11 +88,13 @@ function validateAttendanceLocationInputs(
   sessionLocation: AttendanceSessionLocation,
 ): AttendanceLocationInputValidationResult {
   const parsedSessionLocation = attendanceCoordinatesSchema.safeParse(sessionLocation);
+
   if (!parsedSessionLocation.success) {
     return { success: false, reason: 'INVALID_SESSION_LOCATION' };
   }
 
   const parsedCurrentLocation = attendanceLocationInputSchema.safeParse(currentLocation);
+
   if (!parsedCurrentLocation.success) {
     return { success: false, reason: 'INVALID_CURRENT_LOCATION' };
   }
@@ -116,12 +118,15 @@ function getLocationPolicyBlockReason(
   if (currentLocation.precision !== 'precise') {
     return 'PRECISE_LOCATION_REQUIRED';
   }
+
   if (currentLocation.accuracy === null) {
     return 'LOCATION_ACCURACY_UNAVAILABLE';
   }
+
   if (currentLocation.accuracy > MAX_LOCATION_ACCURACY_METERS) {
     return 'LOCATION_ACCURACY_TOO_LOW';
   }
+
   return null;
 }
 
@@ -167,11 +172,13 @@ export function assessAttendanceLocation(
   sessionLocation: AttendanceSessionLocation,
 ): LocationAttendanceResult {
   const validatedInputs = validateAttendanceLocationInputs(currentLocation, sessionLocation);
+
   if (!validatedInputs.success) {
     return createUnavailableResult(validatedInputs.reason);
   }
 
   const blockReason = getLocationPolicyBlockReason(validatedInputs.currentLocation);
+
   if (blockReason !== null) {
     return createBlockedResult(blockReason);
   }
@@ -180,6 +187,7 @@ export function assessAttendanceLocation(
     validatedInputs.currentLocation,
     validatedInputs.sessionLocation,
   );
+
   if (!distanceResult.success) {
     return createUnavailableResult('DISTANCE_UNAVAILABLE');
   }

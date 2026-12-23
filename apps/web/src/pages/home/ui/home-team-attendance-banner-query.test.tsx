@@ -27,6 +27,7 @@ vi.mock('@/app/navigation/activity-link', () => ({
 
 function TestBanner() {
   const week = useQuery(currentWeekQueryOptions({ baseUrl: apiBaseUrl, retry: 0 }));
+
   return <HomeTeamAttendanceBanner week={week} />;
 }
 
@@ -48,6 +49,7 @@ it('팀 세션 주간에 현재 기수 회원에게만 배너를 표시하고 �
   let scheduleRequests = 0;
   const unexpectedRequest = () => {
     extraRequests += 1;
+
     return HttpResponse.json({}, { status: 404 });
   };
   const profile = `${apiBaseUrl}/api/users/me`;
@@ -65,6 +67,7 @@ it('팀 세션 주간에 현재 기수 회원에게만 배너를 표시하고 �
     http.get(profile, () => HttpResponse.json({ ...profileFixture, membershipStatus: 'STAFF' })),
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
       scheduleRequests += 1;
+
       return HttpResponse.json(scheduleFixture);
     }),
     http.get(`${apiBaseUrl}/api/sessions/current-week/team-attendance-photos`, unexpectedRequest),
@@ -91,6 +94,7 @@ it('팀 세션 주간에 현재 기수 회원에게만 배너를 표시하고 �
   expect(scheduleRequests).toBe(1);
 
   const key = find3QueryKey({ baseUrl: apiBaseUrl });
+
   for (const [membershipStatus, generationId, visible] of [
     ['OB', 28, false],
     ['PLAYER', 28, true],

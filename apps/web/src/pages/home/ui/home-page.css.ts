@@ -220,6 +220,7 @@ export const calendarDateBadgeCompleted = style([
     isolation: 'isolate',
     width: '24px',
     height: '24px',
+
     // 배경 SVG는 테마와 무관한 브랜드색이므로 숫자도 흰색을 유지한다.
     color: vars.$color.fg.onBrandSolid,
   },
@@ -615,6 +616,7 @@ export const sheetContent = style({
   backgroundColor: `${vars.$color.bg.layerFloating} !important`,
   padding: '0 !important',
   boxSizing: 'border-box',
+
   // 높이와 키보드 위치는 SEED 바텀시트가 조정한다. 외곽을 스크롤하면 배경 확장용 ::after까지
   // 스크롤되어 키보드가 열린 뒤 헤더와 입력 영역의 위치가 어긋난다.
 });
@@ -810,6 +812,7 @@ export const teamSessionButton = style({
   width: '100%',
   height: '44px',
   borderRadius: '8px',
+
   // HelpBubbleCloseButton의 투명 배경만 덮고 SEED pressed 상태는 유지합니다.
   backgroundColor: vars.$color.bg.neutralSolid,
   color: `${vars.$color.fg.onNeutralSolid} !important`,
@@ -936,6 +939,7 @@ export const calendarAbsenceLabel = style([
     color: vars.$color.fg.critical,
   },
 ]);
+
 /** 회식 배너와 세션 카드를 붙이되 배너 링크가 세션의 출석 버튼을 덮지 않도록 분리합니다. */
 export const diningSessionGroup = style({ width: '100%' });
 export const diningBanner = style({

@@ -50,21 +50,26 @@ const traceNativeBridge = (
 /** WebView에서만 native 로그인 RPC를 호출하고 일반 브라우저에서는 undefined를 반환합니다. */
 export const signInWithNative = async (provider: AuthProvider): Promise<AuthResult | undefined> => {
   const bridge = getNativeBridge();
+
   if (!bridge) {
     return undefined;
   }
   traceNativeBridge('signIn', 'requested');
+
   try {
     const response = await bridge.signIn({ provider });
     const parsed = authResultSchema.safeParse(response);
     const result = parsed.success ? parsed.data : normalizeAuthResult(response);
+
     if (parsed.success && result?.status === 'ERROR') {
       verifiedErrors.add(result);
     }
     traceNativeBridge('signIn', 'received');
+
     return result;
   } catch (error) {
     traceNativeBridge('signIn', 'failed');
+
     throw error;
   }
 };
@@ -92,10 +97,12 @@ export const getNativeSession = async (
   const startMs = performance.now();
   let endMs: number | undefined;
   let outcome: StartupAuthOutcome = 'failure';
+
   try {
     const response = await bridge.getSession();
     endMs = performance.now();
     const result = normalizeAuthResult(response);
+
     if (result?.status === 'CANCELLED') {
       outcome = 'cancelled';
     } else if (result?.status === 'ERROR' || result?.status === 'UNAVAILABLE') {
@@ -106,10 +113,12 @@ export const getNativeSession = async (
       outcome = 'success';
     }
     traceNativeBridge('getSession', 'received', result);
+
     return result;
   } catch (error) {
     endMs ??= performance.now();
     traceNativeBridge('getSession', 'failed');
+
     throw error;
   } finally {
     recordStartupAuthTiming(

@@ -59,6 +59,7 @@ function setup(
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
+
   return { ...hook, client, events };
 }
 
@@ -81,6 +82,7 @@ it('사유는 코드포인트 2~30자를 검사하고 원문을 보존한다', (
     types: ['LATE'],
     reason: ' 병원 예약 ',
   });
+
   for (const [reason, valid] of [
     ['', false],
     ['   ', false],
@@ -122,6 +124,7 @@ it.each([200, 404])(
       http.post(reportUrl, post),
       http.put(`${reportUrl}/42`, async ({ request }) => {
         put(await request.json());
+
         return HttpResponse.json(
           status === 200
             ? { reportId: 42, sessionId: 1, submittedAt: '2026-11-07T04:00:00Z' }
@@ -168,6 +171,7 @@ it('유효한 보고는 sessionId 없이 한 번 제출하고 성공 뒤 주간 
   server.use(
     http.post(reportUrl, async ({ request: incoming }) => {
       request(await incoming.json(), incoming.headers.get('Authorization'));
+
       return HttpResponse.json({ sessionId: -1, submittedAt: '2026-11-07T04:00:00Z', reportId: 1 });
     }),
   );
@@ -275,6 +279,7 @@ it('제출 중에는 같은 보고를 다시 전송하지 않는다', async () =
   });
   const request = vi.fn<() => Promise<Response>>(async () => {
     await response;
+
     return HttpResponse.json({ sessionId: 1, submittedAt: '2026-11-07T04:00:00Z', reportId: 1 });
   });
   server.use(http.post(reportUrl, request));
@@ -306,6 +311,7 @@ it.each([1, 2, null])(
     server.use(
       http.post(reportUrl, async () => {
         await response;
+
         return HttpResponse.json({
           sessionId: 1,
           submittedAt: '2026-11-07T00:00:00Z',
@@ -349,6 +355,7 @@ it('화면 이탈 뒤 늦게 도착한 성공은 완료 콜백을 실행하지 �
   server.use(
     http.post(reportUrl, async () => {
       await response;
+
       return HttpResponse.json({ sessionId: 1, submittedAt: '2026-11-07T04:00:00Z', reportId: 1 });
     }),
   );

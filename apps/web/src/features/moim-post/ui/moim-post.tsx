@@ -13,6 +13,7 @@ export type MoimPostData = {
   createdAtLabel: string;
   body: string;
   photos: readonly { src: string; alt: string }[];
+
   /** 미리보기 이미지가 없을 때 목록에 표시할 전체 사진 수입니다. */
   photoCount?: number;
   likeCount: number;
@@ -29,8 +30,10 @@ export type MoimPostData = {
 export type MoimPostProps = {
   post: MoimPostData;
   onSelectPhoto?: (selection: { postId: string; index: number }) => void;
+
   /** 상세 사진을 불러오지 못했을 때 상위에 알립니다. */
   onPhotoError?: (index: number) => void;
+
   /** 다시 받은 사진의 로드 성공을 상위에 알립니다. */
   onPhotoLoad?: (index: number) => void;
   reactions?: ReactNode;
@@ -54,6 +57,7 @@ export function MoimPost({
   const { author, createdAtLabel, body, photos, likeCount, commentCount } = post;
   const detail = variant === 'detail';
   const title = `${author.name}님의 ${post.kind === 'certification' ? '활동 인증' : '번개 기록'}`;
+
   return (
     <VStack
       as="article"

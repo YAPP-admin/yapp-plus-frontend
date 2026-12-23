@@ -15,9 +15,11 @@ export function useHomeRefresh(
   async function refreshWeek() {
     const week = await refetchWeek?.();
     const session = week?.isSuccess ? week.data.session : undefined;
+
     if (session?.type !== 'TEAM') {
       return;
     }
+
     // 새 세션의 첫 사진 조회는 세션 ID를 구독하는 사진 쿼리가 담당합니다.
     await client.invalidateQueries(
       {

@@ -24,6 +24,7 @@ export function useAttendanceReportStart(
   onOpenReport: () => void,
 ) {
   const client = useQueryClient();
+
   return () => {
     captureAnalyticsEvent(client, createReportStartedEvent(session, Date.now()));
     onOpenReport();
@@ -34,6 +35,7 @@ export function useAttendanceReportStart(
 export function useAttendanceReportSheetAnalytics() {
   const client = useQueryClient();
   const recordedRef = useRef(new Set<ReportSheetEvent['name']>());
+
   return useCallback(
     (event: ReportSheetEvent) => {
       if (recordedRef.current.has(event.name)) {
@@ -75,6 +77,7 @@ export function useAttendanceReportActions({
     if (!open || !reportable || sessionId === undefined) {
       return undefined;
     }
+
     return observeAppForeground((foreground) => {
       if (foreground) {
         recordOnce(
@@ -97,6 +100,7 @@ export function useAttendanceReportActions({
     if (!nextOpen && pending) {
       return;
     }
+
     if (!nextOpen && !reviewing && !submissionSucceeded && sessionId !== undefined) {
       const formStep = step === 'entry' ? 'type' : step;
       captureAnalyticsEvent(
