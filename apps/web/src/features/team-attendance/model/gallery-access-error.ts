@@ -14,14 +14,14 @@ function isGalleryQuery(query: { queryKey: readonly unknown[] }) {
   return typeof key === 'object' && key !== null && galleryQueryIds.has(Reflect.get(key, '_id'));
 }
 
-/** 서버가 열람을 거부한 쿼리는 남기고 다른 화면의 이전 성공 데이터만 제거합니다. */
+/** 사진 접근 거부인지 반환하고 다른 화면의 이전 성공 데이터를 제거합니다. */
 export function handleGalleryAccessError(
   client: QueryClient,
   error: unknown,
   failed: { queryKey: readonly unknown[] },
 ) {
   if (!(error instanceof ApiError) || error.status !== 403 || !isGalleryQuery(failed)) {
-    return;
+    return false;
   }
   void client.resetQueries({
     predicate: (query) =>
@@ -30,4 +30,5 @@ export function handleGalleryAccessError(
       (query.state.data !== undefined || query.state.fetchStatus !== 'idle') &&
       !(query.state.error instanceof ApiError && query.state.error.status === 403),
   });
+  return true;
 }

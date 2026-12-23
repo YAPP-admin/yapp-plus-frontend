@@ -5,7 +5,7 @@ import { ApiError } from '@yapp-plus/api';
 import type { AuthResult, AuthSession } from '@yapp-plus/app-bridge';
 import ky from 'ky';
 import { refreshNativeSession } from './native-auth';
-import { RefreshedSessionRejectedError, isAuthenticationRequiredResult } from './auth-error';
+import { QuerySessionUnauthorizedError, isAuthenticationRequiredResult } from './auth-error';
 
 /** Provider가 제공하는 SDK 옵션입니다. 401 복구는 HTTP 응답 훅에서 한 번만 수행합니다. */
 export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryClient) => {
@@ -35,7 +35,7 @@ export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryCli
             request.signal.throwIfAborted();
             if (retryCount > 0) {
               // QueryCache의 오류 훅에서 처리해야 진행 중인 자기 조회를 취소하지 않습니다.
-              throw new RefreshedSessionRejectedError(session);
+              throw new QuerySessionUnauthorizedError(session);
             }
             const refresh = async () => {
               const result = await refreshNativeSession({
@@ -68,6 +68,9 @@ export const nativeAuthClientOptions = (session?: AuthSession, client?: QueryCli
               result.session.sessionId !== session.sessionId ||
               result.session.tokenVersion < session.tokenVersion
             ) {
+              if (client) {
+                throw new QuerySessionUnauthorizedError(session);
+              }
               return response;
             }
             const headers = new Headers(request.headers);

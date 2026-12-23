@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { isAuthenticationError } from '../model/auth-error';
+import { isAuthenticationError, QuerySessionUnauthorizedError } from '../model/auth-error';
 import { markAuthRequired } from '../model/operations';
 import { useNativeAuthSession } from '../model/session';
 
@@ -14,7 +14,7 @@ export function AuthErrorBoundary({ children }: { children: ReactNode }) {
   return (
     <ErrorBoundary
       onError={(error) => {
-        if (shouldRethrow(error)) {
+        if (shouldRethrow(error) && !(error instanceof QuerySessionUnauthorizedError)) {
           markAuthRequired(client);
         }
       }}

@@ -4,7 +4,7 @@ import { AUTH_ERROR_CODE, type AuthResult } from '@yapp-plus/app-bridge';
 import type { StartupAuthAttempt } from '@/shared/lib/monitoring/startup';
 import { applyAccountBoundary } from './account';
 import {
-  RefreshedSessionRejectedError,
+  QuerySessionUnauthorizedError,
   isAuthenticationError,
   isAuthenticationRequiredResult,
 } from './auth-error';
@@ -137,7 +137,7 @@ export const markAuthRequired = (client: QueryClient): boolean => {
 /** 해당 요청의 최종 401만 처리하고 이전 계정의 응답은 현재 세션을 차단하지 않습니다. */
 export const handleQueryAuthenticationError = (client: QueryClient, error: unknown): boolean => {
   const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
-  return error instanceof RefreshedSessionRejectedError &&
+  return error instanceof QuerySessionUnauthorizedError &&
     current?.status === 'SIGNED_IN' &&
     current.session.userId === error.userId &&
     current.session.sessionId === error.sessionId
