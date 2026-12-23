@@ -52,6 +52,7 @@ export function SchedulePage() {
       </VStack>
     </VStack>
   );
+
   return (
     <ScreenPullToRefresh disabled={!canQuery || staticContentEnabled()} onRefresh={handleRefresh}>
       {content}
@@ -66,11 +67,13 @@ function ScheduleList() {
   useThrowQueryError(query);
   const { data, dataUpdatedAt } = query;
   useScheduleTabExposure();
+
   return data.sessions.length ? (
     <List.Root className={list} aria-label="세션 일정 목록">
       {data.sessions.map((session) => {
         const timing = getScheduleTiming(session);
         const endDateLabel = formatScheduleEndDate(session.date, timing);
+
         return (
           <li key={String(session.sessionId)}>
             <ScheduleItem
@@ -97,5 +100,6 @@ function formatScheduleEndDate(
   if (endDate === startDate) {
     return '';
   }
+
   return endsNextDay ? '다음 날 ' : `${Number(endDate.slice(5, 7))}.${Number(endDate.slice(8))} `;
 }

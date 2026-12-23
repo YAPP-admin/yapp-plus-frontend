@@ -40,6 +40,7 @@ export function SettlementFormFields({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
+
           if (!photo.isPending) {
             void form.handleSubmit();
           }
@@ -152,6 +153,7 @@ export function SettlementFormFields({
                 valid.success ? Number(valid.data) : 0,
                 values.recipientUserIds.length + 1,
               );
+
               return (
                 <HStack
                   justify="space-between"

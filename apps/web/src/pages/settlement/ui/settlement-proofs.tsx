@@ -41,13 +41,16 @@ export function SettlementProofs({
   onSavedProofsChange?: (photos: SettlementSubmission['savedProofs']) => void;
   value: SettlementProof[];
   onChange: (value: SettlementProof[]) => void;
+
   /** 선택 작업과 진행 상태는 제출 버튼을 소유한 부모에서 전달합니다. */
   photo: ReturnType<typeof usePhotoPicker>;
 }) {
   const descriptionId = useId();
+
   // 폼에 반영되지 않은 파일 선택의 거절 사유이며, 저장된 필드의 유효성 오류가 아닙니다.
   const [selectionError, setSelectionError] = useState<string | null>(null);
   const error = selectionError ?? photo.error;
+
   return (
     <VStack as="section" gap="x2" minWidth="0" aria-label="증빙 사진">
       <HStack gap="x1" align="center">
@@ -69,6 +72,7 @@ export function SettlementProofs({
         onFileAccept={() => setSelectionError(null)}
         onFileReject={(rejections) => {
           const errors = rejections.flatMap((rejection) => rejection.errors);
+
           if (errors.includes('TOO_MANY_FILES')) {
             setSelectionError('증빙 사진은 최대 5장까지 선택할 수 있어요.');
           } else if (errors.includes('INVALID_TYPE')) {
@@ -84,12 +88,15 @@ export function SettlementProofs({
           onClick={(event) => {
             setSelectionError(null);
             photo.reset();
+
             if (!isPhotoPickerSupported()) {
               return;
             }
+
             // Trigger는 내부에서 input.click()을 실행하므로 파일 대화상자의 기본 동작을 여기서 막습니다.
             event.preventDefault();
             const remaining = MAX_SETTLEMENT_PROOFS - value.length - savedProofs.length;
+
             if (!photo.isPending && remaining > 0) {
               photo.pick({ source: 'library', maxFiles: remaining });
             }

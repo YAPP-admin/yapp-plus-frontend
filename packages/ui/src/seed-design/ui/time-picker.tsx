@@ -43,9 +43,11 @@ function getDefaultAriaLabels(locale: string | string[] | undefined) {
   if (language === 'ko') {
     return DEFAULT_ARIA_LABELS.ko;
   }
+
   if (language === 'ja') {
     return DEFAULT_ARIA_LABELS.ja;
   }
+
   return DEFAULT_ARIA_LABELS.en;
 }
 

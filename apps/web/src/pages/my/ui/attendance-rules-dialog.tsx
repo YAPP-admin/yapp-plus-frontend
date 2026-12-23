@@ -61,6 +61,7 @@ type AttendanceRulesDialogProps = {
 
 export function AttendanceRulesDialog({ children }: AttendanceRulesDialogProps) {
   const handleOpenChange = useAttendanceRulesAnalytics();
+
   return (
     <DialogRoot onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{children}</DialogTrigger>

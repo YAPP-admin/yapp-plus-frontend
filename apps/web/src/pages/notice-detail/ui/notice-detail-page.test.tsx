@@ -19,6 +19,7 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 vi.mock('../model/use-notice-image-viewer', () => ({
   useNoticeImageViewer: () => {
     const [imageId, setImageId] = useState<string | null>(null);
+
     return { imageId, onSelect: setImageId, onClose: () => setImageId(null) };
   },
 }));
@@ -55,6 +56,7 @@ function renderPage(noticeId = '2') {
       </NativeAuthSessionProvider>
     </QueryClientProvider>,
   );
+
   return { client, ...rendered };
 }
 
@@ -74,6 +76,7 @@ it('API 공지의 Markdown·제출 안내·첨부 이미지를 표시한다', as
     'https://example.com/submissions',
   );
   expect(screen.getByRole('heading', { level: 2, name: '제출 안내' })).toBeVisible();
+
   // DOM 테스트 환경은 이미지 파일을 로드하지 않으므로 브라우저의 load 이벤트를 전달한다.
   fireEvent.load(screen.getByAltText('assignment-guide.png'));
   expect(screen.getByRole('img', { name: 'assignment-guide.png' })).toHaveAttribute(
@@ -137,6 +140,7 @@ it('읽음 저장 성공 뒤 서버 읽음 상태를 다시 조회하고 인원 
     http.put(`${apiBaseUrl}/api/posts/2/read`, () => {
       requestSpy();
       read = true;
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -170,12 +174,14 @@ it('저장 중 연속 클릭해도 읽음 PUT 요청은 한 번만 보낸다', a
     http.put(`${apiBaseUrl}/api/posts/2/read`, async () => {
       requestCount += 1;
       await response;
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
   renderPage();
 
   const button = await screen.findByRole('button', { name: '확인했어요' });
+
   try {
     await user.click(button);
     await waitFor(() => expect(requestCount).toBe(1));
@@ -198,6 +204,7 @@ it('이미 읽은 공지는 완료 버튼을 활성 상태로 표시하고 재�
     ),
     http.put(`${apiBaseUrl}/api/posts/2/read`, () => {
       requestSpy();
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -219,6 +226,7 @@ it('오프라인에서는 확인 버튼을 비활성화하고 읽음 PUT을 예�
   server.use(
     http.put(`${apiBaseUrl}/api/posts/2/read`, () => {
       requestSpy();
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -264,6 +272,7 @@ it('읽음 저장 뒤 상세 재조회가 실패해도 확인 상태와 본문�
   server.use(
     http.get(`${apiBaseUrl}/api/posts/2`, () => {
       detailRequests += 1;
+
       return detailRequests === 1
         ? HttpResponse.json(memberNoticeDetailFixture)
         : HttpResponse.json({ code: 'FAILED' }, { status: 503 });
@@ -377,6 +386,7 @@ it('본문과 첨부 이미지를 순서대로 하나의 전체보기에서 탐�
 it('첨부 키가 본문 접두사와 같아도 본문과 첨부를 구분한다', async () => {
   const user = userEvent.setup();
   const image = memberNoticeDetailFixture.images[0];
+
   if (!image) {
     throw new Error('첨부 이미지 fixture가 필요합니다.');
   }

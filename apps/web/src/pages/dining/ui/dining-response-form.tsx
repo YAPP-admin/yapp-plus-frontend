@@ -44,6 +44,7 @@ export function DiningResponseForm({
   deadline: string;
   initialResponse?: AfterpartyVoteRequest['response'];
   onSubmitted?: (message: string) => void;
+
   /** 수정 시트에서는 상세 정보 대신 선택 그룹에 실제 뒤풀이 시작 시각을 표시합니다. */
   sheet?: { startsAt: string };
 }) {
@@ -64,6 +65,7 @@ export function DiningResponseForm({
     throwOnError: isAuthenticationError,
     onMutate: () => {
       const auth = queryClient.getQueryData<AuthResult>(nativeSessionQueryKey);
+
       return {
         userId: auth?.status === 'SIGNED_IN' ? auth.session.userId : undefined,
         isEdit: initialResponse !== undefined,
@@ -72,6 +74,7 @@ export function DiningResponseForm({
     },
     onSuccess: (result, { body, path }, context) => {
       const auth = queryClient.getQueryData<AuthResult>(nativeSessionQueryKey);
+
       if (auth?.status === 'SIGNED_IN' && auth.session.userId === context?.userId) {
         captureAnalyticsEvent(
           queryClient,
@@ -84,8 +87,10 @@ export function DiningResponseForm({
           ),
         );
       }
+
       // 저장 결과와 갱신 결과를 묶지 않아 재조회 실패 때 응답을 다시 전송하지 않습니다.
       void queryClient.invalidateQueries({ queryKey: detail5QueryKey(options) });
+
       // 공통 키로 홈의 OPEN 첫 페이지와 커뮤니티의 무한 목록을 함께 갱신합니다.
       void queryClient.invalidateQueries({ queryKey: list7QueryKey(apiOptions) });
       void queryClient.invalidateQueries({ queryKey: attendeesInfiniteQueryKey(options) });
@@ -94,6 +99,7 @@ export function DiningResponseForm({
   const closed =
     deadlineReached || (mutation.error instanceof ApiError && mutation.error.status === 409);
   const blocked = closed || mutation.isPending || mutation.isSuccess;
+
   return (
     <VStack
       as="form"
@@ -101,12 +107,15 @@ export function DiningResponseForm({
       aria-label="뒤풀이 참여 여부"
       onSubmit={(event) => {
         event.preventDefault();
+
         if (!response || blocked) {
           return;
         }
+
         if (Date.now() >= Date.parse(deadline)) {
           setDeadlineReached(true);
           notify('참석 조사가 마감되었어요.');
+
           return;
         }
         mutation.mutate(
@@ -114,6 +123,7 @@ export function DiningResponseForm({
           {
             onSuccess: (_data, { body }) => {
               const message = `${body.response === 'ATTENDING' ? '참석' : '불참'}으로 ${initialResponse ? '수정' : '제출'}했어요`;
+
               if (onSubmitted) {
                 onSubmitted(message);
               } else {

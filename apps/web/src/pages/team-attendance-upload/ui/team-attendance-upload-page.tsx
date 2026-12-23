@@ -48,6 +48,7 @@ export function TeamAttendanceUploadPage(props: Props) {
   const active = useScreenActiveContext();
   const { phase, session } = useNativeAuthSession();
   const { selectedPhoto } = useTeamAttendancePhotoDraft();
+
   return active && selectedPhoto ? (
     <PhotoForm
       key={`${phase}:${session?.sessionId ?? 'browser'}:${session?.userId}:${props.target.sessionId}`}
@@ -75,6 +76,7 @@ function PhotoForm({ target, photo, previewUrl, onSubmitted }: Props & TeamAtten
       aria-label="팀 인증 사진 제출"
       onSubmit={(event) => {
         event.preventDefault();
+
         if (!isPhotoSubmissionFormDisabled) {
           void form.handleSubmit();
         }

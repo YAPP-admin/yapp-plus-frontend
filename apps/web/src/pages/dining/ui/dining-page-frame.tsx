@@ -24,6 +24,7 @@ export function DiningHeader({
 }: {
   title: string;
   backButton: ReactNode;
+
   /** 제목 가운데 정렬을 유지하는 우측 탐색 액션입니다. */
   action?: ReactNode;
 }) {
@@ -58,12 +59,15 @@ export function DiningPageFrame({
   backButton: ReactNode;
   now: number;
   children: ReactNode;
+
   /** 상세 화면 우측의 수정 진입점을 표시합니다. */
   action?: ReactNode;
+
   /** 배지 노출 여부와 독립적인 날짜 항목 이름입니다. */
   deadlineLabel?: string;
 }) {
   const deadline = getDiningDeadline(Date.parse(dining.deadline), now);
+
   return (
     <VStack
       flexGrow={1}

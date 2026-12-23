@@ -62,6 +62,7 @@ export function createSettlementStartedEvent(
     | { diningId: number; isEdit: true; settlementId: number },
 ): SettlementStartedEvent {
   const diningId = String(draft.diningId);
+
   return draft.isEdit
     ? {
         name: 'settlement_edit_started',
@@ -120,17 +121,21 @@ function getSettlementSubmitErrorType(error: unknown): SubmitFailureType {
   if (error instanceof ZodError || error instanceof SyntaxError) {
     return 'invalid_response';
   }
+
   if (error instanceof ApiError) {
     if (error.status === 409) {
       return 'conflict';
     }
+
     if (error.status >= 400 && error.status < 500) {
       return 'client_error';
     }
+
     if (error.status >= 500 && error.status < 600) {
       return 'server_error';
     }
   }
+
   return 'unknown';
 }
 
@@ -174,6 +179,7 @@ export function getSettlementSavedEvent(
           ...(sameIds(original.imageIds, submitted.imageIds) ? [] : ['imageIds']),
         ]
       : undefined;
+
     return {
       name: 'settlement_edited',
       properties: {
@@ -183,6 +189,7 @@ export function getSettlementSavedEvent(
     };
   }
   const participantCount = (submitted.recipientUserIds ?? []).length + 1;
+
   return {
     name: 'settlement_created',
     properties: {

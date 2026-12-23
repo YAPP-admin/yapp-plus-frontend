@@ -10,6 +10,7 @@ describe('배포하는 Pretendard 서브셋', () => {
     const sources = [...css.matchAll(/url\(([^)]+)\)/g)].map((match) => match[1] ?? '');
     expect(sources).toHaveLength(92);
     expect(new Set(sources).size).toBe(sources.length);
+
     for (const source of sources) {
       expect(source).toMatch(/^\.\/woff2-dynamic-subset\/[^/]+\.woff2$/);
       const data = readFileSync(resolve(fontsDirectory, source));
@@ -25,6 +26,7 @@ describe('배포하는 Pretendard 서브셋', () => {
         Number.parseInt(match[2] ?? match[1] ?? '', 16),
       ],
     );
+
     for (const [start, end] of [
       [0x20, 0x7e],
       [0xac00, 0xd7a3],

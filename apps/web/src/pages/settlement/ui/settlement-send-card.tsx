@@ -30,6 +30,7 @@ export function SettlementSendCard({
   const paidDate = Number.isFinite(paidAt)
     ? koreanDateString(paidAt).slice(5).replace('-', '.')
     : null;
+
   return (
     <VStack as="section" className={styles.section} aria-label={`${settlement.creatorName}님 정산`}>
       <HStack className={styles.row}>

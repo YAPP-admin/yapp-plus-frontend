@@ -10,6 +10,7 @@ export function scheduleQueryOptions(options?: Parameters<typeof find9Options>[0
     ...options,
     responseValidator: (value: unknown) => scheduleSchema.parseAsync(value),
   });
+
   return staticContentEnabled()
     ? queryOptions({
         ...generated,

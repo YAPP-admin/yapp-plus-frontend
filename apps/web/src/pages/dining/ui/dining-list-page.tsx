@@ -59,10 +59,12 @@ export function DiningListPage({
 }: {
   selectedTab: CommunityTab;
   onTabChange: (tab: CommunityTab) => void;
+
   /** 개발 검수 본문이 없으면 기존 준비 안내를 표시합니다. */
   moimContent?: ReactNode;
 }) {
   const screenActive = useContext(ScreenActiveContext);
+
   return (
     <Tabs.Root
       className={[page, listPage].join(' ')}
@@ -180,6 +182,7 @@ function DiningListContent() {
       )}
     </section>
   );
+
   return <ScreenPullToRefresh onRefresh={refresh}>{content}</ScreenPullToRefresh>;
 }
 
@@ -194,6 +197,7 @@ function DiningCard({
     dining.state === 'OPEN'
       ? getDiningDeadline(Date.parse(dining.deadline), now)
       : { status: 'closed', label: dining.state === 'ENDED' ? '종료' : '투표 마감' };
+
   return (
     <ActivityLink
       activityName="DiningDetail"
@@ -238,5 +242,6 @@ function formatDiningListDate(timestamp: number) {
   const parts = formatter.formatToParts(timestamp);
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((candidate) => candidate.type === type)?.value ?? '';
+
   return `${part('month')}.${part('day')} (${part('weekday')}) ${part('hour')}:${part('minute')}`;
 }

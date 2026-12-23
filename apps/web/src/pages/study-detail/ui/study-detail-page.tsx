@@ -28,6 +28,7 @@ export function StudyDetailPage({
   onBack,
 }: StudyDetailPageProps) {
   const screenActive = useScreenActiveContext();
+
   return (
     <article className={styles.page}>
       <StudyDetailHeader onBack={onBack} />
@@ -94,6 +95,7 @@ export function StudyDetailHeader({ onBack }: { onBack: () => void }) {
 
 function StudyCover({ url }: { url: string | undefined }) {
   const [failed, setFailed] = useState(false);
+
   return url && !failed ? (
     <img className={styles.cover} src={url} alt="" onError={() => setFailed(true)} />
   ) : (
@@ -112,6 +114,7 @@ function StudyCover({ url }: { url: string | undefined }) {
 
 function StudyParticipants({ study }: { study: StudyDetail }) {
   const recruiting = study.recruitment === 'open';
+
   return (
     <VStack gap="x4_5" px="x5" pt="x5" pb="x6">
       <VStack gap="x3">

@@ -15,6 +15,7 @@ function Proofs() {
     },
   ]);
   const [proofs, setProofs] = useState<SettlementSubmission['proofs']>([]);
+
   return (
     <SettlementProofs
       savedProofs={saved}
@@ -34,6 +35,7 @@ export const SavedAndNew: StoryObj<typeof meta> = {
     const response = await fetch('/images/schedule/graphic-error.png');
     const file = new File([await response.blob()], 'proof.png', { type: 'image/png' });
     await userEvent.upload(canvas.getByLabelText('증빙 사진 선택'), file);
+
     for (const alt of ['기존 증빙 사진 1', '증빙 사진 1']) {
       const image = await canvas.findByAltText<HTMLImageElement>(alt);
       await image.decode();

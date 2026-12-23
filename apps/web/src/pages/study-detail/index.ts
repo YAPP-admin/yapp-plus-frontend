@@ -15,6 +15,7 @@ export {
 } from './ui/study-detail-page';
 export { StudyDetailLoading, StudyCertLoading } from './ui/study-detail-loading';
 export { StudyActivity, StudyActivityLoading, type StudyActivityProps } from './ui/study-activity';
+
 /** 개발 검수와 Storybook에서 동일한 초기 주차와 게시물을 사용합니다. */
 export {
   studyActivityWeeksFixture,

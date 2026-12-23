@@ -31,6 +31,7 @@ export function NoticeGallery({
     prefix: string;
     items: ImageViewerItem[];
   } | null>(null);
+
   // 첨부 ID를 보존하면서 본문 ID와 겹치지 않는 접두사를 고른다.
   const idPrefix = images.reduce(
     (prefix, image) => (image.imageKey.startsWith(prefix) ? `${image.imageKey}:` : prefix),
@@ -50,6 +51,7 @@ export function NoticeGallery({
       })),
     });
   }, [markdown, idPrefix]);
+
   return (
     <ImageViewerGroup>
       <Flex asChild direction="column" className={contentSection}>

@@ -6,6 +6,7 @@ import plusIcon from './plus.svg';
 export const list = style({
   margin: 0,
   padding: 0,
+
   // WebKit에서 목록 의미를 유지하면서 표식만 숨깁니다.
   listStyleType: "''",
 });

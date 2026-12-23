@@ -76,6 +76,7 @@ function mount(
       <DiningDetailPage diningId="42" settlements={ended ? [] : undefined} />
     </QueryClientProvider>,
   );
+
   return dining;
 }
 beforeEach(() => {
@@ -87,6 +88,7 @@ beforeEach(() => {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         observer.trigger = () => callback([{ isIntersecting: true }]);
       }
+
       observe = vi.fn<() => void>();
       disconnect = () => {
         observer.trigger = undefined;
@@ -190,12 +192,15 @@ it('무한 스크롤의 다음 페이지 실패는 기존 명단을 보존하고
     http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
       cursors.push(cursor);
+
       if (!cursor) {
         return HttpResponse.json(page([first], 'tail'));
       }
+
       if (fail) {
         return new HttpResponse(null, { status: 503 });
       }
+
       return HttpResponse.json(page([second], null));
     }),
   );
@@ -212,6 +217,7 @@ it('무한 스크롤의 다음 페이지 실패는 기존 명단을 보존하고
   expect(screen.getAllByRole('listitem')).toHaveLength(2);
   expect(screen.getByRole('heading', { name: '참석 12명' })).toBeVisible();
   const secondRow = screen.getByText('이야뿌').closest('li');
+
   if (!secondRow) {
     throw new Error('추가 참석자 행이 필요합니다.');
   }
@@ -227,6 +233,7 @@ it('명단 로딩은 Suspense 스켈레톤을 표시하고 응답 결과를 가�
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, async () => {
       await pending;
+
       return HttpResponse.json(page());
     }),
   );

@@ -18,6 +18,7 @@ export const header = style({
   padding: `0 ${vars.$dimension.x4}`,
   textAlign: 'center',
 });
+
 /** 헤더 칸 안에서 터치 영역을 44px로 확보합니다. */
 export const stepBackButton = style({ minWidth: 44, minHeight: 44 });
 export const body = style({
@@ -38,6 +39,7 @@ export const generationSelect = style({
       borderRadius: vars.$radius.full,
       boxShadow: `inset 0 0 0 1px ${vars.$color.stroke.neutralMuted}`,
     },
+
     // 시각적 높이는 유지하면서 위아래 터치 영역을 각각 6px 확장합니다.
     '&::before': { content: '""', position: 'absolute', inset: '-6px 0' },
   },

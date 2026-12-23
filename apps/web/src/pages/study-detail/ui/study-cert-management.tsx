@@ -12,8 +12,10 @@ type Props = {
   post: StudyCertificationPost;
   variant: 'list' | 'detail';
   onDeletePost?: (postId: string) => void;
+
   /** 삭제 요청 중인 글의 확인창만 잠급니다. */
   deletingPostId?: string;
+
   /** 본인 인증 중 수정이 허용된 게시물의 ID만 전달합니다. */
   onEditPost?: (postId: string) => void;
 };
@@ -28,9 +30,11 @@ export function StudyCertManagement({
 }: Props) {
   const edit = post.canEdit ? onEditPost : undefined;
   const remove = post.canDelete ? onDeletePost : undefined;
+
   if (!post.isMine || (!edit && !remove)) {
     return null;
   }
+
   return (
     <ManagementMenu
       key={`${post.id}:${post.canEdit}:${post.canDelete}`}
@@ -46,6 +50,7 @@ export function StudyCertManagement({
 function ManagementMenu({ post, variant, onDeletePost, deletingPostId, onEditPost }: Props) {
   const [confirming, setConfirming] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
   return (
     <>
       <Menu.Root placement="bottom-end" strategy="fixed">

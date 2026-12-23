@@ -17,6 +17,7 @@ import { SettlementSendPage } from './settlement-send-page';
 vi.mock('../model/use-settlement-photo-viewer', () => ({
   useSettlementPhotoViewer: () => {
     const [imageId, setImageId] = useState<string | null>(null);
+
     return { imageId, onSelect: setImageId, onClose: () => setImageId(null) };
   },
 }));
@@ -25,6 +26,7 @@ const copyClipboard = vi.hoisted(() => vi.fn<(text: string) => Promise<void>>())
 vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
   const original = await importOriginal<typeof AppBridge>();
   copyClipboard.mockImplementation(original.copyClipboard);
+
   return { ...original, copyClipboard };
 });
 afterEach(() => {
@@ -53,9 +55,11 @@ function mount(diningId = '1') {
   const { rerender, unmount } = render(page(true));
   async function refetch() {
     await act(() => client.invalidateQueries());
+
     // 갱신 실패에도 본문이 그대로여서 화면을 다시 그린 뒤 노출 횟수를 확인합니다.
     rerender(page(true));
   }
+
   return {
     user: userEvent.setup(),
     client,
@@ -85,6 +89,7 @@ it('완료 시각을 한국 날짜로 표시하고 시각이 없으면 날짜를
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/1/settlements/:settlementId`, ({ params }) => {
       const first = params.settlementId === '1';
+
       return HttpResponse.json({
         ...fakeSettlementDetailResponse({ includeOptional: false }),
         settlementId: Number(params.settlementId),
@@ -115,10 +120,12 @@ it('최초 조회 동안 로딩을 안내하고 헤더를 유지한 뒤 정산 �
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/1/settlements`, async () => {
       await responseReady;
+
       return undefined;
     }),
   );
   const { events } = mount();
+
   try {
     expect(events).toEqual([]);
     expect(screen.getByRole('status')).toHaveTextContent('정산을 불러오고 있어요.');
@@ -210,10 +217,12 @@ it('송금 응답이 잘못되면 기존 상태를 유지하고 자동 재전송
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/1/settlements/1`, () => {
       detailRequests += 1;
+
       return undefined;
     }),
     http.put(`${apiBaseUrl}/api/afterparties/1/settlements/1/payment`, () => {
       paymentRequests += 1;
+
       return HttpResponse.json({ paymentStatus: 'INVALID' });
     }),
   );
@@ -238,15 +247,18 @@ it.each([false, true])(
     server.use(
       http.put(`${apiBaseUrl}/api/afterparties/1/settlements/2/payment`, async () => {
         await responseReady;
+
         return HttpResponse.json({});
       }),
     );
     const { user, client, events, unmount } = mount();
     const card = within(await screen.findByRole('region', { name: '최야뿌님 정산' }));
     await user.click(card.getByRole('button', { name: '송금했어요' }));
+
     try {
       expect(client.isMutating()).toBe(1);
       expect(events).toHaveLength(1);
+
       if (leave) {
         unmount();
       }

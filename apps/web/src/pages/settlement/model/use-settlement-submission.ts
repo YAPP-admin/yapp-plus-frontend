@@ -51,6 +51,7 @@ async function runUploadStep<T>(type: UploadFailureType, action: () => Promise<T
     if (isSettlementVotingOpen(error)) {
       throw error;
     }
+
     throw new UploadStepError(type);
   }
 }
@@ -71,6 +72,7 @@ export function useSettlementSubmission(
   useEffect(() => {
     const controller = new AbortController();
     controllerRef.current = controller;
+
     return () => controller.abort();
   }, []);
   const [error, setError] = useState<string | null>(null);
@@ -94,11 +96,13 @@ export function useSettlementSubmission(
     retainedImageIds: number[] = [],
   ) {
     const signal = controllerRef.current?.signal;
+
     if (!signal || signal.aborted) {
       return false;
     }
     setError(null);
     const imageIds: number[] = [...retainedImageIds];
+
     try {
       for (const { file } of proofs) {
         const checksumSha256 = await runUploadStep('checksum_failed', () =>
@@ -126,8 +130,10 @@ export function useSettlementSubmission(
       if (signal.aborted) {
         return false;
       }
+
       if (!editing && isSettlementVotingOpen(cause)) {
         setError('투표가 마감된 후 정산할 수 있어요.');
+
         return false;
       }
       captureAnalyticsEvent(
@@ -140,6 +146,7 @@ export function useSettlementSubmission(
         ),
       );
       setError('사진을 업로드하지 못했어요. 선택한 사진을 유지했으니 다시 시도해 주세요.');
+
       return false;
     } finally {
       presign.reset();
@@ -179,6 +186,7 @@ export function useSettlementSubmission(
         queryClient,
         createSettlementSubmitFailedEvent(afterpartyId, !!editing, cause),
       );
+
       // 서버가 명시적으로 거절한 요청만 재시도합니다. 통신 실패는 생성 여부를 알 수 없습니다.
       if (!editing && isSettlementVotingOpen(cause)) {
         setError('투표가 마감된 후 정산할 수 있어요.');
@@ -205,11 +213,13 @@ export function useSettlementSubmission(
             : '등록 여부를 확인하지 못했어요. 중복 요청하지 말고 회식 상세를 확인해 주세요.',
         );
       }
+
       return false;
     } finally {
       create.reset();
       update.reset();
     }
+
     // 저장 성공 후 재조회 실패를 저장 실패로 바꾸지 않습니다. 상세 진입 때 새로 조회합니다.
     const options = { ...apiOptions, path: { afterpartyId } };
     const detailOptions = editing
@@ -231,7 +241,9 @@ export function useSettlementSubmission(
     keys.forEach((queryKey) => {
       void queryClient.invalidateQueries({ queryKey });
     });
+
     return !signal.aborted;
   }
+
   return { submit, error, uncertain };
 }

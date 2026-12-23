@@ -8,6 +8,7 @@ import { LoginErrorPage } from './login-error-page';
 
 const state = vi.hoisted(() => {
   const callbacks: Auth.NativeAuthCallbacks = {};
+
   return {
     limited: false,
     callbacks,
@@ -20,6 +21,7 @@ vi.mock('@/features/auth', async (importOriginal) => ({
   useNativeAuthSession: () => ({ isNative: state.limited, phase: 'REVIEW_REQUIRED' }),
   useNativeSignOutMutation: (callbacks: Auth.NativeAuthCallbacks) => {
     state.callbacks = callbacks;
+
     return { isPending: false, mutate: state.mutate };
   },
 }));
@@ -44,6 +46,7 @@ function renderLoginErrorPage() {
       <LoginErrorPage />
     </QueryClientProvider>,
   );
+
   return events;
 }
 

@@ -46,14 +46,18 @@ export function SignupPage({
     onFailure: (result) => {
       if (!result) {
         setErrorMessage('가입 브리지를 사용할 수 없어요. 앱을 다시 실행해 주세요.');
+
         return;
       }
+
       if (result.status === 'ERROR' && result.fieldErrors?.length) {
         setFieldErrors(result.fieldErrors);
         setErrorMessage('');
+
         if (result.fieldErrors.some(({ field: errorField }) => errorField === 'name')) {
           onNameStep();
         }
+
         return;
       }
       setErrorMessage('가입 중 문제가 발생했어요. 다시 로그인해 주세요.');
@@ -66,11 +70,13 @@ export function SignupPage({
     onSubmit: ({ value }) => {
       if (step === 'name') {
         completeSignupName();
+
         return;
       }
 
       if (!isNative) {
         flow.push('SignupStatus', {});
+
         return;
       }
 
@@ -83,6 +89,7 @@ export function SignupPage({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+
     if (signupMutation.isPending) {
       return;
     }
@@ -213,6 +220,7 @@ function fieldErrorMessage(error: AuthFieldError | undefined): string | undefine
     return undefined;
   }
   const label = error.field === 'name' ? '이름' : '휴대폰 번호';
+
   switch (error.code) {
     case 'REQUIRED':
       return `${label}${error.field === 'name' ? '을' : '를'} 입력해 주세요.`;
@@ -223,5 +231,6 @@ function fieldErrorMessage(error: AuthFieldError | undefined): string | undefine
     case 'ALREADY_EXISTS':
       return `이미 사용 중인 ${label}입니다.`;
   }
+
   return undefined;
 }

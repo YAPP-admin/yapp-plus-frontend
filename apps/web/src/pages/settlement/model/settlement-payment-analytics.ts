@@ -64,6 +64,7 @@ export function createSettlementMarkedPaidEvent(
   now: number,
 ): SettlementMarkedPaidEvent {
   const created = createdAt ? Date.parse(createdAt) : NaN;
+
   return {
     name: 'settlement_marked_paid',
     properties: {

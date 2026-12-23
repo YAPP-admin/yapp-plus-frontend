@@ -79,6 +79,7 @@ export function useSettlementList(tab: SettlementListSelection['tab']) {
     const startsAt = new Date(party.startsAt);
     const date = koreanDateString(startsAt.getTime()).replaceAll('-', '.');
     const dateLabel = `${date} (${WEEKDAY.format(startsAt)}) ${TIME.format(startsAt)}`;
+
     return (groups[index]?.data ?? [])
       .filter((item) => item.isMe || item.paymentStatus !== null)
       .map((item) => ({ party, item, dateLabel }));
@@ -109,6 +110,7 @@ export function useSettlementList(tab: SettlementListSelection['tab']) {
   const entries: SettlementListEntry[] = rows.map((row) => {
     const { party, item, dateLabel } = row;
     const summary = summaryByRow.get(row);
+
     return {
       settlementId: item.settlementId,
       diningId: party.afterpartyId,
@@ -122,6 +124,7 @@ export function useSettlementList(tab: SettlementListSelection['tab']) {
       paidCount: summary?.paidCount ?? 0,
     };
   });
+
   return {
     parties,
     groups,

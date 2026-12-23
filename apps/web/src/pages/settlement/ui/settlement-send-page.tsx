@@ -23,6 +23,7 @@ export function SettlementSendPage({ diningId }: { diningId: string }) {
   const canQuery =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
+
   return (
     <Box as="main" className={styles.page}>
       <Grid as="header" className={header}>
@@ -100,6 +101,7 @@ function SettlementSendContent({ diningId }: { diningId: number }) {
       )}
     </VStack>
   );
+
   return (
     <ScreenPullToRefresh onRefresh={send.refresh} disabled={send.saving}>
       {content}

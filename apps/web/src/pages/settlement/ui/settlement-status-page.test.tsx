@@ -18,6 +18,7 @@ vi.mock('@/app/navigation/activity-link', () => ({
 vi.mock('../model/use-settlement-status-photo-viewer', () => ({
   useSettlementStatusPhotoViewer: () => {
     const [imageId, setImageId] = useState<string | null>(null);
+
     return { imageId, onSelect: setImageId, onClose: () => setImageId(null) };
   },
 }));
@@ -41,6 +42,7 @@ function mount(
       <SettlementStatusPage diningId={diningId} settlementId={settlementId} />
     </QueryClientProvider>,
   );
+
   return { user: userEvent.setup(), events };
 }
 
@@ -80,6 +82,7 @@ it('현황을 당기면 선택한 납부 명단만 다시 조회한다', async (
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/4/settlements/5/recipients`, ({ request }) => {
       filters.push(new URL(request.url).searchParams.get('paymentStatus'));
+
       return HttpResponse.json({ settlementId: 5, items: [], nextCursor: null });
     }),
   );
@@ -165,6 +168,7 @@ it('더 보기 요청에 상태와 커서를 유지하며 집계를 부분 명�
     http.get(`${apiBaseUrl}/api/afterparties/4/settlements/5/recipients`, ({ request }) => {
       const query = new URL(request.url).searchParams;
       requests.push(query.toString());
+
       return HttpResponse.json({
         afterpartyId: 4,
         settlementId: 5,

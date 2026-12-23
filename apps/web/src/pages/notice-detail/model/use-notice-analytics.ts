@@ -22,6 +22,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
     started: null,
     bottom: false,
   });
+
   // 일반 재렌더로 구독·시간 구간을 재시작하지 않도록 DOM callback만 안정화한다.
   const endRef = useCallback(
     (node: HTMLElement | null) => {
@@ -45,12 +46,15 @@ export function useNoticeAnalytics(postId: number, category: string) {
             });
       const unsubscribe = observeAppForeground((foreground) => {
         observer?.disconnect();
+
         if (!foreground) {
           pause();
+
           return;
         }
         state.started = performance.now();
         observer?.observe(node);
+
         if (!state.opened) {
           state.opened = true;
           captureAnalyticsEvent(client, {
@@ -59,6 +63,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
           });
         }
       });
+
       return () => {
         unsubscribe();
         observer?.disconnect();
@@ -70,6 +75,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
 
   const confirmRead = () => {
     const state = readingRef.current;
+
     if (state.started === null) {
       return;
     }
@@ -100,16 +106,19 @@ export function useNoticeAnalytics(postId: number, category: string) {
       if (event.button !== 0 && event.button !== 1) {
         return;
       }
+
       if (event.target instanceof Element && event.target.closest('a[href]')) {
         clickLink('content');
       }
     };
     node.addEventListener('click', onClick);
     node.addEventListener('auxclick', onClick);
+
     return () => {
       node.removeEventListener('click', onClick);
       node.removeEventListener('auxclick', onClick);
     };
   };
+
   return { endRef, contentRef, confirmRead, clickLink };
 }

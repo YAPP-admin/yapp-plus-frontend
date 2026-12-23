@@ -6,10 +6,12 @@ export function getDiningDeadline(surveyClosesAt: number, now: number) {
   if (now >= surveyClosesAt) {
     return { status: 'closed', label: '투표 마감' } as const;
   }
+
   // 남은 24시간 단위가 아니라 한국 날짜의 자정끼리 비교해 자정 직전에도 D-1을 유지합니다.
   const days =
     (koreanTimestamp(koreanDateString(surveyClosesAt)) - koreanTimestamp(koreanDateString(now))) /
     86_400_000;
+
   return { status: 'open', label: days === 0 ? 'D-day' : `D-${days}` } as const;
 }
 

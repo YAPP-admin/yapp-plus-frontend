@@ -19,12 +19,16 @@ import {
 export type DiningSettlementSummary = Readonly<{
   /** 같은 회식 안에서 카드를 식별하는 정산 ID입니다. */
   id: string;
+
   /** 정산을 등록한 회원의 표시 이름입니다. */
   payerName: string;
+
   /** 정산자 ID와 현재 회원 ID가 같을 때만 나 배지를 표시합니다. */
   isMine: boolean;
+
   /** 정산자를 포함한 전체 인원입니다. */
   memberCount: number;
+
   /** 정산자가 정한 1인 청구 금액(원)이며 총액·미송금 합계가 아닙니다. */
   chargeAmount: number;
 }>;
@@ -42,6 +46,7 @@ export function DiningSettlementSection({
   if (!settlementOpen && items.length === 0) {
     return null;
   }
+
   return (
     <>
       <Box as="section" className={[section, items.length === 0 ? emptySection : ''].join(' ')}>
@@ -117,6 +122,7 @@ function DiningSettlementRow({
       </HStack>
     </>
   );
+
   if (!/^\d+$/.test(item.id)) {
     return (
       <HStack gap="x3" py="x3" width="full">
@@ -124,6 +130,7 @@ function DiningSettlementRow({
       </HStack>
     );
   }
+
   return (
     <HStack asChild gap="x3" py="x3" width="full" className={rowLink}>
       <ActivityLink

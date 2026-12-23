@@ -44,6 +44,7 @@ export function DiningDetailPage({
       iconOnly
     />
   );
+
   return (
     <VStack as="main" className={[page, detailPage].join(' ')}>
       <DiningQueryBoundary
@@ -174,6 +175,7 @@ function DiningDetailContent({
       )}
     </DiningPageFrame>
   );
+
   return (
     <ScreenPullToRefresh onRefresh={refresh} disabled={saving}>
       {content}

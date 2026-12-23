@@ -66,6 +66,7 @@ function starAnimation(opacityTimes: readonly number[], scaleTimes: readonly num
     [0.65, 0.65, 1.12, 1, 0.92, 1.06, 1].map((value) => ({ scale: `${value}` })),
     STAR_EASES,
   );
+
   return playOnce(opacity, scale);
 }
 
@@ -101,6 +102,7 @@ type PartSpec = {
   width: number;
   height: number;
   image?: string;
+
   // 선 두께 등으로 이미지가 레이어 경계보다 넓은 경우의 inset
   imageInset?: string;
   transform?: string;
@@ -130,6 +132,7 @@ const PART_SPECS: readonly PartSpec[] = [
     transform: 'rotate(176deg) scaleY(-1) skewX(-0.01deg)',
     animation: ANIMATIONS.rise,
   },
+
   // 피그마 Group(174:28415)의 모션을 두 자식에 같은 타임라인으로 적용합니다.
   {
     image: 'part-28416',
@@ -216,6 +219,7 @@ const PART_SPECS: readonly PartSpec[] = [
     height: 8.385,
     animation: ANIMATIONS.rise,
   },
+
   // 책상
   {
     background: '#ffd55a',
@@ -261,6 +265,7 @@ const PART_SPECS: readonly PartSpec[] = [
     height: 30.185,
   },
   { image: 'part-28439', dx: -28.25, dy: 32.49, width: 7.539, height: 7.546 },
+
   // 스탠드 조명
   { background: '#fc9068', dx: -79.19, dy: 27.25, width: 3.35, height: 32.7 },
   {
@@ -272,6 +277,7 @@ const PART_SPECS: readonly PartSpec[] = [
     height: 3.354,
   },
   { image: 'lamp-shade', imageInset: '0 1.9%', dx: -79.19, dy: 5.48, width: 34.86, height: 29.886 },
+
   // 커피
   { image: 'cup-handle', dx: 64.89, dy: 36.97, width: 11.793, height: 11.793 },
   { image: 'cup-handle-inner', dx: 62.43, dy: 36.97, width: 6.879, height: 11.793 },
@@ -300,6 +306,7 @@ const PART_SPECS: readonly PartSpec[] = [
     height: 12.776,
     animation: ANIMATIONS.steam,
   },
+
   // 별
   {
     image: 'star-1',

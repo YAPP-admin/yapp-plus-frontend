@@ -56,6 +56,7 @@ export const responseChoice = style({
 export const responseChoiceLabel = style({
   color: 'inherit',
   font: 'inherit',
+
   // SEED 기본 라디오의 표시점 정렬 여백은 가운데 정렬한 선택 버튼에서 제외합니다.
   marginTop: 0,
 });

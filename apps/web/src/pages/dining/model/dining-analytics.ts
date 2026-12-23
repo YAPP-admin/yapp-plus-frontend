@@ -64,6 +64,7 @@ export function createDiningSubmittedEvent(
   respondedAt: string | null,
 ): DiningSubmittedEvent {
   const hours = respondedAt ? (Date.parse(deadline) - Date.parse(respondedAt)) / 3_600_000 : NaN;
+
   return {
     name: 'dining_rsvp_submitted',
     properties: {

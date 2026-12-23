@@ -148,6 +148,7 @@ export const attachmentSection = style({
     outline: `2px solid ${vars.$color.fg.neutral}`,
     outlineOffset: '2px',
   },
+
   // 마지막 이미지도 앞선 이미지와 같은 왼쪽 시작점에 맞춰 멈추게 한다.
   '::after': {
     content: '""',

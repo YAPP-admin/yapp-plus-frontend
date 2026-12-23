@@ -24,12 +24,14 @@ const auth = vi.hoisted(() => {
   };
   const signupMutate = vi.fn<(input: CompleteSignupInput) => void>();
   type TestMutation = { isPending: boolean; mutate: typeof signupMutate };
+
   return {
     state,
     signupMutate,
     useNativeSignupMutation: vi.fn<(callbacks?: Auth.NativeAuthCallbacks) => TestMutation>(
       (callbacks = {}) => {
         state.callbacks = callbacks;
+
         return { isPending: state.pending, mutate: signupMutate };
       },
     ),
@@ -47,6 +49,7 @@ vi.mock('@/features/auth', async (importOriginal) => ({
 
 function SignupHarness() {
   const [step, setStep] = useState<'name' | 'phone'>('name');
+
   return (
     <SignupPage
       step={step}
@@ -73,12 +76,14 @@ function renderSignupPage() {
       <SignupHarness />
     </QueryClientProvider>,
   );
+
   return events;
 }
 
 async function goToPhoneStep(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByRole('textbox', { name: '이름을 입력해 주세요' }), '김야뿌');
   await user.click(screen.getByRole('button', { name: '다음' }));
+
   return waitFor(() => screen.getByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' }));
 }
 

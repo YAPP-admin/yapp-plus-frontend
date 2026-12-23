@@ -32,6 +32,7 @@ function photo(id: string, type = 'image/png', content: BlobPart = 'abc'): MoimP
 
 function reservation(key: string, type = 'image/png') {
   const reference = `gathering-post-uploads/${key}`;
+
   return {
     ...fakeGatheringPhotoReservationResponse(),
     reference,
@@ -53,6 +54,7 @@ function waitForPut() {
   const promise = new Promise<void>((done) => {
     release = done;
   });
+
   return { resolve: () => release(), promise };
 }
 
@@ -68,6 +70,7 @@ function mount(target: Parameters<typeof useStudyCertPhotoUpload>[0] = TARGET) {
       </QueryClientProvider>
     ),
   });
+
   return { ...hook, client };
 }
 afterEach(() => vi.restoreAllMocks());
@@ -87,6 +90,7 @@ it('순차 예약과 PUT 동안 중복 실행을 막고 원본과 서명 정보�
         sizeBytes: 3,
         checksumSha256: CHECKSUM,
       });
+
       return HttpResponse.json(reservation(key, type), { status: 201 });
     }),
     http.put(PUT, async ({ request, params }) => {
@@ -97,9 +101,11 @@ it('순차 예약과 PUT 동안 중복 실행을 막고 원본과 서명 정보�
       expect(request.headers.get('x-amz-checksum-sha256')).toBe(CHECKSUM);
       expect(request.headers.get('x-amz-meta-test')).toBe('additional');
       expect(await request.text()).toBe('abc');
+
       if (params.key === 'second') {
         await gate.promise;
       }
+
       return new HttpResponse();
     }),
   );
@@ -114,6 +120,7 @@ it('순차 예약과 PUT 동안 중복 실행을 막고 원본과 서명 정보�
   );
   expect(result.current.isPending).toBe(true);
   await expect(result.current.mutateAsync(files)).rejects.toThrow('시작할 수 없어요');
+
   for (const { state } of client.getMutationCache().getAll()) {
     expect(state.variables).toBeUndefined();
     expect(state.data).toBeUndefined();
@@ -144,6 +151,7 @@ it('부분 실패 뒤 유효한 참조를 재사용하고 순서 변경과 예�
     http.post(RESERVE, () => HttpResponse.json(reservation(String(++count)), { status: 201 })),
     http.put(PUT, ({ params }) => {
       puts.push(String(params.key));
+
       return new HttpResponse(null, { status: params.key === '2' ? 403 : 200 });
     }),
   );
@@ -216,6 +224,7 @@ it('별도 설정 없이 예약 응답의 HTTPS 주소로 서명 헤더만 전�
       expect(request.headers.get('x-amz-checksum-sha256')).toBe(CHECKSUM);
       expect(request.credentials).toBe('omit');
       put();
+
       return new HttpResponse();
     }),
   );
@@ -241,12 +250,14 @@ it.each(['편집 종료', '계정 전환'])(
       http.put(PUT, async ({ request }) => {
         signal = request.signal;
         await gate.promise;
+
         return new HttpResponse();
       }),
     );
     const { result, unmount, client } = mount();
     const pending = result.current.mutateAsync([photo('a'), photo('b')]).catch(() => null);
     await waitFor(() => expect(signal?.aborted).toBe(false));
+
     if (action === '편집 종료') {
       unmount();
     } else {

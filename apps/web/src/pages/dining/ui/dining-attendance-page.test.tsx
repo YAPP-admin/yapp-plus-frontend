@@ -50,6 +50,7 @@ function mount(
       </SnackbarProvider>
     </QueryClientProvider>,
   );
+
   return { client, dining, events };
 }
 afterEach(() => {
@@ -67,6 +68,7 @@ it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
     const save = vi.fn<({ request }: { request: Request }) => Promise<Response>>(
       async ({ request }) => {
         expect(await request.json()).toEqual({ response: choice });
+
         return HttpResponse.json({ response: choice, respondedAt: new Date().toISOString() });
       },
     );
@@ -179,6 +181,7 @@ it('저장 중에는 선택과 중복 제출을 막고 성공은 한 번만 알�
   });
   const save = vi.fn<() => Promise<Response>>(async () => {
     await gate;
+
     return HttpResponse.json({ response: 'NOT_ATTENDING', respondedAt: new Date().toISOString() });
   });
   server.use(http.put(`${apiBaseUrl}/api/afterparties/42/response`, save));
@@ -200,6 +203,7 @@ it('저장 요청 중 계정이 바뀌면 이전 응답을 새 계정에 기록�
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/42/response`, () => {
       client.setQueryData(nativeSessionQueryKey, { status: 'SIGNED_IN', session: { userId: 2 } });
+
       return HttpResponse.json({ respondedAt: null });
     }),
   );

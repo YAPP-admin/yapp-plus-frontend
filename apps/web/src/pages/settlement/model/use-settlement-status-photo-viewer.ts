@@ -7,6 +7,7 @@ export function useSettlementStatusPhotoViewer(): ImageViewerNavigation {
   const activity = useActivity();
   const params = useActivityParams<'SettlementStatus'>();
   const flow = useStepFlow('SettlementStatus');
+
   return {
     imageId: activity.isActive ? (params.imageId ?? null) : null,
     onSelect: (imageId) => {

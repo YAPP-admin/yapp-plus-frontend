@@ -46,6 +46,7 @@ export function MyPage() {
       }),
     ]);
   };
+
   return (
     <ScreenPullToRefresh disabled={!canQuery} onRefresh={handleRefresh}>
       <MyContent canQuery={canQuery} isNative={isNative} />
@@ -169,5 +170,6 @@ function ScoreContent() {
   const query = useSuspenseQuery(memberScoreQueryOptions(apiOptions));
   useThrowQueryError(query);
   const { data } = query;
+
   return <ScoreSummary score={data.status === 'available' ? data.score : undefined} />;
 }

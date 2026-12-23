@@ -41,6 +41,7 @@ function setup(items: readonly MoimListItem[] = ITEMS) {
     onFilterChange: vi.fn<Props['onFilterChange']>(),
   };
   const view = render(<MoimListPage items={items} filter="all" {...actions} />);
+
   return { ...view, actions, user: userEvent.setup() };
 }
 
@@ -98,6 +99,7 @@ it('이미지가 실패하면 자리 크기를 유지하고 이미지가 바뀌�
   const { rerender } = setup([STUDY]);
   const image = screen.getByRole('button', { name: /논문 읽기/ }).querySelector('img');
   expect(image).not.toBeNull();
+
   if (!image) {
     throw new Error('이미지가 없습니다.');
   }

@@ -28,6 +28,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   useQuery: () => state.generation,
   useSuspenseQuery: () => {
     state.galleryCalls += 1;
+
     return state.gallery;
   },
   useQueryClient: () => ({
@@ -59,10 +60,12 @@ vi.mock('@/features/team-attendance', () => ({
     if (state.weekError) {
       throw state.weekError;
     }
+
     return { sessionId: state.currentSessionId, error: null, refetch };
   },
   useTeamAttendancePhotoUrls: (photos: unknown[]) => {
     state.photos = photos;
+
     return {
       getImageUrl: (photo: { imageUrl: string | null }) => photo.imageUrl,
       onImageError: vi.fn<() => void>(),

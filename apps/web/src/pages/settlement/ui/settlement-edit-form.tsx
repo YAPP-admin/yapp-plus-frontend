@@ -65,6 +65,7 @@ export function SettlementEditForm({
     select: (response: unknown) => EDIT_DETAIL.parse(response),
     refetchOnMount: false,
   });
+
   // 초안과 revision은 편집 시작 시점으로 고정해 재조회가 사용자의 입력 기준을 바꾸지 않게 합니다.
   const [original] = useState(data);
   const [generationId, setGenerationId] = useState<number | null>(null);
@@ -98,6 +99,7 @@ export function SettlementEditForm({
       ...files.map((file) => ({ id: crypto.randomUUID(), file, status: 'pending' as const })),
     ]),
   );
+
   return (
     <draft.form.Subscribe
       selector={(state) => ({

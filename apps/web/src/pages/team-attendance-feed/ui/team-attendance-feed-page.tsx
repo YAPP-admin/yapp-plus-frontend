@@ -37,6 +37,7 @@ const ERROR_TITLES: Readonly<Partial<Record<number, string>>> = {
 /** 직접 진입과 목록에서 선택한 사진의 위치를 복원합니다. 뷰어 이력은 호출자가 소유합니다. */
 export function TeamAttendanceFeedPage(props: Props) {
   const { apiOptions, canQuery } = useTeamAttendanceGalleryAccess();
+
   return (
     <VStack height="100%" minHeight="0" bg="bg.layerBasement">
       {canQuery ? (
@@ -105,6 +106,7 @@ function FeedError({ error, onRetry }: { error: unknown; onRetry: () => void }) 
   const errorTitle =
     (error instanceof ApiError ? ERROR_TITLES[error.status] : undefined) ??
     '사진을 불러오지 못했어요';
+
   return <ErrorState variant="page" title={errorTitle} onRetry={onRetry} />;
 }
 
@@ -125,6 +127,7 @@ function FeedContent({
   apiOptions,
 }: Props & { apiOptions: ReturnType<typeof useTeamAttendanceGalleryAccess>['apiOptions'] }) {
   const query = useSuspenseQuery(read1Options({ ...apiOptions, path: { sessionId } }));
+
   // 캐시가 있는 재조회가 실패하면 사진을 지우고 열린 뷰어의 이력을 닫습니다.
   const photos = query.error ? [] : query.data.items;
   const { getImageUrl, onImageError, onImageLoad, retryImages, imageRefreshFailed } =
@@ -132,6 +135,7 @@ function FeedContent({
   const scrolledRef = useRef(false);
   const visiblePhotos = photos.flatMap((photo) => {
     const src = getImageUrl(photo);
+
     return src ? [{ photo, src }] : [];
   });
   const items = visiblePhotos.map(({ photo, src }) => ({
@@ -147,9 +151,11 @@ function FeedContent({
     scrolledRef.current = true;
     card.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
+
   if (query.error instanceof Error && isAuthenticationError(query.error)) {
     throw query.error;
   }
+
   return (
     <ScreenPullToRefresh
       disabled={navigation.imageId !== null}

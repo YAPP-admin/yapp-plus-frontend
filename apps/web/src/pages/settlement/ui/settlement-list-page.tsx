@@ -23,6 +23,7 @@ export function SettlementListPage({
   children,
 }: {
   emptyMessage?: string;
+
   /** 초기 조회 실패 시 목록·빈 결과 대신 표시하며 헤더·탭·필터는 유지합니다. */
   errorFallback?: ReactNode;
   children?: ReactNode;
@@ -41,6 +42,7 @@ export function SettlementListPage({
   const hasUnpaid = getSettlementListRows(entries, userId, 'send').some((row) => !row.completed);
   const pendingTone = selection.tab === 'send' ? 'critical' : 'brand';
   const completedTone = selection.tab === 'send' ? 'positive' : 'neutral';
+
   return (
     <Box as="main" className={`${page} ${styles.page}`}>
       <Grid as="header" className={header}>

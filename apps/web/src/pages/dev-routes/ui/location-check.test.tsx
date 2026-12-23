@@ -16,6 +16,7 @@ const bridge = vi.hoisted(() => ({
   openAppSettings: vi.fn<() => Promise<void>>(),
 }));
 vi.mock('@yapp-plus/app-bridge/web', () => bridge);
+
 // 위치 도구의 수명만 검증하며 탐색은 Stackflow 통합 테스트에서 확인합니다.
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({
@@ -48,6 +49,7 @@ const deferred = <T,>() => {
   const promise = new Promise<T>((yes) => {
     resolve = yes;
   });
+
   return { promise, resolve };
 };
 const setup = (active?: boolean) => {
@@ -58,6 +60,7 @@ const setup = (active?: boolean) => {
     </QueryClientProvider>
   );
   const result = render(view(active));
+
   return { ...result, client, setActive: (isActive: boolean) => result.rerender(view(isActive)) };
 };
 
@@ -76,6 +79,7 @@ describe('위치 개발 도구', () => {
     bridge.isNativeLocationEnvironment.mockReturnValue(false);
     setup();
     expect(screen.getByText('YAPP+ 앱에서 이용해 주세요.')).toBeVisible();
+
     for (const button of screen.getAllByRole('button')) {
       expect(button).toBeDisabled();
     }
@@ -91,6 +95,7 @@ describe('위치 개발 도구', () => {
     await user.dblClick(screen.getByRole('button', { name: '현재 위치 요청' }));
     expect(bridge.requestCurrentLocation).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('status')).toHaveTextContent('요청 처리 중');
+
     for (const button of screen.getAllByRole('button')) {
       expect(button).toBeDisabled();
     }
@@ -100,6 +105,7 @@ describe('위치 개발 도구', () => {
     });
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('위치 수신 성공'));
     expect(screen.getByRole('status')).toHaveTextContent('대략적인 위치');
+
     for (const value of ['37.123456', '127.654321', '123456789']) {
       expect(container.textContent).not.toContain(value);
       expect(

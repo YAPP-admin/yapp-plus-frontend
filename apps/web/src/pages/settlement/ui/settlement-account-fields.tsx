@@ -18,6 +18,7 @@ export function SettlementAccountFields({
   disabled?: boolean;
 }) {
   const { form } = draft;
+
   return (
     <VStack asChild gap="x2" minWidth="0" p="0" m="0">
       <fieldset disabled={disabled} className={styles.section}>

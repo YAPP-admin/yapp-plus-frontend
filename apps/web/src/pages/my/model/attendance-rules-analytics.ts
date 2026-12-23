@@ -14,6 +14,7 @@ function createAttendanceRulesViewedEvent(): AttendanceRulesViewedEvent {
 /** Dialog의 onOpenChange에 연결해 열릴 때마다 한 번 기록합니다. */
 export function useAttendanceRulesAnalytics() {
   const client = useQueryClient();
+
   return (open: boolean) => {
     if (open) {
       captureAnalyticsEvent(client, createAttendanceRulesViewedEvent());

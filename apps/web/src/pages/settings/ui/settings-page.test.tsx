@@ -45,6 +45,7 @@ function renderSettingsPage(failCapture = false) {
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(queryClient, (event) => {
     events.push(event);
+
     if (failCapture) {
       throw new Error('전송 실패');
     }
@@ -54,6 +55,7 @@ function renderSettingsPage(failCapture = false) {
       <SettingsPage />
     </QueryClientProvider>,
   );
+
   return events;
 }
 
@@ -148,6 +150,7 @@ describe('SettingsPage', () => {
     const dialogConfirmBtns = screen.getAllByRole('button', { name: '로그아웃' });
     const confirmBtn = dialogConfirmBtns[dialogConfirmBtns.length - 1];
     expect(confirmBtn).toBeDefined();
+
     if (confirmBtn) {
       await user.click(confirmBtn);
     }

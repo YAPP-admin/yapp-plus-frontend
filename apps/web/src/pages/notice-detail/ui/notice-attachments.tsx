@@ -29,6 +29,7 @@ export function NoticeAttachments({
 }) {
   const reducedMotion = useReducedMotion();
   const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({});
+
   if (!images.length) {
     return null;
   }
@@ -61,6 +62,7 @@ export function NoticeAttachments({
               className={attachmentSurface}
               onLoadCapture={(event) => {
                 const imageElement = event.target;
+
                 if (imageElement instanceof HTMLImageElement && imageElement.naturalHeight > 0) {
                   const ratio = imageElement.naturalWidth / imageElement.naturalHeight;
                   onAspectRatio?.(image.imageKey, ratio);

@@ -26,6 +26,7 @@ export function SettlementStatusPage({
   const canQuery =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
+
   return (
     <VStack as="main" width="full" maxWidth="480px" mx="auto" minHeight="100%" bg="bg.layerDefault">
       {(!validIds || !canQuery) && <SettlementStatusHeader />}

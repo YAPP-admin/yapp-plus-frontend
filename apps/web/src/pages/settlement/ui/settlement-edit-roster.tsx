@@ -57,6 +57,7 @@ export function SettlementEditRoster({
   );
   const previous: SettlementCandidate[] = (recipients.data ?? []).flatMap((member) => {
     const userId = member.userId;
+
     return userId !== undefined && Number.isSafeInteger(userId) && userId > 0
       ? [
           {
@@ -78,6 +79,7 @@ export function SettlementEditRoster({
   const missing = selectedIds.filter(
     (id) => !combined.some((member) => member.userId === id),
   ).length;
+
   return (
     <>
       {missing > 0 && (

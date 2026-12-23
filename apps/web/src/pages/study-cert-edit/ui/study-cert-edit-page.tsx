@@ -24,13 +24,17 @@ type Props = {
   >;
   weeks: readonly StudyCertWeekOption[];
   requirements: MoimPostRequirements;
+
   /** 실제 저장이 연결되기 전에는 초안 편집만 허용합니다. */
   onSubmit?: (submission: StudyCertEditSubmission) => void;
   onCancel: () => void;
+
   /** 요청 중 입력과 중복 제출을 제한합니다. */
   pending?: boolean;
+
   /** 저장 결과를 확인할 때까지 재제출을 제한합니다. */
   blocked?: boolean;
+
   /** 저장 실패 안내를 초안과 함께 표시합니다. */
   error?: string;
 };
@@ -66,9 +70,11 @@ function EditForm({
     !errors.photos &&
     !errors.body;
   let submitLabel = onSubmit ? '수정 완료' : '저장 준비 중';
+
   if (pending) {
     submitLabel = '저장 중';
   }
+
   return (
     <StudyCertForm
       title="인증 수정"

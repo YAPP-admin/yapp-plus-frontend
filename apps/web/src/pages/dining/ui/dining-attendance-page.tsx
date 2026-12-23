@@ -34,6 +34,7 @@ export function DiningAttendanceSheet({
 }: DiningAttendanceSheetProps) {
   const titleId = useId();
   const descriptionId = useId();
+
   return (
     <BottomSheetRoot {...props}>
       <BottomSheetContent
@@ -91,6 +92,7 @@ function DiningAttendanceContent({
   const query = useDiningDetail(diningId);
   const dining = query.data;
   const canRespond = isDiningSurveyOpen(dining, query.dataUpdatedAt);
+
   return canRespond ? (
     <DiningResponseForm
       key={diningId}
