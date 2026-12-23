@@ -1,12 +1,13 @@
 /** 홈 조회 시 한국 일요일부터 토요일까지 팀 세션 주간을 판정합니다. */
 import type * as Auth from '@/features/auth';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { find3QueryKey, find6QueryKey, find9QueryKey } from '@yapp-plus/api/generated';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { profileFixture } from '@/mocks/member-profile-handlers';
 import { currentWeekFixture, scheduleFixture } from '@/mocks/session-handlers';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
+import { currentWeekQueryOptions } from '@/features/team-attendance';
 import { HomeTeamAttendanceBanner } from './home-team-attendance-banner';
 
 const auth = vi.hoisted(() => ({ phase: 'SIGNED_IN' as 'SIGNED_IN' | 'BROWSER' }));
@@ -20,6 +21,11 @@ vi.mock('@/app/navigation/activity-link', () => ({
     <a href="/team-attendance/proofs">{children}</a>
   ),
 }));
+
+function TestBanner() {
+  const week = useQuery(currentWeekQueryOptions());
+  return <HomeTeamAttendanceBanner week={week} />;
+}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -35,7 +41,7 @@ function renderBanner(date: string) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
   client.setQueryData(find3QueryKey(), profileFixture);
   client.setQueryData(find9QueryKey(), scheduleFixture);
-  const week = {
+  const weekFixture = {
     ...currentWeekFixture,
     session: {
       ...currentWeekFixture.session,
@@ -44,11 +50,11 @@ function renderBanner(date: string) {
       endDate: date,
     },
   };
-  client.setQueryData(find6QueryKey(), week);
+  client.setQueryData(find6QueryKey(), weekFixture);
   const banner = (active: boolean) => (
     <QueryClientProvider client={client}>
       <ScreenActiveContext value={active}>
-        <HomeTeamAttendanceBanner />
+        <TestBanner />
       </ScreenActiveContext>
     </QueryClientProvider>
   );
@@ -57,7 +63,7 @@ function renderBanner(date: string) {
     setActive: (active: boolean) => rerender(banner(active)),
     refreshWeek: () =>
       client.setQueryData(find6QueryKey(), {
-        ...week,
+        ...weekFixture,
         weekStartDate: '2026-11-08',
         weekEndDate: '2026-11-14',
       }),
@@ -108,7 +114,7 @@ it('정적 화면과 미인증 브라우저에서는 팀 세션이 있어도 프
     });
     const { unmount } = render(
       <QueryClientProvider client={client}>
-        <HomeTeamAttendanceBanner />
+        <TestBanner />
       </QueryClientProvider>,
     );
     expect(client.getQueryState(find3QueryKey())).toBeUndefined();

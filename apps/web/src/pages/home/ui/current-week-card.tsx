@@ -4,7 +4,6 @@ import { useTeamPhotoViewer } from '../model/use-team-photo-viewer';
 import { useHomeExposure } from '../model/use-home-exposure';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import { staticContentEnabled } from '@/features/static-content';
-import { useRefetchOnScreenReturn, useScreenActiveContext } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
@@ -23,12 +22,7 @@ import { useStartupContent } from '@/shared/lib/monitoring/startup-content';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { useNativeAuthSession } from '@/features/auth';
-import {
-  formatKoreanTime,
-  koreanDateString,
-  koreanTimestamp,
-  nextKoreanMidnight,
-} from '@/shared/lib/korean-date-time';
+import { formatKoreanTime, koreanDateString, koreanTimestamp } from '@/shared/lib/korean-date-time';
 import { getSessionMapUrl } from '../model/session-map';
 import { getSessionTitle, getSessionVenue } from '../model/session-label';
 import { currentWeekQueryOptions } from '../model/current-week-query';
@@ -162,16 +156,7 @@ function CurrentWeekError({ resetErrorBoundary }: FallbackProps) {
 
 function CurrentWeekContent() {
   const { apiOptions } = useNativeAuthSession();
-  const active = useScreenActiveContext();
-  const query = useSuspenseQuery({
-    ...currentWeekQueryOptions(apiOptions),
-    refetchOnMount: (cachedQuery) =>
-      cachedQuery.state.data && nextKoreanMidnight(cachedQuery.state.data.weekEndDate) <= Date.now()
-        ? 'always'
-        : true,
-    refetchOnWindowFocus: active ? 'always' : false,
-  });
-  useRefetchOnScreenReturn(query, 'always');
+  const query = useSuspenseQuery(currentWeekQueryOptions(apiOptions));
   useThrowQueryError(query);
   useStartupContent('ready');
   const { data, dataUpdatedAt } = query;
@@ -346,7 +331,7 @@ function SessionAttendanceAction({
 
   return (
     <LocalErrorBoundary
-      resetKeys={[session.sessionId]}
+      resetKeys={[session.sessionId, now]}
       fallbackRender={renderTeamAttendancePhotoError}
     >
       <Suspense fallback={<TeamAttendancePhotoLoading />}>

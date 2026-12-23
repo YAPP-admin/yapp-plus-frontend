@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Text } from '@yapp-plus/ui';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { useNativeAuthSession } from '@/features/auth';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useErrorBoundaryPolicy } from '@/shared/ui/error-boundary-policy';
 import { useHomeDiningAnalytics } from '../model/home-dining-analytics';
 import { homeDiningQueryOptions } from '../model/home-dining-query';
@@ -23,12 +22,8 @@ function HomeDiningBannerContent() {
   const { apiOptions } = useNativeAuthSession();
   const { shouldRethrow } = useErrorBoundaryPolicy();
   const query = useQuery({ ...homeDiningQueryOptions(apiOptions), throwOnError: shouldRethrow });
-  // 보조 배너의 일반 오류는 숨기되 인증 오류는 상위로 전달하고, 실패한 조회는 복귀 때 재시도합니다.
-  useRefetchOnScreenReturn(query, query.isError ? 'always' : 'stale');
   // Android와 동일하게 응답 여부·마감 임박순 정렬 없이 첫 페이지에서 고릅니다.
-  const dining = query.isError
-    ? undefined
-    : query.data?.find((item) => Date.parse(item.deadline) > query.dataUpdatedAt);
+  const dining = query.data?.find((item) => Date.parse(item.deadline) > query.dataUpdatedAt);
   const analytics = useHomeDiningAnalytics(dining);
   return dining ? (
     <DiningBannerLink
