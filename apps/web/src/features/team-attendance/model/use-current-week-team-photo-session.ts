@@ -17,7 +17,7 @@ export function useCurrentWeekTeamPhotoSession() {
   const session = week.data.session;
   const weekEnd = week.data.weekEndDate;
   const startsAt =
-    session?.type === 'TEAM' && session.date === weekEnd
+    session?.type === 'TEAM' && session.date >= week.data.weekStartDate && session.date <= weekEnd
       ? koreanTimestamp(session.date, session.startTime)
       : null;
 
