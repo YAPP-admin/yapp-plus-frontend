@@ -21,7 +21,6 @@ import {
 import { diningPageResponseSchema } from '@/features/dining';
 import { useNativeAuthSession } from '@/features/auth';
 import { shouldThrowQueryError, useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useErrorBoundaryPolicy } from '@/shared/ui/error-boundary-policy';
 import type { SettlementListEntry, SettlementListSelection } from './settlement-list';
 
 const WEEKDAY = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'short' });
@@ -47,7 +46,6 @@ const SUMMARY = zSettlementSummaryResponse.extend({
 /** 불러온 뒤풀이의 전체 정산과 정산자 요약을 화면에 연결합니다. */
 export function useSettlementList(tab: SettlementListSelection['tab']) {
   const { apiOptions } = useNativeAuthSession();
-  const { shouldRethrow } = useErrorBoundaryPolicy();
   const client = useQueryClient();
   const profile = useSuspenseQuery({
     ...find3Options(apiOptions),
@@ -95,14 +93,7 @@ export function useSettlementList(tab: SettlementListSelection['tab']) {
     select: (data: unknown) => SUMMARY.parse(data),
   }));
   const summaries = useQueries({ queries: ownedOptions });
-  const groupFailure = groups.find((query) => shouldThrowQueryError(query, shouldRethrow));
-  useThrowQueryError({ error: groupFailure?.error, isFetching: false, data: groupFailure?.data });
-  const summaryFailure = summaries.find((query) => shouldThrowQueryError(query, shouldRethrow));
-  useThrowQueryError({
-    error: summaryFailure && shouldRethrow(summaryFailure.error) ? summaryFailure.error : null,
-    isFetching: false,
-    data: undefined,
-  });
+  useThrowQueryError(groups);
   const summaryByRow = new Map(ownedRows.map((row, index) => [row, summaries[index]?.data]));
 
   async function refresh() {
@@ -138,7 +129,7 @@ export function useSettlementList(tab: SettlementListSelection['tab']) {
     userId: profile.data,
     entries,
     summaryLoading: summaries.some((query) => query.isPending),
-    summaryFailed: summaryFailure !== undefined,
+    summaryFailed: summaries.some((query) => shouldThrowQueryError(query)),
     retrySummaries: () =>
       Promise.all(summaries.filter((query) => query.isError).map((query) => query.refetch())),
   };

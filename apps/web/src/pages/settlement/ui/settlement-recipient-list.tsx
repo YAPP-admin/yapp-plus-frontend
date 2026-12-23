@@ -1,43 +1,63 @@
 /** 상태별 수금 명단과 오류·빈 목록·추가 조회를 표시합니다. */
+import { Suspense } from 'react';
+import type { FallbackProps } from 'react-error-boundary';
+import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import { ApiError } from '@yapp-plus/api';
 import { POSITION_LABELS } from '@/shared/lib/position-label';
 import { Avatar, Box, HStack, Skeleton, VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import { ErrorState } from '@/shared/ui/error-state';
+import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
-import { useSettlementRecipients } from '../model/use-settlement-status';
+import { useSettlementRecipientOptions } from '../model/use-settlement-status';
 import { SettlementStatusSkeleton } from './settlement-status-skeleton';
 import * as statusStyles from './settlement-status-page.css';
 
-/** 요약의 1인 금액을 표시하며 명단을 별도로 조회·페이지네이션합니다. */
-export function SettlementRecipientList({
-  diningId,
-  settlementId,
-  paymentStatus,
-  perPersonAmount,
-  completed,
-}: {
+type SettlementRecipientListProps = {
   diningId: number;
   settlementId: number;
   paymentStatus: 'PAID' | 'UNPAID';
   perPersonAmount: number;
   completed: boolean;
-}) {
+};
+
+/** 명단의 초기 로딩과 오류만 해당 영역에서 처리합니다. */
+export function SettlementRecipientList(props: SettlementRecipientListProps) {
+  return (
+    <LocalErrorBoundary resetKeys={[props.paymentStatus]} fallbackRender={renderRecipientError}>
+      <Suspense fallback={<SettlementStatusSkeleton label="납부 명단을 불러오고 있어요." />}>
+        <SettlementRecipientListContent {...props} />
+      </Suspense>
+    </LocalErrorBoundary>
+  );
+}
+
+function renderRecipientError({ error, resetErrorBoundary }: FallbackProps) {
+  return (
+    <ErrorState
+      variant="section"
+      title="명단을 불러오지 못했어요."
+      description={
+        error instanceof ApiError && error.status === 403 ? '정산자만 확인할 수 있어요.' : undefined
+      }
+      retryLabel="명단 다시 시도"
+      onRetry={resetErrorBoundary}
+    />
+  );
+}
+
+function SettlementRecipientListContent({
+  diningId,
+  settlementId,
+  paymentStatus,
+  perPersonAmount,
+  completed,
+}: SettlementRecipientListProps) {
   const emptyMessage =
     paymentStatus === 'PAID' ? '송금 완료한 사람이 없어요.' : '미송금한 사람이 없어요.';
-  const recipientsQuery = useSettlementRecipients(diningId, settlementId, paymentStatus);
-  if (recipientsQuery.isPending) {
-    return <SettlementStatusSkeleton />;
-  }
-  if (recipientsQuery.isError && recipientsQuery.data === undefined) {
-    return (
-      <ErrorState
-        variant="section"
-        title="명단을 불러오지 못했어요."
-        retryLabel="명단 다시 시도"
-        onRetry={() => void recipientsQuery.refetch()}
-      />
-    );
-  }
+  const recipientsQuery = useSuspenseInfiniteQuery(
+    useSettlementRecipientOptions(diningId, settlementId, paymentStatus),
+  );
   return (
     <>
       {recipientsQuery.isFetchNextPageError && (
@@ -50,7 +70,7 @@ export function SettlementRecipientList({
           </ActionButton>
         </Box>
       )}
-      {recipientsQuery.data?.length === 0 &&
+      {recipientsQuery.data.length === 0 &&
         !recipientsQuery.hasNextPage &&
         !recipientsQuery.isFetchNextPageError && (
           <Text as="p" className={statusStyles.empty}>
@@ -58,7 +78,7 @@ export function SettlementRecipientList({
           </Text>
         )}
       <VStack as="ul" gap="x3" m="0" p="0" className={statusStyles.list}>
-        {recipientsQuery.data?.map((recipient) => (
+        {recipientsQuery.data.map((recipient) => (
           <HStack as="li" key={recipient.recipientId} align="center" gap="x3" minHeight="42px">
             <Avatar.Root key={recipient.position} size="42">
               <Avatar.Image src={getPositionProfileImage(recipient.position)} alt="" />

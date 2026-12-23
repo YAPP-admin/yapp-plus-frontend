@@ -129,21 +129,24 @@ it('재조회에서 인증 오류 401이 발생하면 기존 현황을 숨긴다
   expect(screen.queryByText('120,000원 남았어요')).toBeNull();
 });
 
-it('정산 요약 재조회가 403이어도 마지막 성공 데이터를 유지한다', async () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  mount('4', '5', client);
-  await screen.findByText('회원 12');
-  server.use(
-    http.get(
-      `${apiBaseUrl}/api/afterparties/4/settlements/5/summary`,
-      () => new HttpResponse(null, { status: 403 }),
-    ),
-  );
-  await act(() => client.invalidateQueries());
-  expect(screen.getByText('120,000원 남았어요')).toBeVisible();
-  expect(screen.getByText('회원 12')).toBeVisible();
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-});
+it.each(['summary', 'recipients'])(
+  '%s 재조회가 403이어도 마지막 성공 데이터를 유지한다',
+  async (endpoint) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mount('4', '5', client);
+    await screen.findByText('회원 12');
+    server.use(
+      http.get(
+        `${apiBaseUrl}/api/afterparties/4/settlements/5/${endpoint}`,
+        () => new HttpResponse(null, { status: 403 }),
+      ),
+    );
+    await act(() => client.invalidateQueries());
+    expect(screen.getByText('120,000원 남았어요')).toBeVisible();
+    expect(screen.getByText('회원 12')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  },
+);
 
 it('전원 완료 시 잔액 0과 완료 안내를 표시한다', async () => {
   mount('3', '6');
@@ -189,6 +192,29 @@ it('명단 오류는 요약을 유지하고 다시 시도할 수 있다', async 
   server.resetHandlers();
   await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
   expect(await screen.findByText('회원 12')).toBeVisible();
+});
+
+it('송금 완료 명단의 최초 403은 선택한 탭과 수금 요약을 유지한다', async () => {
+  const { user } = mount();
+  await screen.findByText('회원 12');
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/afterparties/4/settlements/5/recipients`,
+      () => new HttpResponse(null, { status: 403 }),
+    ),
+  );
+  const paidTab = screen.getByRole('tab', { name: '송금 완료 19' });
+  await user.click(paidTab);
+
+  expect(await screen.findByRole('heading', { name: '명단을 불러오지 못했어요.' })).toBeVisible();
+  expect(screen.getByText('정산자만 확인할 수 있어요.')).toBeVisible();
+  expect(paidTab).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText('120,000원 남았어요')).toBeVisible();
+
+  server.resetHandlers();
+  await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
+  expect(await screen.findByText('회원 19')).toBeVisible();
+  expect(paidTab).toHaveAttribute('aria-selected', 'true');
 });
 
 it('정산자 권한 오류는 완료 화면으로 표시하지 않는다', async () => {

@@ -3,7 +3,7 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 import { detail5Options } from '@yapp-plus/api/generated';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useState } from 'react';
@@ -306,45 +306,75 @@ it('조사 마감 직후 상세에서 정산 작성을 제공한다', async () =
   expect(screen.getByRole('link', { name: '정산 추가하기' })).toBeVisible();
 });
 
-it('정산자의 myAmount가 0이어도 요약의 인당 금액을 표시한다', async () => {
-  server.use(
-    http.get(`${apiBaseUrl}/api/afterparties/3/settlements`, () =>
-      HttpResponse.json({
-        items: [
-          {
-            settlementId: 9,
-            afterpartyId: 3,
-            creatorName: '김야뿌',
-            creatorUserId: 1,
-            participantCount: 3,
-            myAmount: 0,
-            isMe: true,
-            paymentStatus: null,
-            bank: null,
-            accountNumber: null,
-            accountHolder: null,
-          },
-        ],
-        nextCursor: null,
-      }),
-    ),
-    http.get(`${apiBaseUrl}/api/afterparties/3/settlements/9/summary`, () =>
-      HttpResponse.json({ perPersonAmount: 333, debtorCount: 2, paidCount: 0 }),
-    ),
-  );
+it('정산이 열린 상세에서 최초 정산 목록 오류는 페이지 경계로 전달되고 다시 시도할 수 있다', async () => {
+  const settlements = vi
+    .fn<() => Response>()
+    .mockReturnValueOnce(new HttpResponse(null, { status: 503 }))
+    .mockImplementation(() => HttpResponse.json({ items: [], nextCursor: null }));
+  server.use(http.get(`${apiBaseUrl}/api/afterparties/3/settlements`, settlements));
+
   mount(<DiningDetailPage diningId="3" />);
-  expect(await screen.findByText('김야뿌님 정산')).toBeVisible();
-  expect(screen.getByText('333원')).toBeVisible();
-  server.use(
-    http.get(`${apiBaseUrl}/api/afterparties/3/settlements/9/summary`, () =>
-      HttpResponse.json({ perPersonAmount: 500, debtorCount: 2, paidCount: 0 }),
-    ),
-  );
-  pullToRefresh(screen.getByText('김야뿌님 정산'));
-  expect(await screen.findByText('500원')).toBeVisible();
-  expect(screen.getByText('총 3명')).toBeVisible();
-  expect(screen.getByText('계산한 사람이 정산을 요청할 수 있어요.')).toBeVisible();
+
+  expect(await screen.findByText('뒤풀이 정보를 불러오지 못했어요.')).toBeVisible();
+  expect(screen.queryByRole('link', { name: '정산 추가하기' })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(await screen.findByRole('link', { name: '정산 추가하기' })).toBeVisible();
+  expect(settlements).toHaveBeenCalledTimes(2);
 });
+
+it.each([1, 3])(
+  '뒤풀이 %i의 정산 금액을 갱신하고 이후 403이면 마지막 성공 금액을 유지한다',
+  async (diningId) => {
+    const settlementsUrl = `${apiBaseUrl}/api/afterparties/${diningId}/settlements`;
+    const summaryUrl = `${settlementsUrl}/9/summary`;
+    server.use(
+      http.get(settlementsUrl, () =>
+        HttpResponse.json({
+          items: [
+            {
+              settlementId: 9,
+              afterpartyId: diningId,
+              creatorName: '김야뿌',
+              creatorUserId: 1,
+              participantCount: 3,
+              myAmount: 0,
+              isMe: true,
+              paymentStatus: null,
+              bank: null,
+              accountNumber: null,
+              accountHolder: null,
+            },
+          ],
+          nextCursor: null,
+        }),
+      ),
+      http.get(summaryUrl, () =>
+        HttpResponse.json({ perPersonAmount: 333, debtorCount: 2, paidCount: 0 }),
+      ),
+    );
+    mount(<DiningDetailPage diningId={String(diningId)} />);
+    expect(await screen.findByText('김야뿌님 정산')).toBeVisible();
+    expect(screen.getByText('333원')).toBeVisible();
+    server.use(
+      http.get(summaryUrl, () =>
+        HttpResponse.json({ perPersonAmount: 500, debtorCount: 2, paidCount: 0 }),
+      ),
+    );
+    pullToRefresh(screen.getByText('김야뿌님 정산'));
+    expect(await screen.findByText('500원')).toBeVisible();
+    expect(screen.getByText('총 3명')).toBeVisible();
+    expect(screen.queryByText('계산한 사람이 정산을 요청할 수 있어요.') !== null).toBe(
+      diningId === 3,
+    );
+
+    const denied = vi.fn<() => Response>(() => new HttpResponse(null, { status: 403 }));
+    server.use(http.get(summaryUrl, denied));
+    pullToRefresh(screen.getByText('김야뿌님 정산'));
+    await waitFor(() => expect(denied).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('500원')).toBeVisible();
+    expect(screen.queryByText('뒤풀이 정보를 불러오지 못했어요.')).not.toBeInTheDocument();
+  },
+);
 
 it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
   '미응답 상세에서 %s를 저장하고 재진입하면 결과를 조회한다',
@@ -602,17 +632,65 @@ it('투표 중 정산이 없으면 참석 여부만 표시한다', async () => {
   expect(screen.queryByRole('link', { name: '정산 추가하기' })).not.toBeInTheDocument();
 });
 
-it('투표 중 기존 정산 조회가 실패해도 참석 응답을 선택할 수 있다', async () => {
+it('투표 중 정산 목록이 로딩되어도 참석 응답을 먼저 입력할 수 있다', async () => {
+  let releaseSettlements: (() => void) | undefined;
+  const settlementsReady = new Promise<void>((resolve) => {
+    releaseSettlements = resolve;
+  });
   server.use(
-    http.get(
-      `${apiBaseUrl}/api/afterparties/1/settlements`,
-      () => new HttpResponse(null, { status: 503 }),
-    ),
+    http.get(`${apiBaseUrl}/api/afterparties/1/settlements`, async () => {
+      await settlementsReady;
+      return HttpResponse.json({ items: [], nextCursor: null });
+    }),
   );
-  mount(<DiningDetailPage diningId="1" />);
+  const { client } = mount(<DiningDetailPage diningId="1" />);
+  try {
+    await userEvent.click(await screen.findByRole('radio', { name: '참석' }));
+    expect(screen.getByRole('button', { name: '제출하기' })).toBeEnabled();
+    expect(client.isFetching()).toBe(1);
+  } finally {
+    releaseSettlements?.();
+  }
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(screen.getByRole('radio', { name: '참석' })).toBeChecked();
+});
+
+it('투표 중 정산 최초 실패는 정산 영역의 다시 시도로 복구한다', async () => {
+  let title = '세션 뒤풀이';
+  const settlements = vi
+    .fn<() => Response>()
+    .mockReturnValueOnce(new HttpResponse(null, { status: 503 }))
+    .mockImplementation(() => HttpResponse.json({ items: [], nextCursor: null }));
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+      HttpResponse.json({
+        ...item,
+        title,
+        content: '안내',
+        response: 'UNANSWERED',
+        attendingCount: null,
+        deadline: '2099-11-30T12:00:00Z',
+      }),
+    ),
+    http.get(`${apiBaseUrl}/api/afterparties/42/settlements`, settlements),
+  );
+  mount(<DiningDetailPage diningId="42" />);
   expect(await screen.findByText('정산 내역을 불러오지 못했어요.')).toBeVisible();
   await userEvent.click(screen.getByRole('radio', { name: '참석' }));
   expect(screen.getByRole('button', { name: '제출하기' })).toBeEnabled();
+
+  title = '갱신된 뒤풀이';
+  pullToRefresh(screen.getByRole('heading', { name: '세션 뒤풀이' }));
+  expect(await screen.findByRole('heading', { name: title })).toBeVisible();
+  expect(settlements).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('정산 내역을 불러오지 못했어요.')).toBeVisible();
+
+  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await waitFor(() => {
+    expect(settlements).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('정산 내역을 불러오지 못했어요.')).not.toBeInTheDocument();
+  });
+  expect(screen.getByRole('radio', { name: '참석' })).toBeChecked();
 });
 
 it('투표가 다시 열리면 참석 여부 아래에 기존 정산만 표시한다', async () => {

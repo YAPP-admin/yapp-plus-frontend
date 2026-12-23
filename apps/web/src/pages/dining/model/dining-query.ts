@@ -3,7 +3,6 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { detail5Options, zAppAfterpartyDetailResponse } from '@yapp-plus/api/generated';
 import { diningPageResponseSchema } from '@/features/dining';
 import { useNativeAuthSession } from '@/features/auth';
-import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 
 const DINING_ID = zAppAfterpartyDetailResponse.shape.afterpartyId
   .unwrap()
@@ -40,10 +39,8 @@ export function useDiningAccess() {
 /** 접근 조건을 통과한 상세·신청 화면이 같은 서버 원본을 Suspense로 조회합니다. */
 export function useDiningDetail(diningId: string) {
   const { apiOptions } = useDiningAccess();
-  const query = useSuspenseQuery({
+  return useSuspenseQuery({
     ...detail5Options({ ...apiOptions, path: { afterpartyId: Number(diningId) } }),
     select: (data) => DINING_DETAIL_SCHEMA.parse(data),
   });
-  useThrowQueryError(query);
-  return query;
 }
