@@ -48,6 +48,8 @@
         "react-naming/context-name": "error",
         "react-naming/id-name": "error",
         "react-naming/ref-name": "error",
+        "react-x/no-create-ref": "error",
+        "react-x/no-nested-lazy-component-declarations": "error",
         "react-web-api/no-leaked-event-listener": "error",
         "react-web-api/no-leaked-intersection-observer": "error",
         "react-web-api/no-leaked-interval": "error",
