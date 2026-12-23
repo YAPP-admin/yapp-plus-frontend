@@ -1,6 +1,7 @@
 /** 사용자별 분류·회식 합산·독립 필터·빈 상태와 키보드 탭 선택을 검증합니다. */
 import { type ReactNode, useState } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import {
@@ -143,17 +144,27 @@ it('탭마다 필터를 보존하고 키보드로 탭을 선택한다', async ()
   expect(screen.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-it('빈 입력은 가짜 금액이나 카드를 만들지 않는다', () => {
+it('헤더·탭·필터에서는 갱신하지 않고 빈 정산 목록을 당겨 갱신한다', async () => {
+  const refresh = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
   render(
     <SettlementListPage
       entries={[]}
       userId={1}
       selection={parseSettlementListSelection({})}
       onSelectionChange={vi.fn<(value: unknown) => void>()}
+      onRefresh={refresh}
     />,
   );
-  expect(screen.getByText('해당하는 정산이 없어요.')).toBeVisible();
+  const empty = screen.getByText('해당하는 정산이 없어요.');
+  expect(empty).toBeVisible();
   expect(screen.queryByRole('list')).toBeNull();
+  pullToRefresh(screen.getByRole('heading', { name: '뒤풀이 정산' }));
+  pullToRefresh(screen.getByRole('tab', { name: '보낼 돈' }));
+  pullToRefresh(screen.getByRole('button', { name: '미송금' }));
+  expect(refresh).not.toHaveBeenCalled();
+  pullToRefresh(empty);
+  await act(async () => {});
+  expect(refresh).toHaveBeenCalledOnce();
 });
 
 it('조회 오류는 빈 결과와 추가 목록 대신 표시하고 탭·필터와 재시도는 유지한다', async () => {

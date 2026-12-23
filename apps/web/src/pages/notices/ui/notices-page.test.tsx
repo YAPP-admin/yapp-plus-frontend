@@ -99,6 +99,19 @@ it('탭 전환 시 유형별 API 결과를 새로 표시한다', async () => {
   expect(within(list).queryByText('6주차 세션 안내')).not.toBeInTheDocument();
 });
 
+it('분류 탭에서는 당겨도 갱신하지 않고 빈 본문에서는 갱신한다', async () => {
+  const read = vi.fn<() => Response>(() =>
+    HttpResponse.json({ totalPostCount: 0, items: [], nextCursor: null }),
+  );
+  server.use(http.get(`${apiBaseUrl}/api/posts`, read));
+  const { client } = renderPage();
+  const empty = await screen.findByText('아직 작성된 공지사항이 없어요');
+  pullToRefresh(screen.getByRole('tab', { name: '전체' }));
+  expect(client.isFetching()).toBe(0);
+  pullToRefresh(empty);
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+});
+
 it('추가 조회 후 당기면 첫 페이지부터 새 커서를 따라 기존 세 페이지를 갱신한다', async () => {
   renderPage();
   await screen.findByText('6주차 세션 안내');

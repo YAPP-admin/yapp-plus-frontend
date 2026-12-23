@@ -6,7 +6,7 @@ const meta = {
   title: '웹/당겨서 새로고침',
   component: ScreenPullToRefresh,
   args: {
-    children: <p>화면을 아래로 당겨 보세요.</p>,
+    children: <p>본문을 아래로 당겨 보세요.</p>,
     onRefresh: () => new Promise<void>((resolve) => setTimeout(resolve, 1500)),
   },
   decorators: [
@@ -22,4 +22,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ShortContent: Story = {};
+export const FixedHeader: Story = { args: { header: <header>고정된 헤더</header> } };
 export const Disabled: Story = { args: { disabled: true } };

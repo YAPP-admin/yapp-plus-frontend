@@ -10,6 +10,9 @@ import { useScreenActiveContext } from '../lib/screen-activity';
 
 type ScreenPullToRefreshProps = {
   children: ReactNode;
+
+  /** 탐색 헤더는 본문 스크롤과 당기기 영역 밖에 고정합니다. */
+  header?: ReactNode;
   onRefresh: () => Promise<void>;
   disabled?: boolean;
 };
@@ -17,12 +20,13 @@ type ScreenPullToRefreshProps = {
 /** 새로고침할 데이터와 완료 시점은 화면의 onRefresh가 결정합니다. */
 export function ScreenPullToRefresh({
   children,
+  header,
   onRefresh,
   disabled = false,
 }: ScreenPullToRefreshProps) {
   const active = useScreenActiveContext();
 
-  return (
+  const body = (
     <PullToRefreshRoot
       disabled={disabled || !active}
       data-screen-pull-to-refresh
@@ -43,5 +47,24 @@ export function ScreenPullToRefresh({
         {children}
       </PullToRefreshContent>
     </PullToRefreshRoot>
+  );
+
+  if (header == null) {
+    return body;
+  }
+
+  return (
+    <div
+      style={{
+        display: 'grid',
+        height: '100%',
+        minHeight: 0,
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gridTemplateRows: 'auto minmax(0, 1fr)',
+      }}
+    >
+      {header}
+      {body}
+    </div>
   );
 }

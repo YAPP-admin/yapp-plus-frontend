@@ -78,8 +78,10 @@ export function TeamAttendanceGalleryPage({ FeedLink }: Props) {
   }
 
   return (
-    <ScreenPullToRefresh onRefresh={refresh} disabled={!canQuery}>
-      <VStack minHeight="100%" bg="bg.layerBasement">
+    <ScreenPullToRefresh
+      onRefresh={refresh}
+      disabled={!canQuery}
+      header={
         <HStack as="header" align="center" justify="space-between" className={styles.header}>
           <BackButton
             fallbackActivityName="Tabs"
@@ -91,6 +93,9 @@ export function TeamAttendanceGalleryPage({ FeedLink }: Props) {
           </h1>
           <span className={styles.headerSpacer} />
         </HStack>
+      }
+    >
+      <VStack minHeight="100%" bg="bg.layerBasement">
         <VStack as="main" gap="x2" pb="x4" data-analytics-private data-sentry-block>
           {canQuery ? (
             <LocalErrorBoundary fallbackRender={renderAccessError}>

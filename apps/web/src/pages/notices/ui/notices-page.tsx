@@ -35,32 +35,28 @@ export type NoticesPageProps = {
 
 /** 인증된 회원의 공지 목록 상태와 탭 UI를 연결하는 페이지 경계다. */
 export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: NoticesPageProps) {
-  const { phase, apiOptions } = useNativeAuthSession();
+  const { phase } = useNativeAuthSession();
   const canQuery =
     staticContentEnabled() ||
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
 
-  const client = useQueryClient();
-  const handleRefresh = () =>
-    client.invalidateQueries({
-      queryKey: memberNoticeListInfiniteQueryOptions(category, apiOptions).queryKey,
-      exact: true,
-    });
-  const content = (
-    <VStack as="main" width="full" maxWidth="480px" mx="auto" bg="bg.layerDefault" minHeight="100%">
+  return (
+    <VStack as="main" width="full" maxWidth="480px" mx="auto" bg="bg.layerDefault" height="100%">
       <h1 className={srOnly} data-analytics-public>
         게시판
       </h1>
 
-      <VStack width="full" flexGrow={1}>
+      <VStack width="full" flexGrow={1} minHeight="0">
         {canQuery ? (
           <NoticeListBoundary>
-            <VStack pt="x2_5" px="x5" width="full" flexGrow={1}>
+            <VStack pt="x2_5" width="full" flexGrow={1} minHeight="0">
               {import.meta.env.DEV && (
-                <a href="/dining" data-analytics-public>
-                  뒤풀이
-                </a>
+                <VStack px="x5">
+                  <a href="/dining" data-analytics-public>
+                    뒤풀이
+                  </a>
+                </VStack>
               )}
               <Suspense fallback={<NoticeListLoading />}>
                 <NoticeList category={category} onCategoryChange={onCategoryChange} />
@@ -73,19 +69,13 @@ export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: N
       </VStack>
     </VStack>
   );
-
-  return (
-    <ScreenPullToRefresh disabled={!canQuery || staticContentEnabled()} onRefresh={handleRefresh}>
-      {content}
-    </ScreenPullToRefresh>
-  );
 }
 
 function NoticeList({ category, onCategoryChange }: Required<NoticesPageProps>) {
   const { apiOptions } = useNativeAuthSession();
-  const notices = useSuspenseInfiniteQuery(
-    memberNoticeListInfiniteQueryOptions(category, apiOptions),
-  );
+  const client = useQueryClient();
+  const options = memberNoticeListInfiniteQueryOptions(category, apiOptions);
+  const notices = useSuspenseInfiniteQuery(options);
   useThrowQueryError(notices);
   const items = notices.data.pages.flatMap((page) => page.items);
   const isEmpty = items.length === 0 && !notices.hasNextPage;
@@ -97,12 +87,15 @@ function NoticeList({ category, onCategoryChange }: Required<NoticesPageProps>) 
   );
   const retryLoadMore = () => void notices.fetchNextPage({ cancelRefetch: false });
 
-  return (
-    <NoticeTabs selected={category} onSelect={onCategoryChange}>
+  const content = (
+    <ScreenPullToRefresh
+      disabled={staticContentEnabled()}
+      onRefresh={() => client.invalidateQueries({ queryKey: options.queryKey, exact: true })}
+    >
       {isEmpty ? (
         <NoticeEmpty />
       ) : (
-        <VStack width="full" pb="x10">
+        <VStack width="full" px="x5" pb="x10">
           <ul className={list} aria-label="공지사항 목록">
             {items.map((notice) => (
               <li key={notice.postId}>
@@ -146,13 +139,26 @@ function NoticeList({ category, onCategoryChange }: Required<NoticesPageProps>) 
           <div ref={loadMoreRef} aria-hidden="true" />
         </VStack>
       )}
+    </ScreenPullToRefresh>
+  );
+
+  return (
+    <NoticeTabs selected={category} onSelect={onCategoryChange}>
+      {content}
     </NoticeTabs>
   );
 }
 
 function NoticeListLoading() {
   return (
-    <VStack as="section" aria-busy="true" gap="x4" pb="x10" aria-label="공지사항을 불러오고 있어요">
+    <VStack
+      as="section"
+      aria-busy="true"
+      gap="x4"
+      px="x5"
+      pb="x10"
+      aria-label="공지사항을 불러오고 있어요"
+    >
       <Skeleton aria-hidden="true" className={skeletonPlaceholder} width="full" height="40px" />
       {Array.from({ length: 4 }, (_, index) => (
         <VStack key={index} gap="x2" py="x4">

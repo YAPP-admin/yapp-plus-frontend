@@ -112,10 +112,12 @@ it('갱신된 상세에 응답 상태가 생기면 명단 조회가 한 번 시�
     ),
     http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, attendees),
   );
-  mount(<DiningDetailPage diningId="42" settlements={[]} />);
+  const { client } = mount(<DiningDetailPage diningId="42" settlements={[]} />);
   const title = await screen.findByRole('heading', { name: '서버 회식' });
   expect(attendees).not.toHaveBeenCalled();
 
+  pullToRefresh(screen.getByRole('heading', { name: '참석 여부' }));
+  expect(client.isFetching()).toBe(0);
   response = 'ATTENDING';
   pullToRefresh(title);
   expect(await screen.findByText('아직 참석자가 없어요.')).toBeVisible();

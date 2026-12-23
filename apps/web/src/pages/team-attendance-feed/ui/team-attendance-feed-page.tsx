@@ -162,11 +162,13 @@ function FeedContent({
       onRefresh={async () => {
         await query.refetch();
       }}
+      header={
+        <FeedHeader
+          title={query.error ? '팀 세션 인증' : query.data.sessionTitle}
+          backButton={backButton}
+        />
+      }
     >
-      <FeedHeader
-        title={query.error ? '팀 세션 인증' : query.data.sessionTitle}
-        backButton={backButton}
-      />
       <ImageViewerGroup>
         <VStack as="main" gap="x0_5" data-analytics-private data-sentry-block>
           {query.error ? (
