@@ -1,6 +1,7 @@
 'use client';
 
 import { PostHogProvider } from '@posthog/react';
+import { ApiError } from '@yapp-plus/api';
 import { analyticsClient, isAnalyticsInitialized } from './analytics';
 import { connectAnalyticsIdentity } from './analytics-identity';
 import {
@@ -45,6 +46,10 @@ export const createAppQueryClient = (onRefreshFailure?: () => void) => {
           return;
         }
         reportWebError(error);
+        const showsForbiddenError =
+          query.meta?.hideDataOnForbidden === true &&
+          error instanceof ApiError &&
+          error.status === 403;
         if (
           query.state.data !== undefined &&
           query.isActive() &&
@@ -52,7 +57,8 @@ export const createAppQueryClient = (onRefreshFailure?: () => void) => {
           query.queryHash !== SESSION_QUERY_HASH &&
           !isCancelledError(error) &&
           !isAuthenticationError(error) &&
-          !galleryAccessDenied
+          !galleryAccessDenied &&
+          !showsForbiddenError
         ) {
           onRefreshFailure?.();
         }

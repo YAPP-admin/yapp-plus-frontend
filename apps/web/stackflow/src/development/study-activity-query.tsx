@@ -98,6 +98,7 @@ export function studyActivityOptions(
   const generated = read2InfiniteOptions({ ...apiOptions, path: { gatheringId } });
   return {
     ...generated,
+    meta: { hideDataOnForbidden: true },
     queryFn: generated.queryFn === skipToken ? undefined : generated.queryFn,
     initialPageParam: { path: { gatheringId } },
     getNextPageParam: (page: GatheringActivityResponse) => page.nextCursor ?? undefined,
@@ -120,6 +121,7 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
     !isReset() &&
     error instanceof ApiError &&
     (isActivityNotStarted(error) ||
+      error.status === 403 ||
       error.status === 404 ||
       (error.status === 400 && !query.isFetchNextPageError))
   ) {

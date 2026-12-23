@@ -1,6 +1,10 @@
 /** 개발 앱 인증 상세에서 글별 댓글 조회와 추가 페이지 복구를 담당합니다. */
 import { Box, VStack } from '@seed-design/react';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQueryClient,
+  useQueryErrorResetBoundary,
+} from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { readInfiniteOptions } from '@yapp-plus/api/generated';
 import { ActionButton, Text } from '@yapp-plus/ui';
@@ -59,6 +63,7 @@ export function useStudyComments(gatheringId: string, postId: string) {
   const generated = readInfiniteOptions({ ...apiOptions, path });
   const query = useInfiniteQuery({
     ...generated,
+    meta: { hideDataOnForbidden: true },
     initialPageParam: { path },
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     // 재진입 시 이전 권한이 남은 댓글을 먼저 표시하지 않습니다.
@@ -73,9 +78,15 @@ export function useStudyComments(gatheringId: string, postId: string) {
 
 function CommentList({ query, queryKey, ...list }: Props) {
   const client = useQueryClient();
+  const { isReset } = useQueryErrorResetBoundary();
   useThrowQueryError(query);
   const { data, error, isFetching, isFetchNextPageError } = query;
-  if (!isFetching && error instanceof ApiError && error.status === 404) {
+  if (
+    !isFetching &&
+    !isReset() &&
+    error instanceof ApiError &&
+    (error.status === 403 || error.status === 404)
+  ) {
     throw error;
   }
 

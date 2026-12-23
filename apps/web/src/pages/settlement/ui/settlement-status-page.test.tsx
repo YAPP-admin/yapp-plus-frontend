@@ -114,23 +114,36 @@ it.each([
   expect(screen.getByText('120,000원 남았어요')).toBeVisible();
 });
 
-it.each([401, 403])(
-  '재조회에서 인증·권한 오류 %i가 발생하면 기존 현황을 숨긴다',
-  async (status) => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    mount('4', '5', client);
-    await screen.findByText('120,000원 남았어요');
-    server.use(
-      http.get(
-        `${apiBaseUrl}/api/afterparties/4/settlements/5/summary`,
-        () => new HttpResponse(null, { status }),
-      ),
-    );
-    await client.invalidateQueries();
-    expect(await screen.findByRole('alert')).toHaveTextContent('정산 현황을 불러오지 못했어요.');
-    expect(screen.queryByText('120,000원 남았어요')).toBeNull();
-  },
-);
+it('재조회에서 인증 오류 401이 발생하면 기존 현황을 숨긴다', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  mount('4', '5', client);
+  await screen.findByText('120,000원 남았어요');
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/afterparties/4/settlements/5/summary`,
+      () => new HttpResponse(null, { status: 401 }),
+    ),
+  );
+  await client.invalidateQueries();
+  expect(await screen.findByRole('alert')).toHaveTextContent('정산 현황을 불러오지 못했어요.');
+  expect(screen.queryByText('120,000원 남았어요')).toBeNull();
+});
+
+it('정산 요약 재조회가 403이어도 마지막 성공 데이터를 유지한다', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  mount('4', '5', client);
+  await screen.findByText('회원 12');
+  server.use(
+    http.get(
+      `${apiBaseUrl}/api/afterparties/4/settlements/5/summary`,
+      () => new HttpResponse(null, { status: 403 }),
+    ),
+  );
+  await act(() => client.invalidateQueries());
+  expect(screen.getByText('120,000원 남았어요')).toBeVisible();
+  expect(screen.getByText('회원 12')).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
 
 it('전원 완료 시 잔액 0과 완료 안내를 표시한다', async () => {
   mount('3', '6');
