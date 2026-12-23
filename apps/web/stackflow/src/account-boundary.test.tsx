@@ -14,7 +14,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense, useEffect } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -246,6 +246,7 @@ it.each(['PENDING', 'REJECTED', null] as const)(
 it.each(['PENDING', 'REJECTED', null] as const)(
   '로그인의 %s 응답은 상태 화면으로 한 번만 이동한다',
   async (reviewStatus) => {
+    const user = userEvent.setup();
     window.history.replaceState(null, '', '/login');
     bridge.getSession.mockResolvedValue({ status: 'SIGNED_OUT' });
     mount(new QueryClient());
@@ -256,7 +257,7 @@ it.each(['PENDING', 'REJECTED', null] as const)(
     );
     bridge.result = { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus };
     bridge.getSession.mockResolvedValue(bridge.result);
-    await userEvent.click(login);
+    await user.click(login);
     await screen.findByRole('heading', {
       name:
         reviewStatus === 'PENDING' ? '운영진 승인을 기다리고 있어요...' : '앗, 문제가 발생했어요!',
@@ -389,12 +390,13 @@ it('세션 복구와 로그아웃 후 재로그인 뒤에도 현재 탭을 전�
 }, 15000);
 
 it('토큰 갱신은 폼을 유지하고 계정 변경은 이전 폼과 화면을 제거한다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   await apply(client, session(1));
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
   mount(client);
   const input = await screen.findByRole('checkbox', { name: /강야뿌/ }, { timeout: 10000 });
-  await userEvent.click(input);
+  await user.click(input);
   expect(input).toBeChecked();
   await act(() => apply(client, session(1, 2)));
   expect(screen.getByRole('checkbox', { name: /강야뿌/ })).toBeChecked();
@@ -427,11 +429,12 @@ it.each(['logout', 'withdraw'] as const)(
 );
 
 it('로그아웃과 B 로그인이 같은 반영에 묶여도 A의 선택값은 남지 않는다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   await apply(client, session(1));
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
   mount(client);
-  await userEvent.click(await screen.findByRole('checkbox', { name: /강야뿌/ }));
+  await user.click(await screen.findByRole('checkbox', { name: /강야뿌/ }));
   await act(async () => {
     await apply(client, { status: 'SIGNED_OUT' }, 'logout');
     await apply(client, session(2));
@@ -626,6 +629,7 @@ it('뒤풀이 목록도 WebView 세션을 복구할 수 없으면 내용을 보�
 });
 
 it('조회 실패는 보호 URL을 유지하며 안내하고 수동 복구 후 원래 화면을 표시한다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   bridge.getSession.mockResolvedValueOnce(undefined).mockResolvedValue(session(1));
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
@@ -635,7 +639,7 @@ it('조회 실패는 보호 URL을 유지하며 안내하고 수동 복구 후 �
   ).toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: /강야뿌/ })).not.toBeInTheDocument();
   expect(window.location.pathname).toBe('/team-attendance/upload');
-  fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('checkbox', { name: /강야뿌/ })).toBeInTheDocument();
   expect(window.location.pathname).toBe('/team-attendance/upload');
   expect(bridge.getSession).toHaveBeenCalledTimes(2);
@@ -679,6 +683,7 @@ it('세션 삭제 실패 후 수동 재시도로 정리되면 보호 내용을 �
 });
 
 it('재시도 가능한 세션 조회 실패에서 로그인 화면으로 이동할 수 있다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   bridge.getSession.mockResolvedValue({
     status: 'UNAVAILABLE',
@@ -687,7 +692,7 @@ it('재시도 가능한 세션 조회 실패에서 로그인 화면으로 이동
   });
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
   mount(client);
-  await userEvent.click(await screen.findByRole('button', { name: '로그인 화면으로' }));
+  await user.click(await screen.findByRole('button', { name: '로그인 화면으로' }));
   expect(await screen.findByRole('button', { name: '구글로 계속하기' })).toBeInTheDocument();
   await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
 });
@@ -709,11 +714,12 @@ it('미지원 앱에서는 보호 내용을 숨기고 재시도 없이 업데이
 });
 
 it('가려진 이전 계정 폼은 재로그인 뒤 back/forward에서도 선택값을 복원하지 않는다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   await apply(client, session(1));
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
   const { actions } = mount(client);
-  await userEvent.click(await screen.findByRole('checkbox', { name: /강야뿌/ }));
+  await user.click(await screen.findByRole('checkbox', { name: /강야뿌/ }));
   act(() => {
     actions.push('Alerts', {});
   });
@@ -839,6 +845,7 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
 });
 
 it('위치 응답 전에 계정이 바뀌면 이전 계정의 출석을 전송하지 않는다', async () => {
+  const user = userEvent.setup();
   let respond!: (value: LocationResult) => void;
   nativeLocation.request.mockReturnValue(
     new Promise((resolve) => {
@@ -870,10 +877,10 @@ it('위치 응답 전에 계정이 바뀌면 이전 계정의 출석을 전송�
   window.history.replaceState(null, '', '/attendance/code');
   const view = mount(client);
   await screen.findByRole('textbox', { name: '출석 코드 1번째 자리' });
-  screen.getAllByRole('textbox').forEach((input, index) => {
-    fireEvent.change(input, { target: { value: String(index + 1) } });
-  });
-  fireEvent.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
+  for (const [index, input] of screen.getAllByRole('textbox').entries()) {
+    await user.type(input, String(index + 1));
+  }
+  await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
   await waitFor(() => expect(nativeLocation.request).toHaveBeenCalledOnce());
 
   await act(() => apply(client, session(2)));
@@ -1032,6 +1039,7 @@ it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', 
 });
 
 it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 제거하고 권한을 다시 확인한다', async () => {
+  const user = userEvent.setup();
   const client = createAppQueryClient();
   await apply(client, session(1));
   const url = `${apiBaseUrl}/api/gatherings/7/posts/3`;
@@ -1067,7 +1075,7 @@ it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 �
   mount(client);
   await screen.findByText('첫 계정의 인증 글');
   await screen.findByText('첫 계정의 댓글');
-  await userEvent.click(screen.getByRole('button', { name: /사진 크게 보기/ }));
+  await user.click(screen.getByRole('button', { name: /사진 크게 보기/ }));
   expect(screen.getByRole('dialog')).toBeVisible();
   await act(() => apply(client, session(2)));
   expect(await screen.findByText('활동 인증을 볼 권한이 없어요')).toBeVisible();
