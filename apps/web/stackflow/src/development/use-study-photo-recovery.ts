@@ -4,8 +4,8 @@ import { useMutation, type RefetchOptions } from '@tanstack/react-query';
 
 /** 실패한 사진이 모두 로드될 때까지 한 번만 자동 갱신하고 이후에는 수동 재시도를 제공합니다. */
 export function useStudyPhotoRecovery(refetch: (options: RefetchOptions) => Promise<unknown>) {
-  const attempted = useRef(false);
-  const failedPhotos = useRef(new Set<number>());
+  const attemptedRef = useRef(false);
+  const failedPhotosRef = useRef(new Set<number>());
   const [hasRepeatedFailure, setHasRepeatedFailure] = useState(false);
   const [version, setVersion] = useState(0);
   const refresh = useMutation({
@@ -14,17 +14,17 @@ export function useStudyPhotoRecovery(refetch: (options: RefetchOptions) => Prom
   });
 
   function retry() {
-    attempted.current = true;
+    attemptedRef.current = true;
     setHasRepeatedFailure(false);
     refresh.mutate();
   }
 
   function onPhotoError(index: number) {
-    failedPhotos.current.add(index);
+    failedPhotosRef.current.add(index);
     if (refresh.isPending) {
       return;
     }
-    if (attempted.current) {
+    if (attemptedRef.current) {
       setHasRepeatedFailure(true);
       return;
     }
@@ -32,8 +32,8 @@ export function useStudyPhotoRecovery(refetch: (options: RefetchOptions) => Prom
   }
 
   function onPhotoLoad(index: number) {
-    if (failedPhotos.current.delete(index) && failedPhotos.current.size === 0) {
-      attempted.current = false;
+    if (failedPhotosRef.current.delete(index) && failedPhotosRef.current.size === 0) {
+      attemptedRef.current = false;
     }
   }
 

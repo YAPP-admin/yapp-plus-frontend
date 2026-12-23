@@ -24,7 +24,7 @@ function getSubmissionError(result: LoginResult | undefined, isError: boolean) {
 }
 
 export function LoginForm({ login, onSuccess }: LoginFormProps) {
-  const formElement = useRef<HTMLFormElement>(null);
+  const formElementRef = useRef<HTMLFormElement>(null);
   const loginMutation = useMutation({
     mutationFn: (input: LoginInput) => login(input),
   });
@@ -34,7 +34,7 @@ export function LoginForm({ login, onSuccess }: LoginFormProps) {
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
     onSubmitInvalid: ({ formApi }) => {
       const first = LOGIN_FIELDS.find(({ name }) => formApi.getFieldMeta(name)?.errors.length);
-      const input = first && formElement.current?.elements.namedItem(first.name);
+      const input = first && formElementRef.current?.elements.namedItem(first.name);
 
       if (input instanceof HTMLInputElement) {
         input.focus();
@@ -61,7 +61,7 @@ export function LoginForm({ login, onSuccess }: LoginFormProps) {
           YAPP<span className={styles.brandSubtitle}>Admin</span>
         </h1>
         <form
-          ref={formElement}
+          ref={formElementRef}
           className={styles.form}
           aria-label="관리자 로그인"
           noValidate

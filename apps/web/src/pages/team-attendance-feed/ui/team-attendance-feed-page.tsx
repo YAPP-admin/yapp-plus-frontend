@@ -129,7 +129,7 @@ function FeedContent({
   const photos = query.error ? [] : query.data.items;
   const { getImageUrl, onImageError, onImageLoad, retryImages, imageRefreshFailed } =
     useTeamAttendancePhotoUrls(photos, query.refetch);
-  const scrolled = useRef(false);
+  const scrolledRef = useRef(false);
   const visiblePhotos = photos.flatMap((photo) => {
     const src = getImageUrl(photo);
     return src ? [{ photo, src }] : [];
@@ -141,10 +141,10 @@ function FeedContent({
     onError: () => onImageError(photo),
   }));
   function scrollToSelectedPhoto(card: HTMLElement | null) {
-    if (!card || scrolled.current) {
+    if (!card || scrolledRef.current) {
       return;
     }
-    scrolled.current = true;
+    scrolledRef.current = true;
     card.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
   if (query.error instanceof Error && isAuthenticationError(query.error)) {

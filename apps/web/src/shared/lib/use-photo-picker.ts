@@ -55,11 +55,11 @@ function failureMessage(failure: Extract<PickPhotosResult, { status: 'ERROR' }>)
 
 /** 구버전 앱의 단일 선택을 지원합니다. 취소·실패·unmount 이후 응답은 기존 사진을 바꾸지 않습니다. */
 export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | void) {
-  const mounted = useRef(false);
+  const mountedRef = useRef(false);
   useEffect(() => {
-    mounted.current = true;
+    mountedRef.current = true;
     return () => {
-      mounted.current = false;
+      mountedRef.current = false;
     };
   }, []);
   const mutation = useMutation({
@@ -75,7 +75,7 @@ export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | vo
       } else {
         result = await pickPhotos(input);
       }
-      if (!mounted.current || result.status === 'CANCELLED') {
+      if (!mountedRef.current || result.status === 'CANCELLED') {
         return null;
       }
       if (result.status === 'ERROR') {

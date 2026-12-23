@@ -198,9 +198,9 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
   const week = useSuspenseQuery(options);
   useThrowQueryError(week);
   const session = week.data.session;
-  const attemptCount = useRef(0);
+  const attemptCountRef = useRef(0);
   const resetAttemptCount = useCallback(() => {
-    attemptCount.current = 0;
+    attemptCountRef.current = 0;
   }, []);
 
   const recordSubmission = (
@@ -232,7 +232,7 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
     onMutate: ({ body }): AttendanceSubmissionContext => ({
       sessionId: body.sessionId,
       userId: authSession?.userId,
-      attemptCount: ++attemptCount.current,
+      attemptCount: ++attemptCountRef.current,
       properties: getAttendanceAnalyticsProperties(body.sessionId, session, Date.now()),
     }),
     onError: (error, _variables, context) => {

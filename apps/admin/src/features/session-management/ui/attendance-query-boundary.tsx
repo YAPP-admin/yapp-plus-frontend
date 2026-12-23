@@ -4,7 +4,7 @@ import { QueryErrorResetBoundary, useQueryErrorResetBoundary } from '@tanstack/r
 import { ActionButton } from '@yapp-plus/ui';
 import { LogoutButton } from '~/shared/ui/logout-button';
 
-const AttendanceQueryErrorMessage = createContext('출석 정보를 불러오지 못했습니다.');
+const AttendanceQueryErrorMessageContext = createContext('출석 정보를 불러오지 못했습니다.');
 
 /** 출석 조회의 로딩·오류·재시도 상태를 조회 컴포넌트와 분리한다. */
 export function AttendanceQueryBoundary({
@@ -21,11 +21,11 @@ export function AttendanceQueryBoundary({
   return (
     <ClientOnly fallback={fallback}>
       <QueryErrorResetBoundary>
-        <AttendanceQueryErrorMessage.Provider value={errorMessage}>
+        <AttendanceQueryErrorMessageContext.Provider value={errorMessage}>
           <CatchBoundary getResetKey={() => resetKey} errorComponent={AttendanceQueryError}>
             <Suspense fallback={fallback}>{children}</Suspense>
           </CatchBoundary>
-        </AttendanceQueryErrorMessage.Provider>
+        </AttendanceQueryErrorMessageContext.Provider>
       </QueryErrorResetBoundary>
     </ClientOnly>
   );
@@ -33,7 +33,7 @@ export function AttendanceQueryBoundary({
 
 function AttendanceQueryError({ reset }: { reset: () => void }) {
   const query = useQueryErrorResetBoundary();
-  const message = useContext(AttendanceQueryErrorMessage);
+  const message = useContext(AttendanceQueryErrorMessageContext);
 
   return (
     <div role="alert">

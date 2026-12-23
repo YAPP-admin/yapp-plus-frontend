@@ -17,21 +17,21 @@ export function useScreenExposure(
   const queryClient = useQueryClient();
   const isScreenActive = useScreenActiveContext();
   const isReady = event !== null;
-  const hasRecordedCurrentExposure = useRef(false);
+  const hasRecordedCurrentExposureRef = useRef(false);
   const handleAppForegroundChange = useEffectEvent((isAppForeground: boolean) => {
     if (!isAppForeground) {
-      hasRecordedCurrentExposure.current = false;
+      hasRecordedCurrentExposureRef.current = false;
       return;
     }
-    if (!event || hasRecordedCurrentExposure.current) {
+    if (!event || hasRecordedCurrentExposureRef.current) {
       return;
     }
-    hasRecordedCurrentExposure.current = true;
+    hasRecordedCurrentExposureRef.current = true;
     captureAnalyticsEvent(queryClient, typeof event === 'function' ? event() : event);
   });
   useEffect(() => {
     if (!isScreenActive || (!isReady && !preserveOnNotReady)) {
-      hasRecordedCurrentExposure.current = false;
+      hasRecordedCurrentExposureRef.current = false;
       return undefined;
     }
     return observeAppForeground(handleAppForegroundChange);

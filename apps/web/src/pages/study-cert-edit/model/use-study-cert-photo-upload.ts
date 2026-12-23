@@ -40,7 +40,7 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
   const { phase, session, apiOptions } = useNativeAuthSession();
   const client = useQueryClient();
   const { uploadFile } = useFileUpload();
-  const draft = useRef<Draft | null>(null);
+  const draftRef = useRef<Draft | null>(null);
   const postId = String(post.id);
   const allowed =
     (import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED) &&
@@ -72,7 +72,7 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
     retry: false,
     gcTime: 0,
     mutationFn: async () => {
-      const active = draft.current;
+      const active = draftRef.current;
       if (!active?.photos || active.scope !== scope) {
         throw new Error('사진 업로드를 사용할 수 없어요.');
       }
@@ -127,17 +127,17 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
   useLayoutEffect(() => {
     const controller = new AbortController();
     const uploaded = new Map<string, Uploaded>();
-    draft.current = { scope, signal: controller.signal, uploaded };
+    draftRef.current = { scope, signal: controller.signal, uploaded };
     return () => {
       controller.abort();
       uploaded.clear();
-      draft.current = null;
+      draftRef.current = null;
       reset();
     };
   }, [scope, reset]);
 
   async function mutateAsync(photos: readonly MoimPostPhoto[]) {
-    const active = draft.current;
+    const active = draftRef.current;
     // 같은 렌더에서 연속 호출되어도 첫 요청의 파일을 덮어쓰지 않습니다.
     if (!active || active.scope !== scope || mutation.isPending || active.photos) {
       throw new Error('사진 업로드를 시작할 수 없어요.');
@@ -158,7 +158,7 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
     }
   }
   function clearUploaded() {
-    draft.current?.uploaded.clear();
+    draftRef.current?.uploaded.clear();
   }
   return { mutateAsync, clearUploaded, isPending: mutation.isPending, error: mutation.error };
 }

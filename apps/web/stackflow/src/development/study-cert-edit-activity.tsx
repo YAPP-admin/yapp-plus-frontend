@@ -115,8 +115,8 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
     .at(-2);
   const [error, setError] = useState('');
   const [uncertain, setUncertain] = useState(false);
-  const attempt = useRef<StudyCertEditSubmission | null>(null);
-  const controller = useRef<AbortController | null>(null);
+  const attemptRef = useRef<StudyCertEditSubmission | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
   const { data: detail } = useSuspenseQuery({
     ...readPostOptions({ ...apiOptions, path: { gatheringId, postId } }),
     refetchOnMount: 'always',
@@ -135,17 +135,17 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
   });
   useEffect(() => {
     const active = new AbortController();
-    controller.current = active;
+    controllerRef.current = active;
     return () => {
       active.abort();
-      controller.current = null;
+      controllerRef.current = null;
     };
   }, []);
   function currentSession() {
     const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
     return (
-      !!controller.current &&
-      !controller.current.signal.aborted &&
+      !!controllerRef.current &&
+      !controllerRef.current.signal.aborted &&
       current?.status === 'SIGNED_IN' &&
       current.session.userId === session?.userId &&
       current.session.sessionId === session?.sessionId
@@ -156,8 +156,8 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
     retry: false,
     gcTime: 0,
     mutationFn: async () => {
-      const submission = attempt.current;
-      const signal = controller.current?.signal;
+      const submission = attemptRef.current;
+      const signal = controllerRef.current?.signal;
       if (!submission || !signal) {
         throw new Error('수정 내용을 확인해 주세요.');
       }
@@ -228,10 +228,10 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
     },
   });
   async function submit(submission: StudyCertEditSubmission) {
-    if (attempt.current || uncertain || !currentSession()) {
+    if (attemptRef.current || uncertain || !currentSession()) {
       return;
     }
-    attempt.current = submission;
+    attemptRef.current = submission;
     setError('');
     try {
       await mutation.mutateAsync();
@@ -283,7 +283,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
         setError('수정 결과를 확인하지 못했어요. 이전 화면에서 확인해 주세요.');
       }
     } finally {
-      attempt.current = null;
+      attemptRef.current = null;
     }
   }
   return (

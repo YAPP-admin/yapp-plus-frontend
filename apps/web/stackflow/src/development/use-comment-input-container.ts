@@ -5,10 +5,10 @@ import { useScreenActiveContext } from '@/shared/lib/screen-activity';
 /** 입력 영역 높이를 알리고 화면 비활성 시 관찰을 중단합니다. */
 export function useCommentInputContainer(onHeightChange: (height: number) => void) {
   const active = useScreenActiveContext();
-  const inputContainer = useRef<HTMLDivElement>(null);
+  const inputContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const input = inputContainer.current;
+    const input = inputContainerRef.current;
     if (!active || !input) {
       return undefined;
     }
@@ -45,5 +45,5 @@ export function useCommentInputContainer(onHeightChange: (height: number) => voi
     };
   }, [active, onHeightChange]);
 
-  return inputContainer;
+  return inputContainerRef;
 }
