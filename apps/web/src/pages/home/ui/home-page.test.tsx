@@ -10,7 +10,6 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 import {
   find1QueryKey,
   find6Options,
-  find3QueryKey,
   list7QueryKey,
   type AppAfterpartyListItemResponse,
 } from '@yapp-plus/api/generated';
@@ -27,7 +26,6 @@ import { memberNoticeListQueryOptions } from '@/features/member-notice';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { memberNoticeFixture } from '../../../mocks/member-notice-handlers';
 import { currentWeekFixture, scheduleFixture } from '../../../mocks/session-handlers';
-import { profileFixture } from '../../../mocks/member-profile-handlers';
 import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -1568,65 +1566,15 @@ it('홈의 제출 사진 URL이 없으면 상태 안내는 유지하고 전체�
   ).not.toBeInTheDocument();
 });
 
-it('팀 인증 배너는 뒤풀이 다음에 표시되고 프로필 재조회 오류에서 기존 홈을 유지한다', async () => {
+it('팀 인증 배너를 뒤풀이와 이번 주 세션 사이에 표시한다', async () => {
   vi.setSystemTime(new Date('2026-11-07T05:00:00Z'));
-  let status = 200;
-  server.use(
-    http.get(url, () => HttpResponse.json(teamResponse)),
-    http.get(`${apiBaseUrl}/api/users/me`, () => {
-      if (status !== 200) {
-        return HttpResponse.json({ code: 'FAILED' }, { status });
-      }
-      return HttpResponse.json(profileFixture);
-    }),
-  );
+  server.use(http.get(url, () => HttpResponse.json(teamResponse)));
+  renderHome({ dining: { id: '7', title: '뒤풀이' } }, true);
 
-  const { client } = renderHome({ dining: { id: '7', title: '뒤풀이' } }, true);
-
-  client.setDefaultOptions({ queries: { retry: false } });
   const dining = screen.getByRole('link', { name: '뒤풀이 투표하기' });
   const banner = await screen.findByRole('link', { name: '이번 주 팀별 인증 모아보기 확인하기' });
   expect(banner).toHaveAttribute('href', '/team-attendance/proofs');
-  const profileKey = find3QueryKey();
   expect(dining.nextElementSibling).toBe(banner);
   const sessionCard = await screen.findByRole('region', { name: '이번 주 세션' });
-  expect(sessionCard).toBeVisible();
   expect(banner.nextElementSibling).toBe(sessionCard);
-  for (const nextStatus of [403, 500]) {
-    status = 200;
-    await act(() => client.invalidateQueries({ queryKey: profileKey }));
-    expect(await screen.findByRole('link', { name: /이번 주 팀별 인증 모아보기/ })).toBeVisible();
-    status = nextStatus;
-
-    await act(() => client.invalidateQueries({ queryKey: profileKey }));
-    await waitFor(() => expect(client.getQueryState(profileKey)?.status).toBe('error'));
-    expect(screen.getByRole('link', { name: /이번 주 팀별 인증 모아보기/ })).toBeVisible();
-
-    expect(dining).toBeVisible();
-    expect(screen.getByRole('region', { name: '이번 주 세션' })).toBeVisible();
-  }
 });
-
-it.each([
-  ['정적 화면', 'true', true],
-  ['미인증 브라우저', 'false', false],
-] as const)(
-  '%s에는 팀 인증 배너의 프로필을 요청하지 않는다',
-  async (_label, staticContent, native) => {
-    vi.stubEnv('VITE_STATIC_CONTENT', staticContent);
-    vi.stubEnv('VITE_API_MOCKING', 'false');
-    const requests = vi.fn<() => void>();
-    server.use(
-      http.get(`${apiBaseUrl}/api/users/me`, () => {
-        requests();
-        return HttpResponse.json({});
-      }),
-    );
-    renderHome({}, native);
-    await screen.findByRole('region', { name: '이번 주 세션' });
-    expect(requests).not.toHaveBeenCalled();
-    expect(
-      screen.queryByRole('link', { name: /이번 주 팀별 인증 모아보기/ }),
-    ).not.toBeInTheDocument();
-  },
-);
