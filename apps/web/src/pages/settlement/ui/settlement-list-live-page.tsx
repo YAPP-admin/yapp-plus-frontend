@@ -1,4 +1,5 @@
 /** 기존 뒤풀이 API로 실제 정산 목록을 연결하고 Suspense·오류 경계에서 조회 상태를 처리합니다. */
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { Suspense } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { VStack } from '@seed-design/react';
@@ -64,20 +65,31 @@ function Content(props: {
   selection: SettlementListSelection;
   onSelectionChange: (value: SettlementListSelection) => void;
 }) {
-  const { parties, entries, userId } = useSettlementList();
-  return (
+  const { parties, entries, userId, refresh, summaryFailed, summaryLoading, retrySummaries } =
+    useSettlementList(props.selection.tab);
+  const emptyMessage = parties.hasNextPage ? '뒤풀이를 더 확인해 주세요.' : undefined;
+  const content = (
     <SettlementListPage
       {...props}
-      entries={entries}
+      entries={summaryLoading ? [] : entries}
       userId={userId}
-      emptyMessage={parties.hasNextPage ? '뒤풀이를 더 확인해 주세요.' : undefined}
+      emptyMessage={summaryLoading ? '정산을 불러오고 있어요.' : emptyMessage}
+      errorFallback={
+        summaryFailed ? (
+          <ErrorState
+            variant="page"
+            title="정산 목록을 불러오지 못했어요."
+            onRetry={() => void retrySummaries()}
+          />
+        ) : undefined
+      }
     >
       <VStack gap="x3">
         {parties.hasNextPage && (
           <ActionButton
             onClick={() => void parties.fetchNextPage()}
             loading={parties.isFetchingNextPage}
-            disabled={parties.isFetchingNextPage}
+            disabled={parties.isFetching}
           >
             뒤풀이 더 보기
           </ActionButton>
@@ -85,4 +97,5 @@ function Content(props: {
       </VStack>
     </SettlementListPage>
   );
+  return <ScreenPullToRefresh onRefresh={refresh}>{content}</ScreenPullToRefresh>;
 }

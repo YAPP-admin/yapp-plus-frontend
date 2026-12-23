@@ -8,6 +8,7 @@ import { SnackbarProvider } from '@yapp-plus/ui';
 import { http, HttpResponse } from 'msw';
 import { fakeSettlementDetailResponse } from '@yapp-plus/api/generated/faker';
 import { afterEach, expect, it, vi } from 'vitest';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
@@ -62,6 +63,21 @@ function mount(diningId = '1') {
     setActive: (active: boolean) => rerender(page(active)),
   };
 }
+
+it('송금 화면을 당기면 최신 목록에서 빠진 상세를 재조회하지 않는다', async () => {
+  mount();
+  await screen.findByText('50,000원');
+  const detail = vi.fn<() => Response>(() => new HttpResponse(null, { status: 404 }));
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/1/settlements`, () =>
+      HttpResponse.json({ items: [], nextCursor: null }),
+    ),
+    http.get(`${apiBaseUrl}/api/afterparties/1/settlements/:settlementId`, detail),
+  );
+  pullToRefresh(screen.getByText('50,000원'));
+  expect(await screen.findByText('보낼 정산이 없어요.')).toBeVisible();
+  expect(detail).not.toHaveBeenCalled();
+});
 
 it('완료 시각을 한국 날짜로 표시하고 시각이 없으면 날짜를 생략한다', async () => {
   server.use(

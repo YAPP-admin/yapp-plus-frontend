@@ -43,7 +43,9 @@ export function SettlementRecipientList({
       {recipientsQuery.isFetchNextPageError && (
         <Box role="alert">
           <Text as="p">명단을 불러오지 못했어요.</Text>
-          <ActionButton onClick={() => void recipientsQuery.fetchNextPage()}>
+          <ActionButton
+            onClick={() => void recipientsQuery.fetchNextPage({ cancelRefetch: false })}
+          >
             명단 다시 시도
           </ActionButton>
         </Box>
@@ -93,8 +95,8 @@ export function SettlementRecipientList({
       {recipientsQuery.hasNextPage && (
         <ActionButton
           loading={recipientsQuery.isFetchingNextPage}
-          disabled={recipientsQuery.isFetchingNextPage}
-          onClick={() => void recipientsQuery.fetchNextPage()}
+          disabled={recipientsQuery.isFetching}
+          onClick={() => void recipientsQuery.fetchNextPage({ cancelRefetch: false })}
         >
           명단 더 보기
         </ActionButton>

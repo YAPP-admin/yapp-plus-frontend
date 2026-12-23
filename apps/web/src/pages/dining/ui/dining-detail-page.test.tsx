@@ -10,6 +10,7 @@ import { useState } from 'react';
 import type { CommunityTab } from '@/app/navigation/tab';
 import { http, HttpResponse } from 'msw';
 import { fakeAppAfterpartyListItemResponse } from '@yapp-plus/api/generated/faker';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { DiningDetailPage } from './dining-detail-page';
 import { DiningListPage } from './dining-list-page';
@@ -92,6 +93,27 @@ it('서버의 상세 응답과 실제 시각을 표시하며 차수별 응답을
   expect(screen.getByText('2026.12.01 (화) 20:00')).toBeVisible();
   expect(screen.getByText('참석 7명')).toBeVisible();
   expect(screen.queryByText('1차')).not.toBeInTheDocument();
+});
+
+it('갱신된 상세에 응답 상태가 생기면 명단 조회가 한 번 시작된다', async () => {
+  let response = 'UNANSWERED';
+  const attendees = vi.fn<() => Response>(() =>
+    HttpResponse.json({ afterpartyId: 42, attendingCount: 7, items: [], nextCursor: null }),
+  );
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
+      HttpResponse.json({ ...item, content: '안내', response, attendingCount: 7 }),
+    ),
+    http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, attendees),
+  );
+  mount(<DiningDetailPage diningId="42" settlements={[]} />);
+  const title = await screen.findByRole('heading', { name: '서버 회식' });
+  expect(attendees).not.toHaveBeenCalled();
+
+  response = 'ATTENDING';
+  pullToRefresh(title);
+  expect(await screen.findByText('아직 참석자가 없어요.')).toBeVisible();
+  expect(attendees).toHaveBeenCalledTimes(1);
 });
 
 it('조회 실패 시 재시도로 상세 정보를 복구한다', async () => {
@@ -182,6 +204,22 @@ it('목록 다음 페이지와 상태 필터를 서버에 전달한다', async (
   expect(await screen.findByText('초대된 뒤풀이가 없어요.')).toBeVisible();
   expect(requests.some((query) => query.includes('cursor=next'))).toBe(true);
   expect(requests.some((query) => query.includes('filter=CLOSED'))).toBe(true);
+});
+
+it('빈 목록을 당기면 선택한 뒤풀이 필터만 다시 조회한다', async () => {
+  const filters: (string | null)[] = [];
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties`, ({ request }) => {
+      filters.push(new URL(request.url).searchParams.get('filter'));
+      return HttpResponse.json({ items: filters.length === 3 ? [item] : [], nextCursor: null });
+    }),
+  );
+  mount(<CommunityPage />);
+  await userEvent.click(await screen.findByRole('button', { name: '진행 중' }));
+  await screen.findByRole('button', { name: '진행 중', pressed: true });
+  pullToRefresh(screen.getByText('초대된 뒤풀이가 없어요.'));
+  expect(await screen.findByText('서버 회식')).toBeVisible();
+  expect(filters).toEqual(['ALL', 'OPEN', 'OPEN']);
 });
 
 it('개발 기본 모킹으로 목록과 상세를 조회한다', async () => {
@@ -297,6 +335,13 @@ it('정산자의 myAmount가 0이어도 요약의 인당 금액을 표시한다'
   mount(<DiningDetailPage diningId="3" />);
   expect(await screen.findByText('김야뿌님 정산')).toBeVisible();
   expect(screen.getByText('333원')).toBeVisible();
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/3/settlements/9/summary`, () =>
+      HttpResponse.json({ perPersonAmount: 500, debtorCount: 2, paidCount: 0 }),
+    ),
+  );
+  pullToRefresh(screen.getByText('김야뿌님 정산'));
+  expect(await screen.findByText('500원')).toBeVisible();
   expect(screen.getByText('총 3명')).toBeVisible();
   expect(screen.getByText('계산한 사람이 정산을 요청할 수 있어요.')).toBeVisible();
 });

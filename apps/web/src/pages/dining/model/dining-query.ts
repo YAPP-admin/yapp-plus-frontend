@@ -3,7 +3,6 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { detail5Options, zAppAfterpartyDetailResponse } from '@yapp-plus/api/generated';
 import { diningPageResponseSchema } from '@/features/dining';
 import { useNativeAuthSession } from '@/features/auth';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 
 const DINING_ID = zAppAfterpartyDetailResponse.shape.afterpartyId
@@ -45,7 +44,6 @@ export function useDiningDetail(diningId: string) {
     ...detail5Options({ ...apiOptions, path: { afterpartyId: Number(diningId) } }),
     select: (data) => DINING_DETAIL_SCHEMA.parse(data),
   });
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   return query;
 }

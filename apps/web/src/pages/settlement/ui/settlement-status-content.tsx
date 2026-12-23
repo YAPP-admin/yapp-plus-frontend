@@ -1,4 +1,5 @@
 /** 회식 정보와 서버 집계를 표시하고 선택한 송금 상태를 명단에 전달합니다. */
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useState } from 'react';
 import { Grid, HStack, Tabs, VStack } from '@seed-design/react';
 import { Badge, Text } from '@yapp-plus/ui';
@@ -40,7 +41,7 @@ export function SettlementStatusContent({
   const completed = summary.paidCount === summary.debtorCount;
   const remainingAmount =
     summary.expectedReceivableAmount - summary.paidCount * summary.perPersonAmount;
-  return (
+  const content = (
     <VStack flexGrow={1} bg="bg.layerBasement">
       <SettlementStatusHeader
         editTarget={{ diningId: String(diningId), settlementId: String(settlementId) }}
@@ -208,5 +209,13 @@ export function SettlementStatusContent({
         </Tabs.Root>
       </VStack>
     </VStack>
+  );
+  return (
+    <ScreenPullToRefresh
+      onRefresh={() => queries.refresh(paymentStatus)}
+      disabled={viewer.imageId !== null}
+    >
+      {content}
+    </ScreenPullToRefresh>
   );
 }
