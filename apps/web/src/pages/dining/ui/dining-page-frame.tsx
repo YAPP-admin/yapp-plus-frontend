@@ -42,26 +42,18 @@ export function DiningHeader({
 /** 서버 원본과 조회 완료 시각으로 뒤풀이 정보·마감 기한을 표시합니다. */
 export function DiningPageFrame({
   dining,
-  backButton,
   now,
   children,
-  navigationTitle,
   showDeadlineBadge,
   settlementOpen = false,
-  action,
   deadlineLabel = '조사 기한',
 }: {
   /** 정산 개시 화면은 본문 바탕을 회색으로 유지합니다. */
   settlementOpen?: boolean;
-  navigationTitle: string;
   showDeadlineBadge: boolean;
   dining: ReturnType<typeof useDiningDetail>['data'];
-  backButton: ReactNode;
   now: number;
   children: ReactNode;
-
-  /** 상세 화면 우측의 수정 진입점을 표시합니다. */
-  action?: ReactNode;
 
   /** 배지 노출 여부와 독립적인 날짜 항목 이름입니다. */
   deadlineLabel?: string;
@@ -75,7 +67,6 @@ export function DiningPageFrame({
       width="full"
       bg={settlementOpen ? 'bg.layerBasement' : 'bg.layerDefault'}
     >
-      <DiningHeader title={navigationTitle} backButton={backButton} action={action} />
       <VStack
         as="section"
         align="flex-start"

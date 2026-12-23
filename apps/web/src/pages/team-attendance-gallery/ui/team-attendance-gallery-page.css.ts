@@ -3,9 +3,6 @@ import { vars } from '@seed-design/css/vars';
 import { globalStyle, style } from '@vanilla-extract/css';
 
 export const header = style({
-  position: 'sticky',
-  top: 0,
-  zIndex: 1,
   height: 54,
   paddingInline: 16,
   background: vars.$color.bg.layerDefault,

@@ -2,13 +2,23 @@
 import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
 
-export const page = style({ maxWidth: 480, marginInline: 'auto', width: '100%' });
+export const page = style({ maxWidth: 480, marginInline: 'auto', width: '100%', height: '100%' });
 
 // 탭·필터 아래의 가용 높이를 페이지형 오류까지 전달합니다.
-export const tabsRoot = style({ display: 'flex', flexDirection: 'column', flexGrow: 1 });
+export const tabsRoot = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flex: '1 1 0',
+  minHeight: 0,
+});
 
 // SEED의 가로 캐러셀용 flex-basis: 100% 대신 세로 본문의 남은 공간을 사용합니다.
-export const tabsContent = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
+export const tabsContent = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flex: '1 1 0',
+  minHeight: 0,
+});
 export const tabLabel = style({ position: 'relative' });
 export const dot = style({ position: 'absolute', top: 0, right: -8 });
 

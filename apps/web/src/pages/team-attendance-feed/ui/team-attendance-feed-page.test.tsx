@@ -119,13 +119,15 @@ it('서버 순서와 선택 사진을 유지하고 뷰어에 연결한다', asyn
 });
 
 it('당기면 피드를 갱신하고 선택 위치로 다시 이동하지 않는다', async () => {
-  setup(1);
+  const { client } = setup(1);
   const title = await screen.findByRole('heading', { name: '서버 세션 제목' });
   const request = vi.fn<() => Response>(() =>
     HttpResponse.json({ sessionId: 42, sessionTitle: '갱신된 세션 제목', items: [photo(1)] }),
   );
   server.use(http.get(url, request));
   pullToRefresh(title);
+  expect(client.isFetching()).toBe(0);
+  pullToRefresh(screen.getByRole('main'));
   expect(await screen.findByRole('heading', { name: '갱신된 세션 제목' })).toBeVisible();
   expect(request).toHaveBeenCalledOnce();
   expect(scroll).toHaveBeenCalledTimes(1);

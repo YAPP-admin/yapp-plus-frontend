@@ -21,7 +21,6 @@ import {
   cardHeader,
   cardStats,
   cardTitle,
-  container,
   emptyContainer,
   emptyText,
   header,
@@ -74,27 +73,23 @@ export function AttendancePage() {
   };
 
   return (
-    <ScreenPullToRefresh disabled={!enabled} onRefresh={handleRefresh}>
-      <AttendanceBody enabled={enabled} />
-    </ScreenPullToRefresh>
-  );
-}
-
-function AttendanceBody({ enabled }: { enabled: boolean }) {
-  return (
-    <div className={container}>
-      <header className={header}>
-        <BackButton
-          fallbackActivityName="Tabs"
-          fallbackActivityParams={{ initialTab: 'my' }}
-          iconOnly
-        />
-        <h1 className={headerTitle} data-analytics-public>
-          출석 내역
-        </h1>
-        <div className={headerSpacer} aria-hidden="true" />
-      </header>
-
+    <ScreenPullToRefresh
+      disabled={!enabled}
+      onRefresh={handleRefresh}
+      header={
+        <header className={header}>
+          <BackButton
+            fallbackActivityName="Tabs"
+            fallbackActivityParams={{ initialTab: 'my' }}
+            iconOnly
+          />
+          <h1 className={headerTitle} data-analytics-public>
+            출석 내역
+          </h1>
+          <div className={headerSpacer} aria-hidden="true" />
+        </header>
+      }
+    >
       <Grid as="main" className={body} columns="minmax(0, 1fr)" rows="auto auto 1fr">
         {enabled ? (
           <>
@@ -117,7 +112,7 @@ function AttendanceBody({ enabled }: { enabled: boolean }) {
           <p>출석 내역은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.</p>
         )}
       </Grid>
-    </div>
+    </ScreenPullToRefresh>
   );
 }
 

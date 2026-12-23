@@ -92,15 +92,10 @@ function DiningDetailContent({
         client.invalidateQueries({ queryKey: attendeesInfiniteQueryKey({ path }), exact: true }),
     ]);
   }
-  const content = (
-    <DiningPageFrame
-      dining={dining}
+  const header = (
+    <DiningHeader
+      title="참석 여부"
       backButton={backButton}
-      now={query.dataUpdatedAt}
-      navigationTitle="참석 여부"
-      showDeadlineBadge={canRespond || settlementOpen}
-      deadlineLabel={showResponseForm || settlementOpen ? '마감 기한' : '조사 기한'}
-      settlementOpen={settlementOpen}
       action={
         !settlementOpen && canRespond && dining.response !== 'UNANSWERED' ? (
           <ActivityLink
@@ -112,6 +107,15 @@ function DiningDetailContent({
           </ActivityLink>
         ) : undefined
       }
+    />
+  );
+  const content = (
+    <DiningPageFrame
+      dining={dining}
+      now={query.dataUpdatedAt}
+      showDeadlineBadge={canRespond || settlementOpen}
+      deadlineLabel={showResponseForm || settlementOpen ? '마감 기한' : '조사 기한'}
+      settlementOpen={settlementOpen}
     >
       {showResponseForm && <DiningResponseForm diningId={diningId} deadline={dining.deadline} />}
       {!settlementOpen && !showResponseForm && dining.response === 'UNANSWERED' && (
@@ -177,7 +181,7 @@ function DiningDetailContent({
   );
 
   return (
-    <ScreenPullToRefresh onRefresh={refresh} disabled={saving}>
+    <ScreenPullToRefresh header={header} onRefresh={refresh} disabled={saving}>
       {content}
     </ScreenPullToRefresh>
   );

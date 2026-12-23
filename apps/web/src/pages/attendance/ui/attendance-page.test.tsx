@@ -1,4 +1,5 @@
 import { Activity } from 'react';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { createAppQueryClient } from '@/app/providers';
@@ -70,6 +71,16 @@ function renderPage() {
 
   return { client, events, ...view };
 }
+it('헤더를 제외한 본문에서만 출석 내역과 점수를 새로고침한다', async () => {
+  const { client } = renderPage();
+  const summary = await screen.findByRole('region', { name: '세션 현황 요약' });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  pullToRefresh(screen.getByRole('heading', { name: '출석 내역' }));
+  expect(invalidate).not.toHaveBeenCalled();
+  pullToRefresh(summary);
+  expect(invalidate).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+});
 it('실제 집계·전체 배지와 미지원 진행률을 표시한다', async () => {
   renderPage();
   expect(await screen.findByText('12회')).toBeVisible();

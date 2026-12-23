@@ -1,5 +1,6 @@
 /** 공지 상세의 실제 조회·오류 복구·읽기 전용 동작을 검증한다. */
 import { Suspense, useState } from 'react';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { NoticeDetailLoading } from './notice-detail-loading';
 import { NoticeDetailError } from './notice-detail-error';
@@ -59,6 +60,17 @@ function renderPage(noticeId = '2') {
 
   return { client, ...rendered };
 }
+
+it('헤더를 제외한 본문에서만 공지를 새로고침한다', async () => {
+  const { client } = renderPage();
+  const title = await screen.findByRole('heading', { name: '사용자 테스트 결과 제출' });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  pullToRefresh(screen.getByRole('button', { name: '뒤로가기' }));
+  expect(invalidate).not.toHaveBeenCalled();
+  pullToRefresh(title);
+  expect(invalidate).toHaveBeenCalledOnce();
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+});
 
 it('API 공지의 Markdown·제출 안내·첨부 이미지를 표시한다', async () => {
   // fixture 마감일의 하루 전으로 고정해 실제 날짜에 따라 D-day가 바뀌지 않게 합니다.

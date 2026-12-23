@@ -96,10 +96,10 @@ function NoticeDetailContent({ postId }: { postId: number }) {
 
   return (
     <ScreenPullToRefresh
+      header={<NoticeDetailHeader categoryLabel={detail.categoryLabel} />}
       disabled={viewer.imageId !== null || readMutation.isPending || staticContentEnabled()}
       onRefresh={() => client.invalidateQueries({ queryKey: queryOptions.queryKey, exact: true })}
     >
-      <NoticeDetailHeader categoryLabel={detail.categoryLabel} />
       <main className={container}>
         <section className={headerSection}>
           <h1 className={titleText}>{detail.title}</h1>

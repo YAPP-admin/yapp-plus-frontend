@@ -1,7 +1,8 @@
 /** 읽기 전용 목록 UI입니다. 데이터·탭·필터 수명은 공급부와 Activity가 소유합니다. */
 import type { ReactNode } from 'react';
 import { ActivityLink } from '@/app/navigation/activity-link';
-import { Box, Tabs, Grid } from '@seed-design/react';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
+import { Box, Tabs, Grid, PullToRefresh } from '@seed-design/react';
 import { ActionButton, Badge, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
 import {
@@ -18,10 +19,13 @@ export function SettlementListPage({
   userId,
   selection,
   onSelectionChange,
+  onRefresh,
   emptyMessage,
   errorFallback,
   children,
 }: {
+  /** 서버 목록을 조회한 뒤에만 선택한 탭의 갱신 함수를 전달합니다. */
+  onRefresh?: () => Promise<void>;
   emptyMessage?: string;
 
   /** 초기 조회 실패 시 목록·빈 결과 대신 표시하며 헤더·탭·필터는 유지합니다. */
@@ -83,11 +87,12 @@ export function SettlementListPage({
             받을 돈
           </Tabs.Trigger>
         </Tabs.List>
-        <Tabs.Content value={selection.tab} className={styles.tabsContent}>
+        <SettlementListPanel tab={selection.tab} onRefresh={onRefresh}>
           <Box className={errorFallback ? styles.errorContent : styles.content}>
             <fieldset
               className={errorFallback ? styles.errorFilters : styles.filters}
               aria-label="정산 상태"
+              {...PullToRefresh.preventPull}
             >
               {(['all', 'pending', 'completed'] as const).map((value, index) => (
                 <ActionButton
@@ -165,8 +170,28 @@ export function SettlementListPage({
               ))}
             {!errorFallback && children}
           </Box>
-        </Tabs.Content>
+        </SettlementListPanel>
       </Tabs.Root>
     </Box>
+  );
+}
+
+function SettlementListPanel({
+  tab,
+  onRefresh,
+  children,
+}: {
+  tab: SettlementListSelection['tab'];
+  onRefresh?: () => Promise<void>;
+  children: ReactNode;
+}) {
+  return (
+    <Tabs.Content value={tab} className={styles.tabsContent}>
+      {onRefresh ? (
+        <ScreenPullToRefresh onRefresh={onRefresh}>{children}</ScreenPullToRefresh>
+      ) : (
+        children
+      )}
+    </Tabs.Content>
   );
 }

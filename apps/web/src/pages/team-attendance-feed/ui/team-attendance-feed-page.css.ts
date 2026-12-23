@@ -3,9 +3,6 @@ import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
 
 export const header = style({
-  position: 'sticky',
-  top: 0,
-  zIndex: 1,
   height: 54,
   paddingInline: 16,
   background: vars.$color.bg.layerDefault,
@@ -13,7 +10,6 @@ export const header = style({
 export const title = style({ margin: 0, fontSize: 18, lineHeight: '24px', textAlign: 'center' });
 export const spacer = style({ width: 40 });
 export const card = style({
-  scrollMarginBlockStart: 54,
   padding: '14px 16px 20px',
   background: vars.$color.bg.layerDefault,
 });

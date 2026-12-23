@@ -180,6 +180,9 @@ it('당기면 현황과 새로 확인한 기수의 사진 목록만 무효화한
   state.generation = { ...state.generation, refetch: fetchGeneration };
   render(<TeamAttendanceGalleryPage FeedLink={TestFeedLink} />);
   pullToRefresh(screen.getByRole('heading', { name: '팀 세션 인증' }));
+  expect(state.invalidate).not.toHaveBeenCalled();
+  expect(fetchGeneration).not.toHaveBeenCalled();
+  pullToRefresh(screen.getByRole('main'));
 
   await waitFor(() => expect(state.invalidate).toHaveBeenCalledTimes(3));
   expect(fetchGeneration).toHaveBeenCalledOnce();

@@ -96,7 +96,9 @@ Stackflow step params이며 별도 로컬 선택 상태를 만들지 않습니�
 삭제가 확인된 소모임 활동 목록은 무효화만 하고 직접 당기거나 앱이 전면에 돌아올 때 갱신합니다.
 
 [당겨서 새로고침](../specs/047-member-pull-to-refresh/spec.md)을 지원하는 본문은
-`ScreenPullToRefresh`의 SEED Root가 스크롤을 소유합니다. 화면은 `onRefresh`를 전달하고
+`ScreenPullToRefresh`의 SEED Root가 스크롤을 소유합니다. 고정 헤더는 `header`로 전달하고 분류 탭은
+새로고침 영역 밖에 둡니다. 정산 현황과 소모임 상세는 고정 헤더 아래 상단 정보와 탭 본문을
+하나의 새로고침 영역으로 묶습니다. 화면은 `onRefresh`를 전달하고
 가로 스크롤과 입력 영역에는 `PullToRefresh.preventPull`을 지정합니다. 선택한 필터와 ID로
 조회에 쓰인 키를 생성해 `invalidateQueries({ queryKey, exact: true })` 완료까지 기다립니다.
 무한 목록의 기존 페이지를 지우지 않습니다. 마운트된 다른 탭과 인증 세션까지 갱신되지 않게
