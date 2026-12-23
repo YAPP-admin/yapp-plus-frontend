@@ -32,6 +32,7 @@ import {
 import { currentWeekFixture } from '@/mocks/session-handlers';
 import { createTeamAttendanceGalleryHandlers } from '@/mocks/team-attendance-gallery-handlers';
 import { koreanDateString } from '@/shared/lib/korean-date-time';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { delay, http, HttpResponse } from 'msw';
 import { memberNoticeDetailFixture } from '@/mocks/member-notice-handlers';
@@ -2595,15 +2596,16 @@ it('활동 순서와 첫 페이지 요약을 보존하고 재조회 후 완료 �
   expect(activityWeekLabels()).toEqual(['1주 활동 인증 완료', '2주 활동 인증 완료']);
   expect(screen.queryByRole('button', { name: '인증하기' })).toBeNull();
   refreshed = true;
-  const refetch = () =>
-    queryClient.refetchQueries({ queryKey: read2InfiniteQueryKey({ path: { gatheringId: '7' } }) });
-  await act(refetch);
+  pullToRefresh(screen.getByRole('heading', { name: gathering.title }));
   await waitFor(() =>
     expect(activityWeekLabels()).toEqual(['1주 활동 인증 완료', '2주 활동 인증 없음']),
   );
   expect(screen.queryByRole('heading', { name: '2주차' })).toBeNull();
+  expect(requests).toEqual([null, 'page-2', 'page-2', null]);
   denied = true;
-  await act(refetch);
+  await act(() =>
+    queryClient.refetchQueries({ queryKey: read2InfiniteQueryKey({ path: { gatheringId: '7' } }) }),
+  );
   expect(await screen.findByText('활동 기록을 볼 권한이 없어요')).toBeVisible();
   expect(screen.queryByText('이전 주 기록')).toBeNull();
 }, 15000);
@@ -2756,6 +2758,27 @@ function openPostWithComments(count = 1) {
   window.history.replaceState({}, '', postPath);
   return renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
 }
+
+it('다른 회원의 인증 글을 당기면 본문과 댓글만 갱신하고 입력 초안을 유지한다', async () => {
+  const activity = mockActivity();
+  openPostWithComments();
+  const body = await screen.findByText('인증 본문', {}, { timeout: 10000 });
+  await screen.findByText('인증 댓글');
+  const input = screen.getByRole('textbox', { name: '댓글 작성' });
+  await userEvent.type(input, '초안');
+  const before = activity.mock.calls.length;
+  server.use(
+    http.get(postUrl, () => HttpResponse.json({ ...postDetail, body: '갱신한 본문' })),
+    http.get(commentsUrl, () =>
+      HttpResponse.json({ items: [{ ...comment, body: '갱신한 댓글' }], nextCursor: null }),
+    ),
+  );
+  pullToRefresh(body);
+  expect(await screen.findByText('갱신한 본문')).toBeVisible();
+  expect(await screen.findByText('갱신한 댓글')).toBeVisible();
+  expect(activity).toHaveBeenCalledTimes(before);
+  expect(input).toHaveValue('초안');
+}, 15000);
 
 it.each([20, 21])(
   '댓글 %i건은 전체 수를 유지하고 마지막 커서에서 멈춘다',
@@ -3255,17 +3278,24 @@ it('요청한 글 ID와 응답이 다르면 활동 목록으로 안내한다', a
   expect(await screen.findByText('목록 본문')).toBeVisible();
 });
 
-it('목록에서 열린 글이 삭제됐으면 복귀할 때 신선한 캐시도 갱신한다', async () => {
+it('열린 글의 삭제를 확인하면 활동 목록을 무효화하고 직접 당길 때 갱신한다', async () => {
   const activity = mockActivity();
   server.use(http.get(postUrl, () => new HttpResponse(null, { status: 404 })));
   window.history.replaceState({}, '', '/gatherings/7?tab=activity');
   renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
   await userEvent.click(
-    await screen.findByRole('button', { name: /김야뿌님의 활동 인증 상세 보기/ }),
+    await screen.findByRole(
+      'button',
+      { name: /김야뿌님의 활동 인증 상세 보기/ },
+      { timeout: 10000 },
+    ),
   );
   await userEvent.click(await screen.findByRole('button', { name: '활동 목록으로' }));
+  const restored = await screen.findByText('목록 본문');
+  expect(activity).toHaveBeenCalledTimes(1);
+  pullToRefresh(restored);
   await waitFor(() => expect(activity).toHaveBeenCalledTimes(2));
-});
+}, 15000);
 
 function setupCertificationDelete(detail: boolean, status = 204, otherPost = false) {
   const mine = { ...certification(3, 2, '김야뿌', '내 인증'), authorId: 1 };
@@ -3393,7 +3423,7 @@ it('인증 삭제 후 활동 재조회만 실패해도 삭제된 글을 숨기�
   expect(remove).toHaveBeenCalledOnce();
 });
 
-it('인증 삭제 중 연결이 끊겨도 상세 재조회가 404이면 목록으로 복귀한다', async () => {
+it('인증 삭제 뒤 연결이 끊겨 상세가 404이면 목록으로 복귀하고 직접 갱신한다', async () => {
   setupCertificationDelete(true);
   const dialog = await openDeleteDialog();
   const lost = vi.fn<() => Response>(() => HttpResponse.error());
@@ -3414,6 +3444,8 @@ it('인증 삭제 중 연결이 끊겨도 상세 재조회가 404이면 목록�
     await screen.findByRole('button', { name: /활동 목록으로|삭제된 글 확인/ }),
   );
   await waitFor(() => expect(location.pathname).toBe('/gatherings/7'));
+  await waitFor(() => expect(activityWeekLabels()).toEqual(['2주 활동 인증 완료']));
+  pullToRefresh(await screen.findByText('내 인증'));
   await waitFor(() => expect(activityWeekLabels()).toEqual(['2주 활동 인증 없음']));
   expect(lost).toHaveBeenCalledOnce();
 });

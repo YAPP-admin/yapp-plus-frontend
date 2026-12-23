@@ -18,7 +18,7 @@ import {
   type ImageViewerNavigation,
 } from '@/shared/ui/image-viewer';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import * as styles from './team-attendance-feed-page.css';
 
@@ -38,7 +38,7 @@ const ERROR_TITLES: Readonly<Partial<Record<number, string>>> = {
 export function TeamAttendanceFeedPage(props: Props) {
   const { apiOptions, canQuery } = useTeamAttendanceGalleryAccess();
   return (
-    <VStack minHeight="100%" bg="bg.layerBasement">
+    <VStack height="100%" minHeight="0" bg="bg.layerBasement">
       {canQuery ? (
         <LocalErrorBoundary
           key={props.sessionId}
@@ -125,7 +125,6 @@ function FeedContent({
   apiOptions,
 }: Props & { apiOptions: ReturnType<typeof useTeamAttendanceGalleryAccess>['apiOptions'] }) {
   const query = useSuspenseQuery(read1Options({ ...apiOptions, path: { sessionId } }));
-  useRefetchOnScreenReturn({ isStale: !query.isError, refetch: query.refetch });
   // 캐시가 있는 재조회가 실패하면 사진을 지우고 열린 뷰어의 이력을 닫습니다.
   const photos = query.error ? [] : query.data.items;
   const { getImageUrl, onImageError, onImageLoad, retryImages, imageRefreshFailed } =
@@ -152,7 +151,12 @@ function FeedContent({
     throw query.error;
   }
   return (
-    <>
+    <ScreenPullToRefresh
+      disabled={navigation.imageId !== null}
+      onRefresh={async () => {
+        await query.refetch();
+      }}
+    >
       <FeedHeader
         title={query.error ? '팀 세션 인증' : query.data.sessionTitle}
         backButton={backButton}
@@ -227,6 +231,6 @@ function FeedContent({
         </VStack>
         <ImageViewer items={items} navigation={navigation} privateContent />
       </ImageViewerGroup>
-    </>
+    </ScreenPullToRefresh>
   );
 }

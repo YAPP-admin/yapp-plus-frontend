@@ -1,4 +1,5 @@
 /** 댓글 초안과 전송 가능 여부를 관리하고, 실제 목록 변경은 상위에 맡깁니다. */
+import { PullToRefresh } from '@seed-design/react';
 import { useLayoutEffect, useState } from 'react';
 import { ActionButton, Icon, TextField, TextFieldTextarea } from '@yapp-plus/ui';
 import { useCommentInputMultiline } from './use-comment-input-multiline';
@@ -150,7 +151,7 @@ function CommentForm({
             placeholder="댓글을 남겨 주세요"
             className={styles.input}
           >
-            <textarea rows={1} />
+            <textarea rows={1} {...PullToRefresh.preventPull} />
           </TextFieldTextarea>
         </TextField>
         <ActionButton

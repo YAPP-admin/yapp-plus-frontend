@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@yapp-plus/api';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import type * as ReactQuery from '@tanstack/react-query';
 import {
   TeamAttendanceGalleryPage,
@@ -15,32 +16,35 @@ const state = vi.hoisted(() => ({
   generation: {} as Record<string, unknown>,
   gallery: {} as Record<string, unknown>,
   retries: vi.fn<() => void>(),
+  invalidate: vi.fn<(options: { queryKey: unknown; exact: boolean }) => Promise<void>>(
+    async () => {},
+  ),
   galleryCalls: 0,
   photos: [] as unknown[],
 }));
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof ReactQuery>()),
-  useSuspenseQuery: (options: { queryKey: readonly string[] }) => {
-    if (options.queryKey[0] === 'generation') {
-      return state.generation;
-    }
+  useQuery: () => state.generation,
+  useSuspenseQuery: () => {
     state.galleryCalls += 1;
     return state.gallery;
   },
   useQueryClient: () => ({
-    getQueryCache: () => ({ findAll: () => [] }),
-    refetchQueries: () => Promise.resolve(),
+    invalidateQueries: state.invalidate,
     resetQueries: () => Promise.resolve(),
   }),
 }));
 vi.mock('@yapp-plus/api/generated', () => ({
   find9Options: () => ({ queryKey: ['generation'] }),
   find8Options: () => ({ queryKey: ['gallery'] }),
+  find7QueryKey: () => ['progress'],
+  find8QueryKey: ({ path }: { path: { generationId: number } }) => ['gallery', path.generationId],
 }));
 vi.mock('@/features/auth', () => ({
   isAuthenticationError: (error: unknown) => error instanceof ApiError && error.status === 401,
 }));
 vi.mock('@/features/team-attendance', () => ({
+  currentWeekQueryOptions: () => ({ queryKey: ['week'] }),
   isMissingTeamPhotoProgress: (error: unknown) =>
     error instanceof ApiError &&
     error.status === 404 &&
@@ -89,6 +93,7 @@ const photo = {
 const refetch = vi.fn<() => void>();
 beforeEach(() => {
   state.canQuery = true;
+  state.invalidate.mockClear();
   state.galleryCalls = 0;
   state.currentSessionId = 42;
   state.weekError = null;
@@ -163,6 +168,23 @@ it.each([
     expect(team.queryByText('✓') !== null).toBe(approved);
   },
 );
+
+it('당기면 현황과 새로 확인한 기수의 사진 목록만 무효화한다', async () => {
+  const fetchGeneration = vi.fn<() => Promise<unknown>>(() =>
+    Promise.resolve({ isSuccess: true, data: { generationId: 30 } }),
+  );
+  state.generation = { ...state.generation, refetch: fetchGeneration };
+  render(<TeamAttendanceGalleryPage FeedLink={TestFeedLink} />);
+  pullToRefresh(screen.getByRole('heading', { name: '팀 세션 인증' }));
+
+  await waitFor(() => expect(state.invalidate).toHaveBeenCalledTimes(3));
+  expect(fetchGeneration).toHaveBeenCalledOnce();
+  expect(state.invalidate.mock.calls.map(([options]) => options)).toEqual([
+    { queryKey: ['week'], exact: true },
+    { queryKey: ['progress'], exact: true },
+    { queryKey: ['gallery', 30], exact: true },
+  ]);
+});
 
 it('이번 주 현황이 없거나 일반 오류여도 기수 목록을 유지한다', () => {
   state.progress = { isSuccess: true, data: null, refetch };

@@ -2,7 +2,7 @@
 import type { FallbackProps } from 'react-error-boundary';
 import { Suspense } from 'react';
 import { useActivity, useActivityParams, useFlow, useStepFlow } from '@stackflow/react';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { participantsOptions, type GatheringParticipantsResponse } from '@yapp-plus/api/generated';
 import { Text } from '@yapp-plus/ui';
@@ -14,12 +14,12 @@ import {
   type StudyDetail,
 } from '@/pages/study-detail';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ActivityScreen } from '../activities/activity-screen';
 import { moimThumbnailUrl } from './moim-thumbnail';
-import { StudyActivityQuery } from './study-activity-query';
+import { StudyActivityQuery, studyActivityOptions } from './study-activity-query';
 
 function toStudyDetail(data: GatheringParticipantsResponse): StudyDetail {
   return {
@@ -122,11 +122,9 @@ function StudyContent({ gatheringId, onBack }: StudyProps) {
   const { tab } = useActivityParams<'StudyDetail'>();
   const steps = useStepFlow('StudyDetail');
   const selected = activity.steps.at(-1)?.params.tab ?? tab;
-  const query = useSuspenseQuery({
-    ...participantsOptions({ ...apiOptions, path: { gatheringId } }),
-    select: toStudyDetail,
-  });
-  useRefetchOnScreenReturn(query);
+  const client = useQueryClient();
+  const options = participantsOptions({ ...apiOptions, path: { gatheringId } });
+  const query = useSuspenseQuery({ ...options, select: toStudyDetail });
   useThrowQueryError(query);
   // 삭제가 확인된 명단은 일반 재조회 실패와 달리 캐시에서 계속 표시하지 않습니다.
   if (
@@ -136,17 +134,30 @@ function StudyContent({ gatheringId, onBack }: StudyProps) {
   ) {
     throw query.error;
   }
+  async function refreshStudy() {
+    // 명단 응답에 두 탭이 공유하는 소모임 소개가 포함됩니다.
+    await Promise.all([
+      client.invalidateQueries({ queryKey: options.queryKey, exact: true }),
+      selected === 'activity' &&
+        client.invalidateQueries({
+          queryKey: studyActivityOptions(gatheringId, apiOptions).queryKey,
+          exact: true,
+        }),
+    ]);
+  }
   return (
-    <StudyDetailPage
-      study={query.data}
-      onBack={onBack}
-      selectedTab={selected === 'activity' ? 'activity' : 'participants'}
-      onTabChange={(next) =>
-        steps.replaceStep({ gatheringId, tab: next }, { targetActivityId: activity.id })
-      }
-      activityContent={
-        <StudyActivityQuery key={gatheringId} gatheringId={gatheringId} onBack={onBack} />
-      }
-    />
+    <ScreenPullToRefresh onRefresh={refreshStudy}>
+      <StudyDetailPage
+        study={query.data}
+        onBack={onBack}
+        selectedTab={selected === 'activity' ? 'activity' : 'participants'}
+        onTabChange={(next) =>
+          steps.replaceStep({ gatheringId, tab: next }, { targetActivityId: activity.id })
+        }
+        activityContent={
+          <StudyActivityQuery key={gatheringId} gatheringId={gatheringId} onBack={onBack} />
+        }
+      />
+    </ScreenPullToRefresh>
   );
 }

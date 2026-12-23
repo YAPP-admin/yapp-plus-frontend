@@ -25,7 +25,7 @@ import {
   useStudyCertDelete,
 } from '@/pages/study-detail';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useRefetchOnScreenReturn, useScreenActiveContext } from '@/shared/lib/screen-activity';
+import { useScreenActiveContext } from '@/shared/lib/screen-activity';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
@@ -113,7 +113,6 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
   const deletion = useStudyCertDelete(gatheringId);
   const options = studyActivityOptions(gatheringId, apiOptions);
   const query = useSuspenseInfiniteQuery(options);
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const { error } = query;
   if (

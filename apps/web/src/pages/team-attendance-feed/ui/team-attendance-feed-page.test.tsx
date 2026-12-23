@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { TeamAttendanceFeedPage } from './team-attendance-feed-page';
 
 vi.mock('@/features/team-attendance', async (importOriginal) => ({
@@ -110,6 +111,19 @@ it('서버 순서와 선택 사진을 유지하고 뷰어에 연결한다', asyn
   expect(onSelect).toHaveBeenCalledWith('1');
   rerender(renderTree({ ...navigation, imageId: '1' }));
   expect(screen.getByRole('dialog')).toHaveAttribute('data-private', 'true');
+  expect(scroll).toHaveBeenCalledTimes(1);
+});
+
+it('당기면 피드를 갱신하고 선택 위치로 다시 이동하지 않는다', async () => {
+  setup(1);
+  const title = await screen.findByRole('heading', { name: '서버 세션 제목' });
+  const request = vi.fn<() => Response>(() =>
+    HttpResponse.json({ sessionId: 42, sessionTitle: '갱신된 세션 제목', items: [photo(1)] }),
+  );
+  server.use(http.get(url, request));
+  pullToRefresh(title);
+  expect(await screen.findByRole('heading', { name: '갱신된 세션 제목' })).toBeVisible();
+  expect(request).toHaveBeenCalledOnce();
   expect(scroll).toHaveBeenCalledTimes(1);
 });
 

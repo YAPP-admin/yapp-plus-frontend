@@ -1,4 +1,5 @@
 /** 공개 진입점에서 두 종류의 게시물 표시와 사진·상세·슬롯의 독립 동작을 검증합니다. */
+import { PullToRefresh } from '@seed-design/react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
@@ -45,6 +46,10 @@ it('인증 상세에 주차와 긴 본문, 반응 수를 보이고 키보드로 
   for (const label of [POST.createdAtLabel, POST.body, '6주차', '좋아요 4', '댓글 3']) {
     expect(article).toHaveTextContent(label);
   }
+  const [preventPullAttribute] = Object.keys(PullToRefresh.preventPull);
+  expect(article.querySelector(`[${preventPullAttribute}]`)).toContainElement(
+    screen.getByRole('button', { name: /1번째 사진 크게 보기/ }),
+  );
   await user.tab();
   await user.keyboard('{ArrowRight}{Enter}');
   const dialog = within(screen.getByRole('dialog'));

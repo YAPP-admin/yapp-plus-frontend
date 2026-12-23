@@ -1,7 +1,7 @@
 /** 목록은 사진을 미리 보여주고 상세 캐러셀에서만 전체보기를 제공합니다. */
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { IconPictureLine } from '@karrotmarket/react-monochrome-icon';
-import { Box, Grid, HStack } from '@seed-design/react';
+import { Box, Grid, HStack, PullToRefresh } from '@seed-design/react';
 import { Icon, Text } from '@yapp-plus/ui';
 import { ImageViewer, ImageViewerGroup } from '@/shared/ui/image-viewer';
 import type { MoimPostProps } from './moim-post';
@@ -58,6 +58,7 @@ export function PostPhotos({
           align="stretch"
           height="260px"
           className={styles.carousel}
+          {...PullToRefresh.preventPull}
           onScroll={(event) => {
             const { scrollLeft, clientWidth } = event.currentTarget;
             if (clientWidth) {

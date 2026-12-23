@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
 import { fakeGatheringCardResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { CommunityMoim } from './community-moim';
 import { moimThumbnailUrl } from './moim-thumbnail';
 
@@ -17,11 +18,11 @@ vi.mock('@stackflow/react', () => ({
   useFlow: () => ({ push: vi.fn<() => void>() }),
 }));
 
-it('비활성 화면에서는 요청하지 않고 첫 활성화 이후 탭 복귀 시 캐시를 유지한다', async () => {
+it('비활성 화면에서는 요청하지 않고 탭 복귀 시 오래된 캐시도 유지한다', async () => {
   const requests = vi.fn<() => Response>(() => HttpResponse.json({ items: [], nextCursor: null }));
   server.use(http.get(`${apiBaseUrl}/api/gatherings`, requests));
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
   });
   const view = (active: boolean) => (
     <QueryClientProvider client={client}>
@@ -36,12 +37,16 @@ it('비활성 화면에서는 요청하지 않고 첫 활성화 이후 탭 복�
   expect(await screen.findByText('아직 모임이 없어요.')).toBeVisible();
   expect(requests).toHaveBeenCalledTimes(1);
   rerender(view(false));
+  act(() => {
+    client.setQueriesData({}, (old) => old, { updatedAt: Date.now() - 31_000 });
+  });
   rerender(view(true));
   expect(screen.getByText('아직 모임이 없어요.')).toBeVisible();
+  expect(client.isFetching()).toBe(0);
   expect(requests).toHaveBeenCalledTimes(1);
 });
 
-it('서버 필터별 목록을 요청하고 번개에는 요청하지 않는다', async () => {
+it('당기면 선택된 서버 필터만 갱신하고 번개에는 요청하지 않는다', async () => {
   const requests: string[] = [];
   server.use(
     http.get(`${apiBaseUrl}/api/gatherings`, ({ request }) => {
@@ -79,12 +84,15 @@ it('서버 필터별 목록을 요청하고 번개에는 요청하지 않는다'
   const user = userEvent.setup();
   await user.click(screen.getByRole('radio', { name: '소모임' }));
   expect(await screen.findByText('소모임 결과')).toBeVisible();
+  pullToRefresh(screen.getByText('소모임 결과'));
+  await waitFor(() => expect(requests).toEqual(['ALL', 'GATHERING', 'GATHERING']));
+  expect(screen.getByRole('radio', { name: '소모임' })).toBeChecked();
   await user.click(screen.getByRole('radio', { name: '번개' }));
   expect(screen.getByText('번개는 아직 준비 중이에요.')).toBeVisible();
   expect(screen.queryByRole('region', { busy: true })).toBeNull();
   await user.click(screen.getByRole('button', { name: '번개 만들기' }));
   expect(await screen.findByText('번개 만들기는 아직 준비 중이에요')).toBeVisible();
-  await waitFor(() => expect(requests).toEqual(['ALL', 'GATHERING']));
+  expect(requests).toHaveLength(3);
 });
 
 it('새 필터를 불러올 때 기존 결과 대신 로딩을 보이고 캐시된 필터는 복원한다', async () => {

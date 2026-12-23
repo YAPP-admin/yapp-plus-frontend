@@ -12,7 +12,6 @@ import {
 } from '@/features/moim-post';
 import { toCertificationComments } from '@/pages/study-detail';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
@@ -65,7 +64,6 @@ export function useStudyComments(gatheringId: string, postId: string) {
     // 재진입 시 이전 권한이 남은 댓글을 먼저 표시하지 않습니다.
     gcTime: 0,
   });
-  useRefetchOnScreenReturn(query);
   return {
     query,
     queryKey: generated.queryKey,
