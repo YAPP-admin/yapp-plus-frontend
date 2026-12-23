@@ -1,5 +1,4 @@
 /** 마이페이지 프로필의 조회·오류 수명과 표시를 출석 현황과 분리합니다. */
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { HStack, VStack } from '@seed-design/react';
@@ -33,7 +32,6 @@ export function ProfileSection({ canQuery }: { canQuery: boolean }) {
 function ProfileContent() {
   const { apiOptions } = useNativeAuthSession();
   const query = useSuspenseQuery(find3Options(apiOptions));
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   return <ProfileSummary profile={toProfileDisplay(query.data)} />;
 }

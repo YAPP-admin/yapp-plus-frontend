@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Suspense } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { createAppQueryClient } from '@/app/providers';
 import { memberScoreQueryOptions } from '@/features/member-attendance';
 import { scoreFixture } from '@/mocks/member-attendance-handlers';
@@ -143,7 +144,7 @@ it('반복 실패해도 화면 복귀는 재시도하지 않고 수동 재시도
   expect(calls).toBe(3);
 });
 
-it.each([false, true])('탭 복귀는 기존 stale 재조회 정책을 유지한다 (stale=%s)', async (stale) => {
+it.each([false, true])('일정 탭 복귀 후 당길 때만 갱신한다 (stale=%s)', async (stale) => {
   let calls = 0;
   server.use(
     http.get(scheduleUrl, () => {
@@ -164,7 +165,9 @@ it.each([false, true])('탭 복귀는 기존 stale 재조회 정책을 유지한
   await user.click(screen.getByRole('tab', { name: /^일정$/ }));
   await waitFor(() => expect(list).toBeVisible());
   await settle();
-  expect(calls).toBe(stale ? 2 : 1);
+  expect(calls).toBe(1);
+  pullToRefresh(list);
+  await waitFor(() => expect(calls).toBe(2));
   expect(screen.getByRole('list', { name: '세션 일정 목록' })).toBe(list);
 });
 
@@ -193,7 +196,7 @@ it('MY 오류는 상세 화면에서 돌아와도 수동 재시도 전까지 유
   expect(calls).toBe(2);
 });
 
-it('성공 cache의 MY 재조회 실패는 기존 점수를 유지하고 화면 복귀로 복구한다', async () => {
+it('성공 cache의 MY 재조회 실패는 기존 점수를 유지하고 다시 당기면 복구한다', async () => {
   let calls = 0;
   server.use(
     http.get(scoreUrl, () => {
@@ -216,13 +219,17 @@ it('성공 cache의 MY 재조회 실패는 기존 점수를 유지하고 화면 
   act(() => {
     actions.pop();
   });
+  const score = await screen.findByText('92점');
+  await settle();
+  expect(calls).toBe(2);
+  pullToRefresh(score);
   await waitFor(() => expect(calls).toBe(3));
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(await screen.findByText('92점')).toBeVisible();
 });
 
 it.each([false, true])(
-  '출석 내역에서 MY 복귀 시 stale 점수만 갱신한다 (stale=%s)',
+  '출석 내역에서 MY 복귀 시 점수와 화면을 보존한다 (stale=%s)',
   async (stale) => {
     let calls = 0;
     server.use(
@@ -247,9 +254,9 @@ it.each([false, true])(
     act(() => {
       actions.pop();
     });
-    await screen.findByText(stale ? '91점' : '92점');
+    await screen.findByText('92점');
     await settle();
-    expect(calls).toBe(stale ? 2 : 1);
+    expect(calls).toBe(1);
     expect(screen.getByRole('link', { name: '출석 내역' })).toBe(menu);
   },
 );
@@ -293,7 +300,7 @@ it('상세 복귀는 진행 중인 재조회와 요청을 공유하고 이전 �
   expect(calls).toBe(2);
 });
 
-it('상세 복귀가 다른 탭의 stale 조회를 실행하지 않는다', async () => {
+it('상세 복귀와 MY 새로고침이 다른 탭의 stale 조회를 실행하지 않는다', async () => {
   let scheduleCalls = 0;
   server.use(
     http.get(scheduleUrl, () => {
@@ -314,7 +321,10 @@ it('상세 복귀가 다른 탭의 stale 조회를 실행하지 않는다', asyn
     actions.pop();
   });
   await waitFor(() => expect(document.title).toBe('마이페이지 | YAPP+'));
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  pullToRefresh(screen.getByText('92점'));
   await settle();
+  expect(invalidate).toHaveBeenCalledTimes(2);
   expect(scheduleCalls).toBe(1);
 });
 

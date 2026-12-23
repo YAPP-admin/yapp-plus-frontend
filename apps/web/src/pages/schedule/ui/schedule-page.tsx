@@ -4,8 +4,8 @@ import { useScheduleTabExposure } from '../model/schedule-analytics';
 import { staticContentEnabled } from '@/features/static-content';
 
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { List, VStack } from '@seed-design/react';
 import { useNativeAuthSession } from '@/features/auth';
@@ -24,12 +24,15 @@ const KOREAN_WEEKDAY = new Intl.DateTimeFormat('ko-KR', {
 });
 
 export function SchedulePage() {
-  const { phase } = useNativeAuthSession();
+  const { phase, apiOptions } = useNativeAuthSession();
   const canQuery =
     staticContentEnabled() ||
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
-  return (
+  const client = useQueryClient();
+  const handleRefresh = () =>
+    client.invalidateQueries({ queryKey: scheduleQueryOptions(apiOptions).queryKey, exact: true });
+  const content = (
     <VStack as="main" width="full" maxWidth="480px" mx="auto" minHeight="100%" bg="bg.layerDefault">
       <h1 className={srOnly} data-analytics-public>
         일정
@@ -49,13 +52,17 @@ export function SchedulePage() {
       </VStack>
     </VStack>
   );
+  return (
+    <ScreenPullToRefresh disabled={!canQuery || staticContentEnabled()} onRefresh={handleRefresh}>
+      {content}
+    </ScreenPullToRefresh>
+  );
 }
 
 function ScheduleList() {
   const { apiOptions } = useNativeAuthSession();
   const query = useSuspenseQuery(scheduleQueryOptions(apiOptions));
 
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const { data, dataUpdatedAt } = query;
   useScheduleTabExposure();

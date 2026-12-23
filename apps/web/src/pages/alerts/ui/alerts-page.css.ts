@@ -34,8 +34,7 @@ export const headerSpacer = style({
 export const body = style({
   flex: 1,
   minHeight: 0,
-  overflowY: 'auto',
-  overscrollBehaviorY: 'contain',
+  overflow: 'hidden',
   padding: 0,
   width: '100%',
   maxWidth: '480px',

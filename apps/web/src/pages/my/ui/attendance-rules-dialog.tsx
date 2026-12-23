@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  PullToRefresh,
   Box,
   Portal,
   DialogBody,
@@ -64,8 +65,8 @@ export function AttendanceRulesDialog({ children }: AttendanceRulesDialogProps) 
     <DialogRoot onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <Portal>
-        <DialogBackdrop className={backdrop} />
-        <DialogPositioner className={positioner}>
+        <DialogBackdrop className={backdrop} {...PullToRefresh.preventPull} />
+        <DialogPositioner className={positioner} {...PullToRefresh.preventPull}>
           <DialogContent width="full" maxWidth="346px" className={content}>
             <DialogHeader>
               <DialogTitle asChild>

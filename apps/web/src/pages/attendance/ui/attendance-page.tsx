@@ -1,8 +1,8 @@
 import { useMyAttendanceExposure } from '../model/attendance-analytics';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Box, Grid, HStack, ProgressCircle, Skeleton, VStack } from '@seed-design/react';
 import { ActionButton } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
@@ -56,10 +56,28 @@ function attendanceBadgeClass(detail: string) {
 }
 
 export function AttendancePage() {
-  const { phase } = useNativeAuthSession();
+  const { phase, apiOptions } = useNativeAuthSession();
   const enabled =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
+  const client = useQueryClient();
+  const handleRefresh = async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: historyQueryOptions(apiOptions).queryKey, exact: true }),
+      client.invalidateQueries({
+        queryKey: memberScoreQueryOptions(apiOptions).queryKey,
+        exact: true,
+      }),
+    ]);
+  };
+  return (
+    <ScreenPullToRefresh disabled={!enabled} onRefresh={handleRefresh}>
+      <AttendanceBody enabled={enabled} />
+    </ScreenPullToRefresh>
+  );
+}
+
+function AttendanceBody({ enabled }: { enabled: boolean }) {
   return (
     <div className={container}>
       <header className={header}>
@@ -104,7 +122,6 @@ function AttendanceContent() {
   const { apiOptions } = useNativeAuthSession();
   const options = historyQueryOptions(apiOptions);
   const history = useSuspenseInfiniteQuery(options);
-  useRefetchOnScreenReturn(history);
   useThrowQueryError(history);
   const currentRecords = history.data.pages.flatMap((page) => page.items);
   const sessionSummary = history.data.pages.at(-1)?.summary;
@@ -207,7 +224,6 @@ function AttendanceContent() {
 function AbsenceWarning() {
   const { apiOptions } = useNativeAuthSession();
   const score = useSuspenseQuery(memberScoreQueryOptions(apiOptions));
-  useRefetchOnScreenReturn(score);
   useThrowQueryError(score);
   const availableScore = score.data.status === 'available' ? score.data.score : null;
   const showWarning = availableScore !== null && isAbsenceWarning(availableScore.absentCount);

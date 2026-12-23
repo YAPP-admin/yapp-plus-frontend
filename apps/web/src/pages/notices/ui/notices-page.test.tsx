@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { memberNoticeListInfiniteQueryOptions } from '@/features/member-notice';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { NoticesPage } from './notices-page';
 
 vi.mock('@/app/navigation/activity-link', () => ({
@@ -95,13 +96,37 @@ it('탭 전환 시 유형별 API 결과를 새로 표시한다', async () => {
   expect(within(list).queryByText('6주차 세션 안내')).not.toBeInTheDocument();
 });
 
-it('관찰 지점에서 다음 페이지를 이어 붙인다', async () => {
+it('추가 조회 후 당기면 첫 페이지부터 새 커서를 따라 기존 세 페이지를 갱신한다', async () => {
   renderPage();
   await screen.findByText('6주차 세션 안내');
   act(() => observer.trigger?.());
   expect(await screen.findByText('5주차 세션 안내')).toBeVisible();
   act(() => observer.trigger?.());
-  await waitFor(() => expect(screen.getByText('3주차 세션 안내')).toBeVisible());
+  const last = await screen.findByText('3주차 세션 안내');
+  const cursors: (string | null)[] = [];
+  server.use(
+    http.get(`${apiBaseUrl}/api/posts`, ({ request }) => {
+      cursors.push(new URL(request.url).searchParams.get('cursor'));
+      const postId = cursors.length;
+      return HttpResponse.json({
+        totalPostCount: 3,
+        items: [
+          {
+            postId,
+            title: `새 공지 ${postId}`,
+            createdDate: '2026-11-07',
+            type: 'SESSION',
+            daysUntilDeadline: null,
+          },
+        ],
+        nextCursor: postId < 3 ? `next-${postId}` : null,
+      });
+    }),
+  );
+  pullToRefresh(screen.getByRole('list', { name: '공지사항 목록' }));
+  expect(await screen.findByText('새 공지 3')).toBeVisible();
+  expect(last).not.toBeInTheDocument();
+  expect(cursors).toEqual([null, 'next-1', 'next-2']);
 });
 
 it('초기 조회 오류를 ResultSection의 재시도로 복구한다', async () => {

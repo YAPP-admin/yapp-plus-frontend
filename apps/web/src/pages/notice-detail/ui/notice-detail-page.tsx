@@ -6,8 +6,8 @@ import { useNoticeAnalytics } from '../model/use-notice-analytics';
 import { staticContentEnabled } from '@/features/static-content';
 
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { IconCheckmarkCircleFill } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, PrefixIcon } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
@@ -74,8 +74,8 @@ function NoticeDetailContent({ postId }: { postId: number }) {
     owner: session,
   });
   const queryOptions = memberNoticeDetailQueryOptions(postId, apiOptions);
+  const client = useQueryClient();
   const query = useSuspenseQuery(queryOptions);
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const { data } = query;
   const detail = noticeDetailData(data);
@@ -95,7 +95,10 @@ function NoticeDetailContent({ postId }: { postId: number }) {
   };
 
   return (
-    <>
+    <ScreenPullToRefresh
+      disabled={viewer.imageId !== null || readMutation.isPending || staticContentEnabled()}
+      onRefresh={() => client.invalidateQueries({ queryKey: queryOptions.queryKey, exact: true })}
+    >
       <NoticeDetailHeader categoryLabel={detail.categoryLabel} />
       <main className={container}>
         <section className={headerSection}>
@@ -140,7 +143,7 @@ function NoticeDetailContent({ postId }: { postId: number }) {
           {readMutation.isError ? <output role="alert">확인 저장에 실패했어요.</output> : null}
         </section>
       </main>
-    </>
+    </ScreenPullToRefresh>
   );
 }
 

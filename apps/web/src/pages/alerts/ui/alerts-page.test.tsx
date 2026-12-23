@@ -1,6 +1,6 @@
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { memberNotificationFixture } from '@/mocks/member-notification-handlers';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { createAppQueryClient } from '@/app/providers';
 import { NativeAuthSessionProvider } from '@/features/auth';
 import { act, render, screen, within } from '@testing-library/react';
@@ -9,8 +9,9 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
-import { alertsInfiniteQueryOptions } from '../model/alerts-query';
+import { alertsInfiniteQueryOptions, invalidateAlertsForPush } from '../model/alerts-query';
 import { AlertsPage } from './alerts-page';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({
@@ -63,16 +64,22 @@ function renderPage() {
   const client = createAppQueryClient();
   const capture = vi.fn<(event: AnalyticsEvent) => void>();
   configureAnalyticsCapture(client, capture);
-  const view = render(
+  const content = (active: boolean) => (
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
-        <ScreenActiveContext value>
+        <ScreenActiveContext value={active}>
           <AlertsPage />
         </ScreenActiveContext>
       </NativeAuthSessionProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { client, capture, ...view };
+  const view = render(content(true));
+  return {
+    client,
+    capture,
+    ...view,
+    setActive: (active: boolean) => view.rerender(content(active)),
+  };
 }
 
 it('일반 알림을 표시하고 POST 알림만 공지 상세 링크로 연결한다', async () => {
@@ -229,3 +236,33 @@ it('로그인하지 않은 브라우저에서는 목록을 조회하지 않는�
 
   expect(await screen.findByText('알림은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.')).toBeVisible();
 });
+
+it.each(['직접 당기기', '앱 전면 복귀'])(
+  '숨겨진 알림함에서 받은 푸시는 화면 복귀 후 %s 때 갱신한다',
+  async (trigger) => {
+    const { client, setActive } = renderPage();
+    const list = await screen.findByRole('list', { name: '알림 목록' });
+    const key = alertsInfiniteQueryOptions().queryKey;
+    const refresh = vi.fn<() => Response>(() => HttpResponse.json({ items: [], nextCursor: null }));
+    server.use(http.get(`${apiBaseUrl}/api/users/me/notifications`, refresh));
+    setActive(false);
+    await invalidateAlertsForPush(client, false);
+    setActive(true);
+    expect(client.isFetching({ queryKey: key })).toBe(0);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(list).toBeVisible();
+
+    try {
+      if (trigger === '직접 당기기') {
+        pullToRefresh(list);
+      } else {
+        act(() => focusManager.setFocused(false));
+        act(() => focusManager.setFocused(true));
+      }
+      expect(await screen.findByText('아직 알림이 없어요')).toBeVisible();
+      expect(refresh).toHaveBeenCalledOnce();
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+  },
+);

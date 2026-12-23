@@ -6,12 +6,12 @@ import { BackButton } from '@/app/navigation/back-button';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { Image } from '@/app/navigation/image';
 import { useNativeAuthSession } from '@/features/auth';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useInAppNotificationAnalytics } from '../model/alerts-analytics';
 import { useNotificationDestination } from '@/shared/lib/analytics/use-notification-destination';
-import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { ActionButton } from '@yapp-plus/ui';
 import { alertSentDateLabel, isNoticeAlert } from '../model/alerts-display';
@@ -34,11 +34,17 @@ import {
 
 /** 인증된 회원의 알림 수신 기록을 목록으로 표시한다. */
 export function AlertsPage() {
-  const { phase } = useNativeAuthSession();
+  const { phase, apiOptions } = useNativeAuthSession();
   const canQuery =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
 
+  const client = useQueryClient();
+  const handleRefresh = () =>
+    client.invalidateQueries({
+      queryKey: alertsInfiniteQueryOptions(apiOptions).queryKey,
+      exact: true,
+    });
   return (
     <VStack className={container}>
       <HStack as="header" align="center" justify="space-between" className={header}>
@@ -55,11 +61,13 @@ export function AlertsPage() {
 
       <VStack className={body}>
         {canQuery ? (
-          <AlertsListBoundary>
-            <Suspense fallback={<AlertsLoading />}>
-              <AlertsList />
-            </Suspense>
-          </AlertsListBoundary>
+          <ScreenPullToRefresh onRefresh={handleRefresh}>
+            <AlertsListBoundary>
+              <Suspense fallback={<AlertsLoading />}>
+                <AlertsList />
+              </Suspense>
+            </AlertsListBoundary>
+          </ScreenPullToRefresh>
         ) : (
           <output>알림은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.</output>
         )}
@@ -71,8 +79,8 @@ export function AlertsPage() {
 function AlertsList() {
   const recordNotificationOpened = useInAppNotificationAnalytics();
   const { apiOptions } = useNativeAuthSession();
-  const alerts = useSuspenseInfiniteQuery(alertsInfiniteQueryOptions(apiOptions));
-  useRefetchOnScreenReturn(alerts);
+  const options = alertsInfiniteQueryOptions(apiOptions);
+  const alerts = useSuspenseInfiniteQuery(options);
   useThrowQueryError(alerts);
   useNotificationDestination({ type: 'ALERTS' });
   const items = alerts.data.pages.flatMap((page) => page.items);

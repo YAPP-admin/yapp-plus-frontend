@@ -11,6 +11,7 @@ import {
 } from 'motion/react';
 import '@seed-design/css/recipes/dialog.css';
 import {
+  PullToRefresh,
   DialogRoot,
   DialogBackdrop,
   DialogPositioner,
@@ -170,7 +171,7 @@ function OpenImageViewer({
       }}
     >
       <Portal>
-        <DialogPositioner className={styles.positioner}>
+        <DialogPositioner className={styles.positioner} {...PullToRefresh.preventPull}>
           <DialogBackdrop asChild className={styles.backdrop}>
             <motion.div
               initial="hidden"

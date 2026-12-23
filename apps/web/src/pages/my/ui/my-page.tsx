@@ -1,8 +1,8 @@
 /** 프로필·출석 카드와 메뉴를 조합하고 각 조회 영역의 로딩·오류를 격리합니다. */
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { Grid, HStack, VStack } from '@seed-design/react';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { useNativeAuthSession } from '@/features/auth';
 import { memberScoreQueryOptions } from '@/features/member-attendance';
@@ -24,17 +24,36 @@ import {
   sectionDivider,
   queryNotice,
 } from './my-page.css';
+import { find3Options } from '@yapp-plus/api/generated';
 import { ProfileSection } from './profile-section';
 
 /** 인증 가능한 회원의 프로필·출석 조회와 마이페이지 탐색을 제공합니다. */
 export function MyPage() {
-  const { phase, isNative } = useNativeAuthSession();
+  const { phase, isNative, apiOptions } = useNativeAuthSession();
   const canQuery =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' &&
       import.meta.env.DEV &&
       import.meta.env.VITE_API_MOCKING === 'true' &&
       import.meta.env.VITE_STATIC_CONTENT !== 'true');
+  const client = useQueryClient();
+  const handleRefresh = async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: find3Options(apiOptions).queryKey, exact: true }),
+      client.invalidateQueries({
+        queryKey: memberScoreQueryOptions(apiOptions).queryKey,
+        exact: true,
+      }),
+    ]);
+  };
+  return (
+    <ScreenPullToRefresh disabled={!canQuery} onRefresh={handleRefresh}>
+      <MyContent canQuery={canQuery} isNative={isNative} />
+    </ScreenPullToRefresh>
+  );
+}
+
+function MyContent({ canQuery, isNative }: { canQuery: boolean; isNative: boolean }) {
   return (
     <VStack
       className={container}
@@ -148,7 +167,6 @@ export function MyPage() {
 function ScoreContent() {
   const { apiOptions } = useNativeAuthSession();
   const query = useSuspenseQuery(memberScoreQueryOptions(apiOptions));
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const { data } = query;
   return <ScoreSummary score={data.status === 'available' ? data.score : undefined} />;
