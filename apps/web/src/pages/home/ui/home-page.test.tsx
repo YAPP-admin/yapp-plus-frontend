@@ -1,6 +1,4 @@
 import userEvent from '@testing-library/user-event';
-import { Fragment } from 'react';
-import { SnackbarProvider } from '@yapp-plus/ui';
 import {
   QueryClient,
   QueryClientProvider,
@@ -12,6 +10,7 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 import {
   find1QueryKey,
   find6Options,
+  find3QueryKey,
   list7QueryKey,
   type AppAfterpartyListItemResponse,
 } from '@yapp-plus/api/generated';
@@ -27,7 +26,8 @@ import { ErrorBoundaryPolicyProvider } from '@/shared/ui/error-boundary-policy';
 import { memberNoticeListQueryOptions } from '@/features/member-notice';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { memberNoticeFixture } from '../../../mocks/member-notice-handlers';
-import { currentWeekFixture } from '../../../mocks/session-handlers';
+import { currentWeekFixture, scheduleFixture } from '../../../mocks/session-handlers';
+import { profileFixture } from '../../../mocks/member-profile-handlers';
 import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -152,7 +152,6 @@ function renderHome(
     publishStartupContent?: StartupContentPublisher;
   } = {},
   native = false,
-  { withSnackbar = true }: { withSnackbar?: boolean } = {},
 ) {
   const client = createAppQueryClient();
   const events: AnalyticsEvent[] = [];
@@ -170,26 +169,23 @@ function renderHome(
       },
     });
   }
-  const NotificationProvider = withSnackbar ? SnackbarProvider : Fragment;
   const renderTree = (active = true) => (
     <QueryClientProvider client={client}>
-      <NotificationProvider>
-        {native ? (
-          <NativeAuthSessionProvider>
-            <ScreenActiveContext value={active}>
-              <StartupContentPublisherContext value={publishStartupContent}>
-                <HomePage {...props} />
-              </StartupContentPublisherContext>
-            </ScreenActiveContext>
-          </NativeAuthSessionProvider>
-        ) : (
+      {native ? (
+        <NativeAuthSessionProvider>
           <ScreenActiveContext value={active}>
             <StartupContentPublisherContext value={publishStartupContent}>
               <HomePage {...props} />
             </StartupContentPublisherContext>
           </ScreenActiveContext>
-        )}
-      </NotificationProvider>
+        </NativeAuthSessionProvider>
+      ) : (
+        <ScreenActiveContext value={active}>
+          <StartupContentPublisherContext value={publishStartupContent}>
+            <HomePage {...props} />
+          </StartupContentPublisherContext>
+        </ScreenActiveContext>
+      )}
     </QueryClientProvider>
   );
   const result = render(renderTree());
@@ -603,14 +599,14 @@ describe('HomePage', () => {
   });
 });
 
-it('주간 API만 조회하고 서버 이름·한국 날짜·분과 세션 날짜를 표시한다', async () => {
+it('홈은 전체 일정 없이 주간 세션을 조회한다', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-06T15:00:00Z'));
   const scheduleRequest = vi.fn<() => void>();
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
       scheduleRequest();
-      return HttpResponse.json({ sessions: [] });
+      return HttpResponse.json({ ...scheduleFixture, sessions: [] });
     }),
   );
   renderHome();
@@ -1059,11 +1055,9 @@ it.each(['화면 복귀', '앱 복귀'])(
     });
     const tree = (active: boolean) => (
       <QueryClientProvider client={client}>
-        <SnackbarProvider>
-          <ScreenActiveContext value={active}>
-            <HomePage />
-          </ScreenActiveContext>
-        </SnackbarProvider>
+        <ScreenActiveContext value={active}>
+          <HomePage />
+        </ScreenActiveContext>
       </QueryClientProvider>
     );
     const view = render(tree(true));
@@ -1150,9 +1144,7 @@ it('주 경계를 지난 캐시로 복귀하면 staleTime과 무관하게 새 �
   );
   render(
     <QueryClientProvider client={client}>
-      <SnackbarProvider>
-        <HomePage />
-      </SnackbarProvider>
+      <HomePage />
     </QueryClientProvider>,
   );
   expect(await screen.findByText('이번 주 예정된 세션이 없어요')).toBeVisible();
@@ -1576,63 +1568,39 @@ it('홈의 제출 사진 URL이 없으면 상태 안내는 유지하고 전체�
   ).not.toBeInTheDocument();
 });
 
-it('팀 인증 배너는 뒤풀이 다음에 표시되고 대상 없음과 일반 오류에서 기존 홈을 보존한다', async () => {
-  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
+it('팀 인증 배너는 뒤풀이 다음에 표시되고 프로필 재조회 오류에서 기존 홈을 유지한다', async () => {
   vi.setSystemTime(new Date('2026-11-07T05:00:00Z'));
   let status = 200;
   server.use(
     http.get(url, () => HttpResponse.json(teamResponse)),
-    http.get(`${apiBaseUrl}/api/sessions/current-week/team-attendance-photos`, () => {
-      if (status === 404) {
-        return HttpResponse.json({ code: 'TEAM_PHOTO_NOT_FOUND' }, { status });
-      }
+    http.get(`${apiBaseUrl}/api/users/me`, () => {
       if (status !== 200) {
         return HttpResponse.json({ code: 'FAILED' }, { status });
       }
-      return HttpResponse.json({
-        sessionId: 42,
-        sessionName: '팀 세션',
-        approvedTeamCount: 1,
-        totalTeamCount: 2,
-        teams: [],
-      });
+      return HttpResponse.json(profileFixture);
     }),
   );
 
-  const { client } = renderHome({ dining: { id: '7', title: '뒤풀이' } }, true, {
-    withSnackbar: false,
-  });
+  const { client } = renderHome({ dining: { id: '7', title: '뒤풀이' } }, true);
 
   client.setDefaultOptions({ queries: { retry: false } });
   const dining = screen.getByRole('link', { name: '뒤풀이 투표하기' });
   const banner = await screen.findByRole('link', { name: '이번 주 팀별 인증 모아보기 확인하기' });
   expect(banner).toHaveAttribute('href', '/team-attendance/proofs');
-  const progressQuery = client
-    .getQueryCache()
-    .findAll()
-    .find(
-      (query) =>
-        query.state.data !== null &&
-        typeof query.state.data === 'object' &&
-        'approvedTeamCount' in query.state.data,
-    );
-  expect(progressQuery).toBeDefined();
+  const profileKey = find3QueryKey();
   expect(dining.nextElementSibling).toBe(banner);
   const sessionCard = await screen.findByRole('region', { name: '이번 주 세션' });
   expect(sessionCard).toBeVisible();
   expect(banner.nextElementSibling).toBe(sessionCard);
-  for (const nextStatus of [404, 403, 500]) {
+  for (const nextStatus of [403, 500]) {
     status = 200;
-    await act(() => client.invalidateQueries({ queryKey: progressQuery?.queryKey, exact: true }));
+    await act(() => client.invalidateQueries({ queryKey: profileKey }));
     expect(await screen.findByRole('link', { name: /이번 주 팀별 인증 모아보기/ })).toBeVisible();
     status = nextStatus;
 
-    await act(() => client.invalidateQueries({ queryKey: progressQuery?.queryKey, exact: true }));
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('link', { name: /이번 주 팀별 인증 모아보기/ }),
-      ).not.toBeInTheDocument(),
-    );
+    await act(() => client.invalidateQueries({ queryKey: profileKey }));
+    await waitFor(() => expect(client.getQueryState(profileKey)?.status).toBe('error'));
+    expect(screen.getByRole('link', { name: /이번 주 팀별 인증 모아보기/ })).toBeVisible();
 
     expect(dining).toBeVisible();
     expect(screen.getByRole('region', { name: '이번 주 세션' })).toBeVisible();
@@ -1640,18 +1608,16 @@ it('팀 인증 배너는 뒤풀이 다음에 표시되고 대상 없음과 일�
 });
 
 it.each([
-  ['공개 전', 'false', 'false', true],
-  ['정적 화면', 'true', 'true', true],
-  ['미인증 브라우저', 'true', 'false', false],
+  ['정적 화면', 'true', true],
+  ['미인증 브라우저', 'false', false],
 ] as const)(
-  '%s에는 팀 인증 현황을 요청하지 않는다',
-  async (_label, enabled, staticContent, native) => {
-    vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', enabled);
+  '%s에는 팀 인증 배너의 프로필을 요청하지 않는다',
+  async (_label, staticContent, native) => {
     vi.stubEnv('VITE_STATIC_CONTENT', staticContent);
     vi.stubEnv('VITE_API_MOCKING', 'false');
     const requests = vi.fn<() => void>();
     server.use(
-      http.get(`${apiBaseUrl}/api/sessions/current-week/team-attendance-photos`, () => {
+      http.get(`${apiBaseUrl}/api/users/me`, () => {
         requests();
         return HttpResponse.json({});
       }),

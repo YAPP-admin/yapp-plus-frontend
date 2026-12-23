@@ -1,49 +1,17 @@
-/** 홈 세션에 따라 현황 조회를 시작하는 시점과 권한을 검증합니다. */
-import type * as ReactQuery from '@tanstack/react-query';
+/** 홈 조회 시 한국 일요일부터 토요일까지 팀 세션 주간을 판정합니다. */
 import type * as Auth from '@/features/auth';
-import type * as TeamAttendance from '@/features/team-attendance';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { find3QueryKey, find6QueryKey, find9QueryKey } from '@yapp-plus/api/generated';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { profileFixture } from '@/mocks/member-profile-handlers';
+import { currentWeekFixture, scheduleFixture } from '@/mocks/session-handlers';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { HomeTeamAttendanceBanner } from './home-team-attendance-banner';
 
-const state = vi.hoisted(() => ({
-  enabled: true,
-  progress: { sessionId: 42 } as { sessionId: number } | null,
-  error: false,
-  calls: 0,
-  week: {
-    weekStartDate: '2026-11-01',
-    weekEndDate: '2026-11-07',
-    session: {
-      sessionId: 42,
-      type: 'TEAM',
-      date: '2026-11-07',
-      startTime: '14:00',
-      attendanceStatus: 'NOT_ELIGIBLE',
-    },
-  },
-}));
-vi.mock('@tanstack/react-query', async (importOriginal) => ({
-  ...(await importOriginal<typeof ReactQuery>()),
-  useSuspenseQuery: () => ({ data: state.week, isError: false, error: null }),
-}));
-vi.mock('@/features/team-attendance/model/current-week-query', () => ({
-  currentWeekQueryOptions: () => ({ queryKey: ['week'] }),
-}));
 vi.mock('@/features/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof Auth>()),
-  useNativeAuthSession: () => ({
-    phase: state.enabled ? 'SIGNED_IN' : 'SIGNED_OUT',
-    apiOptions: {},
-  }),
-}));
-vi.mock('@/features/team-attendance', async (importOriginal) => ({
-  ...(await importOriginal<typeof TeamAttendance>()),
-  useCurrentWeekTeamPhotoProgress: () => {
-    state.calls += 1;
-    return { data: state.progress, error: state.error ? new Error('조회 실패') : null };
-  },
+  useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({ children }: { children: React.ReactNode }) => (
@@ -53,100 +21,70 @@ vi.mock('@/app/navigation/activity-link', () => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-11-07T05:00:00Z'));
-  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
-  state.enabled = true;
-  state.progress = { sessionId: 42 };
-  state.error = false;
-  state.calls = 0;
-  state.week = {
-    weekStartDate: '2026-11-01',
-    weekEndDate: '2026-11-07',
-    session: {
-      sessionId: 42,
-      type: 'TEAM',
-      date: '2026-11-07',
-      startTime: '14:00',
-      attendanceStatus: 'NOT_ELIGIBLE',
-    },
-  };
+  vi.setSystemTime(new Date('2026-11-07T23:59:59+09:00'));
 });
 afterEach(() => {
   vi.useRealTimers();
-  vi.unstubAllEnvs();
 });
 
-it('활동 운영진도 팀 세션 시작 후 배너를 본다', () => {
-  render(<HomeTeamAttendanceBanner />);
-  expect(screen.getByRole('link', { name: '이번 주 팀별 인증 모아보기 확인하기' })).toHaveAttribute(
-    'href',
-    '/team-attendance/proofs',
+function renderBanner(date: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  client.setQueryData(find3QueryKey(), profileFixture);
+  client.setQueryData(find9QueryKey(), scheduleFixture);
+  const week = {
+    ...currentWeekFixture,
+    session: {
+      ...currentWeekFixture.session,
+      type: 'TEAM' as const,
+      date,
+      endDate: date,
+    },
+  };
+  client.setQueryData(find6QueryKey(), week);
+  const banner = (active: boolean) => (
+    <QueryClientProvider client={client}>
+      <ScreenActiveContext value={active}>
+        <HomeTeamAttendanceBanner />
+      </ScreenActiveContext>
+    </QueryClientProvider>
   );
-  expect(state.calls).toBeGreaterThan(0);
-});
+  const { rerender } = render(banner(true));
+  return {
+    setActive: (active: boolean) => rerender(banner(active)),
+    refreshWeek: () =>
+      client.setQueryData(find6QueryKey(), {
+        ...week,
+        weekStartDate: '2026-11-08',
+        weekEndDate: '2026-11-14',
+      }),
+  };
+}
 
-it('정기 세션과 다음 주 팀 세션은 현황을 조회하지 않는다', () => {
-  state.week.session.type = 'REGULAR';
-  const { rerender } = render(<HomeTeamAttendanceBanner />);
-  expect(state.calls).toBe(0);
-  state.week.session.type = 'TEAM';
-  state.week.session.date = '2026-11-14';
-  rerender(<HomeTeamAttendanceBanner />);
-  expect(state.calls).toBe(0);
-});
+it.each(['2026-10-31', '2026-11-08', '2026-11-14'])(
+  '선택된 팀 세션 날짜 %s가 이번 주 밖이면 배너를 숨긴다',
+  (date) => {
+    renderBanner(date);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  },
+);
 
-it('팀 세션 시작 전에는 요청하지 않고 시작 정각부터 요청한다', async () => {
-  vi.setSystemTime(new Date('2026-11-07T04:59:59Z'));
-  render(<HomeTeamAttendanceBanner />);
-  expect(state.calls).toBe(0);
+it('주간 경계에서 강제로 갱신하지 않고 홈 재진입 시 현재 주를 다시 확인한다', async () => {
+  const { setActive } = renderBanner('2026-11-07');
+  expect(screen.getByRole('link')).toBeVisible();
   await act(() => vi.advanceTimersByTime(1000));
   expect(screen.getByRole('link')).toBeVisible();
+  setActive(false);
+  setActive(true);
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
 });
 
-it('일요일 자정에 이전 현황을 숨긴다', async () => {
-  vi.setSystemTime(new Date('2026-11-07T14:59:59Z'));
-  render(<HomeTeamAttendanceBanner />);
+it('새 주의 응답을 받으면 토요일 세션 시작 전부터 배너를 표시한다', async () => {
+  const { refreshWeek } = renderBanner('2026-11-14');
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  vi.setSystemTime(new Date('2026-11-08T00:00:00+09:00'));
+  await act(async () => {
+    refreshWeek();
+    await vi.advanceTimersByTimeAsync(0);
+  });
   expect(screen.getByRole('link')).toBeVisible();
-  await act(() => vi.advanceTimersByTime(1000));
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
-});
-
-it('비활성 화면이 다음 주에 돌아오면 지난 현황을 요청하지 않는다', () => {
-  const { rerender } = render(
-    <ScreenActiveContext value>
-      <HomeTeamAttendanceBanner />
-    </ScreenActiveContext>,
-  );
-  rerender(
-    <ScreenActiveContext value={false}>
-      <HomeTeamAttendanceBanner />
-    </ScreenActiveContext>,
-  );
-  const calls = state.calls;
-  vi.setSystemTime(new Date('2026-11-07T15:00:00Z'));
-  rerender(
-    <ScreenActiveContext value>
-      <HomeTeamAttendanceBanner />
-    </ScreenActiveContext>,
-  );
-  expect(state.calls).toBe(calls);
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
-});
-
-it('다른 세션 응답, 정상 부재, 일반 오류와 공개 전에는 배너를 숨긴다', () => {
-  state.progress = { sessionId: 41 };
-  const { rerender } = render(<HomeTeamAttendanceBanner />);
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
-  state.progress = null;
-  rerender(<HomeTeamAttendanceBanner />);
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
-  state.progress = { sessionId: 42 };
-  state.error = true;
-  rerender(<HomeTeamAttendanceBanner />);
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
-  state.error = false;
-  state.enabled = false;
-  const calls = state.calls;
-  rerender(<HomeTeamAttendanceBanner />);
-  expect(state.calls).toBe(calls);
 });

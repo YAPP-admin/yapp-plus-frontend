@@ -5,7 +5,8 @@ import { createMemberSettlementHandlers } from './member-settlement-handlers';
 import { createMemberDiningHandlers } from './member-dining-handlers';
 import { createNoticeFixtures } from './notice-fixtures';
 import { createAttendanceFixtures } from './attendance-fixtures';
-import { createSessionFixtures } from './session-fixtures';
+import { createSessionFixtures, type SessionFixtures } from './session-fixtures';
+import { applyTeamGalleryPreview } from './team-attendance-gallery-preview';
 import { createSessionHandlers } from './session-handlers';
 import { createMemberAttendanceHandlers } from './member-attendance-handlers';
 import { createMemberNoticeHandlers } from './member-notice-handlers';
@@ -25,7 +26,7 @@ export function startMocking(): Promise<void> {
       throw new Error('모킹할 API base URL이 없습니다.');
     }
 
-    const fixtures = createSessionFixtures(Date.now());
+    const defaultFixtures: SessionFixtures = createSessionFixtures(Date.now());
     // 개발 홈에서 장소 표시와 지도 이동을 바로 확인할 수 있는 시연 좌표다.
     const venue = {
       location: '서울시청',
@@ -33,18 +34,23 @@ export function startMocking(): Promise<void> {
       latitude: 37.5665,
       longitude: 126.978,
     };
-    Object.assign(fixtures.currentWeekFixture.session, venue);
-    for (const session of fixtures.scheduleFixture.sessions) {
-      if (session.sessionId === fixtures.currentWeekFixture.session.sessionId) {
-        Object.assign(session, venue);
+    if (defaultFixtures.currentWeekFixture.session) {
+      Object.assign(defaultFixtures.currentWeekFixture.session, venue);
+      for (const session of defaultFixtures.scheduleFixture.sessions) {
+        if (session.sessionId === defaultFixtures.currentWeekFixture.session.sessionId) {
+          Object.assign(session, venue);
+        }
       }
     }
+    const params = new URLSearchParams(window.location.search);
+    const fixtures = applyTeamGalleryPreview(
+      defaultFixtures,
+      params.get('teamGalleryPreview') === '1',
+    );
     const attendance = createAttendanceFixtures(fixtures);
-    const noticeState = new URLSearchParams(window.location.search).get('noticeState');
+    const noticeState = params.get('noticeState');
     const worker = setupWorker(
-      ...(import.meta.env.VITE_TEAM_ATTENDANCE_GALLERY === 'true'
-        ? createTeamAttendanceGalleryHandlers(baseUrl, window.location.origin)
-        : []),
+      ...createTeamAttendanceGalleryHandlers(baseUrl, window.location.origin),
       ...createMemberProfileHandlers(baseUrl),
       ...createMemberDiningHandlers(baseUrl),
       ...createMemberSettlementStatusHandlers(baseUrl),
@@ -52,8 +58,8 @@ export function startMocking(): Promise<void> {
       ...createMemberSettlementHandlers(baseUrl),
       ...createMemberAttendanceHandlers(
         baseUrl,
-        new URLSearchParams(window.location.search).get('myState'),
-        new URLSearchParams(window.location.search).get('attendanceState'),
+        params.get('myState'),
+        params.get('attendanceState'),
         attendance,
       ),
       ...createMemberNoticeHandlers(
@@ -62,12 +68,7 @@ export function startMocking(): Promise<void> {
         noticeState ? undefined : createNoticeFixtures(fixtures),
       ),
       ...createMemberNotificationHandlers(baseUrl),
-      ...createSessionHandlers(
-        baseUrl,
-        new URLSearchParams(window.location.search).get('scheduleState'),
-        fixtures,
-        attendance,
-      ),
+      ...createSessionHandlers(baseUrl, params.get('scheduleState'), fixtures, attendance),
       ...createApiMockHandlers(baseUrl),
     );
     await worker.start({

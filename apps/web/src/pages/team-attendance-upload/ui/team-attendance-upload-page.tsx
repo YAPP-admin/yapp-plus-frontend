@@ -9,7 +9,6 @@ import { IconCheckmarkLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import {
   useTeamAttendance,
-  isTeamAttendanceGalleryEnabled,
   type TeamAttendanceTarget,
   type TeamAttendanceReceipt,
 } from '@/features/team-attendance';
@@ -61,7 +60,6 @@ export function TeamAttendanceUploadPage(props: Props) {
 
 function PhotoForm({ target, photo, previewUrl, onSubmitted }: Props & TeamAttendancePhotoProps) {
   const { apiOptions } = useNativeAuthSession();
-  const galleryEnabled = isTeamAttendanceGalleryEnabled();
   const { form, receipt, error, isPending } = useTeamAttendance(
     target,
     apiOptions,
@@ -86,11 +84,9 @@ function PhotoForm({ target, photo, previewUrl, onSubmitted }: Props & TeamAtten
 
       <VStack as="main" gap="x5" className={body}>
         <Text as="p">{target.teamName} 팀원과 함께 찍은 사진을 제출해요.</Text>
-        {galleryEnabled && (
-          <Text as="p" className={memberDescription}>
-            운영진이 승인한 사진은 현재 기수 활동회원과 활동 운영진이 볼 수 있어요.
-          </Text>
-        )}
+        <Text as="p" className={memberDescription}>
+          운영진이 승인한 사진은 현재 기수 활동회원과 활동 운영진이 볼 수 있어요.
+        </Text>
         <ImageFrame src={previewUrl} alt="선택한 팀 인증 사진" className={imagePreview} />
 
         {/* 팀원 선택 섹션 */}

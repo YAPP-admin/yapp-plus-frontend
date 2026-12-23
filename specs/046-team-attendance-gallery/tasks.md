@@ -10,7 +10,7 @@
 - [x] T003 [YAP-235](https://linear.app/yappplus/issue/YAP-235) 개발 명세를 고정하고 `packages/api/src/generated/sdk.gen.ts`의 요청 경로와 예비 생성 결과를 대조한다.
 - [x] T004 메인 담당이 변경량 제한 해결 후 `packages/api/src/generated/`를 동일 명세로 두 번 생성하고 기존 호출부를 경로별로 복구한다. Sol이 이름이 겹치는 Query·무효화 키·MSW·Faker와 타입 검사 결과를 독립 검토한다.
 - [x] T005 메인 담당이 `apps/web/src/features/team-attendance/`에서 이번 주 현황의 정상 부재와 이미지 만료를 처리하고 관련 단위 테스트를 작성한다.
-- [x] T006 메인 담당이 `apps/web/stackflow/src/stack.tsx`와 Activity 등록부에서 공지 전 운영 접근을 차단하고 보호된 두 경로와 부모 이력을 연결한다. 직접 진입·뒤로가기와 계정 변경을 검증한다.
+- [x] T006 메인 담당이 `apps/web/stackflow/src/stack.tsx`와 Activity 등록부에 보호된 두 경로와 부모 이력을 연결한다. 직접 진입·뒤로가기와 계정 변경을 검증한다. 초기 빌드 차단 플래그는 이후 사용자 지시에 따라 제거하며, 기존 사진 공개 전 전체 공지 원칙은 유지한다.
 - [x] T007 메인 담당이 `apps/web/src/app/monitoring/`과 `apps/web/src/shared/lib/analytics/privacy.ts`에서 팀 사진 경로·서명·사용자 정보 비수집을 검사하고 필요한 보호를 보완한다.
 
 ## US1. 홈에서 진입
@@ -31,7 +31,7 @@
 ## 통합과 검토
 
 - [x] T014 Sol이 각 구현 단위의 정책·타입, 실패·회귀, 최종 변경과 테스트를 세 차례 검토한다. 담당 Terra는 지적 사항별 수정 또는 유지 근거와 재검증 결과를 회신한다.
-- [x] T015 메인 담당이 [검증 절차](quickstart.md)에 따라 자동 검사와 화면 비교를 수행하고 [검증 기록](validation.md)에 새 실행, 캐시, 미실행·실기기 QA와 공개 전 조건을 기록한다.
+- [x] T015 메인 담당이 [검증 절차](quickstart.md)에 따라 자동 검사와 화면 비교를 수행하고 [검증 기록](validation.md)에 새 실행, 캐시, 미실행·실기기 QA를 기록한다.
 
 ## 의존성과 분리
 
