@@ -9,9 +9,11 @@ import { currentWeekFixture, scheduleFixture } from '@/mocks/session-handlers';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { HomeTeamAttendanceBanner } from './home-team-attendance-banner';
 
+const auth = vi.hoisted(() => ({ phase: 'SIGNED_IN' as 'SIGNED_IN' | 'BROWSER' }));
+
 vi.mock('@/features/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof Auth>()),
-  useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
+  useNativeAuthSession: () => ({ phase: auth.phase, apiOptions: {} }),
 }));
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({ children }: { children: React.ReactNode }) => (
@@ -22,9 +24,11 @@ vi.mock('@/app/navigation/activity-link', () => ({
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-11-07T23:59:59+09:00'));
+  auth.phase = 'SIGNED_IN';
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 function renderBanner(date: string) {
@@ -87,4 +91,28 @@ it('새 주의 응답을 받으면 토요일 세션 시작 전부터 배너를 �
     await vi.advanceTimersByTimeAsync(0);
   });
   expect(screen.getByRole('link')).toBeVisible();
+});
+
+it('정적 화면과 미인증 브라우저에서는 팀 세션이 있어도 프로필을 조회하지 않는다', () => {
+  vi.stubEnv('VITE_API_MOCKING', 'false');
+  for (const [staticContent, phase] of [
+    ['true', 'SIGNED_IN'],
+    ['false', 'BROWSER'],
+  ] as const) {
+    vi.stubEnv('VITE_STATIC_CONTENT', staticContent);
+    auth.phase = phase;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(find6QueryKey(), {
+      ...currentWeekFixture,
+      session: { ...currentWeekFixture.session, type: 'TEAM' },
+    });
+    const { unmount } = render(
+      <QueryClientProvider client={client}>
+        <HomeTeamAttendanceBanner />
+      </QueryClientProvider>,
+    );
+    expect(client.getQueryState(find3QueryKey())).toBeUndefined();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    unmount();
+  }
 });
