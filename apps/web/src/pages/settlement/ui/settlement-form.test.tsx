@@ -13,7 +13,9 @@ import { apiBaseUrl, server } from '@/mocks/server';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { SettlementCreatePage } from './settlement-create-page';
 
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
   ...(await importOriginal<typeof PhotoBridge>()),
   isPhotoPickerSupported: vi.fn<typeof isPhotoPickerSupported>(() => false),

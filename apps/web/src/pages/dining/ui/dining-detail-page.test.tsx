@@ -23,7 +23,11 @@ function CommunityPage({ initialTab = 'dining' }: { initialTab?: CommunityTab })
 const goBack = vi.hoisted(() => vi.fn<() => void>());
 vi.mock('@stackflow/react', () => ({ useActivity: () => ({ isActive: true }) }));
 vi.mock('@/app/navigation/back-button', () => ({
-  BackButton: () => <button onClick={goBack}>뒤로가기</button>,
+  BackButton: () => (
+    <button type="button" onClick={goBack}>
+      뒤로가기
+    </button>
+  ),
 }));
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({

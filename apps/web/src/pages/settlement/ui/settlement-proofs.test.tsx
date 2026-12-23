@@ -32,7 +32,9 @@ function Draft() {
   const [visible, setVisible] = useState(true);
   return (
     <>
-      <button onClick={() => setVisible(!visible)}>단계 전환</button>
+      <button type="button" onClick={() => setVisible(!visible)}>
+        단계 전환
+      </button>
       {visible && (
         <form.Field name="proofs">
           {(field) => (

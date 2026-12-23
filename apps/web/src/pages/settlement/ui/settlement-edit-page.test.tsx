@@ -15,7 +15,9 @@ vi.mock('@/features/auth', () => ({
   isAuthenticationError: () => false,
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 
 function mount(
   settlementId = '7',
