@@ -1,4 +1,4 @@
-/** 모아보기 화면의 출시·인증 경계와 사진 전체보기 탐색을 연결합니다. */
+/** 모아보기 화면의 인증 경계와 사진 전체보기 탐색을 연결합니다. */
 import { useActivity, useActivityParams, useStepFlow } from '@stackflow/react';
 import { PageShell } from '@/app/layouts/page-shell';
 import { ActivityLink } from '@/app/navigation/activity-link';
@@ -45,7 +45,7 @@ function FeedLink({ sessionId, photoId, children, ...props }: TeamAttendanceFeed
   );
 }
 
-/** 설정과 인증을 통과한 경우에만 목록 조회를 시작합니다. */
+/** 인증을 통과한 경우에만 목록 조회를 시작합니다. */
 export function TeamAttendanceGalleryActivity() {
   const { canQuery } = useTeamAttendanceGalleryAccess();
   if (!canQuery) {

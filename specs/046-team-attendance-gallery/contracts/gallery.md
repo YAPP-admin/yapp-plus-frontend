@@ -1,17 +1,17 @@
 # 팀 세션 인증 조회 계약
 
-개발 OpenAPI `.context/tmp/gallery-contract/openapi.json`, HOME-03 및 사용자가 승인한 [정책 변경안](https://github.com/YAPP-admin/yapp-plus-policy/pull/9)을 따른다. 이 결정은 기존 HOME-03의 검토 중 카드와 다르며 전체 공지 전 운영 노출을 차단한다. SDK 갱신은 YAP-235에 의존한다.
+개발 OpenAPI `.context/tmp/gallery-contract/openapi.json`, HOME-03 및 사용자가 승인한 [정책 변경안](https://github.com/YAPP-admin/yapp-plus-policy/pull/9)을 따른다. 이 결정은 기존 HOME-03의 검토 중 카드와 다르다. 기존 승인 사진은 전체 공지 후 운영에 공개한다. 별도 빌드 플래그로 접근을 차단하지 않으므로 공지 전 공개 방지는 운영 절차와 서버에서 보장한다. SDK 갱신은 YAP-235에 의존한다.
 
 - 세 요청에는 회원 인증을 적용하고 가입 승인된 현재 활동 기수 `PLAYER`·`STAFF`만 허용한다. 서버가 권한을 판정한다.
-- `GET /api/sessions/current-week/team-attendance-photos`: KST 일~토에 시작한 TEAM 세션 중 진행 중 우선, 없으면 가장 최근 종료 세션을 선택한다. 삭제되지 않은 팀을 ID 오름차순으로 표시한다. 응답은 `no-store`다. 해당 세션이 없는 `404 TEAM_PHOTO_NOT_FOUND`는 홈 배너를 숨긴다.
+- `GET /api/sessions/current-week/team-attendance-photos`: KST 일~토에 시작한 TEAM 세션 중 진행 중 우선, 없으면 가장 최근 종료 세션을 선택한다. 삭제되지 않은 팀을 ID 오름차순으로 표시한다. 응답은 `no-store`다. 해당 세션이 없는 `404 TEAM_PHOTO_NOT_FOUND`는 현황이 없는 정상 상태로 처리한다.
 - `GET /api/generations/{generationId}/team-attendance-photos`: 현재 기수의 시작한 TEAM 세션을 시작 최신순으로, 최종 승인 사진을 승인 최신순으로 반환한다. 승인 사진이 없어도 세션과 빈 `photos`를 반환한다. 응답은 `no-store`.
 - `GET /api/sessions/{sessionId}/team-attendance-photos/feed`: 이미 시작한 세션의 승인 사진을 업로드 시각·사진 ID 내림차순으로 반환한다. 사진이 없으면 `items`는 빈 배열이다. 응답은 `no-store`.
-- 401은 인증 흐름, 403은 권한 없음으로 처리한다. 이번 주의 409·503, 목록의 400·503, 상세의 400·404·409·503은 빈 결과로 바꾸지 않고 오류와 재시도를 제공한다. 홈의 일반 오류는 배너만 숨긴다. 인증 오류는 기존 복구 경계로 전달한다. 목록과 피드에 페이지네이션은 없다.
+- 401은 인증 흐름, 403은 권한 없음으로 처리한다. 이번 주의 409·503, 목록의 400·503, 상세의 400·404·409·503은 빈 결과로 바꾸지 않고 오류와 재시도를 제공한다. 홈의 최초 조회 일반 오류는 배너만 숨기고, 캐시가 있는 재조회 실패는 기존 데이터를 유지한다. 인증 오류는 기존 복구 경계로 전달한다. 목록과 피드에 페이지네이션은 없다.
 
 ## 화면 전환
 
 - 목록 진입 시 `GET /api/generations/current/sessions`의 `generationId`를 사용한다. 직접 피드에 진입하면 `sessionId`로 조회하며 홈과 목록을 부모 이력으로 구성한다. ID는 양의 안전한 정수만 허용한다.
-- 홈에서 현재 선택 세션이 이번 주 토요일의 TEAM이고 시작된 경우에만 현황을 조회하며, 기존 뒤풀이 다음과 현 카드 앞에 배너를 둔다. 활동 운영진의 NOT_ELIGIBLE 상태는 조회를 막지 않는다. 배너에서 `/team-attendance/proofs`로 이동한다.
+- 홈은 `current-week`에서 선택한 세션이 이번 주 일~토의 TEAM 세션이고 프로필이 현재 기수의 `PLAYER`·`STAFF`이면 시작 전에도 배너를 표시한다. 팀 세션 조건을 만족하면 현재 기수 일정 응답의 기수 ID를 프로필과 비교한다. 사진 접근은 서버가 현재 기수와 권한을 검사한다. 홈 진입이나 주간 세션 조회 갱신 시각으로 주간을 판단하며 자정에 타이머로 강제 갱신하지 않는다. 기존 뒤풀이 다음과 현 카드 앞에 배치하고 `/team-attendance/proofs`로 이동한다. 활동 운영진의 출석 `NOT_ELIGIBLE` 상태는 접근을 막지 않는다.
 - 모아보기의 이번 주 현황은 current-week에서 시작한 이번 주 토요일 팀 세션을 확인한 뒤 조회하며 서버 제목·승인 팀 수·전체 팀 수와 완료·미완료 팀을 표시한다. 0팀도 유효하며 현황이 404여도 기수별 목록은 유지한다.
 - 기수별 목록은 서버 세션 제목과 승인순 사진을 세션별 3열로 표시한다. 세션 제목은 앵커 없이 피드 처음으로 이동한다. 사진 선택 시 `/team-attendance/proofs/:sessionId`의 해당 `photoId` 앵커로 이동한다.
 - 상세는 서버 제목과 업로드순 피드를 표시한다. 사진을 선택하면 뷰어를 열고 닫을 때 해당 사진으로 돌아온다. 대상 사진이 없으면 상세 목록을 표시한다.

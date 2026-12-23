@@ -47,12 +47,12 @@ client 설정을 적용하고 페이지를 새로고침합니다.
 다음 명령으로 홈 배너, 인증 목록과 상세 피드를 합성 데이터로 확인합니다.
 
 ```sh
-VITE_TEAM_ATTENDANCE_GALLERY=true VITE_API_MOCKING=true mise exec -- node --run dev:web
+VITE_API_MOCKING=true mise exec -- node --run dev:web
 ```
 
-배포 빌드의 기본값은 비활성입니다. 전체 공지와 운영 서버의 조회 권한·응답 호환성을 확인한 뒤
-운영 설정에서 `VITE_TEAM_ATTENDANCE_GALLERY=true`로 빌드합니다. 복구가 필요하면 이 값을
-비활성화해 다시 빌드합니다. 서버의 공개 조회 차단은 서버에서 적용합니다.
+홈 배너 시연은 `http://localhost:3000/?teamGalleryPreview=1`에서 이번 주 팀 세션을
+합성합니다. 해당 모킹은 서버 API를 변경하지 않습니다. 모아보기 접근 권한과 사진 공개는
+서버가 검증합니다.
 
 ## 초기화 실패와 worker 갱신
 

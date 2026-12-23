@@ -11,7 +11,6 @@ export {
 } from './model/submission-input';
 export type { TeamAttendanceReceipt } from './model/use-photo-submission';
 export {
-  isTeamAttendanceGalleryEnabled,
   isMissingTeamPhotoProgress,
   isMissingTeamPhotoProgressQuery,
   useTeamAttendanceGalleryAccess,

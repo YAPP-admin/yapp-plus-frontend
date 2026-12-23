@@ -4094,7 +4094,6 @@ it('인증 수정 · 서버 결과를 읽지 못하면 초안을 유지하고 �
 
 /** 생성 API 경로와 실제 Stackflow Activity를 함께 사용해 모아보기 이동을 검증합니다. */
 it('인증 목록에서 사진을 찾아 상세 뷰어를 닫은 뒤 목록으로 돌아간다', async () => {
-  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
   server.use(...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'));
   window.history.replaceState({}, '', '/team-attendance/proofs');
   const scroll = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
@@ -4154,7 +4153,6 @@ it.each([
   async (path, code) => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-07T05:00:00Z'));
-    vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
     server.use(
       ...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'),
       http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
@@ -4189,7 +4187,6 @@ it.each([
 it('인증 현황 재조회가 403이면 사진을 숨기고 다시 시도해 복구한다', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-07T05:00:00Z'));
-  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
   server.use(
     ...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'),
     http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
@@ -4226,7 +4223,6 @@ it('인증 현황 재조회가 403이면 사진을 숨기고 다시 시도해 �
 }, 20000);
 
 it('인증 목록 재조회가 403이면 사진을 숨기고 다시 시도해 복구한다', async () => {
-  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'true');
   server.use(...createTeamAttendanceGalleryHandlers(apiBaseUrl, 'https://assets.test'));
   window.history.replaceState({}, '', '/team-attendance/proofs');
   const { queryClient } = renderStack({ reducedMotion: true });
@@ -4251,8 +4247,8 @@ it('인증 목록 재조회가 403이면 사진을 숨기고 다시 시도해 �
   expect(await screen.findByRole('link', { name: /웹 1팀/ })).toBeVisible();
 }, 20000);
 
-it('공개 전에는 모아보기 직접 링크에서 사진을 요청하지 않는다', async () => {
-  vi.stubEnv('VITE_TEAM_ATTENDANCE_GALLERY', 'false');
+it('정적 모드에서는 모아보기 직접 링크에서 사진을 요청하지 않는다', async () => {
+  vi.stubEnv('VITE_STATIC_CONTENT', 'true');
   const request = vi.fn<() => void>();
   server.use(
     ...[

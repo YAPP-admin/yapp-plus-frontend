@@ -1,4 +1,3 @@
-import type * as TeamAttendanceFeature from '@/features/team-attendance';
 /** 사진 미리보기와 참석자 선택을 유지하고 최종 확인에서 접수한다. */
 import userEvent from '@testing-library/user-event';
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -14,12 +13,6 @@ import {
   TeamAttendancePhotoDraftProvider,
   useTeamAttendancePhotoDraft,
 } from '../model/team-attendance-photo-draft';
-
-const gallery = vi.hoisted(() => ({ enabled: false }));
-vi.mock('@/features/team-attendance', async (importOriginal) => ({
-  ...(await importOriginal<typeof TeamAttendanceFeature>()),
-  isTeamAttendanceGalleryEnabled: () => gallery.enabled,
-}));
 
 const auth = vi.hoisted(() => ({
   phase: 'SIGNED_IN',
@@ -76,7 +69,6 @@ function setup() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  gallery.enabled = false;
   server.use(
     http.post(`${apiBaseUrl}/api/sessions/1/team-attendance-photos/presign`, () =>
       HttpResponse.json({
@@ -185,26 +177,8 @@ it('업로드 실패 시 로딩을 해제하고 사진과 명단을 유지해 �
   expect(within(button).queryByRole('progressbar')).not.toBeInTheDocument();
 });
 
-it('공개 설정이 활성화된 경우에만 승인 사진의 열람 대상을 제출 전에 안내한다', async () => {
-  const { rerender, client, user } = setup();
-  const previewSrc = (await screen.findByAltText('선택한 팀 인증 사진')).getAttribute('src');
+it('승인 사진의 열람 대상을 제출 전에 안내한다', async () => {
+  setup();
   const notice = '운영진이 승인한 사진은 현재 기수 활동회원과 활동 운영진이 볼 수 있어요.';
-  expect(screen.queryByText(notice)).not.toBeInTheDocument();
-  await user.click(screen.getByRole('checkbox', { name: /강야뿌/ }));
-  gallery.enabled = true;
-  // 폼과 사진 초안을 유지한 채 설정에 따라 안내만 바뀌는지 확인한다.
-  rerender(
-    <QueryClientProvider client={client}>
-      <TeamAttendancePhotoDraftProvider>
-        <PhotoDraftFixture>
-          <ScreenActiveContext value>
-            <TeamAttendanceUploadPage target={target} onSubmitted={onSubmitted} />
-          </ScreenActiveContext>
-        </PhotoDraftFixture>
-      </TeamAttendancePhotoDraftProvider>
-    </QueryClientProvider>,
-  );
   expect(await screen.findByText(notice)).toBeVisible();
-  expect(screen.getByRole('checkbox', { name: /강야뿌/ })).toBeChecked();
-  expect(screen.getByAltText('선택한 팀 인증 사진')).toHaveAttribute('src', previewSrc);
 });
