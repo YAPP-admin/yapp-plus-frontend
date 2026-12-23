@@ -13,6 +13,7 @@ type Props = {
   labelClassName?: string;
   disabled: boolean;
   error?: string;
+
   /**
    * 오류 문구를 상위 묶음에서 한 번만 보여줄 때 칸에는 오류 상태만 표시합니다.
    * 지정하면 칸 아래 문구 영역을 만들지 않고, 생략하면 `error` 여부를 따릅니다.
@@ -46,6 +47,7 @@ export function SessionScheduleField({
   onBlur,
 }: Props) {
   const showsFeedback = invalid === undefined;
+
   return (
     <FieldButton.Root
       values={value ? [value] : []}

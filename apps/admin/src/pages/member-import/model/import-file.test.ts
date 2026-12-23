@@ -24,6 +24,7 @@ async function spreadsheetFile(name: `${string}.xls` | `${string}.xlsx`) {
   xlsx.utils.book_append_sheet(workbook, worksheet, '명단');
   const bookType = name.endsWith('.xls') ? 'xls' : 'xlsx';
   const content = xlsx.write(workbook, { bookType, type: 'array' });
+
   return new File([content], name);
 }
 
@@ -71,6 +72,7 @@ it.each([
   ['members.csv', 'invalid-header'],
 ] as const)('%s 입력의 %s 오류를 구분한다', async (name, code) => {
   let file: File;
+
   if (code === 'too-large') {
     file = new File([new Uint8Array(MAX_IMPORT_FILE_BYTES + 1)], name);
   } else if (code === 'empty') {

@@ -18,9 +18,11 @@ export function addressSearchQueryOptions({ keyword, page }: AddressSearchCondit
     enabled: keyword.length > 0 && isAddressSearchAvailable(),
     queryFn: () => {
       const approvalKey = getAddressSearchKey();
+
       if (!keyword || !approvalKey) {
         throw new Error('주소 검색 조건이 준비되지 않았습니다.');
       }
+
       return searchAddresses({ keyword, page, approvalKey });
     },
   });

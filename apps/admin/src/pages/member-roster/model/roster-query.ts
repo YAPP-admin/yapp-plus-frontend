@@ -6,8 +6,10 @@ export function rosterQueryOptions(generationId: number) {
   const generated = list11InfiniteOptions({
     path: { generationId },
   });
+
   return {
     ...generated,
+
     // 생성 타입의 skipToken을 제외해 Suspense의 함수 queryFn 계약을 충족합니다.
     queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
     initialPageParam: { path: { generationId } },

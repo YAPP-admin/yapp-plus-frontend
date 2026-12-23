@@ -54,6 +54,7 @@ function setup(disabled = false) {
   const onChange = vi.fn<(value: { latitude: number; longitude: number }) => void>();
   function Harness() {
     const [position, setPosition] = useState(initialPosition);
+
     return (
       <SessionLocationMap
         initialPosition={initialPosition}
@@ -67,6 +68,7 @@ function setup(disabled = false) {
     );
   }
   render(<Harness />);
+
   return onChange;
 }
 beforeEach(() => {

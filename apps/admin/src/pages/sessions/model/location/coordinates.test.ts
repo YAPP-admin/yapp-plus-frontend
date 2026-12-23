@@ -70,6 +70,7 @@ describe('좌표 조회', () => {
     respond();
     const result = await lookupCoordinates(selected, 'coordinate-test-key=');
     const request = fetchMock.mock.calls[0]?.[0];
+
     if (!(request instanceof Request)) {
       throw new Error('Request가 필요합니다.');
     }
@@ -85,6 +86,7 @@ describe('좌표 조회', () => {
       resultType: 'json',
     });
     expect(request.credentials).toBe('omit');
+
     if (result.status !== 'success') {
       throw new Error('성공 결과가 필요합니다.');
     }

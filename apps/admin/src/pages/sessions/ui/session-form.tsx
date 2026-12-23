@@ -60,9 +60,11 @@ export function SessionForm({
     },
     onSubmit: async ({ value }) => {
       const result = parseSessionForm(value, initialValues);
+
       if (!result.success) {
         return;
       }
+
       try {
         await onSubmit(result.data);
       } catch {
@@ -98,6 +100,7 @@ export function SessionForm({
       longitude: undefined,
     });
     const searchInput = searchInputRef.current;
+
     if (searchInput && !searchInput.disabled) {
       searchInput.focus();
     } else {
@@ -127,6 +130,7 @@ export function SessionForm({
             onClose={close}
             onSubmit={(event) => {
               event.preventDefault();
+
               if (form.state.isSubmitting || submissionPending) {
                 return;
               }
@@ -140,6 +144,7 @@ export function SessionForm({
                   <form.Field key={name} name={name}>
                     {(field) => {
                       const error = getFieldErrorMessage(field.state.meta.errors);
+
                       return inputType === 'text' ? (
                         <SessionNameField
                           value={field.state.value}

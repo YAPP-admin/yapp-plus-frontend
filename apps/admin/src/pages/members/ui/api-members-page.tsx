@@ -30,6 +30,7 @@ export function ApiMembersPage({
   onFilterChange: (change: Partial<Omit<MemberSearch, 'q' | 'tab'>>) => void;
 }) {
   const generationContext = useOptionalAdminGeneration();
+
   // 공통 컨텍스트가 있으면 선택된 기수를 우선하고, 독립 렌더링이면 기수 API 결과를 fallback으로 사용한다.
   const generationQuery = useSuspenseQuery(adminGenerationQueryOptions());
   const currentGeneration =
@@ -180,6 +181,7 @@ function renderListContent({
   if (isPending) {
     return <output className={styles.loading}>회원 목록을 불러오는 중입니다.</output>;
   }
+
   if (error !== null && error !== undefined) {
     return (
       <div className={styles.error} role="alert">
@@ -195,6 +197,7 @@ function renderListContent({
       </div>
     );
   }
+
   return (
     <ApiMemberList
       members={members}

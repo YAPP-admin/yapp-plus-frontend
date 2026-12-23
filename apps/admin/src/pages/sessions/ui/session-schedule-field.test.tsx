@@ -14,6 +14,7 @@ function setup(type: 'date' | 'time', initial: string, disabled = false) {
   const change = vi.fn<(value: string) => void>();
   function Harness() {
     const [value, setValue] = useState(initial);
+
     return (
       <SessionScheduleField
         type={type}
@@ -33,6 +34,7 @@ function setup(type: 'date' | 'time', initial: string, disabled = false) {
       <Harness />
     </OverlayProvider>,
   );
+
   return { user: userEvent.setup(), change };
 }
 
@@ -51,6 +53,7 @@ it.each(['취소', 'Escape'])('%s로 닫으면 날짜 초안을 버리고 기존
   const { user, change } = setup('date', '2020-01-01');
   await user.click(screen.getByRole('button', { name: '일정, 2020-01-01' }));
   await user.click(screen.getByRole('button', { name: '2020년 1월 2일 목요일' }));
+
   if (action === 'Escape') {
     await user.keyboard('{Escape}');
   } else {

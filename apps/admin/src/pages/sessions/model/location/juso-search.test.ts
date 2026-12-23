@@ -16,6 +16,7 @@ const item = {
   buldSlno: '0',
   bdMgtSn: '001234',
 };
+
 /** 페이지 경계와 필드 검증에 사용할 최소 정상 응답을 만듭니다. */
 function response(totalCount = '11', currentPage = '1') {
   return {
@@ -94,6 +95,7 @@ describe('주소 검색 ViewModel', () => {
     ['11', 2, true, false],
   ])('전체 %s건의 %s페이지 경계를 계산한다', async (total, page, previous, next) => {
     const payload = response(total, String(page));
+
     if (total === '0') {
       payload.results.juso = [];
     }

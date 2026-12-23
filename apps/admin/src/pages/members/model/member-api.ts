@@ -12,11 +12,13 @@ type MemberApiFailure = {
 export function toMemberApiFailure(error: unknown): MemberApiFailure {
   if (error instanceof ApiError) {
     const body = zErrorResponse.safeParse(error.body);
+
     return {
       code: body.success ? body.data.code : undefined,
       status: error.status,
     };
   }
+
   return {};
 }
 
@@ -26,30 +28,38 @@ export function getMemberApiErrorMessage(error: unknown, operation: MemberApiOpe
   if (failure.status === 401) {
     return '로그인이 만료되었어요. 다시 로그인해 주세요.';
   }
+
   if (operation === 'detail' && failure.status === 404) {
     return '해당 회원을 찾을 수 없어요. 목록을 새로고침해 주세요.';
   }
+
   if (
     operation === 'save' &&
     (failure.status === 409 || failure.code === 'MEMBER_UPDATE_CONFLICT')
   ) {
     return '다른 운영진이 먼저 수정했어요. 최신 정보를 확인한 뒤 다시 시도해 주세요.';
   }
+
   if (operation === 'save' && failure.code === 'MEMBER_UPDATE_INELIGIBLE') {
     return '현재 상태의 회원은 수정할 수 없어요.';
   }
+
   if (failure.status === 400) {
     return '입력값을 확인해 주세요.';
   }
+
   if (operation === 'team') {
     return '팀 목록을 불러오지 못했어요. 다시 시도해 주세요.';
   }
+
   if (operation === 'detail') {
     return '회원 상세를 불러오지 못했어요. 다시 시도해 주세요.';
   }
+
   if (operation === 'save') {
     return '회원 정보를 저장하지 못했어요. 다시 시도해 주세요.';
   }
+
   return '회원 목록을 불러오지 못했어요. 다시 시도해 주세요.';
 }
 

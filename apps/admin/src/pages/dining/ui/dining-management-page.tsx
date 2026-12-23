@@ -57,6 +57,7 @@ export function DiningManagementPage({
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
+
     if (!sentinel || !canFetchNextPage) {
       return undefined;
     }
@@ -70,6 +71,7 @@ export function DiningManagementPage({
       { rootMargin: '320px' },
     );
     observer.observe(sentinel);
+
     return () => observer.disconnect();
   }, [canFetchNextPage, fetchNextPage]);
 
@@ -94,6 +96,7 @@ export function DiningManagementPage({
       <nav className={filterGroup} aria-label="뒤풀이 상태 필터">
         {PERIODS.map((nextPeriod) => {
           const isActive = period === nextPeriod;
+
           return (
             <button
               key={nextPeriod}
@@ -250,16 +253,20 @@ function formatInvitationScope(
       if (role === 'PLAYER') {
         return '활동회원';
       }
+
       if (role === 'STAFF') {
         return '운영진';
       }
+
       return '기타';
     })
     .join(' · ');
+
   return labels ? `${generation} ${labels}` : generation;
 }
 
 function dateTimeValue(value: string | undefined) {
   const trimmed = value?.trim();
+
   return trimmed ?? undefined;
 }

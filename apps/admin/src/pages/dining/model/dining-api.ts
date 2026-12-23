@@ -33,6 +33,7 @@ export function normalizeDiningRoles(roles: readonly DiningRole[]) {
 
 export function diningListQueryOptions(generationId: number, period: DiningPeriod) {
   const options = { path: { generationId }, query: { period } } as const;
+
   return {
     ...list2InfiniteOptions(options),
     retry: false,
@@ -60,6 +61,7 @@ export function diningGroupsQueryOptions(afterpartyId: number) {
 
 export function diningRecipientsQueryOptions(afterpartyId: number, response: DiningResponseFilter) {
   const options = { path: { afterpartyId }, query: { response } } as const;
+
   return {
     ...recipients2InfiniteOptions(options),
     retry: false,
@@ -71,6 +73,7 @@ export function diningRecipientsQueryOptions(afterpartyId: number, response: Din
 
 export function diningPreviewQueryOptions(generationId: number, roles: readonly DiningRole[]) {
   const normalizedRoles = normalizeDiningRoles(roles);
+
   return {
     ...previewOptions({ path: { generationId }, query: { roles: normalizedRoles } }),
     enabled: normalizedRoles.length > 0,
@@ -82,6 +85,7 @@ export function diningPreviewQueryOptions(generationId: number, roles: readonly 
 /** 뒤풀이 목록의 원본 조회 상태와 평탄화한 항목을 반환한다. */
 export function useDiningListQuery(generationId: number, period: DiningPeriod) {
   const query = useInfiniteQuery(diningListQueryOptions(generationId, period));
+
   return {
     query,
     items: query.data?.pages.flatMap((page) => page.items ?? []) ?? [],
@@ -151,32 +155,41 @@ export function getAfterpartyApiErrorMessage(
   if (failure.status === 401) {
     return '로그인이 만료되었어요. 다시 로그인해 주세요.';
   }
+
   if (failure.message) {
     return failure.message;
   }
+
   if (failure.status === 404 && operation === 'detail') {
     return '해당 뒤풀이를 찾을 수 없어요. 목록을 확인해 주세요.';
   }
+
   if (operation === 'create') {
     return '뒤풀이 생성에 실패했어요.';
   }
+
   if (operation === 'update') {
     return failure.status === 409
       ? '이미 시작한 뒤풀이는 수정할 수 없어요.'
       : '뒤풀이 수정에 실패했어요.';
   }
+
   if (operation === 'preview') {
     return '초대 대상 수를 불러오지 못했어요.';
   }
+
   if (operation === 'groups') {
     return '팀별 응답을 불러오지 못했어요.';
   }
+
   if (operation === 'recipients') {
     return '전체 명단을 불러오지 못했어요.';
   }
+
   if (operation === 'detail') {
     return '뒤풀이 정보를 불러오지 못했어요.';
   }
+
   return '뒤풀이 목록을 불러오지 못했어요.';
 }
 
@@ -186,6 +199,7 @@ function getApiFailure(error: unknown): { message?: string; status?: number } {
   }
 
   const parsed = z.object({ message: z.string().nullable() }).safeParse(error.body);
+
   return {
     message: parsed.success && parsed.data.message ? parsed.data.message : undefined,
     status: error.status,
@@ -207,9 +221,11 @@ export function responseRate(
   if (respondedCount == null || totalCount == null) {
     return '-';
   }
+
   if (totalCount === 0) {
     return '0%';
   }
+
   return `${Math.round((respondedCount / totalCount) * 100)}%`;
 }
 
@@ -217,9 +233,11 @@ export function afterpartyStatusLabel(state: AdminAfterpartyResponse['state']) {
   if (state === 'OPEN') {
     return '진행 중';
   }
+
   if (state === 'CLOSED' || state === 'ENDED') {
     return '마감';
   }
+
   return '기타';
 }
 
@@ -231,6 +249,7 @@ export function positionLabel(position: AfterpartyRecipientResponse['position'])
   if (position == null) {
     return '직군 미지정';
   }
+
   return (
     {
       PM: 'PM',
@@ -249,8 +268,10 @@ export function groupLabel(group: AfterpartyGroupResponse) {
   if (group.kind === 'STAFF') {
     return '운영진';
   }
+
   if (group.kind === 'UNASSIGNED') {
     return '기타';
   }
+
   return asDisplayValue(group.name);
 }

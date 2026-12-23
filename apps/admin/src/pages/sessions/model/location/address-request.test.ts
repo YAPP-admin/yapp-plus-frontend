@@ -55,6 +55,7 @@ describe('주소 JSON 전송', () => {
       callback: 'override',
     });
     const call = fetchMock.mock.calls[0];
+
     if (!call || !(call[0] instanceof Request)) {
       throw new Error('URL 요청이 없습니다.');
     }
@@ -95,11 +96,13 @@ describe('주소 JSON 전송', () => {
 
   it('본문을 읽는 중에도 취소가 적용된다', async () => {
     const controller = new AbortController();
+
     // 실제 fetch처럼 요청 취소 시 응답 스트림도 오류로 종료합니다.
     fetchMock.mockImplementation((input) => {
       if (!(input instanceof Request)) {
         throw new Error('Request가 필요합니다.');
       }
+
       return Promise.resolve(
         new Response(
           new ReadableStream({

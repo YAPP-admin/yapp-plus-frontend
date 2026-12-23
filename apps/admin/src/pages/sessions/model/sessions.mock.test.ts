@@ -62,6 +62,7 @@ describe('세션 메모리 저장소', () => {
 
     for (const session of seed) {
       session.attendance.present = 999;
+
       if (session.type === 'regular') {
         session.location.roadAddress = '외부 변경';
       } else {
@@ -70,8 +71,10 @@ describe('세션 메모리 저장소', () => {
     }
 
     const listed = store.listSessions();
+
     for (const session of listed) {
       session.attendance.present = 888;
+
       if (session.type === 'regular') {
         session.location.latitude = 0;
       } else {
@@ -85,6 +88,7 @@ describe('세션 메모리 저장소', () => {
 
     const created = store.createSession(input);
     created.name = '외부 수정';
+
     if (created.type === 'team') {
       created.location.guide = '외부 수정';
     }
@@ -113,12 +117,14 @@ describe('세션 메모리 저장소', () => {
       const store = createSessionStore();
       const before = store.listSessions();
       const previous = before.find((session) => session.type !== fields.type);
+
       if (!previous) {
         throw new Error('전환할 예시 세션이 필요합니다.');
       }
       const edited = { ...fields, name: '수정 세션', date: '2026-12-01' };
       const submitted = {
         ...edited,
+
         // 입력에 여분의 필드가 섞여도 기존 ID·집계를 덮어쓸 수 없습니다.
         id: 'changed-id',
         attendance: { present: 999 },
@@ -155,6 +161,7 @@ describe('세션 메모리 저장소', () => {
 
     edited.location.detailAddress = '입력 외부 변경';
     updated.attendance.present = 999;
+
     if (updated.type === 'regular') {
       updated.location.latitude = 0;
     }

@@ -21,8 +21,10 @@ export function getAddressSearchError(error: unknown, serviceCode?: string) {
       retry: true,
     };
   }
+
   if (serviceCode) {
     const refine = KEYWORD_ERROR_CODES.includes(serviceCode);
+
     return {
       message: refine
         ? '검색어를 확인하고 도로명과 건물번호를 구체적으로 입력해 주세요.'
@@ -30,5 +32,6 @@ export function getAddressSearchError(error: unknown, serviceCode?: string) {
       retry: !refine,
     };
   }
+
   return null;
 }

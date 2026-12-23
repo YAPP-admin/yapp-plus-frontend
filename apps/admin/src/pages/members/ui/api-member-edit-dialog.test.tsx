@@ -34,6 +34,7 @@ it.each([33, 34])(
       http.get(url, () => HttpResponse.json(detail)),
       http.put(url, async ({ request }) => {
         body = await request.json();
+
         return HttpResponse.json(detail);
       }),
     );
@@ -56,6 +57,7 @@ it.each([33, 34])(
     );
     const user = userEvent.setup();
     await screen.findByRole('textbox', { name: '이름' }, { timeout: 1500 });
+
     if (target !== 33) {
       await user.click(screen.getByRole('combobox', { name: '기수' }));
       await user.click(await screen.findByRole('option', { name: String(target) }));

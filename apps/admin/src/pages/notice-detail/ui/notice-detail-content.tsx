@@ -49,6 +49,7 @@ export function NoticeDetailContent({
     if (readersQuery.isPending) {
       return <output>회원별 읽음 현황을 불러오는 중입니다.</output>;
     }
+
     if (readersQuery.error) {
       return (
         <div role="alert">
@@ -63,6 +64,7 @@ export function NoticeDetailContent({
         </div>
       );
     }
+
     return (
       <>
         <NoticeReaders readers={recipients} />

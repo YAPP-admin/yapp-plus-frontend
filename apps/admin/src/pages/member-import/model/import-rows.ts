@@ -28,8 +28,10 @@ export type MemberImportRowErrorCode =
 export type MemberImportRowError = {
   /** 오류를 구분하는 코드다. */
   code: MemberImportRowErrorCode;
+
   /** 사용자가 수정할 수 있도록 표시할 오류 메시지다. */
   message: string;
+
   /** 파일 내부 중복이면 최초로 인정한 유효 행 번호다. */
   duplicateSourceRow?: number;
 };
@@ -38,6 +40,7 @@ export type MemberImportRowError = {
 type MemberImportRowBase = {
   /** CSV 헤더를 포함한 원본 행 번호다. */
   sourceRow: MemberImportRow['sourceRow'];
+
   /** 표시·검증에 사용하는 양끝 공백 제거 후의 값이다. */
   values: readonly string[];
 };
@@ -46,12 +49,16 @@ type MemberImportRowBase = {
 type ValidMemberImportRowFields = {
   /** 양끝 공백을 제거한 회원 이름이다. */
   name: string;
+
   /** 하이픈을 제거한 010 전화번호다. */
   phoneNumber: string;
+
   /** 양의 정수로 변환한 기수다. */
   generation: number;
+
   /** 허용된 직군 값이다. */
   part: MemberPart;
+
   /** 허용된 권한 값이다. */
   role: MemberRole;
 };
@@ -97,12 +104,16 @@ export type MemberImportDuplicateAction = 'skip' | 'overwrite';
 export type MemberImportSummary = {
   /** 빈 행을 제외한 전체 데이터 행 수다. */
   total: number;
+
   /** 신규 회원·새 기수로 분류된 정상 행 수다. */
   normal: number;
+
   /** 필드 오류 또는 파일 내부 중복 행 수다. */
   error: number;
+
   /** 기존 활동과 겹쳐 선택이 필요한 행 수다. */
   duplicate: number;
+
   /** 정상 행과 덮어쓰기로 선택한 중복 행의 합이다. */
   planned: number;
 };
@@ -176,6 +187,7 @@ function validateRow(row: MemberImportRow, values: readonly string[]): Validated
   const generation = values[2] ?? '';
   const part = values[3] ?? '';
   const role = values[4] ?? '';
+
   if ([name, phoneNumber, generation, part, role].some((value) => value === '')) {
     return errorRow(row.sourceRow, values, {
       code: 'required',
@@ -184,6 +196,7 @@ function validateRow(row: MemberImportRow, values: readonly string[]): Validated
   }
 
   const parsedPhoneNumber = memberPhoneNumberSchema.safeParse(phoneNumber);
+
   if (!parsedPhoneNumber.success) {
     return errorRow(row.sourceRow, values, {
       code: 'invalid-phone',
@@ -193,6 +206,7 @@ function validateRow(row: MemberImportRow, values: readonly string[]): Validated
 
   const normalizedGeneration = generation.replace(/\D/g, '');
   const parsedGeneration = Number(normalizedGeneration);
+
   if (
     !/^\d+$/.test(normalizedGeneration) ||
     !Number.isSafeInteger(parsedGeneration) ||
@@ -205,6 +219,7 @@ function validateRow(row: MemberImportRow, values: readonly string[]): Validated
   }
 
   const parsedPart = memberPartSchema.safeParse(normalizeMemberPart(part));
+
   if (!parsedPart.success) {
     return errorRow(row.sourceRow, values, {
       code: 'invalid-part',
@@ -213,6 +228,7 @@ function validateRow(row: MemberImportRow, values: readonly string[]): Validated
   }
 
   const parsedRole = memberRoleSchema.safeParse(normalizeMemberRole(role));
+
   if (!parsedRole.success || parsedRole.data === 'admin') {
     return errorRow(row.sourceRow, values, {
       code: 'invalid-role',
@@ -240,18 +256,22 @@ export function validateMemberImportRows(
 
   return rows.reduce<ValidatedMemberImportRow[]>((result, row) => {
     const values = row.values.map((value) => value.trim());
+
     if (values.every((value) => value === '')) {
       return result;
     }
 
     const validatedRow = validateRow(row, values);
+
     if (validatedRow.status === 'error') {
       result.push(validatedRow);
+
       return result;
     }
 
     const key = `${validatedRow.phoneNumber}:${validatedRow.generation}`;
     const firstSourceRow = seenKeys.get(key);
+
     if (firstSourceRow !== undefined) {
       result.push(
         errorRow(row.sourceRow, values, {
@@ -260,11 +280,13 @@ export function validateMemberImportRows(
           duplicateSourceRow: firstSourceRow,
         }),
       );
+
       return result;
     }
 
     seenKeys.set(key, row.sourceRow);
     result.push(validatedRow);
+
     return result;
   }, []);
 }
@@ -280,11 +302,13 @@ export function classifyMemberImportRows(
     }
 
     const member = members.find((item) => item.phoneNumber === row.phoneNumber);
+
     if (member === undefined) {
       return { ...row, status: 'normal', classification: 'new-member' };
     }
 
     const activity = member.activities.find((item) => item.generation === row.generation);
+
     if (activity !== undefined) {
       return {
         ...row,
@@ -309,8 +333,10 @@ export function classifyMemberImportRowsByRosterEntries(
   rosterEntries: readonly GenerationRosterListEntryResponse[],
 ): readonly ClassifiedMemberImportRow[] {
   const rosterEntriesByPhone = new Map<string, GenerationRosterListEntryResponse>();
+
   for (const entry of rosterEntries) {
     const phoneNumber = normalizeMemberPhoneNumber(entry.phoneNumber);
+
     if (phoneNumber !== null) {
       rosterEntriesByPhone.set(phoneNumber, entry);
     }
@@ -322,6 +348,7 @@ export function classifyMemberImportRowsByRosterEntries(
     }
 
     const entry = rosterEntriesByPhone.get(row.phoneNumber);
+
     if (entry === undefined) {
       return { ...row, status: 'normal', classification: 'new-member' };
     }
@@ -343,6 +370,7 @@ export function summarizeMemberImportRows(
   const counts = rows.reduce(
     (summary, row) => {
       summary.total += 1;
+
       if (row.status === 'normal') {
         summary.normal += 1;
       } else if (row.status === 'error') {
@@ -350,6 +378,7 @@ export function summarizeMemberImportRows(
       } else {
         summary.duplicate += 1;
       }
+
       return summary;
     },
     { total: 0, normal: 0, error: 0, duplicate: 0, planned: 0 },
@@ -358,5 +387,6 @@ export function summarizeMemberImportRows(
   const overwriteCount = rows.filter(
     (row) => row.status === 'duplicate' && duplicateActions[row.sourceRow] === 'overwrite',
   ).length;
+
   return { ...counts, planned: counts.normal + overwriteCount };
 }

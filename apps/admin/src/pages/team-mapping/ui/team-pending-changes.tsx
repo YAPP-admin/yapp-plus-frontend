@@ -28,12 +28,15 @@ function getChangeLabel(
   }
 
   const sourceTeamId = getMemberTeamId(snapshot, change.activityId);
+
   if (sourceTeamId === undefined) {
     return '배정 예정';
   }
+
   if (sourceTeamId === currentTeamId) {
     return '이동 예정';
   }
+
   return '추가 예정';
 }
 
@@ -69,6 +72,7 @@ export function TeamPendingChanges({
       <ul className={styles.pendingList}>
         {changes.map((change) => {
           const member = getMemberByActivityId(snapshot, change.activityId);
+
           if (member === undefined) {
             return null;
           }

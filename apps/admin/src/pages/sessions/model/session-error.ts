@@ -42,11 +42,13 @@ export function toSessionOperationFailure(
 ): SessionOperationFailure {
   if (error instanceof ApiError) {
     const body = zErrorResponse.safeParse(error.body);
+
     if (body.success && isSessionErrorCode(body.data.code)) {
       return { operation, code: body.data.code };
     }
 
     const code = STATUS_TO_SESSION_FAILURE_CODE[error.status];
+
     if (code) {
       return { operation, code };
     }

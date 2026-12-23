@@ -60,6 +60,7 @@ function DiningDetailContent({
   if (detail.isPending) {
     return <p className={styles.loading}>뒤풀이 정보를 불러오는 중입니다.</p>;
   }
+
   if (detail.error || detail.data === undefined) {
     return (
       <DetailError
@@ -165,6 +166,7 @@ function RecipientsSection({
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
+
     if (!sentinel || !canFetchNextPage) {
       return undefined;
     }
@@ -177,10 +179,12 @@ function RecipientsSection({
       { rootMargin: '320px' },
     );
     observer.observe(sentinel);
+
     return () => observer.disconnect();
   }, [canFetchNextPage, fetchNextPage]);
 
   let content: ReactNode;
+
   if (recipientsQuery.isPending) {
     content = <p className={styles.loading}>전체 명단을 불러오는 중입니다.</p>;
   } else if (recipientsQuery.error && items.length === 0) {
@@ -363,9 +367,11 @@ function percentage(count: number | undefined, total: number | undefined) {
   if (count == null || total == null) {
     return '-';
   }
+
   if (total === 0) {
     return '0%';
   }
+
   return `${Math.round((count / total) * 100)}%`;
 }
 
@@ -373,12 +379,15 @@ function responseLabelFor(response: 'UNANSWERED' | 'ATTENDING' | 'NOT_ATTENDING'
   if (response === 'ATTENDING') {
     return '참석';
   }
+
   if (response === 'NOT_ATTENDING') {
     return '불참';
   }
+
   if (response === 'UNANSWERED') {
     return '미응답';
   }
+
   return '기타';
 }
 
@@ -386,17 +395,21 @@ function responseClassName(response: 'UNANSWERED' | 'ATTENDING' | 'NOT_ATTENDING
   if (response === 'ATTENDING') {
     return styles.attending;
   }
+
   if (response === 'NOT_ATTENDING') {
     return styles.declined;
   }
+
   return styles.unanswered;
 }
 
 function teamLabel(value: string | null) {
   const trimmed = value?.trim();
+
   if (trimmed === undefined || trimmed.length === 0) {
     return '팀 미배정';
   }
+
   return trimmed;
 }
 
@@ -404,6 +417,7 @@ function renderGroupsContent(groups: ReturnType<typeof useDiningDetailQueries>['
   if (groups.isPending) {
     return <p className={styles.loading}>팀별 응답을 불러오는 중입니다.</p>;
   }
+
   if (groups.error) {
     return (
       <SectionError
@@ -414,6 +428,7 @@ function renderGroupsContent(groups: ReturnType<typeof useDiningDetailQueries>['
     );
   }
   const groupItems = groups.data?.groups ?? [];
+
   return (
     <div className={styles.tableRegion}>
       <table className={`${styles.table} ${styles.teamTable}`}>

@@ -16,5 +16,6 @@ export async function requestAddressJson(
   searchParams.delete('callback');
   const payload = await jusoClient.get('addrLinkApi.do', { searchParams, signal }).json<unknown>();
   signal?.throwIfAborted();
+
   return payload;
 }

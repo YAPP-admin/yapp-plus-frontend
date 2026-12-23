@@ -61,6 +61,7 @@ it('팀명과 팀원 필수 조건을 검증하고 만들기를 비활성화한�
 it('기존 팀을 열면 값을 채운 수정 모달에서 저장할 수 있다', async () => {
   const user = userEvent.setup();
   const team = teamMappingDraftFixture.teams[0];
+
   if (team === undefined) {
     throw new Error('수정할 팀 fixture를 찾을 수 없습니다.');
   }

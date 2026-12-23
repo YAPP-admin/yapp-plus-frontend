@@ -43,6 +43,7 @@ function toTeamMappingPart(position: TeamMemberCandidateResponse['position']): T
   if (position === null) {
     return 'unassigned';
   }
+
   return MEMBER_PART_BY_API_POSITION[position];
 }
 
@@ -94,11 +95,13 @@ function toTeamMappingSnapshot(
 function toMemberRequests(snapshot: TeamMappingSnapshot, memberActivityIds: readonly string[]) {
   return memberActivityIds.map((activityId) => {
     const membershipId = Number(activityId);
+
     if (!Number.isSafeInteger(membershipId) || membershipId <= 0) {
       throw new Error('회원 식별자를 확인할 수 없어요. 최신 회원 목록을 다시 불러와 주세요.');
     }
 
     const currentTeamId = getMemberTeamId(snapshot, activityId);
+
     return {
       membershipId,
       expectedCurrentTeamId: currentTeamId === undefined ? null : Number(currentTeamId),
@@ -110,6 +113,7 @@ function getTeamVersion(team: TeamMappingTeam): number {
   if (team.version === undefined) {
     throw new Error('팀 버전을 확인할 수 없어요. 최신 팀 목록을 다시 불러와 주세요.');
   }
+
   return team.version;
 }
 
@@ -179,6 +183,7 @@ export function TeamMappingApiPage({
     if (teamsQuery.data === undefined || candidatesQuery.data === undefined) {
       return undefined;
     }
+
     return toTeamMappingSnapshot(
       currentGeneration.generationNumber,
       teamsQuery.data,
@@ -194,6 +199,7 @@ export function TeamMappingApiPage({
         queryKey: memberTeamOptionsQueryOptions(generationId).queryKey,
       }),
     ];
+
     if (teamId !== undefined) {
       queries.push(
         queryClient.invalidateQueries({
@@ -208,6 +214,7 @@ export function TeamMappingApiPage({
     if (snapshot === undefined) {
       throw new Error('최신 팀 데이터를 불러오는 중이에요. 잠시 후 다시 시도해 주세요.');
     }
+
     try {
       await create.mutateAsync({
         path: { generationId },
@@ -233,15 +240,18 @@ export function TeamMappingApiPage({
     snapshotOverride?: TeamMappingSnapshot,
   ) {
     const sourceSnapshot = snapshotOverride ?? snapshot;
+
     if (sourceSnapshot === undefined) {
       throw new Error('최신 팀 데이터를 불러오는 중이에요. 잠시 후 다시 시도해 주세요.');
     }
 
     let hasAppliedDestinationMove = false;
+
     try {
       let expectedVersion = getTeamVersion(team);
       const teamInfoChanged =
         team.name !== values.name.trim() || (team.serviceName ?? '') !== values.serviceName.trim();
+
       if (teamInfoChanged) {
         const updated = await update.mutateAsync({
           path: { generationId, teamId: Number(team.id) },
@@ -266,6 +276,7 @@ export function TeamMappingApiPage({
         const destinationTeam = sourceSnapshot.teams.find(
           (candidate) => candidate.id === destinationTeamId,
         );
+
         if (destinationTeam === undefined) {
           throw new Error('이동할 팀 정보를 찾을 수 없어요. 최신 팀 목록을 다시 불러와 주세요.');
         }
@@ -287,6 +298,7 @@ export function TeamMappingApiPage({
       const nextIds = new Set(values.memberActivityIds);
       const membersChanged =
         currentIds.size !== nextIds.size || [...currentIds].some((id) => !nextIds.has(id));
+
       if (membersChanged) {
         if (hasAppliedDestinationMove) {
           const latestSourceTeam = await queryClient.fetchQuery(
@@ -309,12 +321,14 @@ export function TeamMappingApiPage({
       });
     } catch (error) {
       await invalidateTeamQueries(Number(team.id));
+
       if (hasAppliedDestinationMove) {
         throw new Error(
           '팀원 이동 중 일부 변경이 반영됐어요. 최신 팀 정보를 확인한 뒤 다시 시도해 주세요.',
           { cause: error },
         );
       }
+
       throw new Error(getTeamApiErrorMessage(error, 'save'), { cause: error });
     }
   }
@@ -328,6 +342,7 @@ export function TeamMappingApiPage({
       });
     } catch (error) {
       await invalidateTeamQueries(Number(team.id));
+
       throw new Error(getTeamApiErrorMessage(error, 'delete'), { cause: error });
     }
   }
@@ -338,6 +353,7 @@ export function TeamMappingApiPage({
     }
 
     let hasAppliedAssignment = false;
+
     try {
       const assignmentsByTeam = new Map<string, string[]>();
       changes.forEach((change) => {
@@ -353,6 +369,7 @@ export function TeamMappingApiPage({
         const destinationTeam = snapshot.teams.find(
           (candidate) => candidate.id === destinationTeamId,
         );
+
         if (destinationTeam === undefined) {
           throw new Error('배정할 팀 정보를 찾을 수 없어요. 최신 팀 목록을 다시 불러와 주세요.');
         }
@@ -376,12 +393,14 @@ export function TeamMappingApiPage({
       });
     } catch (error) {
       await invalidateTeamQueries();
+
       if (hasAppliedAssignment) {
         throw new Error(
           '회원 배정 중 일부 변경이 반영됐어요. 최신 팀 정보를 확인한 뒤 다시 시도해 주세요.',
           { cause: error },
         );
       }
+
       throw new Error(getTeamApiErrorMessage(error, 'save'), { cause: error });
     }
   }
@@ -449,6 +468,7 @@ export function TeamMappingApiPage({
 
   if (teamsQuery.error !== null || candidatesQuery.error !== null || snapshot === undefined) {
     const error = teamsQuery.error ?? candidatesQuery.error;
+
     return (
       <TeamMappingQueryState
         title="팀 정보를 불러오지 못했어요"
@@ -519,6 +539,7 @@ function TeamDetailApiPanel({
   const detailTeams = listTeams.map((team) => (team.teamId === teamId ? detailQuery.data : team));
   const snapshot = toTeamMappingSnapshot(0, detailTeams, candidates);
   const team = snapshot.teams.find((candidate) => candidate.id === String(teamId));
+
   if (team === undefined) {
     return (
       <TeamDetailPanelShell teamName="팀 상세" onClose={onClose}>

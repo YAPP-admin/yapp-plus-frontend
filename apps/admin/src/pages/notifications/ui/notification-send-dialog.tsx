@@ -50,6 +50,7 @@ export function NotificationSendDialog({
     }
 
     const normalizedScheduledAt = schedule === 'now' ? null : toScheduledAt(scheduledAt);
+
     if (normalizedScheduledAt === undefined) {
       return;
     }
@@ -117,6 +118,7 @@ export function NotificationSendDialog({
                   >
                     {notificationRoleOptions.map((option) => {
                       const selected = role === option.value;
+
                       return (
                         <label
                           key={option.value}
@@ -154,6 +156,7 @@ export function NotificationSendDialog({
                     <legend className={styles.visuallyHidden}>직군</legend>
                     {notificationPositionOptions.map((option) => {
                       const selected = selectedPosition === option.value;
+
                       return (
                         <button
                           key={option.value}

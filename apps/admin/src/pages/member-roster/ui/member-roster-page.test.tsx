@@ -29,6 +29,7 @@ function renderPage() {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
+
   return render(<MemberRosterPage generationId={33} generationNumber={33} />, { wrapper });
 }
 
@@ -40,12 +41,15 @@ it('조회한 행과 null 표시를 유지하며 다음 커서 실패를 재시�
     http.get(ENDPOINT, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
       cursors.push(cursor);
+
       if (cursor === null) {
         return HttpResponse.json({ items: [ENTRY], nextCursor: 'page-2' });
       }
+
       if (failNext) {
         return new HttpResponse(null, { status: 503 });
       }
+
       return HttpResponse.json({
         items: [{ ...ENTRY, rosterEntryId: 2, name: '직군 미등록', position: null, role: null }],
         nextCursor: null,
@@ -87,6 +91,7 @@ it('기수를 바꾸면 이전 행과 커서를 새 기수에 사용하지 않�
       requests.push(
         `${String(params.generationId)}:${new URL(request.url).searchParams.get('cursor')}`,
       );
+
       return HttpResponse.json({
         items: [
           {

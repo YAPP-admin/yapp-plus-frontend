@@ -26,6 +26,7 @@ export function ApiMemberFilters({
   const teamLabels: Record<string, string> = {
     [allTeamValue]: `전체 팀 · ${teams.reduce((total, team) => total + team.playerMemberCount, 0)}명`,
   };
+
   for (const team of teams) {
     teamLabels[String(team.teamId)] = `${team.name} · ${team.playerMemberCount}명`;
   }

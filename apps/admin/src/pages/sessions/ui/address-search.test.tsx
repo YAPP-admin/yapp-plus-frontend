@@ -24,6 +24,7 @@ const address: AddressSearchItemViewModel = {
     buildingManagementNumber: 'building-1',
   },
 };
+
 /** 페이지 이동 여부를 제어하는 화면 모델 fixture입니다. */
 function result(page = 1, items = [address]): AddressSearchResult {
   return {
@@ -38,14 +39,17 @@ function result(page = 1, items = [address]): AddressSearchResult {
     },
   };
 }
+
 /** 늦게 완료되는 네트워크 응답의 순서를 직접 제어합니다. */
 function deferred() {
   let resolve: ((value: AddressSearchResult) => void) | undefined;
   const promise = new Promise<AddressSearchResult>((done) => {
     resolve = done;
   });
+
   return { promise, resolve: (value: AddressSearchResult) => resolve?.(value) };
 }
+
 /** 실제 부모처럼 선택값을 제어하고 세션 저장 이벤트를 관찰합니다. */
 function Harness({
   onSelect,
@@ -55,6 +59,7 @@ function Harness({
   onSubmit: () => void;
 }) {
   const [value, setValue] = useState<AddressSearchItemViewModel | null>(null);
+
   return (
     <form
       onSubmit={(event) => {
@@ -74,13 +79,16 @@ function Harness({
     </form>
   );
 }
+
 /** 각 폼 테스트의 Query 캐시를 격리합니다. */
 function queryWrapper() {
   const client = createAdminQueryClient();
+
   return function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   };
 }
+
 /** 기본 입력 상태를 만들고 관찰용 콜백을 반환합니다. */
 function setup() {
   const onSelect = vi.fn<(item: AddressSearchItemViewModel) => void>();
@@ -88,8 +96,10 @@ function setup() {
   const view = render(<Harness onSelect={onSelect} onSubmit={onSubmit} />, {
     wrapper: queryWrapper(),
   });
+
   return { user: userEvent.setup(), onSelect, onSubmit, ...view };
 }
+
 /** 검색창 입력으로 자동 조회를 실행합니다. */
 function submit(keyword = '세종대로') {
   // 검색 요청의 순서와 횟수를 검증하므로 입력 결과를 한 번에 전달합니다.
@@ -115,6 +125,7 @@ it('빈 입력에서는 조회하지 않고 입력하면 자동 검색한다', a
   await user.click(searchbox);
   await user.keyboard('{Enter}');
   const composingEvent = createEvent.keyDown(searchbox, { key: 'Enter', isComposing: true });
+
   // 조합 중 Enter 이벤트의 기본 동작을 직접 확인합니다.
   // oxlint-disable-next-line testing-library/prefer-user-event
   fireEvent(searchbox, composingEvent);
@@ -219,6 +230,7 @@ it.each(['검색어', '페이지'])(
     await screen.findByRole('button', { name: /세종대로 110/ });
     const pending = deferred();
     search.mockReturnValueOnce(pending.promise);
+
     if (change === '검색어') {
       submit('부산');
     } else {
@@ -246,6 +258,7 @@ it.each(['검색어', '페이지'])(
 
 it('연속 입력은 마지막 입력에서 300ms 후 한 번 조회하고 비우면 조회하지 않는다', async () => {
   vi.useFakeTimers();
+
   try {
     setup();
     submit('세');

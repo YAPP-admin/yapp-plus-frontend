@@ -24,6 +24,7 @@ it('공지 작성은 생성 SDK의 Markdown 본문·대상·idempotency key를 �
     http.post(`${apiBaseUrl}/api/admin/generations/:generationId/posts`, async ({ request }) => {
       requestedBody = await request.json();
       idempotencyKey = request.headers.get('Idempotency-Key') ?? '';
+
       return HttpResponse.json({ postId: 101 }, { status: 201 });
     }),
   );

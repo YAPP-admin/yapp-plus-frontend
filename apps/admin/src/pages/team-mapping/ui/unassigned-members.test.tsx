@@ -8,9 +8,11 @@ import { UnassignedMembers } from './unassigned-members';
 async function findOpenOption(name: string) {
   const options = await screen.findAllByRole('option', { name });
   const option = options.find((candidate) => candidate.closest('[data-hidden]') === null);
+
   if (option === undefined) {
     throw new Error(`${name} 옵션을 찾을 수 없습니다.`);
   }
+
   return option;
 }
 

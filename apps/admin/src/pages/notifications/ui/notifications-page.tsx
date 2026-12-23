@@ -39,9 +39,11 @@ function getStatusBadgeClass(tone: ReturnType<typeof getNotificationStatus>['ton
   if (tone === 'scheduled') {
     return styles.statusBadgeScheduled;
   }
+
   if (tone === 'failed') {
     return styles.statusBadgeFailed;
   }
+
   return styles.statusBadgeCompleted;
 }
 
@@ -175,6 +177,7 @@ export function NotificationsView({
     }
 
     const sentinel = document.querySelector('[data-notification-load-more]');
+
     if (!(sentinel instanceof HTMLElement)) {
       return undefined;
     }
@@ -185,6 +188,7 @@ export function NotificationsView({
       }
     });
     observer.observe(sentinel);
+
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, onLoadMore]);
 
@@ -246,6 +250,7 @@ export function NotificationsView({
       <>
         {visibleNotifications.map((notification) => {
           const status = getNotificationStatus(notification.status);
+
           return (
             <tr key={notification.id} className={styles.tableRow}>
               <td className={`${styles.tableCell} ${styles.contentCell}`}>

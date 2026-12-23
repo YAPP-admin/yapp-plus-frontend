@@ -36,6 +36,7 @@ export const attendanceStatusFilterSchema = z.enum([
   'absent',
   'undecided',
 ]);
+
 /** 세션별 출석부 정렬입니다. `default`는 출석 API가 내려준 순서를 유지합니다. */
 export const attendanceSortSchema = z.enum(['default', 'name']);
 export type AttendanceStatusFilter = z.infer<typeof attendanceStatusFilterSchema>;
@@ -57,6 +58,7 @@ export const sessionAttendanceSearchDefaults: SessionAttendanceSearch = {
   status: 'all',
   sort: 'default',
 };
+
 /** 바뀐 검색 조건만 전달합니다. `replace`는 현재 브라우저 기록 항목을 교체할지 나타냅니다. */
 export type SessionAttendanceSearchChange = (
   change: Partial<SessionAttendanceSearch>,

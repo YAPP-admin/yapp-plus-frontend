@@ -127,6 +127,7 @@ it('유효한 첫 행만 파일 중복 집합에 넣고 오류 행 뒤의 유효
 
 it('신규 회원·새 기수·기존 활동 중복을 구분한다', () => {
   const existingMember = memberPreviewAfterMapping.members.at(0);
+
   if (existingMember === undefined) {
     throw new Error('기존 회원 fixture가 필요합니다.');
   }
@@ -153,6 +154,7 @@ it('신규 회원·새 기수·기존 활동 중복을 구분한다', () => {
 
 it('하이픈 유무를 같은 전화번호로 정규화하고 집계를 배타적으로 계산한다', () => {
   const existingMember = memberPreviewAfterMapping.members.at(0);
+
   if (existingMember === undefined) {
     throw new Error('기존 회원 fixture가 필요합니다.');
   }

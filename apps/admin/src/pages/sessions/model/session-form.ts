@@ -94,6 +94,7 @@ function toSubmittedTime(value: string, initial: string | undefined) {
   if (!minuteTimeSchema.safeParse(value).success) {
     return value;
   }
+
   return initial?.slice(0, 5) === value ? initial : `${value}:00`;
 }
 
@@ -106,6 +107,7 @@ export function createSessionFormSchema(initial?: SessionInput) {
       const validDates =
         z.iso.date().safeParse(value.startDate).success &&
         z.iso.date().safeParse(value.endDate).success;
+
       if (validDates) {
         if (value.endDate < value.startDate) {
           context.addIssue({
@@ -127,11 +129,13 @@ export function createSessionFormSchema(initial?: SessionInput) {
       }
 
       const location = regularSessionLocationSchema.safeParse(value.location);
+
       if (location.success) {
         return;
       }
 
       const issues = new Map<string, { message: string; path: PropertyKey[] }>();
+
       for (const issue of location.error.issues) {
         const field = issue.path[0];
         const path = ['location', field === 'detailAddress' ? 'detailAddress' : 'roadAddress'];
@@ -141,6 +145,7 @@ export function createSessionFormSchema(initial?: SessionInput) {
             : issue.message;
         issues.set(`${path.join('.')}:${message}`, { message, path });
       }
+
       for (const issue of issues.values()) {
         context.addIssue({ code: 'custom', ...issue });
       }
@@ -153,9 +158,11 @@ export function createSessionFormSchema(initial?: SessionInput) {
         startTime: toSubmittedTime(value.startTime, initial?.startTime),
         endTime: toSubmittedTime(value.endTime, initial?.endTime),
       };
+
       if (value.type === 'team') {
         return { ...common, type: 'team' };
       }
+
       return {
         ...common,
         type: 'regular',
@@ -176,6 +183,7 @@ export function toCoordinatesViewModel(
   if (location.latitude === undefined || location.longitude === undefined) {
     return undefined;
   }
+
   return {
     latitude: location.latitude,
     longitude: location.longitude,

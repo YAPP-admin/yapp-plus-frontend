@@ -59,8 +59,10 @@ export function SessionDeleteDialog({
         onSuccess: onDeleted,
         onError: (error) => {
           const { code } = toSessionOperationFailure(error, 'delete');
+
           if (code === 'SESSION_NOT_FOUND') {
             onMissing();
+
             return;
           }
           setFailureMessage(getDeleteFailureMessage(code));

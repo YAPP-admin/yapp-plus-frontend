@@ -30,6 +30,7 @@ export const memberFormSchema = z
 
 export function getMemberFormValues(member: Member, activityId: string): MemberFormValues {
   const activity = member.activities.find((item) => item.id === activityId);
+
   if (activity === undefined) {
     throw new Error(`회원 활동을 찾을 수 없습니다: ${activityId}`);
   }
@@ -48,6 +49,7 @@ export function getGenerationCorrectionIssues(
   generation: number,
 ): readonly string[] {
   const activity = member.activities.find((item) => item.id === activityId);
+
   if (activity === undefined || generation === activity.generation) {
     return [];
   }
@@ -69,6 +71,7 @@ export function memberFormErrors(value: MemberFormValues, context: MemberFormCon
   if (!result.success) {
     result.error.issues.forEach((issue) => {
       const field = issue.path[0];
+
       if (typeof field === 'string' && fields[field] === undefined) {
         fields[field] = issue.message;
       }
@@ -81,6 +84,7 @@ export function memberFormErrors(value: MemberFormValues, context: MemberFormCon
       context.activityId,
       value.generation,
     );
+
     if (issues.length > 0) {
       fields.generation = issues.join(' ');
     }

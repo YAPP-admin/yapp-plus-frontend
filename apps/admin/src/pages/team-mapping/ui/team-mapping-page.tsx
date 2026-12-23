@@ -155,6 +155,7 @@ export function TeamMappingPage({
 
   function openTeamDetail(team: TeamMappingTeam) {
     onTeamSelect?.(team);
+
     if (onTeamSelect === undefined) {
       overlay.open(({ unmount }) => (
         <TeamMappingDraftContext.Provider value={draft}>
