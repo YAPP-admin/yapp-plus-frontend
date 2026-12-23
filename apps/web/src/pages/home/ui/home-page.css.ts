@@ -1,6 +1,6 @@
 /** 홈의 주간 일정·출석 상태와 바로가기·개발용 미리보기 스타일을 정의한다. */
 import { vars } from '@seed-design/css/vars';
-import { style, styleVariants } from '@vanilla-extract/css';
+import { keyframes, style, styleVariants } from '@vanilla-extract/css';
 
 export const srOnly = style({
   position: 'absolute',
@@ -63,6 +63,8 @@ export const noticeEmptyText = style({
 });
 
 export const sessionCard = style({
+  // 진입 중인 배너의 음수 여백을 카드 아래에 유지한다.
+  position: 'relative',
   display: 'flex',
   flexDirection: 'column',
   gap: vars.$dimension.x4,
@@ -951,6 +953,23 @@ export const diningBanner = style({
     '&:focus-visible': { outline: `2px solid ${vars.$color.stroke.focusRing}`, outlineOffset: 2 },
   },
 });
+
+const teamAttendanceBannerEntrance = keyframes({
+  from: { opacity: 0, transform: 'translateY(6px)' },
+  to: { opacity: 1, transform: 'translateY(0)' },
+});
+
+/** 팀 인증 배너가 나타날 때만 움직이며 모션 축소 설정에서는 바로 표시한다. */
+export const teamAttendanceBanner = style([
+  diningBanner,
+  {
+    '@media': {
+      '(prefers-reduced-motion: no-preference)': {
+        animation: `${teamAttendanceBannerEntrance} 240ms cubic-bezier(0.22, 1, 0.36, 1)`,
+      },
+    },
+  },
+]);
 export const diningBannerTitle = style({
   flex: 1,
   minWidth: 0,

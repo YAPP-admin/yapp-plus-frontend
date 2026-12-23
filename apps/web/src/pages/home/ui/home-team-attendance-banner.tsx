@@ -11,7 +11,7 @@ import {
 import { koreanDateString } from '@/shared/lib/korean-date-time';
 import { useScreenActiveContext } from '@/shared/lib/screen-activity';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
-import { diningBanner, diningBannerAction, diningBannerTitle } from './home-page.css';
+import { teamAttendanceBanner, diningBannerAction, diningBannerTitle } from './home-page.css';
 
 /** 인증된 활성 홈에서만 조회하고 배너 실패가 다른 홈 콘텐츠에 영향을 주지 않도록 합니다. */
 export function HomeTeamAttendanceBanner() {
@@ -64,7 +64,11 @@ function CurrentGenerationBanner({ generationId }: { generationId: number }) {
     return null;
   }
   return (
-    <ActivityLink activityName="TeamAttendanceGallery" activityParams={{}} className={diningBanner}>
+    <ActivityLink
+      activityName="TeamAttendanceGallery"
+      activityParams={{}}
+      className={teamAttendanceBanner}
+    >
       <Text textStyle="t3Bold" className={diningBannerTitle}>
         이번 주 팀별 인증 모아보기
       </Text>
