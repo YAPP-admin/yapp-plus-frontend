@@ -24,6 +24,7 @@ it.each([
   const queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false, gcTime: 0 } },
   });
+
   try {
     const mutation = new MutationObserver(queryClient, renewMutation());
     await expect(mutation.mutate(input)).rejects.toMatchObject({

@@ -28,6 +28,7 @@ it.each([
     expect(screen.getByText('(수정됨)').parentElement).toHaveTextContent('내용 (수정됨)');
     const buttons = screen.queryAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual(['수정', '삭제']);
+
     for (const button of buttons) {
       expect(button).toBeDisabled();
       await user.click(button);

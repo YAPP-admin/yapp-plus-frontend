@@ -43,9 +43,11 @@ const FLASH: MoimPostData = {
 
 function Example({ post, detail = false }: { post: MoimPostData; detail?: boolean }) {
   const [opened, setOpened] = useState(false);
+
   if (!detail && !opened) {
     return <MoimPost post={post} variant="list" onOpenPost={() => setOpened(true)} />;
   }
+
   return (
     <>
       {opened && (

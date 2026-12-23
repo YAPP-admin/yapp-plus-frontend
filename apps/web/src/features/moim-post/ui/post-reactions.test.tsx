@@ -72,6 +72,7 @@ it('게시물 본문의 500자 제한을 적용하지 않고 앞뒤 공백만 �
 
 function ControlledCommentExample() {
   const [value, setValue] = useState('');
+
   return (
     <MoimPostCommentInput
       postId="p"

@@ -68,12 +68,15 @@ vi.mock('@/app/navigation/activity-link', () => ({
     activityParams: { noticeId?: string; diningId?: string };
   }) => {
     let href = `/notices/${activityParams.noticeId}`;
+
     if (activityName === 'TeamAttendanceGallery') {
       href = '/team-attendance/proofs';
     }
+
     if (activityName === 'DiningDetail') {
       href = `/dining/${activityParams.diningId}`;
     }
+
     return (
       <a {...props} href={href}>
         {children}
@@ -155,6 +158,7 @@ function renderHome(
   const client = createAppQueryClient();
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
+
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
     client.setQueryData([...nativeSessionQueryOptions(true).queryKey], {
@@ -188,12 +192,14 @@ function renderHome(
     </QueryClientProvider>
   );
   const result = render(renderTree());
+
   return { ...result, client, renderTree, events };
 }
 async function renderDemo() {
   const user = userEvent.setup();
   const { events } = renderHome({ initialSession: 'team' });
   await user.click(screen.getByRole('button', { name: '정기 세션 화면으로 전환' }));
+
   return events;
 }
 
@@ -230,6 +236,7 @@ describe('HomePage', () => {
       http.get(`${apiBaseUrl}/api/afterparties/:id`, detailRequests),
       http.get(`${apiBaseUrl}/api/afterparties`, ({ request }) => {
         requests.push(new URL(request.url).search);
+
         return HttpResponse.json({
           items: [
             homeDining({ afterpartyId: 1, title: '마감됨', deadline: '2026-11-06T15:00:00Z' }),
@@ -271,6 +278,7 @@ describe('HomePage', () => {
         constructor(callback: (entries: { intersectionRatio: number }[]) => void) {
           intersect = (intersectionRatio) => callback([{ intersectionRatio }]);
         }
+
         observe = vi.fn<() => void>();
         disconnect = vi.fn<() => void>();
       },
@@ -318,6 +326,7 @@ describe('HomePage', () => {
     visibility.mockRestore();
     document.dispatchEvent(new Event('visibilitychange'));
     intersect(1);
+
     for (const [afterpartyId, rawResponse] of [
       [43, 'UNKNOWN'],
       [44, null],
@@ -366,6 +375,7 @@ describe('HomePage', () => {
     server.use(
       http.get(`${apiBaseUrl}/api/afterparties`, async () => {
         await waiting;
+
         return HttpResponse.json({ items: [homeDining()], nextCursor: null });
       }),
     );
@@ -386,6 +396,7 @@ describe('HomePage', () => {
           if (failed && failure === '서버 오류') {
             return new HttpResponse(null, { status: 503 });
           }
+
           return HttpResponse.json({
             items: [homeDining(failed ? { title: undefined } : {})],
             nextCursor: null,
@@ -478,9 +489,11 @@ describe('HomePage', () => {
         HttpResponse.json({ items: [homeDining()], nextCursor: null }),
       );
       server.use(http.get(`${apiBaseUrl}/api/afterparties`, request));
+
       if (mode === '일반 브라우저') {
         vi.stubEnv('VITE_API_MOCKING', 'false');
       }
+
       if (mode === '정적 시연') {
         vi.stubEnv('VITE_STATIC_CONTENT', 'true');
       }
@@ -615,6 +628,7 @@ it('홈은 전체 일정 없이 주간 세션을 조회한다', async () => {
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
       scheduleRequest();
+
       return HttpResponse.json({ ...scheduleFixture, sessions: [] });
     }),
   );
@@ -717,6 +731,7 @@ it.each(['AVAILABLE', 'NOT_OPEN', 'NOT_ELIGIBLE', 'PENDING_APPROVAL'])(
     renderHome();
 
     const date = await screen.findByLabelText('2026-11-07 세션 예정');
+
     if (attendanceStatus === 'PENDING_APPROVAL') {
       await screen.findByRole('button', { name: '인증 사진 검토 중' });
     }
@@ -823,6 +838,7 @@ it('로딩과 오류를 카드에 한정하고 키보드 재시도로 복구한�
   server.use(
     http.get(url, async () => {
       await delay(60);
+
       return HttpResponse.json({}, { status: 500 });
     }),
   );
@@ -910,6 +926,7 @@ it('일반 브라우저는 모의 URL 상태로 API나 성공 흐름을 실행�
   server.use(
     http.get(url, () => {
       request();
+
       return HttpResponse.json(response);
     }),
   );
@@ -930,6 +947,7 @@ it('로그인 WebView는 실제 출석과 출결 보고 진입을 허용한다',
   server.use(
     http.get(url, ({ request }) => {
       authorization = request.headers.get('Authorization');
+
       return HttpResponse.json(response);
     }),
   );
@@ -1018,6 +1036,7 @@ it('세션 조회 중과 조회 실패를 보고할 세션 없음으로 표시�
   server.use(
     http.get(url, async () => {
       await delay(60);
+
       return HttpResponse.json({}, { status: 500 });
     }),
   );
@@ -1054,6 +1073,7 @@ it.each(['화면 복귀', '앱 복귀'])(
     server.use(
       http.get(url, () => {
         calls += 1;
+
         return HttpResponse.json({
           ...response,
           session: {
@@ -1077,6 +1097,7 @@ it.each(['화면 복귀', '앱 복귀'])(
     expect(await screen.findByRole('button', { name: '출석했어요!' })).toBeDisabled();
     expect(screen.getByLabelText('2026-11-07 출석 완료')).toBeVisible();
     expect(within(screen.getByLabelText('주간 일정')).getByText('출석')).toBeVisible();
+
     if (trigger === '화면 복귀') {
       view.rerender(tree(false));
       act(() => {
@@ -1108,6 +1129,7 @@ it('주 경계가 지나고 캐시가 오래되면 앱 전면 복귀 시 새 주
   server.use(
     http.get(url, () => {
       calls += 1;
+
       return HttpResponse.json(
         calls === 1
           ? { ...response, session: { ...response.session, attendanceStatus: 'CHECKED_IN' } }
@@ -1222,6 +1244,7 @@ it.each([
     ),
     http.get(teamPhotoUrl, () => {
       photoRequest();
+
       return HttpResponse.json(submittedPhoto('PENDING'));
     }),
   );
@@ -1266,6 +1289,7 @@ it('AVAILABLE 팀 세션은 사진 조회 없이 팀 사진 안내로 이동한�
     http.get(url, () => HttpResponse.json(teamResponse)),
     http.get(teamPhotoUrl, () => {
       photoRequest();
+
       return HttpResponse.json(submittedPhoto('PENDING'));
     }),
   );
@@ -1293,6 +1317,7 @@ it.each([
     ),
     http.get(teamPhotoUrl, () => {
       photoRequest();
+
       return HttpResponse.json(submittedPhoto('PENDING'));
     }),
   );
@@ -1311,6 +1336,7 @@ it('TEAM 사진을 불러오는 동안 주간 세션 카드와 사진 영역의 
     http.get(url, () => HttpResponse.json(pendingTeamResponse)),
     http.get(teamPhotoUrl, async () => {
       await photoRequest;
+
       return HttpResponse.json({ photo: null });
     }),
   );
@@ -1400,11 +1426,13 @@ it.each([false, true])(
     const user = userEvent.setup();
     const postsUrl = `${apiBaseUrl}/api/posts`;
     vi.spyOn(console, 'error').mockImplementation(() => {});
+
     if (!cached) {
       server.use(http.get(postsUrl, () => HttpResponse.json({}, { status: 500 })));
     }
     const publishStartupContent = vi.fn<StartupContentPublisher>(() => () => {});
     const { client } = renderHome({ publishStartupContent });
+
     if (cached) {
       await screen.findByText('6주차 세션 안내');
       server.use(http.get(postsUrl, () => HttpResponse.json({}, { status: 500 })));
@@ -1412,6 +1440,7 @@ it.each([false, true])(
         client.invalidateQueries({ queryKey: memberNoticeListQueryOptions('ALL').queryKey }),
       );
     }
+
     if (!cached) {
       await screen.findByRole('alert');
     }
@@ -1423,6 +1452,7 @@ it.each([false, true])(
     server.use(
       http.get(postsUrl, async () => {
         await pending;
+
         return HttpResponse.json({
           totalPostCount: memberNoticeFixture.length,
           items: memberNoticeFixture,
@@ -1430,6 +1460,7 @@ it.each([false, true])(
         });
       }),
     );
+
     if (cached) {
       void client.invalidateQueries({ queryKey: memberNoticeListQueryOptions('ALL').queryKey });
     } else {
@@ -1465,6 +1496,7 @@ it('공지 최초 조회는 카드 스켈레톤을 표시하고 준비된 세션
   server.use(
     http.get(`${apiBaseUrl}/api/posts`, async () => {
       await pending;
+
       return HttpResponse.json({
         totalPostCount: memberNoticeFixture.length,
         items: memberNoticeFixture,
@@ -1576,6 +1608,7 @@ it.each([null, { ...response.session, type: 'REGULAR', attendanceStatus: 'PENDIN
       http.get(url, () => HttpResponse.json({ ...response, session })),
       http.get(teamPhotoUrl, () => {
         photoRequest();
+
         return HttpResponse.json(submittedPhoto('PENDING'));
       }),
     );

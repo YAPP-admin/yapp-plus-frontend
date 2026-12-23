@@ -25,19 +25,23 @@ export function createTeamAttendanceResultStorage(
   function read(storageKey: string): Records {
     try {
       const parsed = RECORDS.safeParse(JSON.parse(getStorage().getItem(storageKey) ?? '{}'));
+
       return { ...(parsed.success ? parsed.data : {}), ...memory.get(storageKey) };
     } catch {
       return memory.get(storageKey) ?? {};
     }
   }
+
   return {
     /** 같은 사진·개인 결과만 생략하며, 재제출 전의 PENDING 관찰을 요구하지 않습니다. */
     hasShown(scope: Scope, result: Identity) {
       const record = read(key(scope))[result.sessionId];
+
       return (
         record !== undefined && record.photoId === result.photoId && record.result === result.kind
       );
     },
+
     /** 실제 시트 표시 후에만 호출합니다. 사유·URL·이름 등 표시용 데이터는 저장하지 않습니다. */
     markShown(scope: Scope, result: Identity) {
       const storageKey = key(scope);
@@ -46,6 +50,7 @@ export function createTeamAttendanceResultStorage(
         [result.sessionId]: { photoId: result.photoId, result: result.kind },
       });
       memory.set(storageKey, records);
+
       try {
         getStorage().setItem(storageKey, JSON.stringify(records));
       } catch {

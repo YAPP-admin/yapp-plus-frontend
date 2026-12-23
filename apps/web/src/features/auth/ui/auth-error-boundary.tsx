@@ -22,6 +22,7 @@ export function AuthErrorBoundary({ children }: { children: ReactNode }) {
         if (!shouldRethrow(error)) {
           throw error;
         }
+
         return null;
       }}
     >

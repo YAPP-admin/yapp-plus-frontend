@@ -11,8 +11,10 @@ export function activityPopPlugin(): StackflowReactPlugin {
     const listeners = new Map<string, () => void>();
     const subscribe: Subscribe = (id, listener) => {
       listeners.set(id, listener);
+
       return () => listeners.delete(id);
     };
+
     return {
       key: 'activity-pop',
       wrapStack: ({ stack }) => (

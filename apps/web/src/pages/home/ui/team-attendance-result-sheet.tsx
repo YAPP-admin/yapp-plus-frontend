@@ -30,9 +30,11 @@ function getResultDescription(result: TeamAttendanceResult, now: number): string
       ABSENT: '확인이 필요하면 운영진에게 문의해 주세요',
     }[result.kind];
   }
+
   if (result.canSubmitTeamPhoto) {
     return `${DEADLINE_FORMAT.format(result.deadline)} 전까지 다시 업로드해 주세요`;
   }
+
   return now >= result.deadline ? '재업로드 기한이 지났어요' : '현재 다시 업로드할 수 없어요';
 }
 
@@ -50,6 +52,7 @@ export function TeamAttendanceResultSheet({
   onOpenChange: (open: boolean) => void;
   onReupload: (sessionId: number) => void;
   onContact: () => void;
+
   /** 열린 시트가 마운트되고 화면에 그려진 뒤 호출합니다. */
   onShown?: () => void;
 }) {
@@ -60,6 +63,7 @@ export function TeamAttendanceResultSheet({
     if (!open || !trackShown) {
       return undefined;
     }
+
     // DOM 연결만으로 기록하지 않고 첫 페인트를 기다립니다. 숨은 홈은 상위에서 언마운트합니다.
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
@@ -68,6 +72,7 @@ export function TeamAttendanceResultSheet({
         }
       });
     });
+
     return () => cancelAnimationFrame(frame);
   }, [open, trackShown]);
   const titleId = useId();
@@ -80,6 +85,7 @@ export function TeamAttendanceResultSheet({
     onOpenChange(false);
     action?.();
   }
+
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange} lazyMount unmountOnExit>
       <BottomSheetContent

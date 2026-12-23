@@ -26,14 +26,17 @@ export function useCurrentWeekTeamPhotoSession() {
       return undefined;
     }
     const nextChange = now < startsAt ? startsAt : nextKoreanMidnight(weekEnd);
+
     if (nextChange <= now) {
       return undefined;
     }
     const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, nextChange - Date.now()));
+
     return () => window.clearTimeout(timer);
   }, [now, startsAt, weekEnd]);
 
   const today = koreanDateString(now);
+
   if (
     week.isError ||
     !session ||
@@ -44,5 +47,6 @@ export function useCurrentWeekTeamPhotoSession() {
   ) {
     return { sessionId: undefined, error: week.error, refetch: week.refetch };
   }
+
   return { sessionId: session.sessionId, error: week.error, refetch: week.refetch };
 }

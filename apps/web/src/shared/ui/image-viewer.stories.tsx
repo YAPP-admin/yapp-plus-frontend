@@ -26,6 +26,7 @@ function Gallery({
 }) {
   const [imageId, setImageId] = useState(initialId);
   const reducedMotion = useReducedMotion();
+
   return (
     <ImageViewerGroup>
       <div className={styles.gallery}>

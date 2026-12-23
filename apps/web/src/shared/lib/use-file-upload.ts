@@ -14,6 +14,7 @@ export async function calculateFileChecksum(file: File, signal: AbortSignal): Pr
   signal.throwIfAborted();
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   signal.throwIfAborted();
+
   return btoa(String.fromCharCode(...new Uint8Array(digest)));
 }
 
@@ -25,10 +26,12 @@ export function useFileUpload() {
     mutationFn: async (): Promise<void> => {
       const request = requestRef.current;
       requestRef.current = null;
+
       if (!request) {
         throw new Error('업로드할 파일이 없어요.');
       }
       const { file, destination, signal } = request;
+
       try {
         signal.throwIfAborted();
         await ky.put(destination.uploadUrl, {
@@ -52,6 +55,7 @@ export function useFileUpload() {
   async function uploadFile(file: File, destination: UploadDestination, signal: AbortSignal) {
     signal.throwIfAborted();
     requestRef.current = { file, destination, signal };
+
     try {
       await mutation.mutateAsync();
     } finally {

@@ -28,6 +28,7 @@ type WeekState = Pick<
 /** 인증된 계정만 조회합니다. 계정·로그인 세션 변경 시 메모리 표시 이력도 폐기합니다. */
 export function TeamAttendanceResult({ week }: { week: WeekState }) {
   const { session, phase } = useNativeAuthSession();
+
   return phase === 'SIGNED_IN' && session ? (
     <AccountResult
       key={`${session.userId}:${session.sessionId}`}
@@ -40,9 +41,11 @@ export function TeamAttendanceResult({ week }: { week: WeekState }) {
 function AccountResult({ userId, week }: { userId: number; week: WeekState }) {
   const [storage] = useState(createTeamAttendanceResultStorage);
   const session = week.data?.session;
+
   if (!session || !needsResultPhoto(session, week.dataUpdatedAt)) {
     return null;
   }
+
   return (
     <LocalErrorBoundary resetKeys={[session.sessionId, week.dataUpdatedAt]} fallback={null}>
       <Suspense fallback={null}>
@@ -75,6 +78,7 @@ function PhotoResult({
   const result = useTeamAttendanceResult(apiOptions, session, checkedAt);
   const active = useScreenActiveContext();
   const focused = useSyncExternalStore(subscribeFocus, isFocused, () => false);
+
   return canShow && active && focused && result ? (
     <ResultEntry
       key={`${result.sessionId}:${result.photoId}:${result.kind}`}
@@ -96,9 +100,11 @@ function ResultEntry({
 }) {
   const flow = useFlow();
   const [open, setOpen] = useState(() => !storage.hasShown({ userId }, result));
+
   if (!open) {
     return null;
   }
+
   return (
     <TeamAttendanceResultSheet
       result={result}

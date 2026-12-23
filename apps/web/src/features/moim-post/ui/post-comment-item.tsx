@@ -36,6 +36,7 @@ export function MoimPostCommentItem({
       삭제
     </button>
   );
+
   return (
     <HStack
       as="li"

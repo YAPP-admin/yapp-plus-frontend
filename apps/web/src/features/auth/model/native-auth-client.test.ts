@@ -60,6 +60,7 @@ it.each([find6, find9])(
     server.use(
       http.get(`${apiBaseUrl}/api/*`, ({ request: req }) => {
         tokens.push(req.headers.get('Authorization'));
+
         return tokens.length === 1
           ? new HttpResponse(null, { status: 401 })
           : HttpResponse.json({ ...validPayload, ok: true });
@@ -90,6 +91,7 @@ it('공지 상세 GET도 401 갱신 후 새 토큰으로 한 번 재시도한다
   server.use(
     http.get(`${apiBaseUrl}/api/posts/2`, ({ request }) => {
       tokens.push(request.headers.get('Authorization'));
+
       return tokens.length === 1
         ? new HttpResponse(null, { status: 401 })
         : HttpResponse.json({ ...validPayload, postId: 2 });
@@ -117,6 +119,7 @@ it.each([401, 403, 500])('HTTP %i에서 재시도 상한을 지킨다', async (s
   server.use(
     http.get(`${apiBaseUrl}/api/*`, () => {
       count += 1;
+
       return HttpResponse.json({ status }, { status });
     }),
   );
@@ -141,6 +144,7 @@ it.each(['account', 'cancel', 'older', 'signed-out', 'unavailable'] as const)(
     server.use(
       http.get(`${apiBaseUrl}/api/*`, () => {
         count += 1;
+
         return HttpResponse.json({ status: 401 }, { status: 401 });
       }),
     );
@@ -148,12 +152,15 @@ it.each(['account', 'cancel', 'older', 'signed-out', 'unavailable'] as const)(
       if (scenario === 'cancel') {
         controller.abort();
       }
+
       if (scenario === 'signed-out') {
         return Promise.resolve({ status: 'SIGNED_OUT' });
       }
+
       if (scenario === 'unavailable') {
         return Promise.resolve(undefined);
       }
+
       return Promise.resolve({
         status: 'SIGNED_IN',
         reviewTransition: 'NONE',
@@ -204,6 +211,7 @@ it('브리지의 AUTH_REQUIRED 갱신 결과도 재인증 필요로 전환한다
   server.use(
     http.get(`${apiBaseUrl}/api/*`, () => {
       calls += 1;
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );
@@ -289,6 +297,7 @@ it('네트워크 오류는 자동 재시도하거나 native 갱신하지 않는�
   server.use(
     http.get(`${apiBaseUrl}/api/*`, () => {
       count += 1;
+
       return HttpResponse.error();
     }),
   );
@@ -338,6 +347,7 @@ it.each(sessionQueries)(
       http.get(`${apiBaseUrl}/api/*`, ({ request }) => {
         const token = request.headers.get('Authorization');
         tokens.push(token);
+
         return token === 'Bearer test-old'
           ? new HttpResponse(null, { status: 401 })
           : HttpResponse.json({ ...validPayload, account: 'new' });
@@ -345,6 +355,7 @@ it.each(sessionQueries)(
     );
     vi.mocked(refreshNativeSession).mockImplementation(() => {
       startRefresh();
+
       return refreshResult;
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -381,6 +392,7 @@ it.each(sessionQueries)(
     server.use(
       http.get(`${apiBaseUrl}/api/*`, ({ request }) => {
         tokens.push(request.headers.get('Authorization'));
+
         return HttpResponse.json({ ...validPayload, revision: tokens.length });
       }),
     );
@@ -418,9 +430,11 @@ it('병렬 성공 응답이 끼어도 갱신은 한 번이고 최종 401은 로�
       if (params.postId === '3') {
         return HttpResponse.json({ ...validPayload, postId: 3 });
       }
+
       if (++calls === 2) {
         await detail4({ ...options, path: { postId: 3 }, throwOnError: true });
       }
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );

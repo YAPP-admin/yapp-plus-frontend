@@ -25,9 +25,11 @@ type MemberScoreResult =
 export const memberScoreQueryOptions = (options?: Parameters<typeof mineOptions>[0]) => {
   const { queryKey, queryFn } = mineOptions({
     ...options,
+
     // HTTP 오류 본문은 생성 SDK가 파싱한 뒤 전달하도록 합니다.
     kyOptions: { ...options?.kyOptions, throwHttpErrors: false },
   });
+
   return queryOptions({
     queryKey,
     queryFn: async (context): Promise<MemberScoreResult> => {
@@ -35,6 +37,7 @@ export const memberScoreQueryOptions = (options?: Parameters<typeof mineOptions>
         return { status: 'available', score: scoreSchema.parse(await queryFn?.(context)) };
       } catch (cause) {
         const error = zErrorResponse.safeParse(cause instanceof ApiError ? cause.body : cause);
+
         if (
           error.success &&
           (error.data.code === 'ATTENDANCE_SCORE_NOT_ELIGIBLE' ||
@@ -42,6 +45,7 @@ export const memberScoreQueryOptions = (options?: Parameters<typeof mineOptions>
         ) {
           return { status: 'unavailable', reason: error.data.code };
         }
+
         throw cause;
       }
     },

@@ -50,6 +50,7 @@ function getReportTypes(types: ReportTypes) {
 
 function getSessionProperties(session: ReportSession, now: number) {
   const properties = { session_id: String(session.sessionId) };
+
   try {
     return {
       ...properties,
@@ -126,6 +127,7 @@ export function createReportAbandonedEvent(
   types: ReportTypes,
 ): ReportAbandonedEvent {
   const reportTypes = getReportTypes(types);
+
   return {
     name: 'attendance_report_abandoned',
     properties: {

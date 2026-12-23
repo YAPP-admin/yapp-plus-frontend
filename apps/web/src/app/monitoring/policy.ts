@@ -8,6 +8,7 @@ export function readWebMonitoringConfig(env: Record<string, unknown>) {
   const dsn = env.VITE_SENTRY_WEB_DSN;
   const environment = env.VITE_SENTRY_ENVIRONMENT;
   const release = env.VITE_SENTRY_RELEASE;
+
   if (
     env.VITE_SENTRY_ENABLED !== 'true' ||
     typeof dsn !== 'string' ||
@@ -18,6 +19,7 @@ export function readWebMonitoringConfig(env: Record<string, unknown>) {
   ) {
     return undefined;
   }
+
   return { dsn, environment, release };
 }
 
@@ -25,15 +27,19 @@ export function readWebMonitoringConfig(env: Record<string, unknown>) {
 export function webErrorContext(error: unknown) {
   const api = getApiDiagnostic(error);
   const screen = window.location.pathname;
+
   if (!api) {
     if (error instanceof ApiError) {
       return { tags: { screen, http_status: error.status } };
     }
+
     if (isHTTPError(error)) {
       return { tags: { screen, http_status: error.response.status } };
     }
+
     return { tags: { screen } };
   }
+
   return {
     tags: {
       screen,

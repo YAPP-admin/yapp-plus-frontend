@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { getStaticNotices, staticContentEnabled } from '@/features/static-content';
+
 /** 생성 API 공지 응답을 목록 UI 계약으로 검증·변환하는 query 모델이다. */
 import {
   list4InfiniteOptions,
@@ -44,6 +45,7 @@ export function memberNoticeListQueryOptions(
   options?: Parameters<typeof list4Options>[0],
 ) {
   const generated = list4Options(listOptions(category, options));
+
   return staticContentEnabled()
     ? queryOptions({
         ...generated,
@@ -59,6 +61,7 @@ export function memberNoticeListInfiniteQueryOptions(
 ) {
   const generated = list4InfiniteOptions(listOptions(category, options));
   const queryFn = typeof generated.queryFn === 'function' ? generated.queryFn : undefined;
+
   return {
     ...generated,
     queryFn: staticContentEnabled()

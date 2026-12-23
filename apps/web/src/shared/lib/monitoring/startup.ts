@@ -15,6 +15,7 @@ export function recordStartupAuthTiming(
   outcome: StartupAuthOutcome,
 ) {
   const originMs = performance.timeOrigin;
+
   if (
     !Number.isFinite(originMs) ||
     originMs <= 0 ||

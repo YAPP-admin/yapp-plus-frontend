@@ -33,6 +33,7 @@ it('생성 single/infinite key, 유형과 첫 페이지 cursor 생략을 유지�
       const search = new URL(request.url).searchParams;
       expect(search.get('type')).toBe('ASSIGNMENT');
       expect(search.has('cursor')).toBe(false);
+
       return HttpResponse.json(page());
     }),
   );

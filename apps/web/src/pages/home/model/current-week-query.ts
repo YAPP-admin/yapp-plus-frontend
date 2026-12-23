@@ -11,12 +11,14 @@ export function currentWeekQueryOptions(
   options?: Parameters<typeof apiCurrentWeekQueryOptions>[0],
 ) {
   const generated = apiCurrentWeekQueryOptions(options);
+
   return staticContentEnabled()
     ? queryOptions({
         ...generated,
         queryFn: () =>
           getStaticCurrentWeek().then(async (data) => {
             await currentWeekSchema.parseAsync(data);
+
             return data;
           }),
       })

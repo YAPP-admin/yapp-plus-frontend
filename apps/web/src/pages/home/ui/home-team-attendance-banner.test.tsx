@@ -24,6 +24,7 @@ vi.mock('@/app/navigation/activity-link', () => ({
 
 function TestBanner() {
   const week = useQuery(currentWeekQueryOptions());
+
   return <HomeTeamAttendanceBanner week={week} />;
 }
 
@@ -59,6 +60,7 @@ function renderBanner(date: string) {
     </QueryClientProvider>
   );
   const { rerender } = render(banner(true));
+
   return {
     setActive: (active: boolean) => rerender(banner(active)),
     refreshWeek: () =>
@@ -101,6 +103,7 @@ it('새 주의 응답을 받으면 토요일 세션 시작 전부터 배너를 �
 
 it('정적 화면과 미인증 브라우저에서는 팀 세션이 있어도 프로필을 조회하지 않는다', () => {
   vi.stubEnv('VITE_API_MOCKING', 'false');
+
   for (const [staticContent, phase] of [
     ['true', 'SIGNED_IN'],
     ['false', 'BROWSER'],

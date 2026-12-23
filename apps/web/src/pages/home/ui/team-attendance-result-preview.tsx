@@ -12,6 +12,7 @@ export function TeamAttendanceResultPreview() {
   const fixture =
     TEAM_ATTENDANCE_RESULT_FIXTURES.find(({ label }) => label === selected) ??
     TEAM_ATTENDANCE_RESULT_FIXTURES[0];
+
   return (
     <section>
       <h2>팀 세션 결과 시트 미리보기</h2>

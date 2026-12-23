@@ -10,6 +10,7 @@ type TeamPhotoUrl = {
 function isPhotoUrl(value: string) {
   try {
     const url = new URL(value);
+
     return (
       url.protocol === 'https:' ||
       (import.meta.env.DEV &&
@@ -43,6 +44,7 @@ export function useTeamAttendancePhotoUrls(
   async function retryImages() {
     const previous = new Map(failedRef.current);
     const { isError } = await refetch({ cancelRefetch: false });
+
     if (!isError) {
       for (const [id, url] of previous) {
         if (failedRef.current.get(id) === url) {
@@ -60,6 +62,7 @@ export function useTeamAttendancePhotoUrls(
     }
     failedRef.current.set(photo.photoId, photo.imageUrl);
     setFailedUrls(new Map(failedRef.current));
+
     if (!attemptedRef.current.has(photo.photoId)) {
       attemptedRef.current.add(photo.photoId);
       void refetch({ cancelRefetch: false });
@@ -79,5 +82,6 @@ export function useTeamAttendancePhotoUrls(
   const imageRefreshFailed = photos.some(
     ({ photoId, imageUrl }) => imageUrl !== null && failedUrls.get(photoId) === imageUrl,
   );
+
   return { getImageUrl, onImageError, onImageLoad, retryImages, imageRefreshFailed };
 }

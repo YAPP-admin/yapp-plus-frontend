@@ -45,6 +45,7 @@ afterEach(() => {
 const observe = () => {
   observer = new QueryObserver(client, nativeSessionQueryOptions(true));
   unsubscribe = observer.subscribe(() => {});
+
   return vi.advanceTimersByTimeAsync(0);
 };
 
@@ -136,6 +137,7 @@ it('인증 실패 화면 반영 중 새 로그인이 완료되면 새 계정의 
         client.setQueryData(['private-notice'], 'new-account');
       }
     }, [phase]);
+
     return <p>{phase}</p>;
   }
 

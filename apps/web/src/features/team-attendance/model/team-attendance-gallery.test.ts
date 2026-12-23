@@ -21,6 +21,7 @@ const ENDPOINT = `${apiBaseUrl}/api/sessions/current-week/team-attendance-photos
 
 function Progress() {
   const { data, error } = useCurrentWeekTeamPhotoProgress();
+
   return createElement(
     'output',
     null,
@@ -48,6 +49,7 @@ function renderProgress() {
       ),
     ),
   );
+
   return client;
 }
 

@@ -13,11 +13,13 @@ import { bindWebMonitoringUser } from './user';
 
 const { envelopes, getSession } = vi.hoisted(() => {
   const collected: [unknown, [{ type: string }, unknown][]][] = [];
+
   return { envelopes: collected, getSession: vi.fn<() => Promise<unknown>>() };
 });
 vi.mock('@yapp-plus/app-bridge/web', () => ({ getAppBridge: () => ({ getSession }) }));
 vi.mock('@sentry/react', async (importOriginal) => {
   const sdk = await importOriginal<typeof Sentry>();
+
   return {
     ...sdk,
     init: (options: Parameters<typeof Sentry.init>[0]) =>
@@ -26,6 +28,7 @@ vi.mock('@sentry/react', async (importOriginal) => {
         transport: () => ({
           send: (envelope: [unknown, [{ type: string }, unknown][]]) => {
             envelopes.push(envelope);
+
             return Promise.resolve({ statusCode: 200 });
           },
           flush: () => Promise.resolve(true),
@@ -61,6 +64,7 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
   const clock = vi.spyOn(performance, 'now').mockImplementation(() => rpcTime);
   getSession.mockImplementationOnce(() => {
     rpcTime += 75;
+
     return Promise.resolve({
       status: 'SIGNED_IN',
       reviewTransition: 'NONE',
@@ -73,6 +77,7 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
       },
     });
   });
+
   try {
     await expect(getNativeSession()).resolves.toMatchObject({ status: 'SIGNED_IN' });
   } finally {
@@ -154,6 +159,7 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
   expect(JSON.stringify(envelopes)).toContain('일정 조회');
   expect(JSON.stringify(envelopes)).toContain('schedule.load');
   expect(JSON.stringify(envelopes)).not.toContain('private-photo');
+
   for (const envelope of events) {
     const body = JSON.stringify(envelope);
     expect(body).toContain('"environment":"development"');
@@ -188,6 +194,7 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
     'startup.outcome': { value: 'success' },
   });
   expect(JSON.stringify(spans)).not.toMatch(/private-rpc-|80702/);
+
   for (const [, span] of spans) {
     const batch = z
       .object({

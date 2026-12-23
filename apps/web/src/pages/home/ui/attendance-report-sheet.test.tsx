@@ -46,6 +46,7 @@ function SheetFlow({
   initialStep?: AttendanceReportStep;
 }) {
   const [step, setStep] = useState<AttendanceReportStep>(initialStep);
+
   return (
     <AttendanceReportSheet
       open
@@ -74,6 +75,7 @@ function setup({
       </NativeAuthSessionProvider>
     </QueryClientProvider>,
   );
+
   return {
     ...view,
     client,
@@ -88,6 +90,7 @@ async function openReasonStep(type = '지각') {
   await user.click(await screen.findByRole('checkbox', { name: type }));
   await user.click(screen.getByRole('button', { name: '다음' }));
   screen.getByRole('dialog').style.transform = 'none';
+
   return user;
 }
 
@@ -110,6 +113,7 @@ it('유형 선택 뒤 사유를 입력해 실제 보고를 제출한다', async 
   server.use(
     http.post(reportUrl, async ({ request: incoming }) => {
       request(await incoming.json(), incoming.headers.get('Authorization'));
+
       return HttpResponse.json({ sessionId: 1, submittedAt: '2026-11-07T04:00:00Z', reportId: 1 });
     }),
   );
@@ -163,8 +167,10 @@ it('항목의 라벨과 빈 영역을 클릭하고 키보드로 복수 선택·�
 
   await user.click(screen.getByText('지각', { exact: true }));
   expect(late).toBeChecked();
+
   // 빈 영역을 포함한 항목 전체가 네이티브 input의 label로 연결되어야 합니다.
   const lateLabel = late.closest('label');
+
   if (!lateLabel) {
     throw new Error('출결 항목 전체를 감싸는 label이 필요합니다.');
   }
@@ -411,6 +417,7 @@ it('유형 검증과 제출 실패 후 재시도 성공에 완료 이벤트를 �
   server.use(
     http.post(reportUrl, () => {
       attempts += 1;
+
       return attempts === 1
         ? HttpResponse.json({ code: 'INVALID_ATTENDANCE_REPORT' }, { status: 400 })
         : HttpResponse.json({ sessionId: 1, submittedAt: '2026-11-07T04:00:00Z', reportId: 1 });
@@ -670,6 +677,7 @@ it.each(['type', 'reason'] as const)(
     server.use(
       http.get(weekUrl, async () => {
         await delay('infinite');
+
         return HttpResponse.json(week);
       }),
     );

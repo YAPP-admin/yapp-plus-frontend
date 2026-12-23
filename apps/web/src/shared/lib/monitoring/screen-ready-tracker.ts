@@ -20,6 +20,7 @@ function afterTwoFrames(ready: () => void) {
   let frame = requestAnimationFrame(() => {
     frame = requestAnimationFrame(ready);
   });
+
   return () => cancelAnimationFrame(frame);
 }
 
@@ -44,12 +45,14 @@ export function createScreenReadyTracker() {
   function updateSignal() {
     cancelFrame?.();
     cancelFrame = undefined;
+
     if (closed || !documentId || !foreground || !candidate) {
       return;
     }
 
     const id = documentId;
     const pendingFailures: Promise<boolean>[] = [];
+
     for (const [stage, sent] of failures) {
       const delivery = sent ?? reportStartupIssue({ documentId: id, stage, outcome: 'failure' });
       failures.set(stage, delivery);
@@ -58,12 +61,15 @@ export function createScreenReadyTracker() {
     const end =
       terminalIssue ??
       (pushOpened && { stage: candidate.issueStage, outcome: 'excluded' as const });
+
     if (end) {
       close();
       void reportStartupIssue({ documentId: id, ...end });
+
       return;
     }
     const screen = candidate.screen;
+
     if (!screen) {
       return;
     }
@@ -71,6 +77,7 @@ export function createScreenReadyTracker() {
     let cancelled = false;
     const sendReady = async () => {
       const delivered = await Promise.all(pendingFailures);
+
       if (cancelled || closed || delivered.includes(false)) {
         return;
       }
@@ -87,10 +94,12 @@ export function createScreenReadyTracker() {
   stopDocument = observeStartupDocument(({ id, foreground: active, pendingPush }) => {
     if (documentId !== null && documentId !== id) {
       close();
+
       return;
     }
     const newlyExcluded = pendingPush && !pushOpened;
     pushOpened ||= pendingPush;
+
     if (documentId !== id || foreground !== active || newlyExcluded) {
       if (foreground && !active) {
         // 비활성 중 Native가 신호를 거절해도 RPC는 응답할 수 있습니다.
@@ -103,6 +112,7 @@ export function createScreenReadyTracker() {
       updateSignal();
     }
   }, close);
+
   if (closed) {
     stopDocument();
   }
@@ -110,12 +120,15 @@ export function createScreenReadyTracker() {
   return {
     update(next: ScreenReadyCandidate) {
       candidate = next;
+
       if (next.authFailed && !failures.has('auth')) {
         failures.set('auth', null);
       }
+
       if (next.contentFailed && !failures.has('home')) {
         failures.set('home', null);
       }
+
       if (next.outcome && !terminalIssue) {
         terminalIssue = { stage: next.issueStage, outcome: next.outcome };
       }

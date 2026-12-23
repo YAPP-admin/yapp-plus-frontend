@@ -13,9 +13,11 @@ export function getAttendanceSubmissionFeedback({
   if (checkingLocation) {
     return { progressMessage: '위치를 확인하고 있어요.', submitLabel: '위치 확인 중' };
   }
+
   if (submittingAttendance) {
     return { progressMessage: '출석을 처리하고 있어요.', submitLabel: '출석 처리 중' };
   }
+
   return {
     progressMessage: openingSettings ? '앱 설정을 열고 있어요.' : null,
     submitLabel: hasLocationIssue && !openingSettings ? '위치 다시 확인' : '위치 확인 후 출석하기',

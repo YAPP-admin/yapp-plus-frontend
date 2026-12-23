@@ -24,6 +24,7 @@ export function applyAccountBoundary(client: QueryClient, result: AuthResult): v
   }
 
   let identity: string | null;
+
   if (result.status === 'SIGNED_IN') {
     identity = JSON.stringify([result.session.userId, result.session.sessionId]);
   } else if (result.status === 'REVIEW_REQUIRED') {
@@ -32,6 +33,7 @@ export function applyAccountBoundary(client: QueryClient, result: AuthResult): v
     identity = null;
   }
   const previous = client.getQueryData(accountScopeOptions.queryKey) ?? initialScope;
+
   if (previous.identity === identity) {
     return;
   }
@@ -45,6 +47,7 @@ export function applyAccountBoundary(client: QueryClient, result: AuthResult): v
 
   // cache 제거는 서버 mutation 취소가 아닙니다. 진행 중 인증은 자신의 lifecycle을 마칩니다.
   const mutations = client.getMutationCache();
+
   for (const mutation of mutations.getAll()) {
     if (
       mutation.options.mutationKey?.[0] !== 'native-auth' ||

@@ -22,6 +22,7 @@ export type MoimPostComment = {
 /** 본인 댓글의 관리 버튼은 해당 권한과 콜백이 모두 있어야 활성화됩니다. */
 export type MoimPostCommentsProps = {
   comments: readonly MoimPostComment[];
+
   /** 페이지를 나눠 조회할 때 게시물 상세의 전체 댓글 수를 전달합니다. */
   totalCount?: number;
   highlightedCommentId?: string;

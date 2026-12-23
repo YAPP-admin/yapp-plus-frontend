@@ -23,12 +23,15 @@ export type AnalyticsConfig = { key: string; host: string; environment: 'product
 /** 운영 Vercel·운영 API 조합만 허용합니다. WebView 여부는 초기화 진입점에서 확인합니다. */
 export function readAnalyticsConfig(environment: Record<string, unknown>): AnalyticsConfig | null {
   const result = environmentSchema.safeParse(environment);
+
   if (!result.success) {
     return null;
   }
   const env = result.data;
+
   if (env.VITE_API_MOCKING === 'true' || env.VITE_STATIC_CONTENT === 'true') {
     return null;
   }
+
   return { key: env.VITE_POSTHOG_KEY, host: env.VITE_POSTHOG_HOST, environment: 'production' };
 }

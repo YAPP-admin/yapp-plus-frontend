@@ -93,6 +93,7 @@ it.each(['start', 'end'])(
   async (failure) => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
     vi.spyOn(performance, 'now').mockReturnValueOnce(10).mockReturnValueOnce(85);
+
     if (failure === 'start') {
       sentry.start.mockImplementation(throwSentryError);
     } else {
@@ -115,6 +116,7 @@ it.each(['failure', 'cancelled'] as const)('RPC 예외를 보존하며 %s로 기
     if (outcome === 'cancelled') {
       controller.abort();
     }
+
     return Promise.reject(error);
   });
   sentry.start.mockReturnValue({ end: vi.fn<() => void>() });

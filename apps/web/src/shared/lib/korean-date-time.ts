@@ -14,9 +14,11 @@ export function koreanTimestamp(date: string, time = '00:00'): number {
     throw new Error('올바르지 않은 날짜 또는 시간입니다.');
   }
   const timestamp = Date.parse(`${date}T${time}+09:00`);
+
   if (!Number.isFinite(timestamp) || koreanDateString(timestamp) !== date) {
     throw new Error('올바르지 않은 날짜입니다.');
   }
+
   return timestamp;
 }
 
@@ -24,6 +26,7 @@ export function formatKoreanTime(time: string): string {
   koreanTimestamp('2000-01-01', time);
   const hour = Number(time.slice(0, 2));
   const minute = Number(time.slice(3, 5));
+
   return `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}시${minute ? ` ${minute}분` : ''}`;
 }
 

@@ -89,9 +89,11 @@ function getReportCardCopy(canOpenReport: boolean, hasNoSession: boolean) {
   if (canOpenReport && hasNoSession) {
     return { actionLabel: '출결 보고 · 보고할 세션 없음', subtitle: '보고할 세션 없음' };
   }
+
   if (canOpenReport) {
     return { actionLabel: '출결 보고하기', subtitle: '보고하기' };
   }
+
   return { actionLabel: '출결 보고 준비 중', subtitle: '준비 중' };
 }
 
@@ -171,6 +173,7 @@ export function HomePage({
 }: {
   initialSession?: 'team';
   initialAttendance?: 'attended';
+
   /** 개발 미리보기용 뒤풀이입니다. 생략하면 운영 목록에서 배너를 선택합니다. */
   dining?: { id: string; title: string };
 } = {}) {
@@ -319,6 +322,7 @@ export function HomePage({
                 <div className={calendarWeek} aria-label="주간 일정">
                   {weekSchedule.map((item) => {
                     const isAttended = item.isToday && attendanceState === 'attended';
+
                     return (
                       <div key={item.day} className={calendarDayItem}>
                         <span className={calendarDayLabel}>{item.day}</span>
@@ -386,6 +390,7 @@ export function HomePage({
       </VStack>
     </VStack>
   );
+
   return (
     <>
       {!showDemo && !staticContentEnabled() && <TeamAttendanceResult week={week} />}

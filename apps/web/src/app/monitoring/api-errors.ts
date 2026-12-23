@@ -23,6 +23,7 @@ export function installApiDiagnostics() {
     }
     const validation = error instanceof ZodError;
     let kind: ApiDiagnostic['kind'] = 'request';
+
     if (response && !response.ok) {
       kind = 'http';
     } else if (validation) {
@@ -31,6 +32,7 @@ export function installApiDiagnostics() {
     diagnostics.set(error, {
       kind,
       method: options.method ?? 'UNKNOWN',
+
       // SDK의 경로 템플릿을 사용하므로 path 파라미터·query·origin은 포함하지 않습니다.
       endpoint: options.url,
       status: response?.status,
@@ -46,8 +48,10 @@ export function installApiDiagnostics() {
           }
         : {}),
     });
+
     return error;
   });
+
   return () => client.interceptors.error.eject(id);
 }
 

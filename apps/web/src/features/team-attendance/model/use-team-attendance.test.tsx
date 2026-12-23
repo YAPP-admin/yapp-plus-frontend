@@ -50,6 +50,7 @@ function setup() {
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
+
   return { ...hook, client, events };
 }
 function pendingReceipt() {
@@ -57,6 +58,7 @@ function pendingReceipt() {
   const promise = new Promise<TeamAttendanceReceipt>((done) => {
     resolve = done;
   });
+
   return { promise, resolve: (value: TeamAttendanceReceipt) => resolve?.(value) };
 }
 
@@ -155,9 +157,11 @@ it.each(['성공', '실패'])(
     const deferred = pendingReceipt();
     submitPhoto.mockImplementation(async () => {
       const response = await deferred.promise;
+
       if (outcome === '실패') {
         throw new SubmissionError('failed', '안내');
       }
+
       return response;
     });
     const hook = setup();

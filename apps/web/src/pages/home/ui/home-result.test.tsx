@@ -101,9 +101,11 @@ beforeEach(() => {
     }),
     http.get(`${apiBaseUrl}/api/sessions/current-week`, async () => {
       queries++;
+
       if (slow === '세션') {
         await delay(100);
       }
+
       return HttpResponse.json({
         weekStartDate: '2026-11-22',
         weekEndDate: '2026-11-28',
@@ -130,9 +132,11 @@ beforeEach(() => {
     ),
     http.get(`${apiBaseUrl}/api/sessions/:sessionId/team-attendance-photos`, async ({ params }) => {
       photos.push(String(params.sessionId));
+
       if (slow === '사진') {
         await delay(100);
       }
+
       return failed
         ? new HttpResponse(null, { status: 503 })
         : HttpResponse.json({ photo: { ...photo, photoId } });
@@ -159,13 +163,16 @@ function setup(active = true) {
     </QueryClientProvider>
   );
   const view = render(tree(active));
+
   return { ...view, client, activate: (enabled: boolean) => view.rerender(tree(enabled)) };
 }
 async function shown() {
   const dialog = await screen.findByRole('dialog', { name: /팀 세션|결석으로/ });
   await waitFor(() => expect(localStorage.getItem(storageKey(auth.userId))).not.toBeNull());
+
   // happy-dom은 시트 transform 애니메이션을 실행하지 않습니다.
   dialog.style.transform = 'none';
+
   return dialog;
 }
 
@@ -249,6 +256,7 @@ it('앱 전면 복귀 시 오래된 세션과 사진만 갱신하고 새 반려 
     visibility.mockReturnValue(state);
     fireEvent(window, new Event('visibilitychange'));
   }
+
   try {
     setup();
     await shown();

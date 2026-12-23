@@ -14,6 +14,7 @@ afterAll(uninstall);
 it('200 응답의 검증 오류는 필드와 API만 남기고 배열 위치가 달라도 같은 이슈로 묶는다', async () => {
   const schema = z.object({ sessions: z.array(z.object({ endTime: z.string() })) });
   const fingerprints = [];
+
   for (const index of [0, 1]) {
     server.use(
       http.get(`${apiBaseUrl}/api/generations/current/sessions`, () =>
@@ -54,6 +55,7 @@ it('HTTP 오류는 원본 상태·본문을 보존하고 동적 ID를 경로 템
     ),
   );
   const fingerprints = [];
+
   for (const sessionId of [123, 456]) {
     const result = await find5({ path: { sessionId }, throwOnError: false, retry: 0 });
     expect(result.error).toBeInstanceOf(ApiError);

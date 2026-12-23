@@ -46,10 +46,13 @@ export type ImageViewerItem = {
   id: string;
   src: string | null;
   alt: string;
+
   /** 이미지를 감싼 HTTP(S) 링크는 전체보기의 메뉴에서 제공합니다. */
   href?: string;
+
   /** 썸네일에서 확인한 원본 비율로 첫 Motion 측정 전에 확대 영역의 높이를 확보합니다. */
   aspectRatio?: number;
+
   /** 원본 이미지를 불러오지 못하면 상위 화면에 알립니다. */
   onError?: () => void;
 };
@@ -59,6 +62,7 @@ export type ImageViewerNavigation = {
   imageId: string | null;
   onSelect: (imageId: string) => void;
   onClose: () => void;
+
   /** 화면 이력에 메뉴를 연결할 때 제공하며, 없으면 뷰어 내부에서 관리합니다. */
   menu?: { open: boolean; onOpenChange: (open: boolean) => void };
 };
@@ -72,8 +76,10 @@ export function ImageViewer({
 }: {
   items: ImageViewerItem[];
   navigation: ImageViewerNavigation;
+
   /** 사진 여러 장이 한 썸네일로 복귀할 때 공유하며, 생략하면 사진 ID로 연결합니다. */
   layoutId?: string;
+
   /** 녹화 SDK에 전체보기 포털을 전달하지 않을 때 사용합니다. */
   privateContent?: boolean;
 }) {
@@ -84,10 +90,12 @@ export function ImageViewer({
       navigation.onClose();
     }
   }, [item, navigation]);
+
   // 보호되는 사진은 만료나 권한 상실 뒤 종료 애니메이션에 남지 않도록 즉시 제거합니다.
   if (privateContent && !item) {
     return null;
   }
+
   return (
     <AnimatePresence>
       {item ? (
@@ -118,6 +126,7 @@ function OpenImageViewer({
   item: ImageViewerItem;
   navigation: ImageViewerNavigation;
   layoutId?: string;
+
   /** 녹화 SDK에 전체보기 포털을 전달하지 않을 때 사용합니다. */
   privateContent?: boolean;
 }) {
@@ -153,6 +162,7 @@ function OpenImageViewer({
       return;
     }
     const next = items[index + offset];
+
     if (next) {
       // 끝 사진의 이동 버튼이 disabled가 되어도 방향키 탐색의 포커스를 유지합니다.
       dialogRef.current?.focus({ preventScroll: true });
@@ -318,6 +328,7 @@ function ViewerImage({
   const [state, setState] = useState<'loading' | 'loaded' | 'error'>(
     item.src ? 'loading' : 'error',
   );
+
   return (
     <>
       {state === 'loaded' ? null : (
@@ -336,6 +347,7 @@ function ViewerImage({
           draggable={false}
           onLoad={(event) => {
             const { naturalWidth, naturalHeight } = event.currentTarget;
+
             if (naturalWidth > 0 && naturalHeight > 0) {
               onAspectRatio(naturalWidth / naturalHeight);
             }

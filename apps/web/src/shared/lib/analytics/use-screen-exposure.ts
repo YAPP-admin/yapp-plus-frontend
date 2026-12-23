@@ -21,8 +21,10 @@ export function useScreenExposure(
   const handleAppForegroundChange = useEffectEvent((isAppForeground: boolean) => {
     if (!isAppForeground) {
       hasRecordedCurrentExposureRef.current = false;
+
       return;
     }
+
     if (!event || hasRecordedCurrentExposureRef.current) {
       return;
     }
@@ -32,8 +34,10 @@ export function useScreenExposure(
   useEffect(() => {
     if (!isScreenActive || (!isReady && !preserveOnNotReady)) {
       hasRecordedCurrentExposureRef.current = false;
+
       return undefined;
     }
+
     return observeAppForeground(handleAppForegroundChange);
   }, [isScreenActive, isReady, preserveOnNotReady]);
 }

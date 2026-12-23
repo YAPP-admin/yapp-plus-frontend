@@ -18,6 +18,7 @@ export function PostPhotos({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [position, setPosition] = useState(0);
   const count = post.photos.length;
+
   if (variant === 'list') {
     return (
       <Grid
@@ -50,6 +51,7 @@ export function PostPhotos({
     setSelectedId(id);
     onSelectPhoto?.({ postId: post.id, index: Number(id) });
   };
+
   return (
     <ImageViewerGroup>
       <Box position="relative" minWidth="0">
@@ -61,6 +63,7 @@ export function PostPhotos({
           {...PullToRefresh.preventPull}
           onScroll={(event) => {
             const { scrollLeft, clientWidth } = event.currentTarget;
+
             if (clientWidth) {
               setPosition(Math.max(0, Math.min(count - 1, Math.round(scrollLeft / clientWidth))));
             }
@@ -120,9 +123,11 @@ function CarouselImage({
       onError?.();
     }
   }, [src, onError]);
+
   if (failed || !src) {
     return <Icon svg={<IconPictureLine />} size="x8" color="fg.neutralSubtle" />;
   }
+
   return (
     <img
       src={src}
@@ -145,6 +150,7 @@ function focusAdjacentPhoto(event: KeyboardEvent<HTMLButtonElement>) {
   const button = event.currentTarget;
   const next =
     event.key === 'ArrowRight' ? button.nextElementSibling : button.previousElementSibling;
+
   if (next instanceof HTMLButtonElement) {
     next.focus();
   }

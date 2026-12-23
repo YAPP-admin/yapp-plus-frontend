@@ -31,6 +31,7 @@ export const PRIVATE_TEAM_PHOTO_PATH = '/attendance/team/';
 export function stripAnalyticsUrl(value: string): string {
   try {
     const url = new URL(value);
+
     if (
       url.pathname.includes(PRIVATE_TEAM_PHOTO_PATH) ||
       ((import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED) &&
@@ -38,6 +39,7 @@ export function stripAnalyticsUrl(value: string): string {
     ) {
       return '';
     }
+
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin + url.pathname : '';
   } catch {
     return '';
@@ -50,15 +52,19 @@ function redactProperties(properties: Record<string, unknown>): Record<string, u
       if (key === 'ui_action' && (typeof value !== 'string' || !publicClickIds.has(value))) {
         return [];
       }
+
       if (hiddenProperties.has(key)) {
         return [];
       }
+
       if (typeof value === 'string' && /(?:url|href|referrer)$/i.test(key)) {
         return [[key, stripAnalyticsUrl(value)]];
       }
+
       if (value && typeof value === 'object' && !Array.isArray(value)) {
         return [[key, redactProperties(Object.fromEntries(Object.entries(value)))]];
       }
+
       return [[key, value]];
     }),
   );
@@ -69,6 +75,7 @@ export function redactAnalyticsEvent(event: CaptureResult | null): CaptureResult
   if (!event) {
     return null;
   }
+
   return {
     ...event,
     properties: redactProperties(event.properties),

@@ -20,6 +20,7 @@ describe('수집 설정', () => {
       environment: 'development',
       release: CONFIG.VITE_SENTRY_RELEASE,
     });
+
     for (const values of [
       { VITE_SENTRY_ENVIRONMENT: 'preview' },
       { VITE_SENTRY_ENVIRONMENT: '' },

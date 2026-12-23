@@ -12,8 +12,10 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
   if (initialized) {
     return;
   }
+
   try {
     const config = readWebMonitoringConfig(env);
+
     if (!config) {
       return;
     }
@@ -77,6 +79,7 @@ export function reportWebError(error: unknown) {
   if (!initialized) {
     return;
   }
+
   try {
     Sentry.captureException(error, webErrorContext(error));
   } catch {

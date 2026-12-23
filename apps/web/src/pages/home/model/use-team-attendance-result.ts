@@ -43,6 +43,7 @@ export function useTeamAttendanceResult(
   checkedAt: number,
 ) {
   const photo = useSuspenseQuery(teamPhotoOptions(session.sessionId, apiOptions));
+
   return photo.isSuccess && !photo.isFetching
     ? toTeamAttendanceResult(session, photo.data, checkedAt)
     : null;

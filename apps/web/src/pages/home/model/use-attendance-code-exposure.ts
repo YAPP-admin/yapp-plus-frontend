@@ -16,16 +16,20 @@ export function useAttendanceCodeExposure(
   const client = useQueryClient();
   const screenActive = useScreenActiveContext();
   const recordedRef = useRef(false);
+
   return useCallback(
     (node: HTMLElement | null) => {
       if (!open) {
         recordedRef.current = false;
         onClosed();
+
         return () => {};
       }
+
       if (!node || !session || !screenActive) {
         return () => {};
       }
+
       return observeAppForeground((foreground) => {
         if (!foreground || recordedRef.current) {
           return;

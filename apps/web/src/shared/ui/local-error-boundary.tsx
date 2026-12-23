@@ -34,6 +34,7 @@ export function LocalErrorBoundary({
             if (shouldRethrow(props.error)) {
               throw props.error;
             }
+
             return fallbackRender?.(props) ?? fallback ?? null;
           }}
         >

@@ -33,6 +33,7 @@ function renderSession(date: string) {
       startTime: '14:00:00',
     },
   });
+
   return renderHook(() => useCurrentWeekTeamPhotoSession(), {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>

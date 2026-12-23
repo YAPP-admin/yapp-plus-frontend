@@ -13,6 +13,7 @@ function readsFor(owner?: string) {
     readOwner = owner;
     readIds.clear();
   }
+
   return readIds;
 }
 
@@ -29,17 +30,20 @@ export function getStaticNotices(category: UserPostListItemResponse['type'] | 'A
       createdDate,
       daysUntilDeadline: null,
     }));
+
   return Promise.resolve({ totalPostCount: items.length, items, nextCursor: null });
 }
 
 export function getStaticNotice(postId: number, owner?: string) {
   const notice = notices.find((item) => item.postId === postId);
+
   if (!notice) {
     return Promise.reject(
       Object.assign(new Error('공지를 찾지 못했어요.'), { code: 'POST_NOT_FOUND' }),
     );
   }
   const read = readsFor(owner).has(postId);
+
   return Promise.resolve({ ...notice, read, readCount: read ? 1 : 0 });
 }
 
@@ -50,5 +54,6 @@ export function markStaticNoticeRead(postId: number, owner?: string): Promise<vo
     );
   }
   readsFor(owner).add(postId);
+
   return Promise.resolve();
 }

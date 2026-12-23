@@ -7,6 +7,7 @@ import { MoimPostEditor, validateMoimPostDraft, type MoimPostDraft } from '.';
 
 function Example() {
   const [draft, setDraft] = useState<MoimPostDraft>({ photos: [], body: '' });
+
   return (
     <MoimPostEditor
       value={draft}

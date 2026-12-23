@@ -14,6 +14,7 @@ export function useScreenReady({
   useLayoutEffect(() => {
     const observation = createScreenReadyTracker();
     trackerRef.current = observation;
+
     return () => {
       observation.close();
       trackerRef.current = null;

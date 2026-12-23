@@ -15,6 +15,7 @@ export function useLoadMoreObserver(canLoad: boolean, load: () => void) {
 
   useEffect(() => {
     const target = loadMoreRef.current;
+
     if (!isActive || !screenActive || !canLoad || !target) {
       return () => {};
     }
@@ -27,6 +28,7 @@ export function useLoadMoreObserver(canLoad: boolean, load: () => void) {
       { rootMargin: '100px' },
     );
     observer.observe(target);
+
     return () => observer.disconnect();
   }, [canLoad, isActive, screenActive, load]);
 

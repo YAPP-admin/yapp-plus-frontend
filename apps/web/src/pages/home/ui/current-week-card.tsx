@@ -68,9 +68,11 @@ function getCalendarBadgeClassName({
   if (isCompleted) {
     return calendarDateBadgeCompleted;
   }
+
   if (isToday) {
     return calendarDateBadgeActive;
   }
+
   return isScheduled ? calendarDateBadgeScheduled : calendarDateBadge;
 }
 
@@ -106,6 +108,7 @@ export function CurrentWeekCard() {
     staticContentEnabled() ||
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
+
   return (
     <section className={sessionCard} aria-label="이번 주 세션">
       {canQuery ? (
@@ -144,6 +147,7 @@ function renderWeekError(props: FallbackProps) {
 
 function CurrentWeekError({ resetErrorBoundary }: FallbackProps) {
   useStartupContent('failed');
+
   return (
     <ErrorState
       variant="section"
@@ -163,6 +167,7 @@ function CurrentWeekContent() {
   const today = koreanDateString(dataUpdatedAt);
   const days = Array.from({ length: 7 }, (_, index) => {
     const timestamp = koreanTimestamp(data.weekStartDate) + index * 86_400_000;
+
     return {
       date: koreanDateString(timestamp),
       label: new Intl.DateTimeFormat('ko-KR', { weekday: 'short', timeZone: 'Asia/Seoul' }).format(
@@ -181,6 +186,7 @@ function CurrentWeekContent() {
       <span>{venue}</span>
     </>
   );
+
   return (
     <>
       <div className={sessionHeader}>
@@ -213,6 +219,7 @@ function CurrentWeekContent() {
             isToday: date === today,
             isScheduled: date === session?.date,
           });
+
           return (
             <div key={date} className={calendarDayItemWithStatus}>
               <span className={calendarDayLabel}>{label}</span>
@@ -255,13 +262,16 @@ function getAttendanceLabel(session: CurrentWeekSessionDetailResponse, now: numb
   if (session.attendanceStatus !== 'NOT_OPEN') {
     return ATTENDANCE_STATUS_LABEL[session.attendanceStatus];
   }
+
   if (now >= koreanTimestamp(session.endDate, session.endTime)) {
     return '출석이 마감됐어요';
   }
   const today = koreanDateString(now);
+
   if (session.date !== today) {
     return `${Number(session.date.slice(8))}일 ${session.startTime.slice(0, 5)}에 세션이 시작돼요`;
   }
+
   // 정기 세션은 시작 20분 전, 팀 세션은 시작 시간부터 안내하며 버튼 활성 여부는 attendanceStatus를 따른다.
   const opensAt =
     koreanTimestamp(session.date, session.startTime) -
@@ -274,6 +284,7 @@ function getAttendanceLabel(session: CurrentWeekSessionDetailResponse, now: numb
     hourCycle: 'h23',
   }).format(opensAt);
   const datePrefix = openingDate === today ? '' : `${Number(openingDate.slice(8))}일 `;
+
   return `${datePrefix}${time}에 출석할 수 있어요`;
 }
 
@@ -290,8 +301,10 @@ function SessionAttendanceAction({
   const canOpenTeamPhoto =
     !staticContentEnabled() &&
     (isNative || (import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true'));
+
   if (session.type === 'REGULAR') {
     const disabled = session.attendanceStatus !== 'AVAILABLE';
+
     return (
       <ActionButton
         variant="neutralSolid"
@@ -315,6 +328,7 @@ function SessionAttendanceAction({
       <TeamAttendanceAction disabled>인증 사진은 YAPP+ 앱에서 제출해 주세요</TeamAttendanceAction>
     );
   }
+
   if (session.attendanceStatus === 'AVAILABLE' || session.attendanceStatus === 'REJECTED') {
     return (
       <TeamAttendanceAction
@@ -325,6 +339,7 @@ function SessionAttendanceAction({
       </TeamAttendanceAction>
     );
   }
+
   if (session.attendanceStatus !== 'PENDING_APPROVAL') {
     return <TeamAttendanceAction disabled>{attendanceLabel}</TeamAttendanceAction>;
   }
@@ -405,6 +420,7 @@ function TeamAttendancePhotoLoading() {
 function TeamAttendancePhotoStatus({ photo }: { photo: UserTeamPhotoDetailResponse }) {
   const uploader = photo.uploader.name ?? '팀원';
   const viewer = useTeamPhotoViewer();
+
   return (
     <output className={teamPhotoStatus}>
       <div className={teamPhotoText}>

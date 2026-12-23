@@ -11,6 +11,7 @@ const galleryQueryIds = new Set([
 
 function isGalleryQuery(query: { queryKey: readonly unknown[] }) {
   const key = query.queryKey[0];
+
   return typeof key === 'object' && key !== null && galleryQueryIds.has(Reflect.get(key, '_id'));
 }
 
@@ -30,5 +31,6 @@ export function handleGalleryAccessError(
       (query.state.data !== undefined || query.state.fetchStatus !== 'idle') &&
       !(query.state.error instanceof ApiError && query.state.error.status === 403),
   });
+
   return true;
 }

@@ -20,6 +20,7 @@ export function shouldThrowQueryError(
 ) {
   const authenticationError =
     shouldRethrow(error) || (error instanceof ApiError && error.status === 401);
+
   return (
     error != null &&
     !isFetching &&
@@ -40,6 +41,7 @@ export function useThrowQueryError(state: QueryErrorPolicyState | QueryErrorPoli
   }
   const states = Array.isArray(state) ? state : [state];
   const failure = states.find((query) => shouldThrowQueryError(query, shouldRethrow));
+
   if (failure) {
     throw failure.error;
   }

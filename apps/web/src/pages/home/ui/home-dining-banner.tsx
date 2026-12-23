@@ -15,6 +15,7 @@ export function HomeDiningBanner({ preview }: { preview?: DiningBannerItem }) {
   if (preview) {
     return <DiningBannerLink dining={preview} />;
   }
+
   return <HomeDiningBannerContent />;
 }
 
@@ -22,9 +23,11 @@ function HomeDiningBannerContent() {
   const { apiOptions } = useNativeAuthSession();
   const { shouldRethrow } = useErrorBoundaryPolicy();
   const query = useQuery({ ...homeDiningQueryOptions(apiOptions), throwOnError: shouldRethrow });
+
   // Android와 동일하게 응답 여부·마감 임박순 정렬 없이 첫 페이지에서 고릅니다.
   const dining = query.data?.find((item) => Date.parse(item.deadline) > query.dataUpdatedAt);
   const analytics = useHomeDiningAnalytics(dining);
+
   return dining ? (
     <DiningBannerLink
       dining={{ id: String(dining.afterpartyId), title: dining.title }}

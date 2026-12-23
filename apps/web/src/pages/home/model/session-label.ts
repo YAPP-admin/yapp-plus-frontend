@@ -9,6 +9,7 @@ export function getSessionVenue(
     return '팀별 자율 장소';
   }
   const location = session?.location?.trim();
+
   return location?.length ? location : '장소 미정';
 }
 
@@ -25,5 +26,6 @@ export function getSessionTitle(
     .trim()
     .replace(/세션$/, '')
     .trim();
+
   return name ? `${prefix} ${name} 세션이에요` : `${prefix} 세션이 있어요`;
 }

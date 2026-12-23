@@ -43,6 +43,7 @@ it('인증 상세에 주차와 긴 본문, 반응 수를 보이고 키보드로 
   const user = userEvent.setup();
   render(<MoimPost post={POST} variant="detail" />);
   const article = screen.getByRole('article', { name: '김야뿌님의 활동 인증' });
+
   for (const label of [POST.createdAtLabel, POST.body, '6주차', '좋아요 4', '댓글 3']) {
     expect(article).toHaveTextContent(label);
   }

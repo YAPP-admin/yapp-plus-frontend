@@ -9,6 +9,7 @@ const { $color: color, $dimension: space } = vars;
 export const like = style({
   position: 'relative',
   display: 'flex',
+
   // 인접한 댓글 수를 덮지 않고 터치 영역만 확장합니다.
   '::after': { content: '""', position: 'absolute', inset: '-12px -8px' },
   ':disabled': { cursor: 'default' },
@@ -34,6 +35,7 @@ export const section = style({
   color: color.fg.neutral,
 });
 export const inset = style({ paddingInline: space.x4 });
+
 // 등록한 댓글이 하단 입력창과 완료 스낵바에 가려지지 않도록 스크롤 여유를 둡니다.
 export const comment = style({
   scrollMarginBottom: 'calc(8rem + var(--safe-area-inset-bottom, 0px))',

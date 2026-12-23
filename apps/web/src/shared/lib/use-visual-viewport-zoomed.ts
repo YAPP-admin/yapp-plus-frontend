@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 function subscribe(onChange: () => void) {
   const viewport = window.visualViewport;
   viewport?.addEventListener('resize', onChange);
+
   return () => viewport?.removeEventListener('resize', onChange);
 }
 

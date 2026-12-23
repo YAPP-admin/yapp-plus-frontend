@@ -43,6 +43,7 @@ it('삭제 요청 중에는 다시 확정하거나 취소할 수 없다', async 
   expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(
     '게시물을 삭제하고 있어요.',
   );
+
   for (const button of screen.getAllByRole('button')) {
     expect(button).toBeDisabled();
   }

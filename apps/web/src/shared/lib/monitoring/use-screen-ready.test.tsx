@@ -35,12 +35,14 @@ beforeEach(() => {
     };
     window.addEventListener('pagehide', close);
     publish();
+
     return () => window.removeEventListener('pagehide', close);
   });
   bridge.reportScreenReady.mockResolvedValue(true);
   bridge.reportStartupIssue.mockResolvedValue(true);
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     frames.set(++nextFrame, callback);
+
     return nextFrame;
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
@@ -55,9 +57,11 @@ function tick() {
   return act(() => {
     const callbacks = [...frames.values()];
     frames.clear();
+
     for (const callback of callbacks) {
       callback(0);
     }
+
     return Promise.resolve();
   });
 }
@@ -134,6 +138,7 @@ it.each([true, false])(
     expect(bridge.reportScreenReady).not.toHaveBeenCalled();
     await act(() => {
       resolveDelivery(delivered);
+
       return Promise.resolve();
     });
     expect(bridge.reportScreenReady).toHaveBeenCalledTimes(delivered ? 1 : 0);
@@ -176,6 +181,7 @@ it('문서 ID가 늦게 공개되면 구간 실패 뒤에 실행 제외를 보�
 it('첫 문서 상태에 푸시가 있어도 인증 실패를 먼저 보낸다', () => {
   observe.mockImplementationOnce((receive) => {
     receive({ id: 'first', foreground: true, pendingPush: true });
+
     return () => {};
   });
   renderHook(useScreenReady, {

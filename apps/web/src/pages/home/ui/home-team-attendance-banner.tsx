@@ -23,6 +23,7 @@ type WeekState = Pick<
 export function HomeTeamAttendanceBanner({ week }: { week: WeekState }) {
   const active = useScreenActiveContext();
   const { canQuery } = useTeamAttendanceGalleryAccess();
+
   return active && canQuery ? (
     <LocalErrorBoundary fallback={null}>
       <Suspense fallback={null}>
@@ -34,9 +35,11 @@ export function HomeTeamAttendanceBanner({ week }: { week: WeekState }) {
 
 function ScheduledBanner({ week: { data, dataUpdatedAt } }: { week: WeekState }) {
   const [openedAt] = useState(Date.now);
+
   if (!data) {
     return null;
   }
+
   // 팀 세션이 토요일에 열리는 운영 일정을 전제로 홈의 선택 세션을 공유합니다.
   // 다음 주 이후의 예정 세션이나 지난주 캐시가 선택된 경우는 제외합니다.
   const { session, weekStartDate, weekEndDate } = data;
@@ -44,15 +47,18 @@ function ScheduledBanner({ week: { data, dataUpdatedAt } }: { week: WeekState })
   const isTeamSessionThisWeek =
     session?.type === 'TEAM' && session.date >= weekStartDate && session.date <= weekEndDate;
   const isCurrentWeek = today >= weekStartDate && today <= weekEndDate;
+
   if (!isTeamSessionThisWeek || !isCurrentWeek) {
     return null;
   }
+
   return <MemberBanner />;
 }
 
 function MemberBanner() {
   const { apiOptions } = useTeamAttendanceGalleryAccess();
   const { data } = useSuspenseQuery({ ...find3Options(apiOptions), refetchOnMount: false });
+
   if (
     (data.membershipStatus !== 'PLAYER' && data.membershipStatus !== 'STAFF') ||
     typeof data.generationId !== 'number' ||
@@ -61,15 +67,18 @@ function MemberBanner() {
   ) {
     return null;
   }
+
   return <CurrentGenerationBanner generationId={data.generationId} />;
 }
 
 function CurrentGenerationBanner({ generationId }: { generationId: number }) {
   const { apiOptions } = useTeamAttendanceGalleryAccess();
   const { data } = useSuspenseQuery({ ...find9Options(apiOptions), refetchOnMount: false });
+
   if (data.generationId !== generationId) {
     return null;
   }
+
   return (
     <ActivityLink
       activityName="TeamAttendanceGallery"

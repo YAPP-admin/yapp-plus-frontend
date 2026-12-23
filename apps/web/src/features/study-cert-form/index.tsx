@@ -36,6 +36,7 @@ export function StudyCertForm({
 }: Props) {
   const labelId = useId();
   const selected = weeks.find((week) => week.id === weekId);
+
   return (
     <VStack
       as={onSubmit ? 'form' : 'section'}

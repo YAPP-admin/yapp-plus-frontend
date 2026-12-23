@@ -31,6 +31,7 @@ export function toTeamAttendanceResult(
     sessionId: session.sessionId,
     photoId: photo?.photoId ?? null,
   };
+
   switch (session.attendanceStatus) {
     case 'ABSENT':
       return { ...base, kind: 'ABSENT' };
@@ -40,6 +41,7 @@ export function toTeamAttendanceResult(
       if (photo?.status !== 'REJECTED' || !photo.selectedMe) {
         return null;
       }
+
       return {
         ...base,
         kind: 'REJECTED',

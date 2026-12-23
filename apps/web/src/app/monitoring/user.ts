@@ -8,6 +8,7 @@ const setMonitoringUser = (id: number | null) => {
   try {
     const session = Sentry.getIsolationScope().getSession();
     Sentry.setUser(id === null ? null : { id: String(id) });
+
     // SDK 세션은 최초 회원 ID를 유지하므로 로그아웃·계정 전환 시 새 세션을 시작합니다.
     if (session?.did && session.did !== String(id)) {
       Sentry.startSession();
@@ -21,6 +22,7 @@ const setMonitoringUser = (id: number | null) => {
 export function bindWebMonitoringUser(client: QueryClient) {
   const sync = () => {
     const result = client.getQueryData<AuthResult>(nativeSessionQueryKey);
+
     if (result?.status === 'SIGNED_IN') {
       setMonitoringUser(result.session.userId);
     } else if (result?.status === 'REVIEW_REQUIRED') {
@@ -44,6 +46,7 @@ export function bindWebMonitoringUser(client: QueryClient) {
     }
   });
   sync();
+
   return () => {
     unsubscribe();
     setMonitoringUser(null);

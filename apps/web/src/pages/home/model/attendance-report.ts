@@ -84,6 +84,7 @@ function getAttendanceReportErrorMessage(error: unknown) {
   const parsed = zErrorResponse
     .pick({ code: true })
     .safeParse(error instanceof ApiError ? error.body : error);
+
   return (
     reportMessages[parsed.success ? parsed.data.code : ''] ??
     '출결 보고 결과를 확인하지 못했어요. 다시 시도해 주세요.'
@@ -100,9 +101,11 @@ function getAttendanceReportSubmissionBlockMessage({
   if (!isNative || staticContentEnabled() || !reportable) {
     return '현재는 사전 출결 보고를 할 수 없어요.';
   }
+
   if (!onlineManager.isOnline() || !navigator.onLine) {
     return '인터넷 연결을 확인한 뒤 다시 제출해 주세요.';
   }
+
   return null;
 }
 
@@ -134,6 +137,7 @@ export function useAttendanceReport(onComplete: () => void) {
   const editing = initialReport.reportId !== null;
   const onMutate = (variables: { body: unknown }) => {
     const input = attendanceReportInputSchema.safeParse(variables.body);
+
     return input.success && session
       ? {
           userId: authSession?.userId,
@@ -147,6 +151,7 @@ export function useAttendanceReport(onComplete: () => void) {
     context: ReturnType<typeof onMutate>,
   ) => {
     const current = queryClient.getQueryData<AuthResult>(nativeSessionQueryKey);
+
     if (context && current?.status === 'SIGNED_IN' && current.session.userId === context.userId) {
       captureAnalyticsEvent(queryClient, context.event);
     }
@@ -172,6 +177,7 @@ export function useAttendanceReport(onComplete: () => void) {
         return undefined;
       }
       const parsed = attendanceReportInputSchema.safeParse(input);
+
       if (!parsed.success) {
         return undefined;
       }
@@ -179,9 +185,11 @@ export function useAttendanceReport(onComplete: () => void) {
         isNative,
         reportable: isAttendanceReportOpen(session),
       });
+
       if (blockMessage) {
         return blockMessage;
       }
+
       if (initialReport.reportId === null) {
         create.mutate({ body: parsed.data }, { onSuccess: onComplete });
       } else {
@@ -190,6 +198,7 @@ export function useAttendanceReport(onComplete: () => void) {
           { onSuccess: onComplete },
         );
       }
+
       return undefined;
     },
   };

@@ -8,6 +8,7 @@ export type MoimPostDeleteDialogProps = {
   postId: string;
   title: string;
   open: boolean;
+
   /** 전송 중에는 취소하거나 같은 글을 다시 제출할 수 없습니다. */
   isPending?: boolean;
   onDeletePost: (postId: string) => void;
