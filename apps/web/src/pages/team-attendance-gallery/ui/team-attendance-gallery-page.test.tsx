@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@yapp-plus/api';
 import type * as ReactQuery from '@tanstack/react-query';
@@ -138,6 +138,31 @@ it('현황과 서버 제목·승인 사진을 표시하고 제목과 사진을 �
   expect(screen.getAllByRole('link', { name: /인증 사진 보기/ })).toHaveLength(1);
   expect(screen.getByRole('link', { name: '빈 세션' })).toBeInTheDocument();
 });
+
+it.each([
+  { approved: false, uploaderPosition: null, image: '/images/team-attendance/avatar-blank.png' },
+  { approved: true, uploaderPosition: 'WEB', image: '/images/my/profile-web.svg' },
+  { approved: true, uploaderPosition: null, image: '/images/my/user-profile.svg' },
+])(
+  '승인 여부($approved)와 업로더 직군($uploaderPosition)에 맞는 프로필과 배지를 표시한다',
+  ({ approved, uploaderPosition, image }) => {
+    state.progress = {
+      isSuccess: true,
+      data: {
+        sessionId: 42,
+        sessionName: '팀 세션',
+        approvedTeamCount: approved ? 1 : 0,
+        totalTeamCount: 1,
+        teams: [{ teamId: 1, teamName: '웹 1팀', approved, uploaderPosition }],
+      },
+      refetch,
+    };
+    render(<TeamAttendanceGalleryPage FeedLink={TestFeedLink} />);
+    const team = within(screen.getByRole('listitem'));
+    expect(team.getByAltText('')).toHaveAttribute('src', image);
+    expect(team.queryByText('✓') !== null).toBe(approved);
+  },
+);
 
 it('이번 주 현황이 없거나 일반 오류여도 기수 목록을 유지한다', () => {
   state.progress = { isSuccess: true, data: null, refetch };

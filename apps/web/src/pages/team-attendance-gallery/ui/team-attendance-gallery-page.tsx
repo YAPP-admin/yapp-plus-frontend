@@ -314,7 +314,11 @@ function Progress({ sessionId }: { sessionId: number }) {
             <span className={styles.avatarWrap}>
               <img
                 className={styles.avatar}
-                src={getPositionProfileImage(team.approved ? team.uploaderPosition : null)}
+                src={
+                  team.approved
+                    ? getPositionProfileImage(team.uploaderPosition)
+                    : '/images/team-attendance/avatar-blank.png'
+                }
                 alt=""
               />
               {team.approved && (
