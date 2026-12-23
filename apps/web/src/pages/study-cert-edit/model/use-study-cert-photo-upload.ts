@@ -12,6 +12,7 @@ import { uploadDestination, validatePhoto } from './photo-reservation';
 type Target = {
   gatheringId: string;
   post: Pick<GatheringActivityPostDetailResponse, 'id' | 'authorId'>;
+
   /** 같은 모임의 활동 첫 페이지에서 확인한 현재 참여 및 활동 가능 여부입니다. */
   canWrite: boolean;
 };
@@ -57,6 +58,7 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
   function checkSession(signal: AbortSignal) {
     signal.throwIfAborted();
     const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
+
     if (
       !allowed ||
       current?.status !== 'SIGNED_IN' ||
@@ -73,23 +75,28 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
     gcTime: 0,
     mutationFn: async () => {
       const active = draftRef.current;
+
       if (!active?.photos || active.scope !== scope) {
         throw new Error('사진 업로드를 사용할 수 없어요.');
       }
       const { photos, uploaded, signal } = active;
       checkSession(signal);
       const inputs = photos.map(({ id, file }) => ({ id, file, spec: validatePhoto(file) }));
+
       for (const id of uploaded.keys()) {
         if (!photos.some((photo) => photo.id === id)) {
           uploaded.delete(id);
         }
       }
+
       for (const { id, file, spec } of inputs) {
         const saved = uploaded.get(id);
+
         if (saved?.file === file && saved.expiresAt > Date.now()) {
           continue;
         }
         uploaded.delete(id);
+
         try {
           const checksumSha256 = await calculateFileChecksum(file, signal);
           checkSession(signal);
@@ -102,6 +109,7 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
             throwOnError: true,
           });
           checkSession(signal);
+
           if (response.status !== 201) {
             throw new Error('사진 예약에 실패했어요.');
           }
@@ -114,9 +122,11 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
           });
         } catch (error) {
           checkSession(signal);
+
           throw uploadError(error);
         }
       }
+
       if (inputs.some(({ id }) => (uploaded.get(id)?.expiresAt ?? 0) <= Date.now())) {
         throw new Error('사진 업로드 기한이 지났어요. 다시 시도해 주세요.');
       }
@@ -128,6 +138,7 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
     const controller = new AbortController();
     const uploaded = new Map<string, Uploaded>();
     draftRef.current = { scope, signal: controller.signal, uploaded };
+
     return () => {
       controller.abort();
       uploaded.clear();
@@ -138,19 +149,24 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
 
   async function mutateAsync(photos: readonly MoimPostPhoto[]) {
     const active = draftRef.current;
+
     // 같은 렌더에서 연속 호출되어도 첫 요청의 파일을 덮어쓰지 않습니다.
     if (!active || active.scope !== scope || mutation.isPending || active.photos) {
       throw new Error('사진 업로드를 시작할 수 없어요.');
     }
     active.photos = photos;
+
     try {
       await mutation.mutateAsync();
       checkSession(active.signal);
+
       return photos.map(({ id }) => {
         const saved = active.uploaded.get(id);
+
         if (!saved) {
           throw new Error('사진 업로드 결과를 확인할 수 없어요.');
         }
+
         return saved.reference;
       });
     } finally {
@@ -160,5 +176,6 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
   function clearUploaded() {
     draftRef.current?.uploaded.clear();
   }
+
   return { mutateAsync, clearUploaded, isPending: mutation.isPending, error: mutation.error };
 }

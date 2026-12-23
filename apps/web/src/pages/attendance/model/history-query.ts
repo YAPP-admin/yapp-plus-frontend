@@ -19,8 +19,10 @@ export function historyQueryOptions(options?: Parameters<typeof find10InfiniteOp
     ...options,
     responseTransformer: (data) => historySchema.parseAsync(data),
   });
+
   return {
     ...generated,
+
     // 생성 타입에는 skipToken도 포함되지만 Suspense는 함수만 허용한다.
     queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
     initialPageParam: {},

@@ -34,6 +34,7 @@ it('완료된 첨부의 URL이 바뀌면 다시 대기하고 오류 시 이미�
   vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(false);
   const images = memberNoticeDetailFixture.images;
   const image = images[0];
+
   if (!image) {
     throw new Error('첨부 이미지 fixture가 필요합니다.');
   }

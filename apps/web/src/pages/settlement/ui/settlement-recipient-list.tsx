@@ -58,6 +58,7 @@ function SettlementRecipientListContent({
   const recipientsQuery = useSuspenseInfiniteQuery(
     useSettlementRecipientOptions(diningId, settlementId, paymentStatus),
   );
+
   return (
     <>
       {recipientsQuery.isFetchNextPageError && (

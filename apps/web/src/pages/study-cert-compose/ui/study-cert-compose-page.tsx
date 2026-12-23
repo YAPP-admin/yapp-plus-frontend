@@ -69,6 +69,7 @@ export function StudyCertComposePage({
           <StudyCertSubmitButton
             type="button"
             disabled={!canSubmit}
+
             // 터치 시 버튼을 자동 포커스하지 않는 WebKit에서도 확인 취소 후 이 버튼으로 복귀합니다.
             onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
           >

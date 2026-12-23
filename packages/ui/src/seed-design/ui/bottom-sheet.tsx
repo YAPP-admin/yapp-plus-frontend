@@ -17,6 +17,7 @@ export type BottomSheetRootProps = SeedBottomSheet.RootProps;
  */
 export const BottomSheetRoot = (props: BottomSheetRootProps) => {
   const { children, ...otherProps } = props;
+
   return <SeedBottomSheet.Root {...otherProps}>{children}</SeedBottomSheet.Root>;
 };
 
@@ -27,14 +28,17 @@ export const BottomSheetTrigger = SeedBottomSheet.Trigger;
 export type BottomSheetContentProps = Omit<SeedBottomSheet.ContentProps, 'title' | 'asChild'> & {
   title?: React.ReactNode;
   description?: React.ReactNode;
+
   /**
    * @default 200
    */
   layerIndex?: number;
+
   /**
    * @default true
    */
   showCloseButton?: boolean;
+
   /**
    * @default false
    */

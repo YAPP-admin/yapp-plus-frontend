@@ -52,6 +52,7 @@ export function TeamAttendanceGalleryPage({ FeedLink }: Props) {
   async function refreshArchive() {
     const result = await generation.refetch();
     const generationId = result.data?.generationId;
+
     if (
       result.isSuccess &&
       generationId &&
@@ -138,6 +139,7 @@ function useThrowGalleryAccessError({
   isFetching: boolean;
 }) {
   const { isReset } = useQueryErrorResetBoundary();
+
   if (
     !isFetching &&
     !isReset() &&
@@ -152,13 +154,16 @@ function Gallery({
   generation,
 }: Props & { generation: UseQueryResult<Find9Response, unknown> }) {
   useThrowGalleryAccessError(generation);
+
   if (generation.isPending) {
     return <GallerySkeleton />;
   }
   const generationId = generation.data?.generationId;
+
   if (generation.error instanceof ApiError && [401, 403].includes(generation.error.status)) {
     return null;
   }
+
   if (
     generation.error ||
     !generationId ||
@@ -174,6 +179,7 @@ function Gallery({
       </div>
     );
   }
+
   return <Archive generationId={generationId} FeedLink={FeedLink} />;
 }
 
@@ -193,6 +199,7 @@ function Archive({ generationId, FeedLink }: Props & { generationId: number }) {
   if (accessDenied) {
     return null;
   }
+
   if (gallery.error) {
     return (
       <div className={styles.message} role="alert">
@@ -203,6 +210,7 @@ function Archive({ generationId, FeedLink }: Props & { generationId: number }) {
       </div>
     );
   }
+
   return (
     <>
       {imageRefreshFailed && (
@@ -227,6 +235,7 @@ function Archive({ generationId, FeedLink }: Props & { generationId: number }) {
           <Grid columns={3} gap="x0_5">
             {session.photos.map((photo) => {
               const url = getImageUrl(photo);
+
               return url ? (
                 <FeedLink
                   key={photo.photoId}
@@ -258,6 +267,7 @@ function renderArchiveError({ error, resetErrorBoundary }: FallbackProps) {
   if (error instanceof ApiError && [401, 403].includes(error.status)) {
     throw error;
   }
+
   return (
     <div className={styles.message} role="alert">
       목록을 불러오지 못했어요.{' '}
@@ -282,6 +292,7 @@ function AccessError({ error, onReset }: { error: unknown; onReset: () => void }
     await client.resetQueries({ predicate: (query) => query.state.error === error });
     onReset();
   }
+
   return (
     <div className={styles.message} role="alert">
       {message}{' '}
@@ -296,6 +307,7 @@ function renderProgressError({ error, resetErrorBoundary }: FallbackProps) {
   if (error instanceof ApiError && [401, 403].includes(error.status)) {
     throw error;
   }
+
   return (
     <div className={styles.message} role="alert">
       이번 주 현황을 불러오지 못했어요.{' '}
@@ -312,9 +324,11 @@ function renderPhotoProgressError(props: FallbackProps) {
 
 function ProgressGate() {
   const week = useCurrentWeekTeamPhotoSession();
+
   if (week.error instanceof ApiError && [401, 403].includes(week.error.status)) {
     throw week.error;
   }
+
   if (week.error) {
     return (
       <div className={styles.message} role="alert">
@@ -325,9 +339,11 @@ function ProgressGate() {
       </div>
     );
   }
+
   if (week.sessionId === undefined) {
     return null;
   }
+
   return (
     <LocalErrorBoundary
       fallbackRender={renderPhotoProgressError}
@@ -342,12 +358,15 @@ function ProgressGate() {
 
 function Progress({ sessionId }: { sessionId: number }) {
   const progress = useCurrentWeekTeamPhotoProgress();
+
   if (isMissingTeamPhotoProgress(progress.error)) {
     return null;
   }
+
   if (progress.error instanceof ApiError && [401, 403].includes(progress.error.status)) {
     throw progress.error;
   }
+
   if (progress.error) {
     return (
       <div className={styles.message} role="alert">
@@ -359,9 +378,11 @@ function Progress({ sessionId }: { sessionId: number }) {
     );
   }
   const data = progress.data;
+
   if (!data || data.sessionId !== sessionId) {
     return null;
   }
+
   return (
     <section className={styles.progressSection} aria-label="이번 주 인증 현황">
       <HStack align="center" justify="space-between" gap="x2" className={styles.progressHeader}>

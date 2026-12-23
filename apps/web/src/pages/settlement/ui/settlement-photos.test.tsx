@@ -9,6 +9,7 @@ import { SettlementPhotos } from './settlement-photos';
 vi.mock('../model/use-settlement-photo-viewer', () => ({
   useSettlementPhotoViewer: () => {
     const [imageId, setImageId] = useState<string | null>(null);
+
     return { imageId, onSelect: setImageId, onClose: () => setImageId(null) };
   },
 }));
@@ -27,6 +28,7 @@ it('모션을 생략하지 않고 어느 사진에서 닫아도 카드의 뷰어
   const skipAnimations = MotionGlobalConfig.skipAnimations;
   MotionGlobalConfig.skipAnimations = false;
   vi.mocked(useReducedMotion).mockReturnValue(false);
+
   try {
     const user = userEvent.setup();
     render(
@@ -49,9 +51,11 @@ it('모션을 생략하지 않고 어느 사진에서 닫아도 카드의 뷰어
         ]}
       />,
     );
+
     for (let index = 0; index < 3; index++) {
       await user.click(screen.getByRole('button', { name: '증빙 사진 3장 보기' }));
       await screen.findByRole('dialog', { name: '이미지 전체보기' });
+
       for (let offset = 0; offset < index; offset++) {
         await user.click(screen.getByRole('button', { name: '다음 사진' }));
       }
@@ -61,6 +65,7 @@ it('모션을 생략하지 않고 어느 사진에서 닫아도 카드의 뷰어
           ? screen.getByText('이미지를 표시하지 못했어요.')
           : screen.getByAltText(`증빙 사진 ${index + 1}`);
       await user.click(screen.getByRole('button', { name: '전체보기 뒤로가기' }));
+
       // 첫 투영 프레임 뒤에도 Portal의 이미지가 숨겨지지 않아야 복귀가 잘리지 않습니다.
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(returningImage).toBeVisible();
@@ -70,6 +75,7 @@ it('모션을 생략하지 않고 어느 사진에서 닫아도 카드의 뷰어
   } finally {
     MotionGlobalConfig.skipAnimations = skipAnimations;
     geometry.mockRestore();
+
     if (animateDescriptor) {
       Object.defineProperty(Element.prototype, 'animate', animateDescriptor);
     }

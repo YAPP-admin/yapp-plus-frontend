@@ -26,6 +26,7 @@ export type SettlementCreateNavigation = {
   step: 'roster' | 'amount';
   onAmountStep: () => void;
   onRosterStep: () => void;
+
   /** 저장 성공 후 상세 복귀와 안내는 Activity에서 처리합니다. */
   onCreated?: (recipientCount: number) => void;
 };
@@ -180,6 +181,7 @@ function SettlementCreateView({
     ],
   });
   useSettlementStep(step, draft.onStepReady);
+
   // 기수 API는 번호 내림차순 계약을 제공합니다.
   const generations = generationList.data.generations;
   const selectedGeneration = generations.some((item) => item.generationId === generationId)

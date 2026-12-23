@@ -210,6 +210,7 @@ export function SettlementStatusContent({
       </VStack>
     </VStack>
   );
+
   return (
     <ScreenPullToRefresh
       onRefresh={() => queries.refresh(paymentStatus)}

@@ -34,6 +34,7 @@ function StudyExample({
   const [tab, setTab] = useState(initialTab);
   const [openedPost, setOpenedPost] = useState('');
   const [certificationTarget, setCertificationTarget] = useState('');
+
   return (
     <StudyDetailPage
       study={study}
@@ -241,6 +242,7 @@ export const ManyParticipants: Story = {
 function CertificationReactionsExample({ pending = false }: { pending?: boolean }) {
   const post = studyActivityPostsFixture[0];
   const [liked, setLiked] = useState(true);
+
   return (
     <StudyCertDetail
       post={post}
@@ -273,6 +275,7 @@ export const CertificationReadOnly: Story = {
   name: '인증 상세 · 읽기 전용',
   render: () => {
     const post = studyActivityPostsFixture[0];
+
     return (
       <StudyCertDetail
         onBack={() => {}}
@@ -296,6 +299,7 @@ export const CertificationComments: Story = {
       canEdit: true,
       canDelete: true,
     };
+
     return (
       <>
         <StudyCertDetail post={post} onBack={() => {}} />

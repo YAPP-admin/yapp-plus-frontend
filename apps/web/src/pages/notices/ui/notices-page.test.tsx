@@ -42,6 +42,7 @@ beforeEach(() => {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         observer.trigger = () => callback([{ isIntersecting: true }]);
       }
+
       observe = vi.fn<() => void>();
       disconnect = () => {
         observer.trigger = undefined;
@@ -67,11 +68,13 @@ function renderPage() {
     </QueryClientProvider>
   );
   const view = render(content(true));
+
   return { client, ...view, setActive: (active: boolean) => view.rerender(content(active)) };
 }
 
 function ControlledNotices() {
   const [category, setCategory] = useState<'ALL' | 'SESSION' | 'ASSIGNMENT' | 'OPERATION'>('ALL');
+
   return <NoticesPage category={category} onCategoryChange={setCategory} />;
 }
 
@@ -108,6 +111,7 @@ it('추가 조회 후 당기면 첫 페이지부터 새 커서를 따라 기존 
     http.get(`${apiBaseUrl}/api/posts`, ({ request }) => {
       cursors.push(new URL(request.url).searchParams.get('cursor'));
       const postId = cursors.length;
+
       return HttpResponse.json({
         totalPostCount: 3,
         items: [
@@ -179,6 +183,7 @@ it('다음 페이지 일반 오류는 기존 공지를 유지하고 수동 재�
   server.use(
     http.get(`${apiBaseUrl}/api/posts`, ({ request }) => {
       calls += 1;
+
       if (!new URL(request.url).searchParams.has('cursor')) {
         return HttpResponse.json({
           totalPostCount: 2,
@@ -194,9 +199,11 @@ it('다음 페이지 일반 오류는 기존 공지를 유지하고 수동 재�
           nextCursor: 'next',
         });
       }
+
       if (fail) {
         return HttpResponse.error();
       }
+
       return HttpResponse.json({
         totalPostCount: 2,
         items: [

@@ -19,6 +19,7 @@ import * as React from 'react';
 export type RadioGroupProps = Omit<SeedRadioGroupField.RootProps, 'asChild'> &
   RadioGroupVariantProps & {
     label?: React.ReactNode;
+
     /**
      * @default "medium"
      */

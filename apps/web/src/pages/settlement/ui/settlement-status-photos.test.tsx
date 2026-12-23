@@ -7,6 +7,7 @@ import { SettlementStatusPhotos } from './settlement-status-photos';
 
 function Photos({ empty = false }) {
   const [imageId, setImageId] = useState<string | null>(null);
+
   return (
     <SettlementStatusPhotos
       settlementId={5}
@@ -32,9 +33,11 @@ it('로드 실패도 접근 가능한 썸네일로 남기고 전체보기 닫기
   render(<Photos />);
   const trigger = screen.getByRole('button', { name: '증빙 사진 1 크게 보기' });
   const image = trigger.querySelector('img');
+
   if (!image) {
     throw new Error('증빙 썸네일이 없습니다.');
   }
+
   // 이미지 네트워크 실패는 userEvent로 발생시킬 수 없습니다.
   fireEvent.error(image);
   expect(trigger).toHaveTextContent('보기 실패');

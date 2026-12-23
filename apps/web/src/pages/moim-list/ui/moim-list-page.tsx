@@ -19,6 +19,7 @@ type MoimListProps = {
   onFilterChange: (type: MoimFilter) => void;
   onSelect: (target: Pick<MoimListItem, 'type' | 'id'>) => void;
   onCreateFlash: () => void;
+
   /** 하단 메뉴가 있는 화면에서 버튼 위치를 조정합니다. */
   hasBottomNavigation?: boolean;
   content?: ReactNode;
@@ -38,6 +39,7 @@ export function MoimListPage({
 }: MoimListProps) {
   const active = useScreenActiveContext();
   const visibleItems = filter === 'all' ? items : items.filter((item) => item.type === filter);
+
   return (
     <VStack as="section" aria-label="모임" px="x4" pt="x3" pb="x4" gap="x1" grow>
       <Chip.RadioRoot
@@ -45,6 +47,7 @@ export function MoimListPage({
         value={filter}
         onValueChange={(value) => {
           const next = FILTERS.find(({ type }) => type === value);
+
           if (next && next.type !== filter) {
             onFilterChange(next.type);
           }
@@ -109,6 +112,7 @@ export function MoimListPage({
 
 function MoimThumbnail({ url }: { url?: string }) {
   const [failed, setFailed] = useState(false);
+
   return url && !failed ? (
     <img
       className={styles.thumbnail}
@@ -126,6 +130,7 @@ function MoimThumbnail({ url }: { url?: string }) {
 function MoimSummary({ item, showType }: { item: MoimListItem; showType: boolean }) {
   const isStudy = item.type === 'study';
   const isOpen = item.recruitment === 'open';
+
   return (
     <VStack as="span" gap="x1" className={styles.summary}>
       <HStack as="span" gap="x1_5" align="center" wrap="wrap">

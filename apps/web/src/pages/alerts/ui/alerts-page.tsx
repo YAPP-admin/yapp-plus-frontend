@@ -45,6 +45,7 @@ export function AlertsPage() {
       queryKey: alertsInfiniteQueryOptions(apiOptions).queryKey,
       exact: true,
     });
+
   return (
     <VStack className={container}>
       <HStack as="header" align="center" justify="space-between" className={header}>

@@ -54,6 +54,7 @@ export function useSettlementStep(step: SettlementStep, onReady: (step: Settleme
     if (!active) {
       return undefined;
     }
+
     return observeAppForeground((foreground) => {
       if (foreground) {
         ready(step);
@@ -86,6 +87,7 @@ export function useSettlementDraftActions(options: DraftOptions) {
   const progressRef = useRef<SettlementStep | 'saved' | null>(null);
   useActivityPop(() => {
     const step = progressRef.current;
+
     if (step && step !== 'saved') {
       captureAnalyticsEvent(client, createSettlementAbandonedEvent(diningId, isEdit, step));
     }
@@ -99,6 +101,7 @@ export function useSettlementDraftActions(options: DraftOptions) {
       captureAnalyticsEvent(client, started);
     }
     const initialStep = isEdit ? 'amount' : 'roster';
+
     if (progressRef.current === null || progressRef.current === initialStep) {
       progressRef.current = step;
     }
@@ -122,10 +125,12 @@ export function useSettlementDraftActions(options: DraftOptions) {
       values.proofs,
       values.savedProofs.map((photo) => photo.imageId),
     );
+
     if (!saved) {
       return;
     }
     progressRef.current = 'saved';
+
     if (isEdit) {
       options.onSaved();
     } else {
@@ -134,5 +139,6 @@ export function useSettlementDraftActions(options: DraftOptions) {
   }
 
   const draft = useSettlementForm(save, isEdit ? options.initial : undefined);
+
   return { ...draft, onStepReady, confirmRoster, error, uncertain };
 }

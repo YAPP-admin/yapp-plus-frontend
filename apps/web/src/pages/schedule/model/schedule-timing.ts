@@ -8,5 +8,6 @@ export function getScheduleTiming(
 ) {
   const endDate = session.endDate;
   const endsNextDay = koreanTimestamp(endDate) === nextKoreanMidnight(session.date);
+
   return { endsNextDay, endDate, endsAt: koreanTimestamp(endDate, session.endTime) };
 }

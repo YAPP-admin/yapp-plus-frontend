@@ -92,6 +92,7 @@ it('서버의 여러 날 일정을 실제 Query 결과에 보존한다', async (
   });
   expect(client.getQueryData(options.queryKey)).toEqual(data);
   const overnight = data.sessions[1];
+
   if (!overnight) {
     throw new Error('두 번째 일정이 필요합니다.');
   }

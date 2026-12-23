@@ -20,6 +20,7 @@ export function SettlementListLivePage(props: {
   const allowed =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
+
   if (!allowed) {
     return (
       <SettlementListPage
@@ -44,6 +45,7 @@ export function SettlementListLivePage(props: {
       }
     />
   );
+
   return (
     <LocalErrorBoundary fallbackRender={renderError}>
       <Suspense
@@ -97,5 +99,6 @@ function Content(props: {
       </VStack>
     </SettlementListPage>
   );
+
   return <ScreenPullToRefresh onRefresh={refresh}>{content}</ScreenPullToRefresh>;
 }

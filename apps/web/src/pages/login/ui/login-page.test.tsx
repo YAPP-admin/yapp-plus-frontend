@@ -20,6 +20,7 @@ vi.mock('@yapp-plus/app-bridge/web', () => ({ getAppBridge: () => ({ signIn }) }
 vi.mock('@stackflow/react', () => ({ useFlow: () => flow }));
 vi.mock('@/features/auth', async (importOriginal) => {
   const auth = await importOriginal<typeof AuthFeature>();
+
   return { ...auth, useNativeAuthSession: () => ({ isNative: auth.isNativeWebView() }) };
 });
 afterEach(() => {
@@ -45,6 +46,7 @@ function renderLoginPage({
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(queryClient, (event) => {
     events.push(event);
+
     if (failCapture) {
       throw new Error('전송 실패');
     }
@@ -56,6 +58,7 @@ function renderLoginPage({
       </StartupContentPublisherContext>
     </QueryClientProvider>,
   );
+
   return events;
 }
 

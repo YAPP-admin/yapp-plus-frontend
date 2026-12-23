@@ -1,4 +1,5 @@
 import type { FallbackProps } from 'react-error-boundary';
+
 /** URL·인증·조회 경계를 구성하고 수정 폼의 수명은 하위 컴포넌트에 맡깁니다. */
 import { Suspense } from 'react';
 import { Grid, VStack, Skeleton, VisuallyHidden } from '@seed-design/react';
@@ -34,6 +35,7 @@ export function SettlementEditPage({
   const allowed =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
+
   return (
     <VStack as="main" minWidth="0" minHeight="100%" bg="bg.layerDefault">
       <Grid

@@ -10,6 +10,7 @@ export function ErrorStatePreview() {
   const [count, setCount] = useState(0);
   const [active, setActive] = useState(true);
   const onRetry = () => setCount((value) => value + 1);
+
   return (
     <section>
       <h2>공통 오류 안내 미리보기</h2>

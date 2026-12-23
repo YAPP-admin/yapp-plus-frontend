@@ -5,6 +5,7 @@ import { noticeDeadlineLabel, type MemberNoticeDetail } from './notice-detail-qu
 /** 공지 상세의 카테고리·제출 안내·첨부 표시값을 한 화면 모델로 만든다. */
 export function noticeDetailData(detail: MemberNoticeDetail, now = Date.now()) {
   const assignment = detail.assignment;
+
   return {
     ...detail,
     categoryLabel: memberNoticeCategoryLabel(detail.type),

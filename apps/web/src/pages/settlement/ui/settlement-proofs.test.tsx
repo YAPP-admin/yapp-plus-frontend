@@ -30,6 +30,7 @@ function Draft() {
     ]);
   });
   const [visible, setVisible] = useState(true);
+
   return (
     <>
       <button type="button" onClick={() => setVisible(!visible)}>
@@ -54,6 +55,7 @@ function mount() {
   let id = 0;
   vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:proof-${++id}`);
   const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
   return {
     view: render(
       <QueryClientProvider client={new QueryClient()}>
@@ -98,6 +100,7 @@ it('지원 앱에서 남은 장수만 요청하고 일부 실패와 취소에도
 
 it('선택·확대·단계 왕복 후에도 사진을 유지하고 삭제 시 대표와 URL 수명을 정리한다', async () => {
   const { view, revoke } = mount();
+
   // 배포 빌드처럼 첨부 항목 스타일이 나중에 적용돼도 사진과 확대 버튼이 보여야 합니다.
   const css = new URL(import.meta.resolve('@seed-design/css/recipes/attachment-input-item.css'));
   render(<style>{readFileSync(css, 'utf8')}</style>);
@@ -131,6 +134,7 @@ it('선택·확대·단계 왕복 후에도 사진을 유지하고 삭제 시 �
 it('SEED가 거절한 파일의 사유를 안내하고 유효한 파일은 추가한다', () => {
   mount();
   const input = screen.getByLabelText('증빙 사진 선택');
+
   // happy-dom의 파일 input 초기화 뒤 userEvent.upload가 FileList.item을 잃습니다.
   // 반복 선택의 change만 실제 FileList로 전달하고 클릭·확대는 userEvent로 검증합니다.
   const select = (files: File[]) => {

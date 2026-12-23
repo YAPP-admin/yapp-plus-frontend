@@ -75,6 +75,7 @@ it('상위가 선택을 바꾸기 전까지 참여자 탭을 유지하며 인증
 
 function ActivityExample() {
   const [tab, setTab] = useState<StudyDetailTab>('activity');
+
   return (
     <StudyDetailPage
       study={study}
@@ -102,6 +103,7 @@ it('대표 이미지가 깨지면 숨기고 다른 주소를 받으면 다시 �
   const article = screen.getByRole('article');
   const cover = () => article.querySelector('img[alt=""]');
   const image = cover();
+
   if (!image) {
     throw new Error('대표 이미지가 필요합니다.');
   }

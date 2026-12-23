@@ -22,6 +22,7 @@ export type SnackbarProviderProps = SeedSnackbar.RootProviderProps & {
 
 export const SnackbarProvider = (props: SnackbarProviderProps) => {
   const { children, regionClassName, regionStyle, ...otherProps } = props;
+
   return (
     <SeedSnackbar.RootProvider {...otherProps}>
       {children}
@@ -70,9 +71,11 @@ function getPrefixIcon(variant: string) {
   if (variant === 'positive') {
     return <IconCheckmarkCircleFill />;
   }
+
   if (variant === 'critical') {
     return <IconExclamationmarkCircleFill />;
   }
+
   return null;
 }
 
@@ -110,6 +113,7 @@ export function useSnackbarAdapter() {
         dismiss: () => {},
       };
     }
+
     return {
       visible: api.visible,
       create: (options: CreateSnackbarOptions) => {

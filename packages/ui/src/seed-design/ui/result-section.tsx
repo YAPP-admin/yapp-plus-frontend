@@ -18,6 +18,7 @@ export type ResultSectionProps = Omit<ComponentProps<'div'>, 'title' | 'children
 
   asset?: React.ReactNode;
   title?: React.ReactNode;
+
   /** 페이지의 제목 계층에 맞는 요소를 지정한다. */
   titleAs?: TextProps['as'];
   description?: React.ReactNode;
@@ -65,6 +66,7 @@ export const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps
     secondaryActionProps,
     ...otherProps
   } = props;
+
   return (
     <VStack ref={ref} justify="center" align="center" px="x12" py="x4" grow {...otherProps}>
       {asset}

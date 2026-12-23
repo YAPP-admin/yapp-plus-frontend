@@ -47,6 +47,7 @@ beforeEach(() => {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         observer.trigger = () => callback([{ isIntersecting: true }]);
       }
+
       observe = vi.fn<() => void>();
       disconnect = () => {
         observer.trigger = undefined;
@@ -74,6 +75,7 @@ function renderPage() {
     </QueryClientProvider>
   );
   const view = render(content(true));
+
   return {
     client,
     capture,
@@ -166,6 +168,7 @@ it('다음 페이지 일반 오류는 기존 알림을 유지하고 수동 재�
   server.use(
     http.get(`${apiBaseUrl}/api/users/me/notifications`, ({ request }) => {
       calls += 1;
+
       if (!new URL(request.url).searchParams.has('cursor')) {
         return HttpResponse.json({
           items: [
@@ -187,9 +190,11 @@ it('다음 페이지 일반 오류는 기존 알림을 유지하고 수동 재�
           nextCursor: 'next',
         });
       }
+
       if (fail) {
         return HttpResponse.error();
       }
+
       return HttpResponse.json({
         items: [
           {

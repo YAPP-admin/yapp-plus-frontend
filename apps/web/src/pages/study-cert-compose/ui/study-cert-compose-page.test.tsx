@@ -19,6 +19,7 @@ function setup(overrides: Partial<StudyCertComposePageProps> = {}) {
     ...overrides,
   };
   const view = render(<StudyCertComposePage {...props} />);
+
   return {
     ...view,
     props,

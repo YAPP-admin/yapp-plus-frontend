@@ -51,6 +51,7 @@ export function DiningLiveSettlements(props: DiningSettlementProps) {
   if (props.settlementOpen) {
     return <SettlementItems {...props} />;
   }
+
   return (
     <LocalErrorBoundary key={props.diningId} fallbackRender={renderSettlementError}>
       <Suspense fallback={null}>
@@ -78,6 +79,7 @@ function diningSettlementListOptions(
 ) {
   const path = { afterpartyId };
   const generated = listInfiniteOptions({ ...apiOptions, path });
+
   return infiniteQueryOptions({
     ...generated,
     queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
@@ -101,6 +103,7 @@ export async function refreshDiningSettlements(
       // 생성 키에서 정산 ID만 빼고 현재 뒤풀이의 활성 금액 조회를 찾습니다.
       const [key] = getKey({ ...apiOptions, path: { ...path, settlementId: 0 } });
       const amountKey = [{ ...key, path }];
+
       return client.invalidateQueries({ queryKey: amountKey, type: 'active' });
     }),
   ]);
@@ -113,12 +116,14 @@ function SettlementItems({ diningId, settlementOpen }: DiningSettlementProps) {
   const amounts = useSuspenseQueries({
     queries: list.data.map(({ settlementId, isMe }) => {
       const options = { ...apiOptions, path: { afterpartyId, settlementId } };
+
       return {
         ...(isMe ? summaryOptions(options) : detailOptions(options)),
         select: (data: unknown) => SUMMARY_SCHEMA.parse(data).perPersonAmount,
       };
     }),
   });
+
   return (
     <>
       <DiningSettlementSection
@@ -126,9 +131,11 @@ function SettlementItems({ diningId, settlementOpen }: DiningSettlementProps) {
         settlementOpen={settlementOpen}
         items={list.data.map((item, index) => {
           const chargeAmount = amounts[index]?.data;
+
           if (chargeAmount === undefined) {
             throw new Error('정산 요약을 불러오지 못했어요.');
           }
+
           return {
             id: String(item.settlementId),
             payerName: item.creatorName,

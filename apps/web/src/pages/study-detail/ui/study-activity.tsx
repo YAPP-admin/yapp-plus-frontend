@@ -57,12 +57,16 @@ export type StudyActivityProps = {
   canCreateCertification: boolean;
   onCreateCertification?: (target: { studyId: string; weekId: string }) => void;
   onOpenPost?: (postId: string) => void;
+
   /** 추가 조회 상태와 조작을 게시물 목록 뒤에 표시합니다. */
   pagination?: ReactNode;
+
   /** 제공한 경우 본인 인증 중 삭제 허용된 게시물의 최종 확인만 전달합니다. */
   onDeletePost?: (postId: string) => void;
+
   /** 삭제 요청 중인 글의 확인창만 잠급니다. */
   deletingPostId?: string;
+
   /** 본인 인증 중 수정이 허용된 게시물의 ID만 전달합니다. */
   onEditPost?: (postId: string) => void;
 };
@@ -84,16 +88,20 @@ export function StudyActivity({
   const currentWeek = weeks.find((week) => week.isCurrent);
   const groups = posts.reduce((grouped, post) => {
     const week = weeks.find((item) => item.id === post.weekId);
+
     if (post.studyId === studyId && week) {
       const group = grouped.get(week.id);
+
       if (group) {
         group.posts.push(post);
       } else {
         grouped.set(week.id, { week, posts: [post] });
       }
     }
+
     return grouped;
   }, new Map<string, { week: StudyActivityWeek; posts: StudyCertificationPost[] }>());
+
   return (
     <>
       <VStack as="section" gap="x4" px="x5" pt="x5" pb="x6">

@@ -48,6 +48,7 @@ function createWrapper() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
+
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={client}>
@@ -69,6 +70,7 @@ it('정산 22건을 한 번에 조회하고 미송금 합계와 정산자 요약
     ),
     http.get(`${apiBaseUrl}/api/afterparties/42/settlements`, ({ request }) => {
       searches.push(new URL(request.url).search);
+
       return HttpResponse.json({
         items: [
           ...Array.from({ length: 19 }, (_, index) => item(index + 1, 100)),
@@ -261,6 +263,7 @@ it('바깥 목록의 다음 페이지를 불러오기 전에는 그 뒤풀이 �
     ),
     http.get(`${apiBaseUrl}/api/afterparties/:id/settlements`, ({ params }) => {
       read(params.id);
+
       return HttpResponse.json({ items: [], nextCursor: null });
     }),
   );

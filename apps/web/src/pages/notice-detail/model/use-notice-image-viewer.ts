@@ -7,6 +7,7 @@ export function useNoticeImageViewer(): ImageViewerNavigation {
   const activity = useActivity();
   const { noticeId, imageId = null, imageMenu } = useActivityParams<'NoticeDetail'>();
   const flow = useStepFlow('NoticeDetail');
+
   return {
     imageId: activity.isActive ? imageId : null,
     onSelect: (id) => {
@@ -22,6 +23,7 @@ export function useNoticeImageViewer(): ImageViewerNavigation {
         if (!imageId || open === (imageMenu === 'open')) {
           return;
         }
+
         if (open) {
           flow.pushStep(
             { noticeId, imageId, imageMenu: 'open' },

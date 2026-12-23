@@ -45,6 +45,7 @@ function authorAndTime(
   const parts = POST_DATE_TIME.formatToParts(new Date(item.createdAt));
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((value) => value.type === type)?.value;
+
   return {
     author: {
       name: item.authorId === null ? '탈퇴 사용자' : (item.authorName ?? '탈퇴 사용자'),
@@ -56,15 +57,19 @@ function authorAndTime(
 
 function formatCommentTime(value: string): string {
   const elapsed = Math.max(0, Date.now() - Date.parse(value));
+
   if (elapsed < 60_000) {
     return '방금';
   }
+
   if (elapsed < 3_600_000) {
     return `${Math.floor(elapsed / 60_000)}분 전`;
   }
+
   if (elapsed < 86_400_000) {
     return `${Math.floor(elapsed / 3_600_000)}시간 전`;
   }
+
   return `${Math.floor(elapsed / 86_400_000)}일 전`;
 }
 
@@ -75,6 +80,7 @@ export function toCertificationComments(
   pages: readonly GatheringCommentPageResponse[],
 ): MoimPostComment[] {
   const seen = new Set<number>();
+
   return pages
     .flatMap(({ items }) => items)
     .filter(({ id }) => {
@@ -82,6 +88,7 @@ export function toCertificationComments(
         return false;
       }
       seen.add(id);
+
       return true;
     })
     .map((item) => ({
@@ -106,6 +113,7 @@ export function toCertificationPost(
 ): StudyCertificationPost {
   const isMine = item.authorId === userId;
   const detail = 'photoUrls' in item ? item : undefined;
+
   return {
     id: String(item.id),
     kind: 'certification',
@@ -143,9 +151,11 @@ export function toStudyActivity(
         return false;
       }
       seenPostIds.add(id);
+
       return true;
     })
     .map((item) => toCertificationPost(studyId, item, userId, first?.canWrite ?? false));
+
   return {
     weeks: (first?.weeks ?? []).map(({ week, completed }): StudyActivityWeek => ({
       id: String(week),

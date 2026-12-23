@@ -29,6 +29,7 @@ export function SettlementPhotos({
   }));
   const first = items[0];
   const layoutId = `settlement:${settlementId}`;
+
   return (
     <ImageViewerGroup>
       {first ? (
@@ -56,6 +57,7 @@ export function SettlementPhotos({
                   alt="증빙 사진"
                   onLoad={(event) => {
                     const element = event.currentTarget;
+
                     if (element.naturalHeight > 0) {
                       setAspectRatio(element.naturalWidth / element.naturalHeight);
                     }

@@ -95,6 +95,7 @@ export function useSettlementSend(afterpartyId: number) {
   useThrowQueryError(settlementDetailQueries);
   const payableSettlements = settlementDetailQueries.map(({ data }) => data);
   const unpaid = payableSettlements.filter(({ paymentStatus }) => paymentStatus === 'UNPAID');
+
   return {
     settlementListQuery,
     refresh,
@@ -114,6 +115,7 @@ export function useSettlementPayment(afterpartyId: number, settlementId: number)
   const { apiOptions } = useNativeAuthSession();
   const queryClient = useQueryClient();
   const options = { ...apiOptions, path: { afterpartyId, settlementId } };
+
   return useMutation({
     ...paymentMutation(apiOptions),
     onSuccess: () => {

@@ -1,4 +1,5 @@
 import type * as TeamAttendanceFeature from '@/features/team-attendance';
+
 /** 승인 피드의 서버 순서·선택 위치·권한 상실과 뷰어 연결을 검증합니다. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -59,6 +60,7 @@ function setup(photoId?: number) {
       />
     </QueryClientProvider>
   );
+
   return { ...render(renderTree()), client, renderTree, user: userEvent.setup() };
 }
 beforeEach(() => {
@@ -83,6 +85,7 @@ it('피드 조회 중에는 스켈레톤과 로딩 안내를 표시한다', asyn
   server.use(
     http.get(url, async () => {
       await promise;
+
       return HttpResponse.json({ sessionId: 42, sessionTitle: '서버 세션 제목', items: [] });
     }),
   );
@@ -99,6 +102,7 @@ it('서버 순서와 선택 사진을 유지하고 뷰어에 연결한다', asyn
   const cards = screen.getAllByRole('article');
   expect(cards).toHaveLength(2);
   const [first, second] = cards;
+
   if (!first || !second) {
     throw new Error('사진 카드가 부족합니다');
   }
@@ -179,6 +183,7 @@ it('이미지 로드에 실패하면 조회를 갱신하고 선택 위치를 유
   server.use(
     http.get(url, () => {
       calls += 1;
+
       return HttpResponse.json({
         sessionId: 42,
         sessionTitle: '서버 세션 제목',
@@ -190,6 +195,7 @@ it('이미지 로드에 실패하면 조회를 갱신하고 선택 위치를 유
   const button = await screen.findByRole('button', { name: '1팀 인증 사진 전체보기' });
   const image = button.querySelector('img');
   expect(image).not.toBeNull();
+
   if (!image) {
     throw new Error('사진 이미지가 없습니다');
   }

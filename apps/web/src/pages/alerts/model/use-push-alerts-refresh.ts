@@ -17,6 +17,7 @@ export function usePushAlertsRefresh(revision: unknown, isAlertsActive: boolean)
 
   useEffect(() => {
     const parsed = notificationRevisionSchema.safeParse(revision);
+
     if (parsed.success && parsed.data > 0) {
       refreshAlertsForPush();
     }

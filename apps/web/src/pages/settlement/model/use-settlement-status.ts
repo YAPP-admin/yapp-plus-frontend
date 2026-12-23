@@ -72,6 +72,7 @@ export function useSettlementStatus(afterpartyId: number, settlementId: number) 
     ];
     await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey, exact: true })));
   }
+
   return { summaryQuery, diningQuery, detailQuery, refresh };
 }
 
@@ -84,6 +85,7 @@ export function useSettlementRecipientOptions(
   const { apiOptions } = useNativeAuthSession();
   const path = { afterpartyId, settlementId };
   const options = recipientsInfiniteOptions({ ...apiOptions, path, query: { paymentStatus } });
+
   return infiniteQueryOptions({
     ...options,
     queryFn: typeof options.queryFn === 'function' ? options.queryFn : undefined,

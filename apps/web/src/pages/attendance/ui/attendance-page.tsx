@@ -49,9 +49,11 @@ function attendanceBadgeClass(detail: string) {
   if (detail.includes('ABSENT')) {
     return absentChip;
   }
+
   if (detail.includes('LATE') || detail.includes('EARLY_LEAVE')) {
     return lateChip;
   }
+
   return attendedChip;
 }
 
@@ -70,6 +72,7 @@ export function AttendancePage() {
       }),
     ]);
   };
+
   return (
     <ScreenPullToRefresh disabled={!enabled} onRefresh={handleRefresh}>
       <AttendanceBody enabled={enabled} />
@@ -228,6 +231,7 @@ function AbsenceWarning() {
   const availableScore = score.data.status === 'available' ? score.data.score : null;
   const showWarning = availableScore !== null && isAbsenceWarning(availableScore.absentCount);
   useMyAttendanceExposure(availableScore);
+
   return showWarning ? (
     <HStack mt="x2_5" className={warningBanner} role="alert">
       <Image src="/images/my/info.svg" alt="" width={18} height={18} />

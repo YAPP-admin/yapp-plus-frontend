@@ -159,6 +159,7 @@ export function SettlementRoster({
             const generation = generationFilter.generations.find(
               (item) => String(item.generationId) === values[0],
             );
+
             if (generation) {
               generationFilter.onChange(generation.generationId);
             }

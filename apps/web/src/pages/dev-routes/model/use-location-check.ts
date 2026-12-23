@@ -31,6 +31,7 @@ const describeFailure = (result: LocationFailure): string => {
     APP_INACTIVE: '앱을 화면에 연 상태에서 다시 시도해 주세요.',
     LOCATION_UNAVAILABLE: '요청을 완료하지 못했습니다. 앱 연결과 설정을 확인해 주세요.',
   };
+
   return messages[result.code];
 };
 
@@ -39,22 +40,26 @@ const runLocationCheck = async (operation: LocationCheckOperation): Promise<stri
   switch (operation) {
     case 'permission': {
       const result = await getLocationPermission();
+
       if (result.status === 'ERROR') {
         return describeFailure(result);
       }
 
       const { permission } = result;
       const status = { granted: '허용', denied: '거부', undetermined: '미결정' };
+
       return `권한: ${status[permission.status]} · 정밀 권한: ${precisionLabels[permission.precision]} · 위치 서비스: ${permission.servicesEnabled ? '켜짐' : '꺼짐'} · 재요청: ${permission.canAskAgain ? '가능' : '불가'}`;
     }
     case 'location': {
       const result = await requestCurrentLocation();
+
       return result.status === 'ERROR'
         ? describeFailure(result)
         : `위치 수신 성공 · 정밀 권한: ${precisionLabels[result.location.precision]}`;
     }
     case 'settings': {
       await openAppSettings();
+
       return '앱 설정을 열었습니다. 돌아온 뒤 권한을 다시 조회해 주세요.';
     }
   }

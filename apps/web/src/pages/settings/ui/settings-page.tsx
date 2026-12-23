@@ -61,6 +61,7 @@ export function SettingsPage() {
   const handleWithdraw = () => {
     if (!isNative) {
       flow.push('Login', {});
+
       return;
     }
 
@@ -70,6 +71,7 @@ export function SettingsPage() {
   const handleLogout = () => {
     if (!isNative) {
       flow.push('Login', {});
+
       return;
     }
 

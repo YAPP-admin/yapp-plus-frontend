@@ -28,6 +28,7 @@ afterEach(() => {
 
 function FormFlow() {
   const [step, setStep] = useState<'roster' | 'amount'>('roster');
+
   return (
     <SettlementCreatePage
       diningId="3"
@@ -39,6 +40,7 @@ function FormFlow() {
 }
 function mount(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   vi.stubEnv('VITE_API_MOCKING', 'true');
+
   return render(
     <QueryClientProvider client={client}>
       <FormFlow />
@@ -203,6 +205,7 @@ it('은행과 계좌는 시트를 닫거나 명단을 왕복해도 유지하고 
   await user.click(screen.getByRole('button', { name: '다음' }));
   const amountForm = screen.getByRole('form', { name: '정산 금액 입력' });
   await user.click(screen.getByRole('button', { name: '은행 선택: 미선택' }));
+
   // Stackflow의 transform·스크롤 영역에 시트가 갇히지 않도록 폼 밖에 렌더링합니다.
   const bankDialog = await screen.findByRole('dialog', { name: '은행 선택' });
   expect(amountForm).not.toContainElement(bankDialog);
@@ -242,6 +245,7 @@ it('입력을 제출하고 서버 거절 시 초안을 유지한 채 다시 제�
         recipientUserIds: [2],
         imageIds: [],
       });
+
       return HttpResponse.json({ message: '등록 불가' }, { status: 400 });
     }),
   );

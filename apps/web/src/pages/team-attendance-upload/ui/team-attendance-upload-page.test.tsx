@@ -45,11 +45,13 @@ function PhotoDraftFixture({ children }: { children: ReactNode }) {
   useEffect(() => {
     setPhoto(new File(['abc'], 'team-attendance.jpg', { type: 'image/jpeg' }));
   }, [setPhoto]);
+
   return children;
 }
 
 function setup() {
   const client = new QueryClient();
+
   return {
     ...render(
       <QueryClientProvider client={client}>
@@ -112,9 +114,11 @@ function holdUpload(status: number) {
     http.put('https://storage.test/photo', async () => {
       onUpload();
       await upload;
+
       return new HttpResponse(null, { status });
     }),
   );
+
   return { onUpload, release: () => release?.() };
 }
 

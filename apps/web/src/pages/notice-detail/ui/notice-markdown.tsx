@@ -63,6 +63,7 @@ function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & Extr
   const hasImage = node?.children.some(
     (child) => child.type === 'element' && child.tagName === 'img',
   );
+
   if (hasImage && context.viewer) {
     return (
       <ImageContext.Provider value={{ ...context, href: isSafeHttpUrl(href) ? href : undefined }}>
@@ -70,6 +71,7 @@ function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & Extr
           if (isValidElement(child) && child.type === NoticeMarkdownImage) {
             return child;
           }
+
           if (isSafeHttpUrl(href)) {
             return (
               <a className={link} href={href} target="_blank" rel="noopener noreferrer">
@@ -77,14 +79,17 @@ function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & Extr
               </a>
             );
           }
+
           return <span>{child}</span>;
         })}
       </ImageContext.Provider>
     );
   }
+
   if (!isSafeHttpUrl(href)) {
     return <span>{children}</span>;
   }
+
   return (
     <a className={link} href={href} target="_blank" rel="noopener noreferrer">
       {children}
@@ -98,13 +103,16 @@ function NoticeMarkdownImage({ src, alt, node }: ComponentProps<'img'> & ExtraPr
   const reducedMotion = useReducedMotion();
   const id = `${idPrefix}${node?.position?.start.offset ?? 0}`;
   const imageName = alt?.trim() ? alt : '이미지';
+
   if (failed) {
     return <span className={imageFallback}>{alt ?? '이미지를 표시할 수 없어요.'}</span>;
   }
   const picture = <img className={image} src={src} alt={alt} onError={() => setFailed(true)} />;
+
   if (!viewer) {
     return picture;
   }
+
   return (
     <ActionButton
       variant="ghost"
@@ -186,6 +194,7 @@ function isSafeHttpUrl(value: string | undefined) {
 
   try {
     const url = new URL(value);
+
     return url.protocol === 'http:' || url.protocol === 'https:';
   } catch {
     return false;

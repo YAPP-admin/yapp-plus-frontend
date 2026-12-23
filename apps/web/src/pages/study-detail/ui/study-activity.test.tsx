@@ -71,6 +71,7 @@ it('참여자 탭과 활동 인증 탭을 왕복하며 인증 진입을 전달�
   const onCreateCertification = vi.fn<(target: { studyId: string; weekId: string }) => void>();
   function Example() {
     const [tab, setTab] = useState<StudyDetailTab>('participants');
+
     return (
       <StudyDetailPage
         study={studyDetailFixture}

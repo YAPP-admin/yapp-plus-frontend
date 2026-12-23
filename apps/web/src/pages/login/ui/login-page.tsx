@@ -48,9 +48,11 @@ export function LoginPage({ initialError = false }: { initialError?: boolean }) 
     if (isAuthenticating) {
       return;
     }
+
     if (!isNative) {
       setErrorMessage('로그인은 YAPP+ 앱에서 이용할 수 있어요. 앱에서 다시 시도해 주세요.');
       setIsErrorOpen(true);
+
       return;
     }
 

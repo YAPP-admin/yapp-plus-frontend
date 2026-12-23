@@ -7,6 +7,7 @@ import { useNativeAuthSession } from '@/features/auth';
 const DINING_ID = zAppAfterpartyDetailResponse.shape.afterpartyId
   .unwrap()
   .refine((id) => id > 0 && Number.isSafeInteger(id), '유효한 회식 ID가 필요합니다.');
+
 /** 목록의 필수 표시값만 보강하며 응답 수와 상태는 서버 값을 사용합니다. */
 export const diningListSchema = diningPageResponseSchema.extend({
   items: diningPageResponseSchema.shape.items.element
@@ -28,6 +29,7 @@ const DINING_DETAIL_SCHEMA = zAppAfterpartyDetailResponse
 /** 기존 회원 웹과 동일하게 로그인 세션 또는 명시적인 개발 API 모킹에서만 조회합니다. */
 export function useDiningAccess() {
   const { phase, apiOptions } = useNativeAuthSession();
+
   return {
     apiOptions,
     canQuery:
@@ -39,6 +41,7 @@ export function useDiningAccess() {
 /** 접근 조건을 통과한 상세·신청 화면이 같은 서버 원본을 Suspense로 조회합니다. */
 export function useDiningDetail(diningId: string) {
   const { apiOptions } = useDiningAccess();
+
   return useSuspenseQuery({
     ...detail5Options({ ...apiOptions, path: { afterpartyId: Number(diningId) } }),
     select: (data) => DINING_DETAIL_SCHEMA.parse(data),

@@ -33,6 +33,7 @@ function ProfileContent() {
   const { apiOptions } = useNativeAuthSession();
   const query = useSuspenseQuery(find3Options(apiOptions));
   useThrowQueryError(query);
+
   return <ProfileSummary profile={toProfileDisplay(query.data)} />;
 }
 

@@ -17,6 +17,7 @@ import { DiningListPage } from './dining-list-page';
 
 function CommunityPage({ initialTab = 'dining' }: { initialTab?: CommunityTab }) {
   const [selectedTab, setSelectedTab] = useState<CommunityTab>(initialTab);
+
   return <DiningListPage selectedTab={selectedTab} onTabChange={setSelectedTab} />;
 }
 
@@ -70,6 +71,7 @@ function mount(page: React.ReactNode) {
       <SnackbarProvider>{page}</SnackbarProvider>
     </QueryClientProvider>,
   );
+
   return { ...view, client, events };
 }
 beforeEach(() => {
@@ -193,9 +195,11 @@ it('목록 다음 페이지와 상태 필터를 서버에 전달한다', async (
     http.get(`${apiBaseUrl}/api/afterparties`, ({ request }) => {
       const url = new URL(request.url);
       requests.push(url.search);
+
       if (url.searchParams.get('filter') === 'CLOSED') {
         return HttpResponse.json({ items: [], nextCursor: null });
       }
+
       return HttpResponse.json(
         url.searchParams.has('cursor')
           ? { items: [{ ...item, afterpartyId: 43, title: '다음 회식' }], nextCursor: null }
@@ -219,6 +223,7 @@ it('빈 목록을 당기면 선택한 뒤풀이 필터만 다시 조회한다', 
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties`, ({ request }) => {
       filters.push(new URL(request.url).searchParams.get('filter'));
+
       return HttpResponse.json({ items: filters.length === 3 ? [item] : [], nextCursor: null });
     }),
   );
@@ -251,6 +256,7 @@ it.each(['목록', '상세'] as const)(
     server.use(
       http.get(`${apiBaseUrl}/api/afterparties${detail ? '/42' : ''}`, async () => {
         await pending;
+
         return HttpResponse.json(
           detail
             ? { ...item, content: '안내', response: 'ATTENDING', attendingCount: 7 }
@@ -266,6 +272,7 @@ it.each(['목록', '상세'] as const)(
     expect(loading.querySelector('.seed-skeleton')).toBeVisible();
     expect(within(loading).queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryAllByRole('button', { name: '뒤로가기' })).toHaveLength(detail ? 1 : 0);
+
     if (detail) {
       await user.click(screen.getByRole('button', { name: '뒤로가기' }));
     }
@@ -396,6 +403,7 @@ it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
         const body: unknown = await request.json();
         expect(body).toEqual({ response: choice });
         response = choice;
+
         return HttpResponse.json({
           afterpartyId: 42,
           response,
@@ -444,6 +452,7 @@ it.each([503, 409])(
     });
     const save = vi.fn<() => Promise<Response>>(async () => {
       await pending;
+
       return new HttpResponse(null, { status });
     });
     const deadline = new Date(Date.now() + 60_000).toISOString();
@@ -488,6 +497,7 @@ it('저장 후 일반 재조회 실패는 기존 화면과 제출 성공을 유�
   const deadline = new Date(Date.now() + 60_000).toISOString();
   const save = vi.fn<() => Response>(() => {
     saved = true;
+
     return HttpResponse.json({ respondedAt: new Date().toISOString() });
   });
   server.use(
@@ -539,10 +549,12 @@ it('정산자와 납부 대상은 역할별 API와 링크를 사용한다', asyn
     ),
     http.get(`${apiBaseUrl}/api/afterparties/3/settlements/:id/summary`, ({ params }) => {
       summaries.push(String(params.id));
+
       return HttpResponse.json({ perPersonAmount: 500, debtorCount: 2, paidCount: 0 });
     }),
     http.get(`${apiBaseUrl}/api/afterparties/3/settlements/:id`, ({ params }) => {
       details.push(String(params.id));
+
       return HttpResponse.json({
         perPersonAmount: 700,
         myAmount: 700,
@@ -654,10 +666,12 @@ it('투표 중 정산 목록이 로딩되어도 참석 응답을 먼저 입력�
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/1/settlements`, async () => {
       await settlementsReady;
+
       return HttpResponse.json({ items: [], nextCursor: null });
     }),
   );
   const { client } = mount(<DiningDetailPage diningId="1" />);
+
   try {
     await user.click(await screen.findByRole('radio', { name: '참석' }));
     expect(screen.getByRole('button', { name: '제출하기' })).toBeEnabled();

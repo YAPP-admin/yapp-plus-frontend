@@ -38,6 +38,7 @@ beforeEach(() => {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         intersect = () => callback([{ isIntersecting: true }]);
       }
+
       observe = vi.fn<() => void>();
       disconnect() {
         intersect = undefined;
@@ -66,12 +67,14 @@ function renderPage() {
     </QueryClientProvider>,
     { onCaughtError: vi.fn<(error: unknown) => void>() },
   );
+
   return { client, events, ...view };
 }
 it('실제 집계·전체 배지와 미지원 진행률을 표시한다', async () => {
   renderPage();
   expect(await screen.findByText('12회')).toBeVisible();
   expect(screen.getByText('5회')).toBeVisible();
+
   for (const label of [
     '출석',
     '지각 1시간',
@@ -183,9 +186,11 @@ it('빈 중간 페이지 추가 요청은 중복을 막고 실패 시 자동 중
   server.use(
     http.get(`${apiBaseUrl}/api/attendance-history`, ({ request }) => {
       calls++;
+
       if (!new URL(request.url).searchParams.has('cursor')) {
         return HttpResponse.json({ ...historyFixture, items: [], nextCursor: 'next' });
       }
+
       return fail ? HttpResponse.error() : HttpResponse.json(historyFixture);
     }),
   );
@@ -237,6 +242,7 @@ it('내역 Skeleton·초기 실패 중에도 독립된 결석 경고를 표시�
   server.use(
     http.get(`${apiBaseUrl}/api/attendance-history`, async () => {
       await pending;
+
       return HttpResponse.error();
     }),
     http.get(`${apiBaseUrl}/api/attendance-scores/me`, () =>
@@ -268,6 +274,7 @@ it('추가 로딩은 기존 목록과 ProgressCircle을 표시하고 완료 시 
         });
       }
       await pending;
+
       return HttpResponse.json({ ...historyFixture, items: historyFixture.items.slice(1) });
     }),
   );

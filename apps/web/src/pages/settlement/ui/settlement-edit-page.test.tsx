@@ -26,6 +26,7 @@ function mount(
 ) {
   function Flow() {
     const [step, setStep] = useState<'amount' | 'roster'>('amount');
+
     return (
       <SettlementEditPage
         diningId="4"
@@ -39,6 +40,7 @@ function mount(
   }
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
+
   return {
     events,
     ...render(
@@ -74,6 +76,7 @@ it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송�
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/5`, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json({
         settlementId: 5,
         isMe: true,
@@ -110,6 +113,7 @@ it('재조회 후에도 최초 원본과 금액·명단을 비교하고 기존 �
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json({
         settlementId: 7,
         isMe: true,
@@ -242,6 +246,7 @@ it('후보에 없는 기존 대상과 아직 조회되지 않은 대상의 선�
     ),
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json({
         settlementId: 7,
         isMe: true,
@@ -269,6 +274,7 @@ it('revision 충돌은 초안을 보존하고 같은 revision 재전송을 막�
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, () => {
       count++;
+
       return HttpResponse.json({ code: 'SETTLEMENT_REVISION_CONFLICT' }, { status: 409 });
     }),
   );
@@ -320,6 +326,7 @@ it('기존 사진은 재업로드하지 않고 새 사진의 ID만 추가한다'
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json({
         settlementId: 7,
         isMe: true,
@@ -361,6 +368,7 @@ it('상세 캐시가 있으면 재조회 없이 편집하고 이전 revision의 
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/4/settlements/7`, () => {
       detailRequests++;
+
       return new HttpResponse(null, { status: 500 });
     }),
   );

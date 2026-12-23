@@ -16,6 +16,7 @@ export function ScoreSummary({
     { label: '결석', value: score?.absentCount ?? '—' },
     { label: '지각 면제권', value: '—' },
   ];
+
   return (
     <>
       <HStack

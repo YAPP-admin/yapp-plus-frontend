@@ -32,6 +32,7 @@ export function useStudyCertDelete(gatheringId: string, onRemoved?: () => void) 
       void client.cancelQueries({ queryKey });
       client.removeQueries({ queryKey });
     });
+
     // 삭제 성공 이후에도 목록과 주차 상태는 서버의 재조회 결과로만 표시합니다.
     void client.resetQueries({ queryKey: activityKey });
     notify(message);
@@ -43,9 +44,11 @@ export function useStudyCertDelete(gatheringId: string, onRemoved?: () => void) 
     onSuccess: (_, { path }) => removePost(path.postId, '인증 게시물을 삭제했어요'),
     onError: async (error, { path }) => {
       const status = error instanceof ApiError ? error.status : undefined;
+
       if (status === 401) {
         return;
       }
+
       if (status === 404) {
         removePost(path.postId, '이미 삭제된 인증 게시물이에요.');
       } else if (status === 403 || status === 409) {
@@ -131,6 +134,7 @@ function DeleteResultCheck({
 }) {
   const { apiOptions } = useNativeAuthSession();
   useSuspenseQuery(readPostOptions({ ...apiOptions, path: { gatheringId, postId } }));
+
   return (
     <div>
       <output>인증 게시물이 남아 있어요. 삭제하지 못했어요.</output>

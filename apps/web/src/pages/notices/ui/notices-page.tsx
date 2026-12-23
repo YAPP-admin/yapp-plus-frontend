@@ -28,6 +28,7 @@ import { NoticeTabs } from './notice-tabs';
 export type NoticesPageProps = {
   /** Stackflow Tabs step이 소유한 URL 정규화된 공지 유형이다. */
   category?: NoticeCategory;
+
   /** 탭 선택을 부모 step으로 올려 URL과 browser back 상태를 함께 갱신한다. */
   onCategoryChange?: (category: NoticeCategory) => void;
 };
@@ -72,6 +73,7 @@ export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: N
       </VStack>
     </VStack>
   );
+
   return (
     <ScreenPullToRefresh disabled={!canQuery || staticContentEnabled()} onRefresh={handleRefresh}>
       {content}

@@ -14,6 +14,7 @@ it('같은 수신 번호의 화면 전환은 재조회하지 않고 새 수신�
   server.use(
     http.get(`${apiBaseUrl}/api/users/me/notifications`, () => {
       requests += 1;
+
       return HttpResponse.json({ items: [], nextCursor: null });
     }),
   );

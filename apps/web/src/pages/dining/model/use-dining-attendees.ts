@@ -8,6 +8,7 @@ export function useDiningAttendees(diningId: string) {
   const { apiOptions } = useDiningAccess();
   const path = { afterpartyId: Number(diningId) };
   const generated = attendeesInfiniteOptions({ ...apiOptions, path });
+
   return useSuspenseInfiniteQuery(
     infiniteQueryOptions({
       ...generated,

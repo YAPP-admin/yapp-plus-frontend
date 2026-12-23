@@ -64,6 +64,7 @@ function renderPage(native = false, active = true) {
   const client = createAppQueryClient();
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
+
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
     client.setQueryData([...nativeSessionQueryOptions(true).queryKey], {
@@ -91,6 +92,7 @@ function renderPage(native = false, active = true) {
     </QueryClientProvider>
   );
   const rendered = render(page(active));
+
   return {
     client,
     events,
@@ -103,6 +105,7 @@ it('로딩 후 서버 순서·분·장소·정규 세션 칩을 표시한다', a
   server.use(
     http.get(url, async () => {
       await delay(60);
+
       return HttpResponse.json(response);
     }),
   );
@@ -169,6 +172,7 @@ it('비목업 브라우저에서는 API를 호출하지 않는다', async () => 
   server.use(
     http.get(url, () => {
       request();
+
       return HttpResponse.json(response);
     }),
   );
@@ -215,6 +219,7 @@ it('로그인된 WebView는 Provider 토큰으로 조회한다', async () => {
   server.use(
     http.get(url, ({ request }) => {
       authorization = request.headers.get('Authorization');
+
       return HttpResponse.json(response);
     }),
   );

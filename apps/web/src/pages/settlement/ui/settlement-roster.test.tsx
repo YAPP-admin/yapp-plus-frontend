@@ -32,6 +32,7 @@ it('cursor 없이 한 번 받은 후보 안에서 검색·선택·필터를 처�
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/3/settlement-participants`, ({ request }) => {
       requests.push(new URL(request.url).search);
+
       return HttpResponse.json({
         afterpartyId: 3,
         settlementId: null,
@@ -87,6 +88,7 @@ it('후보 조회 실패는 오류 경계의 재시도로 복구한다', async (
   expect(screen.getByRole('heading', { name: '정산 후보를 불러오지 못했어요.' })).toBeVisible();
   expect(screen.getByRole('heading', { name: '정산할 사람' })).toBeVisible();
   expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
+
   // 반복 실패 후에도 같은 화면에서 키보드로 다시 복구할 수 있습니다.
   retry.focus();
   await user.keyboard('{Enter}');

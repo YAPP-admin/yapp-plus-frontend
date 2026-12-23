@@ -5,8 +5,10 @@ export type SettlementListEntry = Readonly<{
   creatorUserId: number;
   title: string;
   dateLabel: string;
+
   /** 정산자에게는 null입니다. 다른 회원의 송금 상태를 넣지 않습니다. */
   myPayment: Readonly<{ amount: number; completed: boolean }> | null;
+
   /** 정산자 본인을 제외한 송금 대상 수와 완료 수입니다. */
   recipientCount: number;
   paidCount: number;
@@ -77,6 +79,7 @@ export function getSettlementListRows(
 
     return acc;
   }, new Map<number, SettlementGroup>());
+
   return [...groups].map(([id, group]) => ({
     key: String(id),
     diningId: id,

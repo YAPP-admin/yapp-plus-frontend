@@ -54,8 +54,10 @@ export function TeamAttendancePhotoDraftProvider({ children }: { children: React
 /** 팀 사진 Activity는 이 훅으로만 선택 사진을 읽고 폐기한다. */
 export function useTeamAttendancePhotoDraft(): TeamAttendancePhotoDraftContextValue {
   const context = useContext(TeamAttendancePhotoDraftContext);
+
   if (!context) {
     throw new Error('TeamAttendancePhotoDraftProvider 안에서 사용해야 합니다.');
   }
+
   return context;
 }
