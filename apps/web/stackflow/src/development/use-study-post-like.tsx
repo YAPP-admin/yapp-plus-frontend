@@ -42,6 +42,7 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
         : post,
     );
     await new Promise((resolve) => setTimeout(resolve, LIKE_DEBOUNCE_MS));
+
     return { previous };
   }
 
@@ -63,8 +64,10 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
     onSettled: async (_result: GatheringPostLikeResponse | undefined, error: unknown) => {
       if (error instanceof ApiError && error.status === 404) {
         void client.invalidateQueries({ ...activity, refetchType: 'none' });
+
         return;
       }
+
       if (likesClosed(error)) {
         return;
       }
@@ -79,9 +82,11 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
     onMutate: () => optimisticUpdate(true),
   });
   const error = add.error ?? remove.error;
+
   if (error instanceof ApiError && error.status === 404) {
     throw error;
   }
+
   return {
     pending: add.isPending || remove.isPending,
     needsConfirmation: Boolean(error) && !likesClosed(error),

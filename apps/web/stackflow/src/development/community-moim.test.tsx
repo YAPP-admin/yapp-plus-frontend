@@ -52,6 +52,7 @@ it('당기면 선택된 서버 필터만 갱신하고 번개에는 요청하지 
     http.get(`${apiBaseUrl}/api/gatherings`, ({ request }) => {
       const filter = new URL(request.url).searchParams.get('filter') ?? '';
       requests.push(filter);
+
       return HttpResponse.json({
         items: [
           {
@@ -103,9 +104,11 @@ it('새 필터를 불러올 때 기존 결과 대신 로딩을 보이고 캐시�
   server.use(
     http.get(`${apiBaseUrl}/api/gatherings`, async ({ request }) => {
       const filter = new URL(request.url).searchParams.get('filter');
+
       if (filter === 'GATHERING') {
         await gate;
       }
+
       return HttpResponse.json({
         items: [
           {
@@ -151,6 +154,7 @@ it('첫 페이지 실패 후 같은 필터를 유지하며 다시 조회한다',
   server.use(
     http.get(`${apiBaseUrl}/api/gatherings`, () => {
       calls += 1;
+
       return calls === 1
         ? new HttpResponse(null, { status: 503 })
         : HttpResponse.json({ items: [], nextCursor: null });
@@ -182,20 +186,24 @@ it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', 
       constructor(callback: IntersectionObserverCallback) {
         observerCallback = callback;
       }
+
       observe() {}
       disconnect() {}
       unobserve() {}
     },
   );
+
   try {
     server.use(
       http.get(`${apiBaseUrl}/api/gatherings`, async ({ request }) => {
         const url = new URL(request.url);
         requests.push(url.search);
         const next = url.searchParams.has('cursor');
+
         if (next) {
           await nextPage;
         }
+
         return HttpResponse.json({
           items: [
             {
@@ -254,6 +262,7 @@ it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', 
 it('목록과 상세에서 직접 표시할 수 있는 HTTPS 대표 이미지만 허용한다', () => {
   const url = 'https://example.com/cover.jpg';
   expect(moimThumbnailUrl(url)).toBe(url);
+
   for (const ref of ['gathering/cover', 'http://example.com/cover.jpg', '']) {
     expect(moimThumbnailUrl(ref)).toBeUndefined();
   }

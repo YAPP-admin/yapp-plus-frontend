@@ -16,6 +16,7 @@ vi.mock('@/features/auth', () => ({
   useNativeAuthSession: () => ({ isNative: true }),
   useNativeSignOutMutation: (callbacks: NativeAuthCallbacks) => {
     state.callbacks = callbacks;
+
     return { isPending: state.pending, mutate: state.mutate };
   },
 }));

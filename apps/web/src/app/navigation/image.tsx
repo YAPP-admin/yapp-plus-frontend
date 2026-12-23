@@ -11,5 +11,6 @@ export function Image({
   unoptimized?: boolean;
 }) {
   const style = fill ? { ...props.style, width: '100%', height: '100%' } : props.style;
+
   return <img {...props} alt={alt} style={style} />;
 }

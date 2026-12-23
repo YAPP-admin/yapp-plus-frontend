@@ -16,6 +16,7 @@ export function useStudyCertPost(gatheringId: string, postId: string) {
   });
   useThrowQueryError(query);
   const { error } = query;
+
   if (
     !isReset() &&
     !query.isFetching &&
@@ -24,5 +25,6 @@ export function useStudyCertPost(gatheringId: string, postId: string) {
   ) {
     throw error;
   }
+
   return query;
 }

@@ -2,6 +2,7 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./packages/config/oxlint/base.json"],
   "jsPlugins": [
+    { "name": "stylistic", "specifier": "@stylistic/eslint-plugin" },
     { "name": "query", "specifier": "@tanstack/eslint-plugin-query" },
     { "name": "router", "specifier": "@tanstack/eslint-plugin-router" },
     { "name": "testing-library", "specifier": "eslint-plugin-testing-library" },
@@ -35,6 +36,48 @@
     "**/node_modules/**"
   ],
   "overrides": [
+    {
+      "files": [
+        "apps/web/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/admin/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "packages/ui/**/*.{js,jsx,ts,tsx,mjs,cjs}"
+      ],
+      "rules": {
+        "stylistic/lines-around-comment": [
+          "error",
+          {
+            "beforeBlockComment": true,
+            "beforeLineComment": true,
+            "allowBlockStart": true,
+            "allowClassStart": true,
+            "allowObjectStart": true,
+            "allowArrayStart": true,
+            "allowInterfaceStart": true,
+            "allowTypeStart": true,
+            "allowEnumStart": true,
+            "allowModuleStart": true
+          }
+        ],
+        "stylistic/lines-between-class-members": [
+          "error",
+          "always",
+          { "exceptAfterSingleLine": true }
+        ],
+        "stylistic/max-statements-per-line": ["error", { "max": 1 }],
+        "stylistic/no-mixed-operators": [
+          "error",
+          { "groups": [["&&", "||"]], "allowSamePrecedence": true }
+        ],
+        "stylistic/padding-line-between-statements": [
+          "error",
+          {
+            "blankLine": "always",
+            "prev": "*",
+            "next": ["return", "throw", "try", "switch", "for", "while", "do", "if"]
+          }
+        ]
+      }
+    },
     {
       "files": [
         "apps/web/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",

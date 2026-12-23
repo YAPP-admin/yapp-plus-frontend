@@ -55,6 +55,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
     attendingCount: 7,
   })) satisfies AppAfterpartyDetailResponse[];
   const factory = createMswHandlers({ baseUrl });
+
   return [
     factory.pick.list5(() =>
       HttpResponse.json({
@@ -64,6 +65,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
         ],
       }),
     ),
+
     // 현재 기수 전체를 단일 응답으로 받는 변경 예정 계약을 개발 환경에서 제공합니다.
     factory.pick.participants1(({ params }) =>
       HttpResponse.json({
@@ -100,18 +102,22 @@ export function createMemberDiningHandlers(baseUrl: string) {
           respondedCount: 9,
           settlementOpen,
         }));
+
       return HttpResponse.json({ items, nextCursor: null });
     }),
     factory.pick.attendees(({ params }) => {
       const dining = dinings.find((item) => String(item.afterpartyId) === params.afterpartyId);
+
       if (!dining) {
         return new HttpResponse(null, { status: 404 });
       }
+
       if (dining.response === 'UNANSWERED') {
         return new HttpResponse(null, { status: 403 });
       }
       const names = ['김야뿌', '이야뿌', '박야뿌', '최야뿌', '정야뿌', '강야뿌', '서야뿌'];
       const positions = ['DESIGN', 'DESIGN', 'PM', 'ANDROID', 'IOS', 'WEB', 'SERVER'] as const;
+
       return HttpResponse.json({
         afterpartyId: dining.afterpartyId,
         attendingCount: 7,
@@ -130,13 +136,16 @@ export function createMemberDiningHandlers(baseUrl: string) {
     }),
     factory.pick.detail5(({ params }) => {
       const dining = dinings.find((item) => String(item.afterpartyId) === params.afterpartyId);
+
       return dining ? HttpResponse.json(dining) : new HttpResponse(null, { status: 404 });
     }),
     factory.pick.respond(async ({ params, request }) => {
       const dining = dinings.find((item) => String(item.afterpartyId) === params.afterpartyId);
+
       if (!dining) {
         return new HttpResponse(null, { status: 404 });
       }
+
       if (
         dining.state !== 'OPEN' ||
         !dining.deadline ||
@@ -145,10 +154,12 @@ export function createMemberDiningHandlers(baseUrl: string) {
         return HttpResponse.json({ code: 'AFTERPARTY_RESPONSE_CLOSED' }, { status: 409 });
       }
       const parsed = zAfterpartyVoteRequest.safeParse(await request.json());
+
       if (!parsed.success) {
         return new HttpResponse(null, { status: 400 });
       }
       dining.response = parsed.data.response;
+
       return HttpResponse.json({
         afterpartyId: dining.afterpartyId,
         response: dining.response,

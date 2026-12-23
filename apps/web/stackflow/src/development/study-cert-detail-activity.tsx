@@ -42,6 +42,7 @@ export function StudyCertDetailActivity() {
   const deletion = useStudyCertDelete(gatheringId, () => {
     // 전환 애니메이션 중에는 제거한 상세 Query를 다시 구독하지 않습니다.
     setRemoved(true);
+
     if (isActive) {
       back();
     }
@@ -53,9 +54,11 @@ export function StudyCertDetailActivity() {
       flow.pop();
     }
   }
+
   if (removed) {
     return <ActivityScreen title="활동 인증">{null}</ActivityScreen>;
   }
+
   return (
     <ActivityScreen title="활동 인증">
       {phase === 'SIGNED_IN' ? (
@@ -87,6 +90,7 @@ type Props = { gatheringId: string; onBack: () => void };
 
 function MissingPost({ gatheringId, onBack, deleted }: Props & { deleted?: boolean }) {
   const client = useQueryClient();
+
   // 삭제를 확인한 글의 활동 목록은 무효화하며 조회는 직접 갱신과 기본 재조회에 맡깁니다.
   useEffect(() => {
     if (deleted) {
@@ -96,6 +100,7 @@ function MissingPost({ gatheringId, onBack, deleted }: Props & { deleted?: boole
       });
     }
   }, [client, deleted, gatheringId]);
+
   return (
     <ErrorState
       variant="page"
@@ -113,9 +118,11 @@ function renderPostError(
   { error, resetErrorBoundary }: FallbackProps,
 ) {
   const status = error instanceof ApiError ? error.status : undefined;
+
   if (status === 400 || status === 404) {
     return <MissingPost gatheringId={gatheringId} onBack={onBack} deleted={status === 404} />;
   }
+
   return (
     <>
       <StudyCertHeader onBack={onBack} />
@@ -135,6 +142,7 @@ function PostWithActivityPermission({
 }: Pick<Props, 'gatheringId'> & { render: (canWrite: boolean) => ReactNode }) {
   const { apiOptions } = useNativeAuthSession();
   const activity = useSuspenseInfiniteQuery(studyActivityOptions(gatheringId, apiOptions));
+
   // 재조회 실패 시 남은 캐시만으로 수정·삭제 권한을 부여하지 않습니다.
   return render(!activity.isError && (activity.data.pages[0]?.canWrite ?? false));
 }
@@ -143,6 +151,7 @@ function PostWithSnackbar(
   props: Props & { postId: string; deletion: ReturnType<typeof useStudyCertDelete> },
 ) {
   const [bottom, setBottom] = useState<number>();
+
   return (
     <SnackbarProvider regionStyle={{ ...SNACKBAR_REGION_STYLE, bottom }}>
       <PostContent {...props} onHeightChange={setBottom} />
@@ -154,6 +163,7 @@ function renderPhotoFallback(photos: ReturnType<typeof useStudyPhotoRecovery>, o
   if (photos.isPending) {
     return <StudyCertLoading onBack={onBack} />;
   }
+
   if (photos.isError) {
     return (
       <>
@@ -162,6 +172,7 @@ function renderPhotoFallback(photos: ReturnType<typeof useStudyPhotoRecovery>, o
       </>
     );
   }
+
   return null;
 }
 

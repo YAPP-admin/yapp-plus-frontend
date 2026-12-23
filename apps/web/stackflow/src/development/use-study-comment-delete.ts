@@ -12,6 +12,7 @@ import { useNativeAuthSession } from '@/features/auth';
 export function useStudyCommentDelete(gatheringId: string, postId: string) {
   const client = useQueryClient();
   const { apiOptions } = useNativeAuthSession();
+
   return useMutation({
     ...delete3Mutation(apiOptions),
     networkMode: 'always',

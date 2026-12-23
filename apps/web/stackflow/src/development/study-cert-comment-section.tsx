@@ -72,6 +72,7 @@ export function StudyCertCommentSection({
 
   function startCommentEdit(id: string) {
     const comment = commentList.comments.find((item) => item.id === id);
+
     if (!isPending && comment?.isMine && comment.canEdit) {
       setEditing({ comment, draft: comment.body });
     }
@@ -79,6 +80,7 @@ export function StudyCertCommentSection({
 
   function removeComment(commentId: string) {
     const comment = commentList.comments.find((item) => item.id === commentId);
+
     if (isCommentMutationPending() || !comment?.isMine || !comment.canDelete) {
       return;
     }
@@ -94,6 +96,7 @@ export function StudyCertCommentSection({
   if (hidden) {
     return null;
   }
+
   return (
     <>
       <StudyCertComments

@@ -34,6 +34,7 @@ export function ActivityScreen({
 }: {
   children: ReactNode;
   preventSwipeBack?: boolean;
+
   /** 전체보기 중 현재 화면의 스크롤 위치를 보존하며 배경 스크롤만 잠급니다. */
   scrollLocked?: boolean;
   showBack?: boolean;
@@ -51,6 +52,7 @@ export function ActivityScreen({
   useEffect(() => {
     const layer = layerRef.current;
     const start = startRef.current;
+
     if (!isTop || !layer || !start) {
       return () => {};
     }
@@ -71,6 +73,7 @@ export function ActivityScreen({
       { root: layer, threshold: [0, 1] },
     );
     observer.observe(start);
+
     return () => observer.disconnect();
   }, [isTop]);
 

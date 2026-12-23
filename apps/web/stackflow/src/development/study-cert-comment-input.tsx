@@ -26,6 +26,7 @@ export function StudyCertCommentInput({
   onHeightChange,
 }: Props) {
   const inputContainer = useCommentInputContainer(onHeightChange);
+
   return (
     <Box
       ref={inputContainer}

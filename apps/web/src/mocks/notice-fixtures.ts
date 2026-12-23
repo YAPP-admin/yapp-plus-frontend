@@ -4,9 +4,11 @@ import type { SessionFixtures } from './session-fixtures';
 export function createNoticeFixtures(fixtures: SessionFixtures) {
   const { weekStartDate } = fixtures.currentWeekFixture;
   const session = fixtures.scheduleFixture.sessions[0];
+
   if (!session) {
     throw new Error('공지에 연결할 세션이 없습니다.');
   }
+
   return [
     {
       postId: 39901,

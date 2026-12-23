@@ -36,6 +36,7 @@ export const NoticeDetailActivity = structuredActivityComponent<'NoticeDetail'>(
   layout: layout<'NoticeDetail'>(({ children }) => {
     const { imageId } = useActivityParams<'NoticeDetail'>();
     const viewerOpen = imageId !== undefined;
+
     return (
       <ActivityScreen title="게시판 상세" preventSwipeBack={viewerOpen} scrollLocked={viewerOpen}>
         <PageShell header={null}>

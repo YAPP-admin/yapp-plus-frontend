@@ -7,6 +7,7 @@ import { useNativeAuthSession } from '@/features/auth';
 export function useStudyCommentEdit(gatheringId: string, postId: string) {
   const client = useQueryClient();
   const { apiOptions } = useNativeAuthSession();
+
   return useMutation({
     ...edit1Mutation(apiOptions),
     networkMode: 'always',

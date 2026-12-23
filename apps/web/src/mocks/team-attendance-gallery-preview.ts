@@ -6,6 +6,7 @@ export function applyTeamGalleryPreview(
   enabled: boolean,
 ): SessionFixtures {
   const current = fixtures.currentWeekFixture.session;
+
   if (!enabled || !current) {
     return fixtures;
   }
@@ -17,6 +18,7 @@ export function applyTeamGalleryPreview(
     longitude: null,
     detailAddress: null,
   };
+
   return {
     currentWeekFixture: {
       ...fixtures.currentWeekFixture,

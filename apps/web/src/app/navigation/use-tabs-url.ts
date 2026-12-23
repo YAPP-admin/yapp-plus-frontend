@@ -17,17 +17,21 @@ export function useTabsUrl(params: TabsState) {
     requestHistoryTick((resolve) => {
       // 예약 뒤 최상위에서 내려가거나 해제된 Tabs는 현재 화면의 URL을 덮지 않습니다.
       const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+
       if (!active || !tabNames.some((tab) => tabPath(tab) === pathname)) {
         resolve();
+
         return;
       }
       const nextUrl = tabUrl({ initialTab, session, attendance, noticeCategory, communityTab });
       const currentUrl = `${window.location.pathname}${window.location.search}`;
+
       if (currentUrl !== nextUrl) {
         window.history.replaceState(window.history.state, '', nextUrl);
       }
       resolve();
     });
+
     return () => {
       active = false;
     };

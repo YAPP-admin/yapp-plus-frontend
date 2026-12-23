@@ -27,6 +27,7 @@ export function getSettlementDevelopmentFixtures() {
     chargeAmount: 5000,
   };
   const completedAt = koreanTimestamp('2026-03-22', '12:00');
+
   return {
     currentMemberId,
     diningId: first.diningId,

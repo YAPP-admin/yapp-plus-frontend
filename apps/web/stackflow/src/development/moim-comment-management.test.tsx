@@ -15,9 +15,11 @@ it('화면 크기와 위치 변화는 한 프레임에 모으고 제거 시 예�
   let callback: FrameRequestCallback | undefined;
   const request = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((next) => {
     callback = next;
+
     return 17;
   });
   const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
   try {
     viewport.height = 450;
     viewport.dispatchEvent(new Event('resize'));

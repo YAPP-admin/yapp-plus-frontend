@@ -73,6 +73,7 @@ export function TabsHeader({ activeTab }: TabsHeaderProps) {
   }
 
   const title = TAB_TITLES[activeTab] ?? 'YAPP+';
+
   return (
     <HStack
       align="center"

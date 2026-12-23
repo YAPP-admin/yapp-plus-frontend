@@ -55,6 +55,7 @@ it('safeArea를 확보하고 실제 스크롤 영역의 시작점에 따라 tone
         notify = callback;
         root = options.root;
       }
+
       observe = observe;
       disconnect = disconnect;
     },
@@ -70,6 +71,7 @@ it('safeArea를 확보하고 실제 스크롤 영역의 시작점에 따라 tone
   expect(screen.getByTestId('screen')).toHaveClass(screenBasement);
   expect(screen.getByTestId('screen')).toHaveAttribute('data-tone', 'transparent');
   const target = observe.mock.calls[0]?.[0];
+
   if (!target) {
     throw new Error('관찰할 시작점이 없습니다.');
   }
@@ -97,10 +99,12 @@ it('safeArea를 확보하고 실제 스크롤 영역의 시작점에 따라 tone
   expect(screen.getByTestId('screen')).toHaveAttribute('data-tone', 'transparent');
   act(() => notify([{ ...entry, boundingClientRect: new DOMRect(0, 80, 1, 1) }]));
   expect(screen.getByTestId('screen')).toHaveAttribute('data-tone', 'transparent');
+
   for (const id of ['screen', 'scroll-layer', 'status-bar']) {
     expect(screen.getByTestId(id)).toHaveClass(screenBasement);
   }
   rerender(<ActivityScreen title="일정">일정</ActivityScreen>);
+
   for (const id of ['screen', 'scroll-layer', 'status-bar']) {
     expect(screen.getByTestId(id)).toHaveClass(screenClass);
   }

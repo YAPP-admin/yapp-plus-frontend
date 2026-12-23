@@ -185,6 +185,7 @@ function readTabsParams(params: unknown): TabsState {
   const initialTab = 'initialTab' in params ? params.initialTab : undefined;
   const noticeCategory = 'noticeCategory' in params ? params.noticeCategory : undefined;
   const communityTab = 'communityTab' in params ? params.communityTab : undefined;
+
   return {
     ...(isTabName(initialTab) ? { initialTab } : {}),
     session: 'session' in params && params.session === 'team' ? params.session : undefined,
@@ -227,9 +228,11 @@ export function AttendanceRulesActivity() {
 
 export function AttendanceCompleteActivity() {
   const confirmed = useAttendanceConfirmation();
+
   if (confirmed === null) {
     return <NotFoundActivity />;
   }
+
   return (
     <ActivityScreen title="출석 완료" showBack={false} preventSwipeBack>
       <PageShell header={null} plain>
@@ -275,6 +278,7 @@ export function TeamAttendanceUploadActivity() {
   ) {
     return <NotFoundActivity />;
   }
+
   if (isSubmissionComplete) {
     return receipt ? (
       <ActivityScreen title="팀 세션 인증 완료" preventSwipeBack>
@@ -284,6 +288,7 @@ export function TeamAttendanceUploadActivity() {
       <NotFoundActivity />
     );
   }
+
   return activity.isTop && selectedPhoto ? (
     <ActivityScreen title="팀 세션 인증 사진 올리기" preventSwipeBack>
       <LocalErrorBoundary fallbackRender={renderTeamMembersError}>
@@ -355,6 +360,7 @@ export function TeamAttendanceErrorActivity() {
   if (!teamPhotoDevelopmentEnabled()) {
     return <NotFoundActivity />;
   }
+
   return (
     <ActivityScreen title="팀 세션 인증 오류">
       <TeamAttendanceErrorPage />
@@ -478,6 +484,7 @@ export function DevRoutesActivity() {
 
 export function DiningListActivity() {
   const [communityTab, setCommunityTab] = useState<CommunityTab>('dining');
+
   return (
     <ActivityScreen title="뒤풀이">
       <PageShell header={null}>
@@ -489,6 +496,7 @@ export function DiningListActivity() {
 
 export function DiningDetailActivity() {
   const { diningId, source } = useActivityParams<'DiningDetail'>();
+
   return (
     <ActivityScreen title="뒤풀이" snackbarPosition="safeArea">
       <PageShell header={null} plain>
@@ -510,6 +518,7 @@ export function DiningAttendanceActivity() {
       flow.pop();
     }
   };
+
   return (
     <DiningAttendancePage
       diningId={diningId}
@@ -551,11 +560,13 @@ export function SettlementCreateActivity() {
   const activity = useActivity();
   const stepFlow = useStepFlow('SettlementCreate');
   const params = activity.steps.filter((item) => item.id !== activity.id).at(-1)?.params;
+
   // URL 직접 진입은 명단부터 시작하고, 이 Activity에서 추가한 step만 금액 화면으로 복원합니다.
   const step =
     params && typeof params === 'object' && 'step' in params && params.step === 'amount'
       ? 'amount'
       : 'roster';
+
   return (
     <ActivityScreen title={step === 'roster' ? '정산할 사람' : '정산하기'} preventSwipeBack>
       <PageShell header={null} plain>
@@ -581,6 +592,7 @@ export function SettlementCreateActivity() {
 /** 로그인 회원의 회식별 송금 조회·상태 변경을 연결합니다. */
 export function SettlementSendActivity() {
   const { diningId, imageId } = useActivityParams<'SettlementSend'>();
+
   return (
     <ActivityScreen
       title="뒤풀이 정산"
@@ -597,6 +609,7 @@ export function SettlementSendActivity() {
 /** 정산자용 현황을 열고 기존 진입 화면의 탐색 이력을 유지합니다. */
 export function SettlementStatusActivity() {
   const { diningId, settlementId, imageId } = useActivityParams<'SettlementStatus'>();
+
   return (
     <ActivityScreen
       title="정산 현황"
@@ -622,6 +635,7 @@ export function SettlementEditActivity() {
     params && typeof params === 'object' && 'step' in params && params.step === 'roster'
       ? 'roster'
       : 'amount';
+
   return (
     <ActivityScreen title="정산 수정" preventSwipeBack>
       <PageShell header={null} plain>
@@ -651,6 +665,7 @@ export function SettlementListActivity() {
   const activity = useActivity();
   const steps = useStepFlow('SettlementList');
   const selection = parseSettlementListSelection(activity.steps.at(-1)?.params ?? activity.params);
+
   return (
     <ActivityScreen title="뒤풀이 정산">
       <PageShell header={null} plain>

@@ -12,11 +12,14 @@ const outputPath = fileURLToPath(new URL('./dist', import.meta.url));
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_SENTRY_');
+
   // Vercel에 남아 있는 프로젝트 환경 값이 Preview 수집을 켜지 못하게 합니다.
   const enabled = process.env.VERCEL_ENV !== 'preview' && env.VITE_SENTRY_ENABLED === 'true';
+
   if (enabled && (!env.VITE_SENTRY_WEB_DSN || !env.VITE_SENTRY_RELEASE)) {
     throw new Error('Sentry를 활성화한 웹 빌드에는 DSN과 release가 필요합니다.');
   }
+
   return {
     define: {
       // PostHog의 운영 WebView 수집 조건을 기존과 같이 유지합니다.

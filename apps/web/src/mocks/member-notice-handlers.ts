@@ -74,12 +74,15 @@ export function resetMemberNoticeHandlerState() {
 
 function memberNoticeDetail(postId: number): UserPostDetailResponse | undefined {
   const notice = memberNoticeFixture.find((item) => item.postId === postId);
+
   if (!notice) {
     return undefined;
   }
+
   if (postId === memberNoticeDetailFixture.postId) {
     return memberNoticeDetailFixture;
   }
+
   return {
     ...memberNoticeDetailFixture,
     postId,
@@ -113,21 +116,26 @@ export function createMemberNoticeHandlers(
     readIds.clear();
   });
   const { pick } = createMswHandlers({ baseUrl });
+
   return [
     pick.list4(async ({ request }) => {
       const url = new URL(request.url);
       const cursor = url.searchParams.get('cursor');
       const type = url.searchParams.get('type') ?? 'ALL';
+
       if (noticeState === 'loading') {
         await delay(5_000);
       }
+
       if (failNextRequest && (noticeState === 'error' || cursor !== null)) {
         failNextRequest = false;
+
         return HttpResponse.json(
           { code: 'NOTICE_UNAVAILABLE', message: '개발용 공지 조회 실패' },
           { status: 500 },
         );
       }
+
       if (!['ALL', 'SESSION', 'ASSIGNMENT', 'OPERATION'].includes(type)) {
         return HttpResponse.json(
           { code: 'INVALID_POST_REQUEST', message: '개발용 공지 유형 오류' },
@@ -140,6 +148,7 @@ export function createMemberNoticeHandlers(
           ? []
           : source.filter((notice) => type === 'ALL' || notice.type === type);
       const start = cursor === null ? 0 : Number(cursor);
+
       if (!Number.isSafeInteger(start) || start < 0) {
         return HttpResponse.json(
           { code: 'INVALID_POST_CURSOR', message: '개발용 공지 커서 오류' },
@@ -152,6 +161,7 @@ export function createMemberNoticeHandlers(
         items,
         nextCursor: start + 4 < filtered.length ? String(start + 4) : null,
       } satisfies UserPostListResponse;
+
       return HttpResponse.json(response);
     }),
     pick.detail4(({ params }) => {
@@ -165,12 +175,14 @@ export function createMemberNoticeHandlers(
         );
       }
       const detail = detailFor(Number(params.postId));
+
       if (!detail) {
         return HttpResponse.json(
           { code: 'POST_NOT_FOUND', message: '개발용 공지 상세 없음' },
           { status: 404 },
         );
       }
+
       return HttpResponse.json({ ...detail, read: readIds.has(detail.postId) });
     }),
     pick.acknowledge(({ params }) => {
@@ -180,6 +192,7 @@ export function createMemberNoticeHandlers(
           { status: 503 },
         );
       }
+
       if (!detailFor(Number(params.postId))) {
         return HttpResponse.json(
           { code: 'POST_NOT_FOUND', message: '개발용 공지 상세 없음' },
@@ -187,6 +200,7 @@ export function createMemberNoticeHandlers(
         );
       }
       readIds.add(Number(params.postId));
+
       return new HttpResponse(null, { status: 204 });
     }),
   ];

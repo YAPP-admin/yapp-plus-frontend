@@ -42,6 +42,7 @@ export const createAppQueryClient = (onRefreshFailure?: () => void) => {
       onError: (error, query) => {
         const galleryAccessDenied = handleGalleryAccessError(client, error, query);
         handleQueryAuthenticationError(client, error);
+
         if (isMissingTeamPhotoProgressQuery(error, query.queryKey)) {
           return;
         }
@@ -50,6 +51,7 @@ export const createAppQueryClient = (onRefreshFailure?: () => void) => {
           query.meta?.hideDataOnForbidden === true &&
           error instanceof ApiError &&
           error.status === 403;
+
         if (
           query.state.data !== undefined &&
           query.isActive() &&
@@ -75,6 +77,7 @@ export const createAppQueryClient = (onRefreshFailure?: () => void) => {
     }),
     defaultOptions: {
       queries: { staleTime: 30_000, retry: false },
+
       // 일반 실패는 각 Mutation의 입력·롤백 UI가 처리하고 최종 인증 실패만 상위로 전파합니다.
       mutations: {
         throwOnError: (error) => isNativeWebView() && isAuthenticationError(error),
@@ -87,6 +90,7 @@ export const createAppQueryClient = (onRefreshFailure?: () => void) => {
     }
   });
   connectAnalyticsIdentity(client);
+
   return client;
 };
 

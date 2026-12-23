@@ -29,6 +29,7 @@ function toStudyDetail(data: GatheringParticipantsResponse): StudyDetail {
     coverUrl: moimThumbnailUrl(data.thumbnailReference),
     participantCount: data.participantCount,
     capacity: data.capacity,
+
     // 참여자 조회의 모집 상태는 YAP-250 계약 제공 후 연결합니다.
     recruitment: null,
     inquiry: null,
@@ -54,6 +55,7 @@ export function StudyDetailActivity() {
       flow.pop();
     }
   }
+
   return (
     <ActivityScreen title="소모임" snackbarPosition="safeArea">
       <StudyDetailBody gatheringId={gatheringId} signedIn={phase === 'SIGNED_IN'} onBack={back} />
@@ -74,6 +76,7 @@ function StudyDetailBody({ gatheringId, signedIn, onBack }: StudyProps & { signe
       </>
     );
   }
+
   return (
     <LocalErrorBoundary
       resetKeys={[gatheringId]}
@@ -100,9 +103,11 @@ function MissingStudy({ onBack }: { onBack: () => void }) {
 
 function renderStudyError(onBack: () => void, { error, resetErrorBoundary }: FallbackProps) {
   const status = error instanceof ApiError ? error.status : undefined;
+
   if (status === 400 || status === 404) {
     return <MissingStudy onBack={onBack} />;
   }
+
   return (
     <>
       <StudyDetailHeader onBack={onBack} />
@@ -126,6 +131,7 @@ function StudyContent({ gatheringId, onBack }: StudyProps) {
   const options = participantsOptions({ ...apiOptions, path: { gatheringId } });
   const query = useSuspenseQuery({ ...options, select: toStudyDetail });
   useThrowQueryError(query);
+
   // 삭제가 확인된 명단은 일반 재조회 실패와 달리 캐시에서 계속 표시하지 않습니다.
   if (
     query.error instanceof ApiError &&
@@ -145,6 +151,7 @@ function StudyContent({ gatheringId, onBack }: StudyProps) {
         }),
     ]);
   }
+
   return (
     <ScreenPullToRefresh onRefresh={refreshStudy}>
       <StudyDetailPage

@@ -20,11 +20,13 @@ const state = vi.hoisted(() => ({
 vi.mock('@stackflow/react', () => ({
   useFlow: () => {
     const scope = state.scope;
+
     return { pop: () => state.pop(scope), push: state.push };
   },
   useActivity: () => ({ name: state.currentName }),
   useStepFlow: () => {
     const scope = state.scope;
+
     return {
       replaceStep: (params: ReplaceStepInput) =>
         state.replace(scope, typeof params === 'function' ? params(state.stepParams) : params),
@@ -34,6 +36,7 @@ vi.mock('@stackflow/react', () => ({
 vi.mock('@stackflow/plugin-history-sync', () => ({
   useHistoryTick: () => {
     const scope = state.scope;
+
     return { requestHistoryTick: (callback: Tick) => state.queues.get(scope)?.push(callback) };
   },
 }));
@@ -187,6 +190,7 @@ it.each(['Control', 'Meta', 'Shift', 'Alt'])(
         <BottomNavigation activeTab="home" />
       </Tabs.Root>,
     );
+
     for (const [name, href] of [
       ['게시판', '/notices'],
       ['홈', '/'],
@@ -230,6 +234,7 @@ it('새 창 대상 링크는 Stackflow 이동으로 가로채지 않는다', asy
       일정 새 창
     </TabLink>,
   );
+
   // 앱의 탐색 차단 여부를 기록한 뒤 테스트 환경의 실제 새 창 로드만 막습니다.
   const clicks: boolean[] = [];
   document.addEventListener(

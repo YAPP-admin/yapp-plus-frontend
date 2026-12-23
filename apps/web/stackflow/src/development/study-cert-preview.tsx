@@ -69,6 +69,7 @@ export function StudyCertPreview({ study, initialPosts }: Props) {
 function StudyCertFlow({ study, initialPosts }: Props) {
   const [target, setTarget] = useState<Screen>({ kind: 'list' });
   const data = useCertData(initialPosts);
+
   // 독립 검수에서는 삭제된 버튼 대신 새 패널로 키보드 포커스를 돌립니다.
   const panelRef = useRef<HTMLElement>(null);
   const previousTargetRef = useRef(target);
@@ -95,6 +96,7 @@ export function useCertData(initialPosts: Props['initialPosts'] = studyActivityP
   const localPhotosRef = useRef(new Map<string, StudyCertificationPost['photos']>());
   useEffect(() => {
     const owned = localPhotosRef.current;
+
     return () => owned.forEach(revokePhotos);
   }, []);
 
@@ -105,6 +107,7 @@ export function useCertData(initialPosts: Props['initialPosts'] = studyActivityP
     setPosts(initialPosts);
     setWeeks(studyActivityWeeksFixture);
   }
+
   return {
     posts,
     setPosts,
@@ -169,11 +172,13 @@ export function CertScreen({
 
   function deletePost(postId: string) {
     const post = posts.find((item) => item.studyId === study.id && item.id === postId);
+
     if (!post?.isMine || !post.canDelete) {
       return;
     }
 
     const photos = localPhotos.current.get(postId);
+
     if (photos) {
       revokePhotos(photos);
       localPhotos.current.delete(postId);
@@ -199,11 +204,13 @@ export function CertScreen({
       alt: `활동 인증 사진 ${saved.length + index + 1}`,
     }));
     localPhotos.current.set(postId, [...existing.filter(({ src }) => local.has(src)), ...added]);
+
     return [...existing, ...added];
   }
 
   function openEdit(postId: string) {
     const post = posts.find((item) => item.studyId === study.id && item.id === postId);
+
     if (post?.isMine && post.canEdit) {
       changeScreen({ kind: 'edit', postId, fromDetail: target.kind === 'detail' });
     }
@@ -211,6 +218,7 @@ export function CertScreen({
 
   function edit({ postId, weekId, draft }: StudyCertEditSubmission) {
     const week = certificationWeeks.find((item) => item.id === weekId);
+
     if (
       target.kind !== 'edit' ||
       openedPost?.id !== postId ||
@@ -234,6 +242,7 @@ export function CertScreen({
 
   function register({ studyId, weekId, draft }: StudyCertSubmission) {
     const week = certificationWeeks.find((item) => item.id === weekId);
+
     if (!study.canCreateCertification || studyId !== study.id || !week) {
       return;
     }
@@ -265,6 +274,7 @@ export function CertScreen({
   let label;
   let content;
   let panelClassName;
+
   if (target.kind === 'compose') {
     label = '인증하기';
     content = (
@@ -297,6 +307,7 @@ export function CertScreen({
     );
   } else if (openedPost) {
     label = '활동 인증 상세';
+
     // 댓글 입력창이 있는 상세에서는 게시물 영역이 화면 높이와 하단 안전 영역을 맡습니다.
     panelClassName = onCancel ? undefined : styles.panel;
     const detail = (reactions?: React.ReactNode) => (

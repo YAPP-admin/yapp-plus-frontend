@@ -43,6 +43,7 @@ function renderCommentsError(error: unknown, onRetry: () => void) {
   if (error instanceof ApiError && error.status === 404) {
     throw error;
   }
+
   return (
     <ErrorState
       variant="section"
@@ -66,9 +67,11 @@ export function useStudyComments(gatheringId: string, postId: string) {
     meta: { hideDataOnForbidden: true },
     initialPageParam: { path },
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+
     // 재진입 시 이전 권한이 남은 댓글을 먼저 표시하지 않습니다.
     gcTime: 0,
   });
+
   return {
     query,
     queryKey: generated.queryKey,
@@ -81,6 +84,7 @@ function CommentList({ query, queryKey, ...list }: Props) {
   const { isReset } = useQueryErrorResetBoundary();
   useThrowQueryError(query);
   const { data, error, isFetching, isFetchNextPageError } = query;
+
   if (
     !isFetching &&
     !isReset() &&
@@ -97,9 +101,11 @@ function CommentList({ query, queryKey, ...list }: Props) {
     query.hasNextPage && !isFetching && !isFetchNextPageError,
     loadMore,
   );
+
   if (!data) {
     return <MoimPostCommentsLoading />;
   }
+
   return (
     <>
       <MoimPostComments {...list} />

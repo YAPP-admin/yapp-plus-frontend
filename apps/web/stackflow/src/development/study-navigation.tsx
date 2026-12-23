@@ -26,14 +26,17 @@ function useSession() {
     setScenario(next);
     data.clear();
   }
+
   return { scenario, reset, data };
 }
 const SessionContext = createContext<ReturnType<typeof useSession> | null>(null);
 export function useStudySession() {
   const session = useContext(SessionContext);
+
   if (!session) {
     throw new Error('모임 검수 상태가 없습니다.');
   }
+
   return session;
 }
 export function StudyProvider({ children }: { children: ReactNode }) {
@@ -63,6 +66,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       clearCommunity();
     }
   }, [communityActive]);
+
   return (
     <SessionContext value={session}>
       <SnackbarProvider regionStyle={SNACKBAR_REGION_STYLE}>{children}</SnackbarProvider>
@@ -95,6 +99,7 @@ export function StudyDetailPreview() {
   const item = getPreviewItems(scenario.data).find(
     (row) => row.type === 'study' && row.id === studyId,
   );
+
   if (!item) {
     return <Missing source={source === 'community' ? source : undefined} />;
   }
@@ -116,6 +121,7 @@ export function StudyDetailPreview() {
     recruitment: item.recruitment,
     participants,
   };
+
   return (
     <ActivityScreen title={study.title}>
       <StudyDetailPage
@@ -135,12 +141,14 @@ export function StudyDetailPreview() {
 }
 export function StudyCertComposePreview() {
   const { studyId, weekId = 'week-6', source } = useActivityParams<'StudyCertComposePreview'>();
+
   return (
     <Connected studyId={studyId} source={source} target={{ kind: 'compose', studyId, weekId }} />
   );
 }
 export function StudyCertDetailPreview() {
   const { studyId, postId, source } = useActivityParams<'StudyCertDetailPreview'>();
+
   return <Connected studyId={studyId} source={source} target={{ kind: 'detail', postId }} />;
 }
 export function StudyCertEditPreview() {
@@ -148,6 +156,7 @@ export function StudyCertEditPreview() {
   const parent = useStack()
     .activities.filter((a) => !a.transitionState.startsWith('exit'))
     .at(-2);
+
   return (
     <Connected
       studyId={studyId}
@@ -183,6 +192,7 @@ function Connected({
     'postId' in target
       ? data.posts.find((p) => p.studyId === studyId && p.id === target.postId)
       : undefined;
+
   if (
     (target.kind !== 'list' && (!main || ('postId' in target && !post))) ||
     (target.kind === 'edit' && (!post?.isMine || !post.canEdit)) ||
@@ -210,6 +220,7 @@ function Connected({
         postId: next.postId,
         ...(source === 'community' ? { source } : {}),
       };
+
       if (target.kind !== 'edit') {
         flow.push('StudyCertDetailPreview', params);
       } else if (target.fromDetail) {
@@ -231,6 +242,7 @@ function Connected({
       noticeAdapter={snackbar}
     />
   );
+
   return target.kind === 'list' ? (
     content
   ) : (

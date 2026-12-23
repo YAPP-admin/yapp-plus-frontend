@@ -10,6 +10,7 @@ import { getSettlementDevelopmentFixtures } from './settlement-fixtures';
 export function DiningSettlementPreview() {
   const [scenario, setScenario] = useState<'empty' | 'single' | 'multiple'>('empty');
   const fixtures = getSettlementDevelopmentFixtures();
+
   if (!fixtures) {
     return (
       <ActivityScreen title="페이지 없음">
@@ -24,6 +25,7 @@ export function DiningSettlementPreview() {
     memberCount: item.memberIds.length,
     chargeAmount: item.chargeAmount,
   }));
+
   return (
     <ActivityScreen title="정산 UI 미리보기">
       <PageShell header={null} plain>

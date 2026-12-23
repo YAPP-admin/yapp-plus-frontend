@@ -12,6 +12,7 @@ export function getPreviewItems(
   if (data.kind === 'empty') {
     return [];
   }
+
   return [
     {
       ...PREVIEW_FLASH,
@@ -104,6 +105,7 @@ export function MoimListPreview({
 }) {
   const [filter, setFilter] = useState(initialFilter);
   const [result, setResult] = useState('');
+
   return (
     <VStack className={styles.preview} bg="bg.layerDefault">
       <Tabs.Root value="moim" size="medium" className={styles.tabs}>
@@ -133,6 +135,7 @@ export function MoimListPreview({
             onSelect={({ type, id }) => {
               if (type === 'study' && onSelectStudy) {
                 onSelectStudy(id);
+
                 return;
               }
               setResult(`선택한 모임: ${type} · ${id}`);

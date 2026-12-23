@@ -48,6 +48,7 @@ export function createTeamAttendanceGalleryHandlers(baseUrl: string, origin: str
       imageUrlExpiresAt: imageUrlExpiresAt(),
     })),
   });
+
   return [
     pick.find7(() =>
       HttpResponse.json({
@@ -75,9 +76,11 @@ export function createTeamAttendanceGalleryHandlers(baseUrl: string, origin: str
       if (params.sessionId === '701') {
         return HttpResponse.json(feed());
       }
+
       if (params.sessionId === '702') {
         return HttpResponse.json({ sessionId: 702, sessionTitle: '이전 팀 세션', items: [] });
       }
+
       return HttpResponse.json({ code: 'TEAM_PHOTO_NOT_FOUND' }, { status: 404 });
     }),
   ];

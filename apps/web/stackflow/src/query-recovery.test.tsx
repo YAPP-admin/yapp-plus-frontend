@@ -55,6 +55,7 @@ async function renderStack(path: string, client = createAppQueryClient()) {
     () => expect(document.title).toBe(`${path === '/schedule' ? '일정' : '마이페이지'} | YAPP+`),
     { timeout: 10000 },
   );
+
   return { client, actions, user: userEvent.setup() };
 }
 
@@ -69,6 +70,7 @@ it('일정 오류는 탭 복귀 뒤에도 수동 재시도 전까지 유지한�
   server.use(
     http.get(scheduleUrl, () => {
       calls++;
+
       return calls === 1
         ? HttpResponse.json({}, { status: 500 })
         : HttpResponse.json(scheduleFixture);
@@ -94,6 +96,7 @@ it('첫 진입 전 캐시 오류도 수동 재시도 전까지 유지한다', as
   server.use(
     http.get(scheduleUrl, () => {
       calls++;
+
       return calls === 1
         ? HttpResponse.json({}, { status: 500 })
         : HttpResponse.json(scheduleFixture);
@@ -122,6 +125,7 @@ it('반복 실패해도 화면 복귀는 재시도하지 않고 수동 재시도
   server.use(
     http.get(scheduleUrl, () => {
       calls++;
+
       return calls < 3
         ? HttpResponse.json({}, { status: 500 })
         : HttpResponse.json(scheduleFixture);
@@ -149,6 +153,7 @@ it.each([false, true])('일정 탭 복귀 후 당길 때만 갱신한다 (stale=
   server.use(
     http.get(scheduleUrl, () => {
       calls++;
+
       return HttpResponse.json(scheduleFixture);
     }),
   );
@@ -156,6 +161,7 @@ it.each([false, true])('일정 탭 복귀 후 당길 때만 갱신한다 (stale=
   const list = await screen.findByRole('list', { name: '세션 일정 목록' });
   await user.click(screen.getByRole('tab', { name: /^홈$/ }));
   await screen.findByRole('heading', { name: '홈' });
+
   if (stale) {
     const key = find9Options().queryKey;
     act(() => {
@@ -176,6 +182,7 @@ it('MY 오류는 상세 화면에서 돌아와도 수동 재시도 전까지 유
   server.use(
     http.get(scoreUrl, () => {
       calls++;
+
       return calls === 1 ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json(scoreFixture);
     }),
   );
@@ -201,6 +208,7 @@ it('성공 cache의 MY 재조회 실패는 기존 점수를 유지하고 다시 
   server.use(
     http.get(scoreUrl, () => {
       calls++;
+
       return calls === 2 ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json(scoreFixture);
     }),
   );
@@ -235,6 +243,7 @@ it.each([false, true])(
     server.use(
       http.get(scoreUrl, () => {
         calls++;
+
         return HttpResponse.json({ ...scoreFixture, totalScore: calls === 1 ? 92 : 91 });
       }),
     );
@@ -245,6 +254,7 @@ it.each([false, true])(
     await screen.findByRole('heading', { name: '출석 내역', level: 1 });
     await settle();
     expect(calls).toBe(1);
+
     if (stale) {
       const key = memberScoreQueryOptions().queryKey;
       act(() => {
@@ -270,9 +280,11 @@ it('상세 복귀는 진행 중인 재조회와 요청을 공유하고 이전 �
   server.use(
     http.get(scoreUrl, async () => {
       calls++;
+
       if (calls > 1) {
         await pending;
       }
+
       return HttpResponse.json({ ...scoreFixture, totalScore: calls === 1 ? 92 : 91 });
     }),
   );
@@ -305,6 +317,7 @@ it('상세 복귀와 MY 새로고침이 다른 탭의 stale 조회를 실행하�
   server.use(
     http.get(scheduleUrl, () => {
       scheduleCalls++;
+
       return HttpResponse.json(scheduleFixture);
     }),
   );
@@ -333,6 +346,7 @@ it('비활성 탭도 캐시 무효화 후 조회를 유지한다', async () => {
   server.use(
     http.get(scheduleUrl, () => {
       calls++;
+
       return HttpResponse.json(scheduleFixture);
     }),
   );

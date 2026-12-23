@@ -17,6 +17,7 @@ function parseId(value: string | undefined) {
     return undefined;
   }
   const id = Number(value);
+
   return Number.isSafeInteger(id) ? id : undefined;
 }
 
@@ -48,9 +49,11 @@ function FeedLink({ sessionId, photoId, children, ...props }: TeamAttendanceFeed
 /** 인증을 통과한 경우에만 목록 조회를 시작합니다. */
 export function TeamAttendanceGalleryActivity() {
   const { canQuery } = useTeamAttendanceGalleryAccess();
+
   if (!canQuery) {
     return <GalleryUnavailable />;
   }
+
   return (
     <ActivityScreen title="팀 세션 인증" snackbarPosition="safeArea">
       <TeamAttendanceGalleryPage FeedLink={FeedLink} />
@@ -66,10 +69,12 @@ export function TeamAttendanceFeedActivity() {
   const step = useStepFlow('TeamAttendanceFeed');
   const sessionId = parseId(params.sessionId);
   const imageId = parseId(params.imageId) ? params.imageId : undefined;
+
   if (!canQuery || sessionId === undefined) {
     return <GalleryUnavailable />;
   }
   const activityTarget = { targetActivityId: activity.id };
+
   return (
     <ActivityScreen
       title="팀 세션 인증 상세"
@@ -92,6 +97,7 @@ export function TeamAttendanceFeedActivity() {
           imageId: activity.isActive ? (imageId ?? null) : null,
           onSelect: (selected) => {
             const next = { ...params, imageId: selected };
+
             if (imageId) {
               step.replaceStep(next, activityTarget);
             } else {

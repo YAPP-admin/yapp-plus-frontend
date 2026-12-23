@@ -46,9 +46,11 @@ export const createSessionHandlers = (
     );
   const saveReport = (body: unknown) => {
     const parsed = reportSchema.safeParse(body);
+
     if (!parsed.success) {
       return HttpResponse.json({ code: 'INVALID_ATTENDANCE_REPORT' }, { status: 400 });
     }
+
     if (attendance.sessionId === null) {
       return HttpResponse.json({ code: 'ATTENDANCE_SESSION_NOT_FOUND' }, { status: 404 });
     }
@@ -62,12 +64,14 @@ export const createSessionHandlers = (
       reportId: 1,
       submittedAt: unchanged ? report.submittedAt : new Date().toISOString(),
     };
+
     return HttpResponse.json({
       sessionId: attendance.sessionId,
       submittedAt: report.submittedAt,
       reportId: report.reportId,
     });
   };
+
   return [
     pick.currentWeek(() => HttpResponse.json(report)),
     pick.replace(async ({ request, params }) =>
@@ -77,16 +81,20 @@ export const createSessionHandlers = (
     ),
     pick.verify(async ({ request }) => {
       const { sessionId, code } = await request.json();
+
       if (attendance.sessionId === null) {
         return HttpResponse.json({ code: 'ATTENDANCE_UNAVAILABLE' }, { status: 409 });
       }
+
       if (sessionId !== attendance.sessionId) {
         return HttpResponse.json({ code: 'ATTENDANCE_SESSION_NOT_FOUND' }, { status: 404 });
       }
+
       if (code !== 1234) {
         return HttpResponse.json({ code: 'INVALID_ATTENDANCE_CODE' }, { status: 400 });
       }
       attendance.checkedInAt ??= new Date().toISOString();
+
       return HttpResponse.json({ verified: true, checkedInAt: attendance.checkedInAt });
     }),
     pick.submit1(async ({ request }) => {
@@ -107,13 +115,16 @@ export const createSessionHandlers = (
       if (scheduleState === 'loading') {
         await delay(5_000);
       }
+
       if (failNextScheduleRequest) {
         failNextScheduleRequest = false;
+
         return HttpResponse.json(
           { code: 'CURRENT_GENERATION_NOT_FOUND', message: '개발용 조회 실패' },
           { status: 500 },
         );
       }
+
       if (scheduleState === 'overnight') {
         return HttpResponse.json({
           ...schedule,
@@ -124,6 +135,7 @@ export const createSessionHandlers = (
           ),
         });
       }
+
       return HttpResponse.json(
         scheduleState === 'empty' ? { ...schedule, sessions: [] } : schedule,
       );

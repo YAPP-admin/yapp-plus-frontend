@@ -12,9 +12,11 @@ function tabHref(tab: string) {
   if (tab === 'home') {
     return '/';
   }
+
   if (tab === 'community') {
     return '/dining';
   }
+
   return `/${tab}`;
 }
 
@@ -60,6 +62,7 @@ function PanelView({ active, children }: { active: 'home' | 'schedule'; children
 
 function ActiveProbe({ tab }: { tab: TabName }) {
   const active = useContext(ScreenActiveContext);
+
   return <input aria-label={`${tab} 입력`} data-active={active} defaultValue={tab} />;
 }
 
@@ -196,8 +199,10 @@ describe('TabsLayout', () => {
       const [value, setValue] = useState('');
       useEffect(() => {
         start();
+
         return stop;
       }, []);
+
       return (
         <input
           aria-label="작성 중인 내용"

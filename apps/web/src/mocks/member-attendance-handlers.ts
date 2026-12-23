@@ -25,27 +25,34 @@ export const createMemberAttendanceHandlers = (
   let failHistory = attendanceState === 'error' || attendanceState === 'next-error';
   let failNextRequest = myState === 'error';
   const { pick } = createMswHandlers({ baseUrl });
+
   return [
     pick.find10(async ({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
+
       if (attendanceState === 'loading') {
         await delay(5_000);
       }
+
       if (failHistory && (attendanceState === 'error' || cursor !== null)) {
         failHistory = false;
+
         return HttpResponse.json(
           { code: 'HISTORY_UNAVAILABLE', message: '개발용 내역 조회 실패' },
           { status: 500 },
         );
       }
+
       if (attendanceState === 'empty') {
         return HttpResponse.json({ ...historyFixture, items: [], nextCursor: null });
       }
+
       if (attendance && attendanceState !== 'next-error') {
         return HttpResponse.json(attendance.history);
       }
       const start = cursor === null ? 0 : Number(cursor);
       const items = historyItems.slice(start, start + 4);
+
       return HttpResponse.json({
         ...historyFixture,
         items,
@@ -56,6 +63,7 @@ export const createMemberAttendanceHandlers = (
       if (myState === 'loading') {
         await delay(5_000);
       }
+
       if (myState === 'ineligible' || myState === 'no-generation') {
         return HttpResponse.json(
           {
@@ -68,14 +76,17 @@ export const createMemberAttendanceHandlers = (
           { status: myState === 'ineligible' ? 403 : 404 },
         );
       }
+
       if (failNextRequest) {
         failNextRequest = false;
+
         return HttpResponse.json(
           { code: 'ATTENDANCE_UNAVAILABLE', message: '개발용 조회 실패' },
           { status: 500 },
         );
       }
       const score = attendance?.score ?? scoreFixture;
+
       return HttpResponse.json({
         ...score,
         absentCount: attendanceState === 'warning' ? 10 : score.absentCount,

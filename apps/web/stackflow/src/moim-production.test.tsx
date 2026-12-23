@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'setInterval').mockImplementation((handler, timeout, ...args) => {
     const interval = addInterval(handler, timeout, ...args);
     intervals.add(interval);
+
     return interval;
   });
   vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
@@ -33,11 +34,13 @@ beforeEach(() => {
 });
 afterEach(async () => {
   cleanup();
+
   // Stackflow는 dispose를 제공하지 않아 이 테스트가 만든 타이머·history 구독만 정리합니다.
   for (const interval of intervals) {
     clearInterval(interval);
   }
   intervals.clear();
+
   if (
     'happyDOM' in window &&
     window.happyDOM instanceof Object &&
@@ -46,6 +49,7 @@ afterEach(async () => {
   ) {
     await window.happyDOM.abort();
   }
+
   for (const listener of listeners.splice(0)) {
     window.removeEventListener('popstate', listener);
   }
@@ -73,6 +77,7 @@ it.each(SESSION_RESULTS)(
   '운영 $status 상태의 모임 경로는 인증 전환 없이 NotFound로 해석된다',
   async (result) => {
     expect(stackflowConfig.activities.some(({ name }) => name === 'MoimPreview')).toBe(false);
+
     for (const path of [
       '/gatherings/7',
       '/gatherings/7/posts/3',
