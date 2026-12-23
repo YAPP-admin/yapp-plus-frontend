@@ -2,6 +2,7 @@
 import { Avatar, Grid, HStack, Tabs, VStack } from '@seed-design/react';
 import { IconChevronLeftLine, IconPictureLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Badge, Icon, Text } from '@yapp-plus/ui';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useState, type ReactNode } from 'react';
 import { POSITION_LABELS } from '@/shared/lib/position-label';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
@@ -17,6 +18,9 @@ export type StudyDetailPageProps = {
   onTabChange: (tab: StudyDetailTab) => void;
   activityContent: ReactNode;
   onBack: () => void;
+
+  /** 실제 조회가 가능한 화면에서만 현재 탭을 갱신합니다. */
+  onRefresh?: () => Promise<void>;
 };
 
 /** 탭을 전환해도 소모임 소개와 한 번 방문한 인증 영역의 상태를 유지합니다. */
@@ -26,12 +30,12 @@ export function StudyDetailPage({
   onTabChange,
   activityContent,
   onBack,
+  onRefresh,
 }: StudyDetailPageProps) {
   const screenActive = useScreenActiveContext();
 
-  return (
+  const content = (
     <article className={styles.page}>
-      <StudyDetailHeader onBack={onBack} />
       <StudyCover key={study.coverUrl} url={study.coverUrl} />
       <VStack align="flex-start" gap="x2" px="x5" pt="x3_5" pb="x4">
         <Badge tone="informative" variant="weak">
@@ -45,6 +49,7 @@ export function StudyDetailPage({
         </Text>
       </VStack>
       <Tabs.Root
+        className={styles.tabsRoot}
         size="medium"
         lazyMount
         unmountOnExit={false}
@@ -60,16 +65,31 @@ export function StudyDetailPage({
           <Tabs.Trigger value="activity">활동 인증</Tabs.Trigger>
           <Tabs.Indicator className={styles.indicator} aria-hidden="true" />
         </Tabs.List>
-        <Tabs.Content value="participants" inert={selectedTab !== 'participants'}>
+        <Tabs.Content
+          className={styles.panel}
+          value="participants"
+          inert={selectedTab !== 'participants'}
+        >
           <StudyParticipants study={study} />
         </Tabs.Content>
-        <Tabs.Content value="activity" inert={selectedTab !== 'activity'}>
+        <Tabs.Content className={styles.panel} value="activity" inert={selectedTab !== 'activity'}>
           <ScreenActiveContext value={screenActive && selectedTab === 'activity'}>
             {activityContent}
           </ScreenActiveContext>
         </Tabs.Content>
       </Tabs.Root>
     </article>
+  );
+
+  return onRefresh ? (
+    <ScreenPullToRefresh header={<StudyDetailHeader onBack={onBack} />} onRefresh={onRefresh}>
+      {content}
+    </ScreenPullToRefresh>
+  ) : (
+    <>
+      <StudyDetailHeader onBack={onBack} />
+      {content}
+    </>
   );
 }
 

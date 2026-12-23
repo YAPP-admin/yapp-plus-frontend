@@ -12,10 +12,9 @@ import {
 } from '@yapp-plus/api/generated';
 import { ActionButton, SnackbarProvider } from '@yapp-plus/ui';
 import { isAuthenticationError, useNativeAuthSession } from '@/features/auth';
-import { MoimPostReactions } from '@/features/moim-post';
+import { MoimPost, MoimPostReactions } from '@/features/moim-post';
 import {
   StudyCertLoading,
-  StudyCertDetail,
   StudyCertHeader,
   toCertificationPost,
   useStudyCertDelete,
@@ -159,18 +158,13 @@ function PostWithSnackbar(
   );
 }
 
-function renderPhotoFallback(photos: ReturnType<typeof useStudyPhotoRecovery>, onBack: () => void) {
+function renderPhotoFallback(photos: ReturnType<typeof useStudyPhotoRecovery>) {
   if (photos.isPending) {
-    return <StudyCertLoading onBack={onBack} />;
+    return <StudyCertLoading />;
   }
 
   if (photos.isError) {
-    return (
-      <>
-        <StudyCertHeader onBack={onBack} />
-        <ErrorState variant="page" title="사진을 불러오지 못했어요" onRetry={photos.retry} />
-      </>
-    );
+    return <ErrorState variant="page" title="사진을 불러오지 못했어요" onRetry={photos.retry} />;
   }
 
   return null;
@@ -213,11 +207,13 @@ function PostContent({
     return <MissingPost gatheringId={gatheringId} onBack={onBack} />;
   }
   const retryRead = like.needsConfirmation && query.isRefetchError;
-  const renderDetail = (canWrite: boolean) => (
-    <StudyCertDetail
-      onEditPost={() => flow.push('StudyCertEdit', { gatheringId, postId })}
-      onDeletePost={deletion.onDeletePost}
-      deletingPostId={deletion.deletingPostId}
+  const post = (
+    <MoimPost
+      variant="detail"
+      key={photos.version}
+      post={toCertificationPost(gatheringId, data, session?.userId, false)}
+      onPhotoError={photos.onPhotoError}
+      onPhotoLoad={photos.onPhotoLoad}
       reactions={
         <>
           <MoimPostReactions
@@ -241,11 +237,15 @@ function PostContent({
           )}
         </>
       }
-      key={photos.version}
+    />
+  );
+  const renderHeader = (canWrite: boolean) => (
+    <StudyCertHeader
+      onEditPost={() => flow.push('StudyCertEdit', { gatheringId, postId })}
+      onDeletePost={deletion.onDeletePost}
+      deletingPostId={deletion.deletingPostId}
       post={toCertificationPost(gatheringId, data, session?.userId, !query.isError && canWrite)}
       onBack={onBack}
-      onPhotoError={photos.onPhotoError}
-      onPhotoLoad={photos.onPhotoLoad}
     />
   );
 
@@ -263,32 +263,29 @@ function PostContent({
     ]);
   }
 
-  const detail = (
-    <>
-      {deletion.recovery}
-      {isAuthor ? (
-        <LocalErrorBoundary
-          resetKeys={[gatheringId, postId]}
-          fallbackRender={() => renderDetail(false)}
-        >
-          <Suspense fallback={renderDetail(false)}>
-            <PostWithActivityPermission gatheringId={gatheringId} render={renderDetail} />
-          </Suspense>
-        </LocalErrorBoundary>
-      ) : (
-        renderDetail(false)
-      )}
-    </>
+  const header = isAuthor ? (
+    <LocalErrorBoundary
+      resetKeys={[gatheringId, postId]}
+      fallbackRender={() => renderHeader(false)}
+    >
+      <Suspense fallback={renderHeader(false)}>
+        <PostWithActivityPermission gatheringId={gatheringId} render={renderHeader} />
+      </Suspense>
+    </LocalErrorBoundary>
+  ) : (
+    renderHeader(false)
   );
-  const photoFallback = renderPhotoFallback(photos, onBack);
+  const photoFallback = renderPhotoFallback(photos);
 
   return (
     <ScreenPullToRefresh
+      header={photoFallback ? <StudyCertHeader onBack={onBack} /> : header}
       onRefresh={refreshPost}
       disabled={photoFallback !== null || deletion.deletingPostId !== undefined || like.pending}
     >
       <VStack minHeight="100%" gap="x0">
-        {photoFallback ?? detail}
+        {deletion.recovery}
+        {photoFallback ?? post}
         <StudyCertCommentSection
           gatheringId={gatheringId}
           postId={postId}

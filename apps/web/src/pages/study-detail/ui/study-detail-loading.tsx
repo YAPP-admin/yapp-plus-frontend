@@ -44,11 +44,11 @@ export function StudyDetailLoading({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** 인증 글 첫 조회와 사진 주소 갱신 중에 같은 본문 영역을 예약합니다. */
-export function StudyCertLoading({ onBack }: { onBack: () => void }) {
+/** 인증 글 첫 조회와 사진 주소 갱신 중 본문을 예약합니다. 상위에 헤더가 있으면 onBack을 생략합니다. */
+export function StudyCertLoading({ onBack }: { onBack?: () => void }) {
   return (
     <>
-      <StudyCertHeader onBack={onBack} />
+      {onBack && <StudyCertHeader onBack={onBack} />}
       <section aria-busy="true" aria-label="활동 인증을 불러오고 있어요">
         <VStack aria-hidden="true" px="x4" pt="x3_5" pb="x5" gap="x3">
           <HStack gap="x2_5" align="center">

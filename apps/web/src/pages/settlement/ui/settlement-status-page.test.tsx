@@ -86,6 +86,9 @@ it('현황을 당기면 선택한 납부 명단만 다시 조회한다', async (
       return HttpResponse.json({ settlementId: 5, items: [], nextCursor: null });
     }),
   );
+  pullToRefresh(screen.getByRole('heading', { name: '정산 현황' }));
+  await act(async () => {});
+  expect(filters).toEqual([]);
   pullToRefresh(screen.getByText('120,000원 남았어요'));
   expect(await screen.findByText('송금 완료한 사람이 없어요.')).toBeVisible();
   expect(filters).toEqual(['PAID']);
