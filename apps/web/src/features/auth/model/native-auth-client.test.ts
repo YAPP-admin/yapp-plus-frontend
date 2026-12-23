@@ -19,7 +19,7 @@ import {
   nativeSessionQueryKey,
 } from './operations';
 import { createAppQueryClient } from '@/app/providers';
-import { RefreshedSessionRejectedError } from './auth-error';
+import { QuerySessionUnauthorizedError } from './auth-error';
 import { refreshNativeSession } from './native-auth';
 
 vi.mock('./native-auth', () => ({ refreshNativeSession: vi.fn<typeof refreshNativeSession>() }));
@@ -231,6 +231,28 @@ it('브리지의 AUTH_REQUIRED 갱신 결과도 재인증 필요로 전환한다
   });
 });
 
+it('캐시가 있는 조회에서 브리지 갱신 결과가 없으면 전역에서 재인증 필요로 전환한다', async () => {
+  const client = createAppQueryClient();
+  applyAuthResult(client, beginAuthOperation(client, 'authenticate'), 'authenticate', {
+    status: 'SIGNED_IN',
+    reviewTransition: 'NONE',
+    session,
+  });
+  vi.mocked(refreshNativeSession).mockResolvedValue(undefined);
+  const request = vi.fn<() => Response>(() => HttpResponse.json({ status: 401 }, { status: 401 }));
+  server.use(http.get(`${apiBaseUrl}/api/posts/2`, request));
+  const options = detail4Options({
+    ...nativeAuthClientOptions(session, client),
+    path: { postId: 2 },
+  });
+  client.setQueryData(options.queryKey, { ...validPayload, type: 'SESSION' }, { updatedAt: 1 });
+
+  await expect(client.fetchQuery(options)).rejects.toBeInstanceOf(QuerySessionUnauthorizedError);
+  expect(client.getQueryData(nativeSessionQueryKey)).toMatchObject({ code: 'AUTH_REQUIRED' });
+  expect(request).toHaveBeenCalledTimes(1);
+  client.clear();
+});
+
 it('이미 취소된 조회는 HTTP 요청이나 갱신을 시작하지 않는다', async () => {
   controller.abort();
   await expect(
@@ -423,7 +445,7 @@ it.each([{ userId: 2 }, { sessionId: 'new-session' }])(
       session: { ...session, ...changed },
     } satisfies AuthResult;
     client.setQueryData(nativeSessionQueryKey, current);
-    expect(handleQueryAuthenticationError(client, new RefreshedSessionRejectedError(session))).toBe(
+    expect(handleQueryAuthenticationError(client, new QuerySessionUnauthorizedError(session))).toBe(
       false,
     );
     expect(client.getQueryData(nativeSessionQueryKey)).toEqual(current);

@@ -9,9 +9,10 @@ import '@seed-design/css/recipes/app-screen.css';
 import '@yapp-plus/ui/styles';
 import './styles.css';
 import { ProgressCircle, VStack } from '@seed-design/react';
-import { Suspense } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Providers, createAppQueryClient } from '@/app/providers';
+import { Providers } from '@/app/providers';
 import { initializeAnalytics } from '@/app/analytics';
 import { AppErrorBoundary } from '@/app/app-error-boundary';
 import { NativeAuthSessionProvider } from '@/features/auth';
@@ -31,32 +32,32 @@ const initialContext = {
   platform: detectPlatform(),
   reducedMotion: getReducedMotionPreference(),
 };
-const queryClient = createAppQueryClient();
-const { Stack } = createStackflowApp({ reducedMotion: initialContext.reducedMotion, queryClient });
-
 function App() {
+  const queryClient = useQueryClient();
+  const [{ Stack }] = useState(() =>
+    createStackflowApp({ reducedMotion: initialContext.reducedMotion, queryClient }),
+  );
+
   return (
-    <Providers client={queryClient}>
-      <Suspense
-        fallback={
-          <>
-            <title>YAPP+</title>
-            <VStack minHeight="100dvh" align="center" justify="center">
-              <ProgressCircle.Root size="40" tone="neutral" aria-label="로그인 상태 확인 중">
-                <ProgressCircle.Track />
-                <ProgressCircle.Range />
-              </ProgressCircle.Root>
-            </VStack>
-          </>
-        }
-      >
-        <NativeAuthSessionProvider>
-          <TeamAttendancePhotoDraftProvider>
-            <Stack initialContext={initialContext} />
-          </TeamAttendancePhotoDraftProvider>
-        </NativeAuthSessionProvider>
-      </Suspense>
-    </Providers>
+    <Suspense
+      fallback={
+        <>
+          <title>YAPP+</title>
+          <VStack minHeight="100dvh" align="center" justify="center">
+            <ProgressCircle.Root size="40" tone="neutral" aria-label="로그인 상태 확인 중">
+              <ProgressCircle.Track />
+              <ProgressCircle.Range />
+            </ProgressCircle.Root>
+          </VStack>
+        </>
+      }
+    >
+      <NativeAuthSessionProvider>
+        <TeamAttendancePhotoDraftProvider>
+          <Stack initialContext={initialContext} />
+        </TeamAttendancePhotoDraftProvider>
+      </NativeAuthSessionProvider>
+    </Suspense>
   );
 }
 
@@ -64,6 +65,8 @@ configureApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 createRoot(root).render(
   <AppErrorBoundary>
-    <App />
+    <Providers>
+      <App />
+    </Providers>
   </AppErrorBoundary>,
 );

@@ -5,6 +5,7 @@ import { Grid, HStack, PullToRefresh, Skeleton, VStack, VisuallyHidden } from '@
 import {
   useQuery,
   useQueryClient,
+  useQueryErrorResetBoundary,
   useSuspenseQuery,
   type UseQueryResult,
 } from '@tanstack/react-query';
@@ -26,7 +27,7 @@ import {
   isMissingTeamPhotoProgress,
 } from '@/features/team-attendance';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
-import { useThrowQueryError } from '@/shared/lib/query-error-policy';
+import { isAuthenticationError } from '@/features/auth';
 import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
@@ -128,12 +129,29 @@ function GallerySkeleton() {
   );
 }
 
+/** 사진 열람이 거부되면 성공 캐시가 남아 있어도 모아보기 경계로 전달합니다. */
+function useThrowGalleryAccessError({
+  error,
+  isFetching,
+}: {
+  error: unknown;
+  isFetching: boolean;
+}) {
+  const { isReset } = useQueryErrorResetBoundary();
+  if (
+    !isFetching &&
+    !isReset() &&
+    (isAuthenticationError(error) || (error instanceof ApiError && error.status === 403))
+  ) {
+    throw error;
+  }
+}
+
 function Gallery({
   FeedLink,
   generation,
 }: Props & { generation: UseQueryResult<Find9Response, unknown> }) {
-  // 기수 구독은 새로고침과 공유하며 최초 일반 오류는 이 영역에서 재시도합니다.
-  useThrowQueryError({ error: generation.error, isFetching: generation.isFetching, data: null });
+  useThrowGalleryAccessError(generation);
   if (generation.isPending) {
     return <GallerySkeleton />;
   }
@@ -162,7 +180,7 @@ function Gallery({
 function Archive({ generationId, FeedLink }: Props & { generationId: number }) {
   const { apiOptions } = useTeamAttendanceGalleryAccess();
   const gallery = useSuspenseQuery(find8Options({ ...apiOptions, path: { generationId } }));
-  useThrowQueryError(gallery);
+  useThrowGalleryAccessError(gallery);
   const accessDenied =
     gallery.error instanceof ApiError && [401, 403].includes(gallery.error.status);
   const photos = gallery.error ? [] : gallery.data.sessions.flatMap((session) => session.photos);
