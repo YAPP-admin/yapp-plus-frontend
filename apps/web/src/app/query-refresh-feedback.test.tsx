@@ -34,7 +34,13 @@ function mount() {
   return client;
 }
 
-function observeFailure(client: QueryClient, key: string, status: number, cached = true) {
+function observeFailure(
+  client: QueryClient,
+  key: string,
+  status: number,
+  cached = true,
+  hideDataOnForbidden = false,
+) {
   const queryKey = [key, status];
   if (cached) {
     client.setQueryData(queryKey, '기존 데이터');
@@ -44,6 +50,7 @@ function observeFailure(client: QueryClient, key: string, status: number, cached
     queryFn: () => Promise.reject(new ApiError(status, undefined)),
     staleTime: Infinity,
     refetchOnMount: false,
+    meta: { hideDataOnForbidden },
   });
   const unsubscribe = observer.subscribe(() => {});
   return { observer, unsubscribe };
@@ -106,22 +113,32 @@ it('숨겨진 문서에서 재조회가 실패하면 스낵바를 표시하지 �
 });
 
 it.each([
-  [401, true],
-  [403, false],
-  [503, false],
-] as const)('스낵바 대상이 아닌 %i 실패는 안내하지 않는다 (캐시: %s)', async (status, cached) => {
-  const client = mount();
-  const { observer, unsubscribe } = observeFailure(client, 'excluded', status, cached);
+  [401, true, false],
+  [403, false, false],
+  [503, false, false],
+  [403, true, true],
+] as const)(
+  '스낵바 대상이 아닌 %i 실패는 안내하지 않는다 (캐시: %s)',
+  async (status, cached, hideDataOnForbidden) => {
+    const client = mount();
+    const { observer, unsubscribe } = observeFailure(
+      client,
+      'excluded',
+      status,
+      cached,
+      hideDataOnForbidden,
+    );
 
-  await act(async () => {
-    await observer.refetch();
-  });
+    await act(async () => {
+      await observer.refetch();
+    });
 
-  expect(observer.getCurrentResult().error).toMatchObject({ status });
-  expect(screen.queryByText(/새로고침하지 못했어요/)).not.toBeInTheDocument();
-  unsubscribe();
-  client.clear();
-});
+    expect(observer.getCurrentResult().error).toMatchObject({ status });
+    expect(screen.queryByText(/새로고침하지 못했어요/)).not.toBeInTheDocument();
+    unsubscribe();
+    client.clear();
+  },
+);
 
 it('기존 데이터가 있는 403 재조회 실패는 스낵바를 표시한다', async () => {
   const client = mount();

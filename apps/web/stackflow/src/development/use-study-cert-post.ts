@@ -5,12 +5,13 @@ import { readPostOptions } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 
-/** 잘못된 주소나 삭제된 글은 이전 데이터가 있어도 상세 오류 화면으로 넘깁니다. */
+/** 열람할 수 없는 글은 이전 데이터가 있어도 상세 오류 화면으로 넘깁니다. */
 export function useStudyCertPost(gatheringId: string, postId: string) {
   const { apiOptions } = useNativeAuthSession();
   const { isReset } = useQueryErrorResetBoundary();
   const query = useSuspenseQuery({
     ...readPostOptions({ ...apiOptions, path: { gatheringId, postId } }),
+    meta: { hideDataOnForbidden: true },
     gcTime: 0,
   });
   useThrowQueryError(query);
@@ -19,7 +20,7 @@ export function useStudyCertPost(gatheringId: string, postId: string) {
     !isReset() &&
     !query.isFetching &&
     error instanceof ApiError &&
-    [400, 404].includes(error.status)
+    [400, 403, 404].includes(error.status)
   ) {
     throw error;
   }
