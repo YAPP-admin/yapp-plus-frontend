@@ -4,7 +4,11 @@
   "jsPlugins": [
     { "name": "query", "specifier": "@tanstack/eslint-plugin-query" },
     { "name": "router", "specifier": "@tanstack/eslint-plugin-router" },
-    { "name": "testing-library", "specifier": "eslint-plugin-testing-library" }
+    { "name": "testing-library", "specifier": "eslint-plugin-testing-library" },
+    { "name": "react-naming", "specifier": "eslint-plugin-react-naming-convention" },
+    { "name": "react-x", "specifier": "eslint-plugin-react-x" },
+    { "name": "react-web-api", "specifier": "eslint-plugin-react-web-api" },
+    { "name": "no-unsanitized", "specifier": "eslint-plugin-no-unsanitized" }
   ],
   "options": {
     "typeAware": true,
@@ -31,6 +35,23 @@
     "**/node_modules/**"
   ],
   "overrides": [
+    {
+      "files": [
+        "apps/web/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/web/stackflow/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/admin/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "packages/ui/src/**/*.{js,jsx,ts,tsx,mjs,cjs}"
+      ],
+      "rules": {
+        "no-unsanitized/method": "error",
+        "no-unsanitized/property": "error",
+        "react-web-api/no-leaked-event-listener": "error",
+        "react-web-api/no-leaked-intersection-observer": "error",
+        "react-web-api/no-leaked-interval": "error",
+        "react-web-api/no-leaked-resize-observer": "error",
+        "react-web-api/no-leaked-timeout": "error"
+      }
+    },
     {
       "files": [
         "apps/web/**/*.{spec,test}.{js,jsx,ts,tsx}",
