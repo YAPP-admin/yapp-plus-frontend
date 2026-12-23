@@ -1,19 +1,24 @@
 /** 회식 목록의 상태 필터와 피그마 전용 탐색 모양을 렌더링합니다. */
 'use client';
 
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { IconCalendarFill } from '@karrotmarket/react-monochrome-icon';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { ActionButton, Badge, Text } from '@yapp-plus/ui';
-import { HStack, Tabs } from '@seed-design/react';
+import { PullToRefresh, HStack, Tabs } from '@seed-design/react';
 import { useContext, useState, type ReactNode } from 'react';
 import type { CommunityTab } from '@/app/navigation/tab';
 import { getDiningDeadline } from '../model/dining-model';
-import { infiniteQueryOptions, useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+} from '@tanstack/react-query';
 import { list7InfiniteOptions } from '@yapp-plus/api/generated';
 import { diningListSchema, useDiningAccess } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningQueryState } from './dining-query-state';
-import { ScreenActiveContext, useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import {
   calendarIcon,
@@ -116,6 +121,7 @@ export function DiningListPage({
 }
 
 function DiningListContent() {
+  const client = useQueryClient();
   const [filter, setFilter] = useState<ListFilter>('ALL');
   const { apiOptions } = useDiningAccess();
   const generated = list7InfiniteOptions({
@@ -132,14 +138,14 @@ function DiningListContent() {
       select: (data) => data.pages.flatMap((response) => diningListSchema.parse(response).items),
     }),
   );
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const items = query.data;
-  return (
+  const refresh = () => client.invalidateQueries({ queryKey: generated.queryKey, exact: true });
+  const content = (
     <section className={listContent} aria-label="뒤풀이 목록">
       <fieldset className={filterGroup}>
         <legend className={filterLegend}>뒤풀이 상태 필터</legend>
-        <ul className={filterList}>
+        <ul className={filterList} {...PullToRefresh.preventPull}>
           {LIST_FILTERS.map(({ value, label }) => (
             <li key={value}>
               <button
@@ -166,7 +172,7 @@ function DiningListContent() {
         <ActionButton
           type="button"
           variant="neutralWeak"
-          disabled={query.isFetchingNextPage}
+          disabled={query.isFetching}
           onClick={() => {
             void query.fetchNextPage();
           }}
@@ -176,6 +182,7 @@ function DiningListContent() {
       )}
     </section>
   );
+  return <ScreenPullToRefresh onRefresh={refresh}>{content}</ScreenPullToRefresh>;
 }
 
 function DiningCard({

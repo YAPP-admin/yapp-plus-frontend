@@ -1,4 +1,5 @@
 /** 회식 한 건의 송금 대상과 잔액을 조회합니다. 통합 목록 조회와 완료 날짜 복원은 별도 계약입니다. */
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { HStack, VStack, Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
 import { Suspense } from 'react';
@@ -51,7 +52,7 @@ function SettlementSendContent({ diningId }: { diningId: number }) {
   const send = useSettlementSend(diningId);
   useSettlementListExposure(send);
   const { settlementListQuery, payableSettlements, paymentSummary } = send;
-  return (
+  const content = (
     <VStack className={styles.body}>
       <VStack as="section" className={styles.section} aria-label="송금 요약">
         <Text textStyle="t5Medium" color="fg.neutralMuted">
@@ -91,12 +92,18 @@ function SettlementSendContent({ diningId }: { diningId: number }) {
       {settlementListQuery.hasNextPage && (
         <ActionButton
           loading={settlementListQuery.isFetchingNextPage}
+          disabled={settlementListQuery.isFetching}
           onClick={() => void settlementListQuery.fetchNextPage()}
         >
           정산 더 보기
         </ActionButton>
       )}
     </VStack>
+  );
+  return (
+    <ScreenPullToRefresh onRefresh={send.refresh} disabled={send.saving}>
+      {content}
+    </ScreenPullToRefresh>
   );
 }
 

@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { SettlementStatusPage } from './settlement-status-page';
@@ -66,6 +67,23 @@ it('서버 전체 요약과 미송금·완료 명단을 표시하고 키보드�
   expect(events).toEqual([
     { name: 'settlement_status_viewed', properties: { settlement_id: '5', paid_ratio: 19 / 31 } },
   ]);
+});
+
+it('현황을 당기면 선택한 납부 명단만 다시 조회한다', async () => {
+  const { user } = mount();
+  await screen.findByText('회원 12');
+  await user.click(screen.getByRole('tab', { name: '송금 완료 19' }));
+  await screen.findByText('회원 19');
+  const filters: (string | null)[] = [];
+  server.use(
+    http.get(`${apiBaseUrl}/api/afterparties/4/settlements/5/recipients`, ({ request }) => {
+      filters.push(new URL(request.url).searchParams.get('paymentStatus'));
+      return HttpResponse.json({ settlementId: 5, items: [], nextCursor: null });
+    }),
+  );
+  pullToRefresh(screen.getByText('120,000원 남았어요'));
+  expect(await screen.findByText('송금 완료한 사람이 없어요.')).toBeVisible();
+  expect(filters).toEqual(['PAID']);
 });
 
 it.each([

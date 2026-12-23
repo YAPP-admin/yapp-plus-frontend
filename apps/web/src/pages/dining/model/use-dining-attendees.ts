@@ -1,7 +1,6 @@
-/** 응답자가 여는 참석자 명단의 커서 조회와 화면 복귀·오류 정책을 연결합니다. */
+/** 응답자가 여는 참석자 명단의 커서 조회와 오류 정책을 연결합니다. */
 import { infiniteQueryOptions, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { attendeesInfiniteOptions } from '@yapp-plus/api/generated';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { useDiningAccess } from './dining-query';
 
@@ -22,7 +21,6 @@ export function useDiningAttendees(diningId: string) {
       }),
     }),
   );
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   return query;
 }
