@@ -1,6 +1,6 @@
 /** 실제 SEED 모달과 Overlay Kit으로 열기·콜백·페이지 수명을 검증합니다. */
-import { useState } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createContext, useContext, useState } from 'react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Dialog, Portal } from '@seed-design/react';
 import { seedThemeScript } from '@yapp-plus/ui/seed-theme';
@@ -83,15 +83,14 @@ function GenerationScopedLauncher() {
   );
 }
 
+const GenerationContext = createContext(33);
+
 function GenerationScopedHarness() {
-  const [generationId, setGenerationId] = useState(33);
+  const generationId = useContext(GenerationContext);
 
   return (
     <Providers>
       <SessionGenerationOverlayProvider generationId={generationId}>
-        <button type="button" onClick={() => setGenerationId(32)}>
-          기수 전환
-        </button>
         <GenerationScopedLauncher />
       </SessionGenerationOverlayProvider>
     </Providers>
@@ -145,8 +144,20 @@ async function setupGenerationScoped() {
     history: createMemoryHistory({ initialEntries: ['/sessions'] }),
   });
   await router.load();
-  render(<RouterProvider router={router} />);
-  return userEvent.setup();
+  const { rerender } = render(
+    <GenerationContext value={33}>
+      <RouterProvider router={router} />
+    </GenerationContext>,
+  );
+  return {
+    user: userEvent.setup(),
+    changeGeneration: (generationId: number) =>
+      rerender(
+        <GenerationContext value={generationId}>
+          <RouterProvider router={router} />
+        </GenerationContext>,
+      ),
+  };
 }
 
 it('모달이 Query·Router 컨텍스트를 공유하고 확인값을 콜백으로 전달한 뒤 제거된다', async () => {
@@ -219,12 +230,12 @@ it('검색 조건만 바뀌면 초안을 유지하고 pathname이 바뀌면 모�
 });
 
 it('세션 경로에서 기수를 전환하면 열린 모달을 제거한다', async () => {
-  const user = await setupGenerationScoped();
+  const { user, changeGeneration } = await setupGenerationScoped();
   await user.click(screen.getByRole('button', { name: '모달 열기' }));
   await user.type(await screen.findByLabelText('선택값'), '기수별 초안');
 
-  // 열린 모달은 배경을 inert 처리하므로 Provider 재생성만 검증하도록 상태 변경을 직접 전달한다.
-  fireEvent.click(screen.getByText('기수 전환'));
+  // 모달이 열린 동안 외부에서 바뀐 기수 값을 Provider에 전달합니다.
+  changeGeneration(32);
 
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });

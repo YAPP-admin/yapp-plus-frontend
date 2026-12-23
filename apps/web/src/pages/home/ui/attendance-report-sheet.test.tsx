@@ -211,6 +211,7 @@ it('저장한 복수 유형과 사유로 다시 열고 수정한 결과도 재�
   expect(reason).toHaveValue('개인 일정');
   await user.clear(reason);
   await user.type(reason, '병원 방문');
+  // oxlint-disable-next-line testing-library/prefer-user-event -- IME 조합 중 Enter 이벤트를 직접 재현합니다.
   expect(fireEvent.keyDown(reason, { key: 'Enter', isComposing: true })).toBe(false);
   await user.click(screen.getByRole('button', { name: '수정하기' }));
   await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(2));
@@ -259,6 +260,7 @@ it('제출한 보고를 먼저 확인하고 다시 보고하기에서 저장된 
 });
 
 it('보고 내용을 확인하고 닫으면 폼 이탈로 기록하지 않는다', async () => {
+  const user = userEvent.setup();
   server.use(
     http.get(`${reportUrl}/current-week`, () =>
       HttpResponse.json({
@@ -273,7 +275,7 @@ it('보고 내용을 확인하고 닫으면 폼 이탈로 기록하지 않는다
   const { capture } = setup({ initialStep: 'entry' });
   const dialog = await screen.findByRole('dialog', { name: '보고한 출결 사유예요' });
   dialog.style.transform = 'none';
-  await userEvent.keyboard('{Escape}');
+  await user.keyboard('{Escape}');
   expect(capture.mock.calls.map(([event]) => event)).toEqual([
     {
       name: 'attendance_report_reviewed',
@@ -283,10 +285,11 @@ it('보고 내용을 확인하고 닫으면 폼 이탈로 기록하지 않는다
 });
 
 it('신규 작성에서 유형 선택 전에 직접 닫으면 유형 단계 이탈만 추가한다', async () => {
+  const user = userEvent.setup();
   const { capture } = setup({ initialStep: 'entry' });
   await screen.findByRole('checkbox', { name: '지각' });
   screen.getByRole('dialog').style.transform = 'none';
-  await userEvent.keyboard('{Escape}');
+  await user.keyboard('{Escape}');
   expect(capture).toHaveBeenCalledTimes(2);
   expect(capture).toHaveBeenLastCalledWith({
     name: 'attendance_report_abandoned',
@@ -473,6 +476,7 @@ it('과거 보고에 사유나 시각이 없으면 안내만 표시한다', asyn
 });
 
 it('보고 조회 실패를 빈 폼으로 처리하지 않고 재시도로 복구한다', async () => {
+  const user = userEvent.setup();
   server.use(http.get(`${reportUrl}/current-week`, () => HttpResponse.json({}, { status: 400 })));
   const { capture, eventNames } = setup();
   expect(await screen.findByText('출결 보고 정보를 불러오지 못했어요')).toBeVisible();
@@ -490,9 +494,9 @@ it('보고 조회 실패를 빈 폼으로 처리하지 않고 재시도로 복�
     ),
   );
   screen.getByRole('dialog').style.transform = 'none';
-  await userEvent.click(screen.getByRole('button', { name: '보고 다시 확인' }));
+  await user.click(screen.getByRole('button', { name: '보고 다시 확인' }));
   expect(await screen.findByRole('checkbox', { name: '결석' })).toBeChecked();
-  await userEvent.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
   expect(screen.getByRole('textbox', { name: '사유' })).toHaveValue('');
   expect(screen.getByRole('button', { name: '수정하기' })).toBeVisible();
   expect(eventNames()).toEqual([
@@ -626,12 +630,11 @@ it('제출 중에는 시트를 닫지 않고 중복 제출을 막는다', async 
   const { eventNames } = setup({ onOpenChange });
   const user = await openReasonStep();
   await user.type(screen.getByRole('textbox', { name: '사유' }), '교통 지연');
-  fireEvent.click(screen.getByRole('button', { name: '제출하기' }));
+  await user.click(screen.getByRole('button', { name: '제출하기' }));
 
   await waitFor(() => expect(request).toHaveBeenCalledOnce());
   expect(screen.getByRole('button', { name: /제출하기/ })).toBeDisabled();
-  fireEvent.keyDown(document, { key: 'Escape' });
-  fireEvent.keyUp(document, { key: 'Escape' });
+  await user.keyboard('{Escape}');
   expect(onOpenChange).not.toHaveBeenCalled();
   expect(screen.getByRole('dialog')).toBeVisible();
 
@@ -663,6 +666,7 @@ it('세션 시작 정각부터는 보고 시트를 마감 상태로 표시한다
 it.each(['type', 'reason'] as const)(
   '조회 중 %s 단계 제목과 스켈레톤을 표시하고 닫기를 허용한다',
   async (initialStep) => {
+    const user = userEvent.setup();
     server.use(
       http.get(weekUrl, async () => {
         await delay('infinite');
@@ -682,7 +686,7 @@ it.each(['type', 'reason'] as const)(
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     screen.getByRole('dialog').style.transform = 'none';
-    await userEvent.keyboard('{Escape}');
+    await user.keyboard('{Escape}');
     expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(false);
     expect(capture).not.toHaveBeenCalled();
   },

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import type { CompleteSignupInput } from '@yapp-plus/app-bridge';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -76,16 +76,15 @@ function renderSignupPage() {
   return events;
 }
 
-async function goToPhoneStep() {
-  fireEvent.change(screen.getByRole('textbox', { name: '이름을 입력해 주세요' }), {
-    target: { value: '김야뿌' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+async function goToPhoneStep(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByRole('textbox', { name: '이름을 입력해 주세요' }), '김야뿌');
+  await user.click(screen.getByRole('button', { name: '다음' }));
   return waitFor(() => screen.getByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' }));
 }
 
 describe('SignupPage', () => {
   it('서버의 휴대폰 오류를 입력에 연결하고 수정하면 해제한다', async () => {
+    const user = userEvent.setup();
     auth.useNativeAuthSession.mockReturnValue({ isNative: true, phase: 'SIGNED_OUT' });
     auth.signupMutate.mockImplementation(() =>
       auth.state.callbacks.onFailure?.({
@@ -96,18 +95,20 @@ describe('SignupPage', () => {
       }),
     );
     const events = renderSignupPage();
-    const phone = await goToPhoneStep();
-    fireEvent.change(phone, { target: { value: '010' } });
-    fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    const phone = await goToPhoneStep(user);
+    await user.type(phone, '010');
+    await user.click(screen.getByRole('button', { name: '다음' }));
     await waitFor(() => expect(phone).toHaveAttribute('aria-invalid', 'true'));
     expect(phone).toHaveAccessibleDescription('휴대폰 번호 형식을 확인해 주세요.');
     expect(events).toEqual([{ name: 'signup_step_completed', properties: { step: 'name' } }]);
-    fireEvent.change(phone, { target: { value: '010-1234-5678' } });
+    await user.clear(phone);
+    await user.type(phone, '010-1234-5678');
     expect(phone).not.toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByText('휴대폰 번호 형식을 확인해 주세요.')).not.toBeInTheDocument();
   });
 
   it('이름과 휴대폰 오류가 함께 오면 이름부터 수정하고 휴대폰 오류를 보존한다', async () => {
+    const user = userEvent.setup();
     auth.useNativeAuthSession.mockReturnValue({ isNative: true, phase: 'SIGNED_OUT' });
     auth.signupMutate.mockImplementation(() =>
       auth.state.callbacks.onFailure?.({
@@ -121,14 +122,15 @@ describe('SignupPage', () => {
       }),
     );
     const events = renderSignupPage();
-    const phone = await goToPhoneStep();
-    fireEvent.change(phone, { target: { value: '010-1234-5678' } });
-    fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    const phone = await goToPhoneStep(user);
+    await user.type(phone, '010-1234-5678');
+    await user.click(screen.getByRole('button', { name: '다음' }));
     const name = await screen.findByRole('textbox', { name: '이름을 입력해 주세요' });
     expect(name).toHaveAccessibleDescription('이름이 너무 길어요.');
     expect(name).toHaveFocus();
-    fireEvent.change(name, { target: { value: '수정 이름' } });
-    fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    await user.clear(name);
+    await user.type(name, '수정 이름');
+    await user.click(screen.getByRole('button', { name: '다음' }));
     await waitFor(() =>
       expect(
         screen.getByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' }),
@@ -154,35 +156,39 @@ describe('SignupPage', () => {
   });
 
   it('이름을 입력해야 다음 버튼을 누를 수 있다', async () => {
+    const user = userEvent.setup();
     const events = renderSignupPage();
     const input = screen.getByRole('textbox', { name: '이름을 입력해 주세요' });
     const next = screen.getByRole('button', { name: '다음' });
 
     expect(next).toBeDisabled();
 
-    fireEvent.change(input, { target: { value: '   ' } });
+    await user.type(input, '   ');
     expect(next).toBeDisabled();
 
-    await userEvent.type(input, '{Enter}');
+    await user.type(input, '{Enter}');
     expect(events).toEqual([]);
-    fireEvent.change(input, { target: { value: '김야뿌' } });
+    await user.clear(input);
+    await user.type(input, '김야뿌');
     expect(next).toBeEnabled();
   });
 
-  it('가입 요청 중에는 진행 상태를 표시하고 다음 제출을 막는다', () => {
+  it('가입 요청 중에는 진행 상태를 표시하고 다음 제출을 막는다', async () => {
+    const user = userEvent.setup();
     auth.useNativeAuthSession.mockReturnValue({ isNative: true, phase: 'SIGNED_OUT' });
     auth.state.pending = true;
     renderSignupPage();
     const input = screen.getByRole('textbox', { name: '이름을 입력해 주세요' });
-    fireEvent.change(input, { target: { value: '김야뿌' } });
+    await user.type(input, '김야뿌');
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /다음/ })).toBeDisabled();
   });
 
   it('이름 다음에 휴대폰 번호 입력 단계를 표시한다', async () => {
+    const user = userEvent.setup();
     renderSignupPage();
-    const phone = await goToPhoneStep();
+    const phone = await goToPhoneStep(user);
 
     expect(
       screen.getByRole('heading', { level: 1, name: '휴대폰 번호를 입력해 주세요' }),
@@ -191,32 +197,34 @@ describe('SignupPage', () => {
     expect(phone).toHaveAttribute('type', 'tel');
     expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
 
-    fireEvent.change(phone, { target: { value: '010-1234-5678' } });
+    await user.type(phone, '010-1234-5678');
     expect(screen.getByRole('button', { name: '다음' })).toBeEnabled();
   });
 
   it('휴대폰 번호를 입력하고 다음을 누르면 승인 대기 화면으로 이동한다', async () => {
+    const user = userEvent.setup();
     const events = renderSignupPage();
-    const phone = await goToPhoneStep();
+    const phone = await goToPhoneStep(user);
     expect(flow.push).not.toHaveBeenCalled();
 
-    fireEvent.change(phone, { target: { value: '010-1234-5678' } });
-    fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    await user.type(phone, '010-1234-5678');
+    await user.click(screen.getByRole('button', { name: '다음' }));
     await waitFor(() => expect(flow.push).toHaveBeenCalledWith('SignupStatus', {}));
     expect(events).toEqual([{ name: 'signup_step_completed', properties: { step: 'name' } }]);
   });
 
   it('native 가입 요청을 전달하고 성공하면 완료 화면으로 이동한다', async () => {
+    const user = userEvent.setup();
     auth.useNativeAuthSession.mockReturnValue({
       isNative: true,
       phase: 'SIGNED_OUT',
     });
     auth.signupMutate.mockImplementation(() => auth.state.callbacks.onSignedIn?.());
     renderSignupPage();
-    const phone = await goToPhoneStep();
+    const phone = await goToPhoneStep(user);
 
-    fireEvent.change(phone, { target: { value: '010-1234-5678' } });
-    fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    await user.type(phone, '010-1234-5678');
+    await user.click(screen.getByRole('button', { name: '다음' }));
 
     await waitFor(() => expect(flow.replace).toHaveBeenCalledWith('SignupComplete', {}));
     await waitFor(() =>

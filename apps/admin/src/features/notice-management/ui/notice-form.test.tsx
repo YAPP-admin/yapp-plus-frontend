@@ -1,5 +1,5 @@
 /** 공통 폼의 대상 선택·조건부 필드·정규화 결과를 사용자 입력으로 검증한다. */
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type { NoticeFormContent } from '../model/notice-form';
@@ -43,11 +43,9 @@ async function setup() {
 }
 
 /** 브라우저의 날짜·시각 선택 결과를 입력 이벤트로 전달한다. */
-function enterDeadline() {
-  fireEvent.change(screen.getByLabelText('마감 날짜'), {
-    target: { value: '2020-01-01' },
-  });
-  fireEvent.change(screen.getByLabelText('마감 시각'), { target: { value: '09:30' } });
+async function enterDeadline(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('마감 날짜'), '2020-01-01');
+  await user.type(screen.getByLabelText('마감 시각'), '09:30');
 }
 
 it.each(['전체 사용자', '활동회원', '정회원', '수료회원'])(
@@ -94,7 +92,7 @@ it('제출 전체·직군은 배타적이며 빈 선택은 거절한다', async 
   await user.click(screen.getByRole('radio', { name: '과제' }));
   const all = screen.getByRole('checkbox', { name: '활동회원 전체' });
   expect(all).toBeChecked();
-  enterDeadline();
+  await enterDeadline(user);
   await user.click(screen.getByRole('checkbox', { name: 'Web' }));
   await user.click(screen.getByRole('checkbox', { name: 'Design' }));
   expect(all).not.toBeChecked();
@@ -125,9 +123,7 @@ it('마감 날짜와 시각을 각각 요구한다', async () => {
   await user.click(screen.getByRole('button', { name: '입력 확인' }));
   expect(screen.getAllByRole('alert')).toHaveLength(4);
   expect(onSubmit).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('마감 날짜'), {
-    target: { value: '2020-01-01' },
-  });
+  await user.type(screen.getByLabelText('마감 날짜'), '2020-01-01');
   await user.click(screen.getByRole('button', { name: '입력 확인' }));
   expect(screen.getAllByRole('alert')).toHaveLength(3);
 });
@@ -135,7 +131,7 @@ it('마감 날짜와 시각을 각각 요구한다', async () => {
 it.each(['제출 방법', '제출 주소'])('%s만 입력하면 나머지도 요구한다', async (label) => {
   const { user, onSubmit } = await setup();
   await user.click(screen.getByRole('radio', { name: '과제' }));
-  enterDeadline();
+  await enterDeadline(user);
   await user.type(screen.getByLabelText(label), '임의 입력');
   await user.click(screen.getByRole('button', { name: '입력 확인' }));
   expect(onSubmit).not.toHaveBeenCalled();
@@ -168,7 +164,7 @@ it('일반 종류로 전환하면 제출 데이터와 오류를 제거한다', a
 it('제출 방법과 주소를 모두 필수로 입력한다', async () => {
   const { user, onSubmit } = await setup();
   await user.click(screen.getByRole('radio', { name: '과제' }));
-  enterDeadline();
+  await enterDeadline(user);
 
   expect(screen.getByLabelText('제출 방법')).toBeRequired();
   expect(screen.getByLabelText('제출 주소')).toBeRequired();

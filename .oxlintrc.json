@@ -11,7 +11,7 @@
     "reportUnusedDisableDirectives": "error"
   },
   "settings": {
-    "testing-library/utils-module": "off"
+    "testing-library/utils-module": "@testing-library/react"
   },
   "ignorePatterns": [
     ".agents/**",
@@ -48,7 +48,9 @@
         "testing-library/no-render-in-lifecycle": "error",
         "testing-library/no-wait-for-side-effects": "error",
         "testing-library/no-wait-for-snapshot": "error",
-        "testing-library/prefer-find-by": "error"
+        "testing-library/prefer-find-by": "error",
+        "testing-library/prefer-user-event": "error",
+        "testing-library/prefer-user-event-setup": "error"
       }
     },
     {

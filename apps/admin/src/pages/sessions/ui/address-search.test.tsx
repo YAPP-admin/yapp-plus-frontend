@@ -92,6 +92,8 @@ function setup() {
 }
 /** 검색창 입력으로 자동 조회를 실행합니다. */
 function submit(keyword = '세종대로') {
+  // 검색 요청의 순서와 횟수를 검증하므로 입력 결과를 한 번에 전달합니다.
+  // oxlint-disable-next-line testing-library/prefer-user-event
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: keyword } });
 }
 beforeEach(() => {
@@ -104,25 +106,28 @@ afterEach(() => {
 });
 
 it('빈 입력에서는 조회하지 않고 입력하면 자동 검색한다', async () => {
-  const { onSubmit } = setup();
+  const { user, onSubmit } = setup();
   expect(search).not.toHaveBeenCalled();
   submit('  세종대로  ');
   await screen.findByRole('list');
   expect(search).toHaveBeenCalledWith({ keyword: '세종대로', page: 1, approvalKey: 'test-key=' });
   const searchbox = screen.getByRole('searchbox');
-  fireEvent.keyDown(searchbox, { key: 'Enter' });
+  await user.click(searchbox);
+  await user.keyboard('{Enter}');
   const composingEvent = createEvent.keyDown(searchbox, { key: 'Enter', isComposing: true });
+  // 조합 중 Enter 이벤트의 기본 동작을 직접 확인합니다.
+  // oxlint-disable-next-line testing-library/prefer-user-event
   fireEvent(searchbox, composingEvent);
   expect(composingEvent.defaultPrevented).toBe(false);
   expect(onSubmit).not.toHaveBeenCalled();
   expect(search).toHaveBeenCalledTimes(1);
 });
 it('페이지 이동 후 검색어를 바꾸면 1페이지부터 조회한다', async () => {
-  setup();
+  const { user } = setup();
   submit();
   await screen.findByRole('button', { name: '다음' });
   search.mockResolvedValueOnce(result(2));
-  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
   await waitFor(() =>
     expect(search.mock.calls[1]?.[0]).toMatchObject({ keyword: '세종대로', page: 2 }),
   );
@@ -165,14 +170,14 @@ it('실패한 페이지의 결과를 숨기고 재시도 중 오류 안내를 �
   await user.click(await screen.findByRole('button', { name: /세종대로 110/ }));
   await screen.findByRole('button', { name: '다음' });
   search.mockRejectedValueOnce(new Error('secret-url?confmKey=secret'));
-  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+  await user.click(screen.getByRole('button', { name: '다음' }));
   await screen.findByRole('alert');
   expect(screen.queryByRole('list')).not.toBeInTheDocument();
   expect(screen.getByText(address.roadAddress)).toBeVisible();
   expect(screen.queryByText(/secret/)).not.toBeInTheDocument();
   const pending = deferred();
   search.mockReturnValueOnce(pending.promise);
-  fireEvent.click(screen.getByRole('button', { name: '다시 검색' }));
+  await user.click(screen.getByRole('button', { name: '다시 검색' }));
   await screen.findByText('주소를 검색하고 있습니다.');
   expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true');
   expect(screen.getByRole('button', { name: /세종대로 110/ })).toBeDisabled();

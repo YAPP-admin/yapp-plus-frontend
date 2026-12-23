@@ -851,8 +851,11 @@ describe('회원 목록 URL 상태', () => {
     const input = await screen.findByRole('searchbox');
     await user.click(input);
     fireEvent.compositionStart(input);
+    // 조합 도중 부분 입력 상태를 직접 전달해 URL 동기화를 검증합니다.
+    // oxlint-disable-next-line testing-library/prefer-user-event
     fireEvent.change(input, { target: { value: 'ㅎ' } });
     await waitFor(() => expect(router.state.location.search).toEqual({ q: 'ㅎ' }));
+    // oxlint-disable-next-line testing-library/prefer-user-event
     fireEvent.change(input, { target: { value: '회원' } });
     fireEvent.compositionEnd(input);
     await waitFor(() => expect(input).toHaveValue('회원'));

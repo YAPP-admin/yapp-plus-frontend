@@ -149,8 +149,10 @@ function setup(
   );
   return { user: userEvent.setup(), save, close, client };
 }
-function fill(label: string, value: string) {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+async function fill(user: ReturnType<typeof userEvent.setup>, label: string, value: string) {
+  const input = screen.getByLabelText(label);
+  await user.clear(input);
+  await user.type(input, value);
 }
 beforeEach(() => {
   vi.stubEnv('SSR', false);
@@ -167,7 +169,7 @@ it('수정 좌표는 재조회 없이 복원하고 조정한 좌표와 공백 �
   expect(screen.getByText('37, 127')).toBeInTheDocument();
   expect(lookup).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: '마커 조정' }));
-  fill('상세주소 (선택)', '  교육장 4층  ');
+  await fill(user, '상세주소 (선택)', '  교육장 4층  ');
   await user.click(screen.getByRole('button', { name: '저장' }));
   expect(save).toHaveBeenCalledWith({
     ...initial,
@@ -176,7 +178,7 @@ it('수정 좌표는 재조회 없이 복원하고 조정한 좌표와 공백 �
 });
 it('저장 좌표 복원·초기 복귀는 편집한 상세주소를 덮어쓰지 않는다', async () => {
   const { user, save } = setup(initial);
-  fill('상세주소 (선택)', '  새 상세주소  ');
+  await fill(user, '상세주소 (선택)', '  새 상세주소  ');
   await user.click(screen.getByRole('button', { name: '저장' }));
   expect(save).toHaveBeenLastCalledWith({
     ...initial,
@@ -217,16 +219,16 @@ it('제출 시 필수 입력과 종료 시간을 검증하고 이후 변경 시 
   expect(save).not.toHaveBeenCalled();
   expect(screen.getByText('세션명을 입력하세요.')).toBeInTheDocument();
   expect(screen.getByText('주소를 선택하고 좌표 조회를 완료해 주세요.')).toBeInTheDocument();
-  fill('세션명', '  새 세션  ');
+  await fill(user, '세션명', '  새 세션  ');
   expect(screen.queryByText('세션명을 입력하세요.')).not.toBeInTheDocument();
-  fill('세션 시작일 (한국 시간)', '2020-01-01');
-  fill('세션 종료일 (한국 시간)', '2020-01-01');
-  fill('시작 시간', '14:00');
-  fill('종료 시간', '13:00');
+  await fill(user, '세션 시작일 (한국 시간)', '2020-01-01');
+  await fill(user, '세션 종료일 (한국 시간)', '2020-01-01');
+  await fill(user, '시작 시간', '14:00');
+  await fill(user, '종료 시간', '13:00');
   await user.click(screen.getByRole('radio', { name: '팀 세션' }));
   await user.click(screen.getByRole('button', { name: '저장' }));
   expect(screen.getByText('종료 시간은 시작 시간보다 늦어야 합니다.')).toBeInTheDocument();
-  fill('종료 시간', '15:00');
+  await fill(user, '종료 시간', '15:00');
   await user.click(screen.getByRole('button', { name: '저장' }));
   expect(save).toHaveBeenCalledWith({
     name: '새 세션',
@@ -272,6 +274,12 @@ it('도로명주소와 상세주소는 각각 255자까지만 허용한다', () 
       location: { ...values.location, roadAddress: '도'.repeat(256) },
     }).success,
   ).toBe(false);
+  expect(
+    parseSessionForm({
+      ...values,
+      location: { ...values.location, detailAddress: '상'.repeat(256) },
+    }).success,
+  ).toBe(false);
 });
 it('주소 변경 시 상세주소와 좌표를 비우고 늦은 이전 응답은 무시한다', async () => {
   const old = Promise.withResolvers<Awaited<ReturnType<typeof lookupCoordinates>>>();
@@ -309,17 +317,21 @@ it('상세주소는 최대 255자로 제한한다', async () => {
   const { user, save } = setup(initial);
   const detailAddress = screen.getByLabelText('상세주소 (선택)');
   expect(detailAddress).toHaveAttribute('maxlength', '255');
-  fill('상세주소 (선택)', '가'.repeat(256));
+  await user.clear(detailAddress);
+  await user.type(detailAddress, '가'.repeat(256));
+  expect(detailAddress).toHaveValue('가'.repeat(255));
   await user.click(screen.getByRole('button', { name: '저장' }));
-  expect(save).not.toHaveBeenCalled();
-  expect(screen.getByText('상세주소는 255자 이하여야 합니다.')).toBeInTheDocument();
+  expect(save).toHaveBeenCalledWith({
+    ...initial,
+    location: { ...initial.location, detailAddress: '가'.repeat(255) },
+  });
 });
 it('좌표 실패 후 상세주소를 보존하며 재시도하고 같은 주소 재선택은 조정값을 보존한다', async () => {
   lookup.mockRejectedValueOnce(new Error('secret'));
   const { user, save } = setup(initial);
   await user.click(screen.getByRole('button', { name: '주소 A' }));
   await screen.findByText('좌표를 조회하지 못했습니다.');
-  fill('상세주소 (선택)', '재시도할 장소');
+  await fill(user, '상세주소 (선택)', '재시도할 장소');
   await user.click(screen.getByRole('button', { name: '저장' }));
   expect(save).not.toHaveBeenCalled();
   expect(screen.queryByText('secret')).not.toBeInTheDocument();
@@ -336,7 +348,7 @@ it('조회 중에도 팀 세션을 저장하고 정규 세션 복귀 시 완료�
   lookup.mockReturnValueOnce(pending.promise);
   const { user, save } = setup(initial);
   await user.click(screen.getByRole('button', { name: '주소 A' }));
-  fill('상세주소 (선택)', '남길 초안');
+  await fill(user, '상세주소 (선택)', '남길 초안');
   await user.click(screen.getByRole('radio', { name: '팀 세션' }));
   await user.click(screen.getByRole('button', { name: '저장' }));
   expect(save).toHaveBeenLastCalledWith({
@@ -392,7 +404,7 @@ it.each(['취소', '닫기', 'Escape'])(
   '%s 후 다시 열면 초안을 버리고 저장값을 복원한다',
   async (action) => {
     const { user, close } = setup(initial);
-    fill('세션명', '버릴 초안');
+    await fill(user, '세션명', '버릴 초안');
     if (action === 'Escape') {
       await user.keyboard('{Escape}');
     } else {
@@ -448,7 +460,7 @@ it('같은 도로명주소의 다른 건물을 선택하면 상세주소와 조�
   const { user } = setup(initial);
   await user.click(screen.getByRole('button', { name: '주소 A' }));
   await screen.findByText('38, 129');
-  fill('상세주소 (선택)', '이전 건물 3층');
+  await fill(user, '상세주소 (선택)', '이전 건물 3층');
   await user.click(screen.getByRole('button', { name: '마커 조정' }));
   lookup.mockResolvedValueOnce({ status: 'success', data: { latitude: 35, longitude: 128 } });
   await user.click(screen.getByRole('button', { name: '같은 주소의 다른 건물' }));
@@ -520,7 +532,7 @@ it.each(['성공', '실패'])(
     const { user } = setup(initial);
     await user.click(screen.getByRole('button', { name: '주소 A' }));
     await screen.findByText(outcome === '성공' ? '38, 129' : '좌표를 조회하지 못했습니다.');
-    fill('상세주소 (선택)', '비울 상세주소');
+    await fill(user, '상세주소 (선택)', '비울 상세주소');
     await user.click(screen.getByRole('button', { name: '장소 해제' }));
     expect(screen.getByLabelText('상세주소 (선택)')).toHaveValue('');
     expect(screen.getByLabelText('세션명')).toHaveValue(initial.name);

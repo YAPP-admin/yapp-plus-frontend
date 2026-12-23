@@ -117,6 +117,7 @@ it('갱신된 상세에 응답 상태가 생기면 명단 조회가 한 번 시�
 });
 
 it('조회 실패 시 재시도로 상세 정보를 복구한다', async () => {
+  const user = userEvent.setup();
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/42`, () => new HttpResponse(null, { status: 503 })),
   );
@@ -128,7 +129,7 @@ it('조회 실패 시 재시도로 상세 정보를 복구한다', async () => {
       HttpResponse.json({ ...item, content: '안내', response: 'UNANSWERED', attendingCount: null }),
     ),
   );
-  await userEvent.click(retry);
+  await user.click(retry);
   expect(await screen.findByRole('heading', { name: '서버 회식' })).toBeVisible();
   expect(screen.queryByText(/참석 \d+명/)).not.toBeInTheDocument();
   expect(events.map((event) => event.name)).toEqual(['dining_viewed']);
@@ -165,6 +166,7 @@ it('조사 상태 재조회는 노출을 추가하지 않고 전면 복귀 시 �
 });
 
 it('목록 조회 실패 중에도 커뮤니티 헤더를 유지하고 재시도로 목록을 복구한다', async () => {
+  const user = userEvent.setup();
   const path = `${apiBaseUrl}/api/afterparties`;
   server.use(http.get(path, () => new HttpResponse(null, { status: 503 })));
   mount(<CommunityPage />);
@@ -175,12 +177,13 @@ it('목록 조회 실패 중에도 커뮤니티 헤더를 유지하고 재시도
   expect(screen.getByRole('heading', { name: '커뮤니티' })).toBeVisible();
   expect(screen.getByRole('tablist', { name: '커뮤니티 메뉴' })).toBeVisible();
   server.use(http.get(path, () => HttpResponse.json({ items: [item], nextCursor: null })));
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('heading', { name: '서버 회식' })).toBeVisible();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('목록 다음 페이지와 상태 필터를 서버에 전달한다', async () => {
+  const user = userEvent.setup();
   const requests: string[] = [];
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties`, ({ request }) => {
@@ -198,15 +201,16 @@ it('목록 다음 페이지와 상태 필터를 서버에 전달한다', async (
   );
   mount(<CommunityPage />);
   expect(await screen.findByText('7명 참여')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: '더 보기' }));
+  await user.click(screen.getByRole('button', { name: '더 보기' }));
   expect(await screen.findByText('다음 회식')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: '투표 마감' }));
+  await user.click(screen.getByRole('button', { name: '투표 마감' }));
   expect(await screen.findByText('초대된 뒤풀이가 없어요.')).toBeVisible();
   expect(requests.some((query) => query.includes('cursor=next'))).toBe(true);
   expect(requests.some((query) => query.includes('filter=CLOSED'))).toBe(true);
 });
 
 it('빈 목록을 당기면 선택한 뒤풀이 필터만 다시 조회한다', async () => {
+  const user = userEvent.setup();
   const filters: (string | null)[] = [];
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties`, ({ request }) => {
@@ -215,7 +219,7 @@ it('빈 목록을 당기면 선택한 뒤풀이 필터만 다시 조회한다', 
     }),
   );
   mount(<CommunityPage />);
-  await userEvent.click(await screen.findByRole('button', { name: '진행 중' }));
+  await user.click(await screen.findByRole('button', { name: '진행 중' }));
   await screen.findByRole('button', { name: '진행 중', pressed: true });
   pullToRefresh(screen.getByText('초대된 뒤풀이가 없어요.'));
   expect(await screen.findByText('서버 회식')).toBeVisible();
@@ -234,6 +238,7 @@ it('개발 기본 모킹으로 목록과 상세를 조회한다', async () => {
 it.each(['목록', '상세'] as const)(
   '%s 지연 조회는 전용 스켈레톤을 표시하고 상세 뒤로가기는 유지한다',
   async (view) => {
+    const user = userEvent.setup();
     const detail = view === '상세';
     let finish: (() => void) | undefined;
     const pending = new Promise<void>((resolve) => {
@@ -258,7 +263,7 @@ it.each(['목록', '상세'] as const)(
     expect(within(loading).queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryAllByRole('button', { name: '뒤로가기' })).toHaveLength(detail ? 1 : 0);
     if (detail) {
-      await userEvent.click(screen.getByRole('button', { name: '뒤로가기' }));
+      await user.click(screen.getByRole('button', { name: '뒤로가기' }));
     }
     expect(goBack).toHaveBeenCalledTimes(detail ? 1 : 0);
     await act(async () => {
@@ -307,6 +312,7 @@ it('조사 마감 직후 상세에서 정산 작성을 제공한다', async () =
 });
 
 it('정산이 열린 상세에서 최초 정산 목록 오류는 페이지 경계로 전달되고 다시 시도할 수 있다', async () => {
+  const user = userEvent.setup();
   const settlements = vi
     .fn<() => Response>()
     .mockReturnValueOnce(new HttpResponse(null, { status: 503 }))
@@ -317,7 +323,7 @@ it('정산이 열린 상세에서 최초 정산 목록 오류는 페이지 경�
 
   expect(await screen.findByText('뒤풀이 정보를 불러오지 못했어요.')).toBeVisible();
   expect(screen.queryByRole('link', { name: '정산 추가하기' })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('link', { name: '정산 추가하기' })).toBeVisible();
   expect(settlements).toHaveBeenCalledTimes(2);
 });
@@ -379,6 +385,7 @@ it.each([1, 3])(
 it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
   '미응답 상세에서 %s를 저장하고 재진입하면 결과를 조회한다',
   async (choice) => {
+    const user = userEvent.setup();
     let response = 'UNANSWERED';
     const save = vi.fn<({ request }: { request: Request }) => Promise<Response>>(
       async ({ request }) => {
@@ -408,11 +415,9 @@ it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
     );
     const view = mount(<DiningDetailPage diningId="42" />);
     expect(await screen.findByRole('button', { name: '제출하기' })).toBeDisabled();
-    await userEvent.click(
-      screen.getByRole('radio', { name: choice === 'ATTENDING' ? '참석' : '불참' }),
-    );
+    await user.click(screen.getByRole('radio', { name: choice === 'ATTENDING' ? '참석' : '불참' }));
     expect(save).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: '제출하기' }));
+    await user.click(screen.getByRole('button', { name: '제출하기' }));
     expect(
       await screen.findByText(`${choice === 'ATTENDING' ? '참석' : '불참'}으로 제출했어요`),
     ).toBeVisible();
@@ -428,6 +433,7 @@ it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
 it.each([503, 409])(
   '제출 중 중복 요청을 막고 %i 응답은 선택 보존 또는 마감으로 처리한다',
   async (status) => {
+    const user = userEvent.setup();
     let finish: (() => void) | undefined;
     const pending = new Promise<void>((resolve) => {
       finish = resolve;
@@ -452,8 +458,8 @@ it.each([503, 409])(
     );
     mount(<DiningDetailPage diningId="42" />);
     const submit = await screen.findByRole('button', { name: '제출하기' });
-    await userEvent.click(screen.getByRole('radio', { name: '참석' }));
-    await userEvent.dblClick(submit);
+    await user.click(screen.getByRole('radio', { name: '참석' }));
+    await user.dblClick(submit);
     expect(submit).toBeDisabled();
     await act(async () => {
       finish?.();
@@ -473,6 +479,7 @@ it.each([503, 409])(
 );
 
 it('저장 후 일반 재조회 실패는 기존 화면과 제출 성공을 유지한다', async () => {
+  const user = userEvent.setup();
   let saved = false;
   const deadline = new Date(Date.now() + 60_000).toISOString();
   const save = vi.fn<() => Response>(() => {
@@ -495,8 +502,8 @@ it('저장 후 일반 재조회 실패는 기존 화면과 제출 성공을 유�
     http.put(`${apiBaseUrl}/api/afterparties/42/response`, save),
   );
   mount(<DiningDetailPage diningId="42" />);
-  await userEvent.click(await screen.findByRole('radio', { name: '참석' }));
-  await userEvent.click(screen.getByRole('button', { name: '제출하기' }));
+  await user.click(await screen.findByRole('radio', { name: '참석' }));
+  await user.click(screen.getByRole('button', { name: '제출하기' }));
   expect(await screen.findByText('참석으로 제출했어요')).toBeVisible();
   expect(screen.getByRole('heading', { name: '서버 회식' })).toBeVisible();
   expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
@@ -562,26 +569,28 @@ it('정산자와 납부 대상은 역할별 API와 링크를 사용한다', asyn
 });
 
 it('모임 직접 진입은 목록을 조회하지 않고 탭 전환 후 필터를 보존한다', async () => {
+  const user = userEvent.setup();
   const requests = vi.fn<() => Response>(() => HttpResponse.json({ items: [], nextCursor: null }));
   server.use(http.get(`${apiBaseUrl}/api/afterparties`, requests));
   mount(<CommunityPage initialTab="moim" />);
   expect(screen.getByText('아직 준비 중이에요')).toBeVisible();
   expect(requests).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole('tab', { name: '뒤풀이' }));
+  await user.click(screen.getByRole('tab', { name: '뒤풀이' }));
   await screen.findByRole('button', { name: '투표 마감' });
-  await userEvent.click(screen.getByRole('button', { name: '투표 마감' }));
-  await userEvent.click(screen.getByRole('tab', { name: '모임' }));
-  await userEvent.click(screen.getByRole('tab', { name: '뒤풀이' }));
+  await user.click(screen.getByRole('button', { name: '투표 마감' }));
+  await user.click(screen.getByRole('tab', { name: '모임' }));
+  await user.click(screen.getByRole('tab', { name: '뒤풀이' }));
   expect(screen.getByRole('button', { name: '투표 마감' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 it('뒤풀이 조회 오류가 있어도 모임 안내로 전환한다', async () => {
+  const user = userEvent.setup();
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties`, () => new HttpResponse(null, { status: 503 })),
   );
   mount(<CommunityPage />);
   await screen.findByRole('heading', { name: '뒤풀이 정보를 불러오지 못했어요.' });
-  await userEvent.click(screen.getByRole('tab', { name: '모임' }));
+  await user.click(screen.getByRole('tab', { name: '모임' }));
   expect(screen.getByText('아직 준비 중이에요')).toBeVisible();
 });
 
@@ -633,6 +642,7 @@ it('투표 중 정산이 없으면 참석 여부만 표시한다', async () => {
 });
 
 it('투표 중 정산 목록이 로딩되어도 참석 응답을 먼저 입력할 수 있다', async () => {
+  const user = userEvent.setup();
   let releaseSettlements: (() => void) | undefined;
   const settlementsReady = new Promise<void>((resolve) => {
     releaseSettlements = resolve;
@@ -645,7 +655,7 @@ it('투표 중 정산 목록이 로딩되어도 참석 응답을 먼저 입력�
   );
   const { client } = mount(<DiningDetailPage diningId="1" />);
   try {
-    await userEvent.click(await screen.findByRole('radio', { name: '참석' }));
+    await user.click(await screen.findByRole('radio', { name: '참석' }));
     expect(screen.getByRole('button', { name: '제출하기' })).toBeEnabled();
     expect(client.isFetching()).toBe(1);
   } finally {
@@ -656,6 +666,7 @@ it('투표 중 정산 목록이 로딩되어도 참석 응답을 먼저 입력�
 });
 
 it('투표 중 정산 최초 실패는 정산 영역의 다시 시도로 복구한다', async () => {
+  const user = userEvent.setup();
   let title = '세션 뒤풀이';
   const settlements = vi
     .fn<() => Response>()
@@ -676,7 +687,7 @@ it('투표 중 정산 최초 실패는 정산 영역의 다시 시도로 복구�
   );
   mount(<DiningDetailPage diningId="42" />);
   expect(await screen.findByText('정산 내역을 불러오지 못했어요.')).toBeVisible();
-  await userEvent.click(screen.getByRole('radio', { name: '참석' }));
+  await user.click(screen.getByRole('radio', { name: '참석' }));
   expect(screen.getByRole('button', { name: '제출하기' })).toBeEnabled();
 
   title = '갱신된 뒤풀이';
@@ -685,7 +696,7 @@ it('투표 중 정산 최초 실패는 정산 영역의 다시 시도로 복구�
   expect(settlements).toHaveBeenCalledTimes(1);
   expect(screen.getByText('정산 내역을 불러오지 못했어요.')).toBeVisible();
 
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   await waitFor(() => {
     expect(settlements).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('정산 내역을 불러오지 못했어요.')).not.toBeInTheDocument();

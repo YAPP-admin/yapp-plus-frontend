@@ -16,11 +16,12 @@ const props = {
 } as const;
 
 it('헤더의 뒤로가기 요청을 상위에 전달한다', async () => {
+  const user = userEvent.setup();
   const onBack = vi.fn<StudyDetailPageProps['onBack']>();
   render(<StudyDetailPage {...props} onBack={onBack} />);
   const header = screen.getByRole('banner');
   expect(within(header).getByText('소모임')).toBeVisible();
-  await userEvent.click(within(header).getByRole('button', { name: '뒤로가기' }));
+  await user.click(within(header).getByRole('button', { name: '뒤로가기' }));
   expect(onBack).toHaveBeenCalledOnce();
 });
 

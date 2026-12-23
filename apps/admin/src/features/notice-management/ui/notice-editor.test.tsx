@@ -36,13 +36,14 @@ describe('공지 에디터', () => {
   it.each([true, false])(
     'IME 조합과 잘못된 URL에서는 Enter로 링크를 적용하지 않는다: %s',
     async (composing) => {
+      const user = userEvent.setup();
       render(<NoticeEditor labelId="label" />);
       await screen.findByRole('textbox');
-      fireEvent.click(screen.getByRole('button', { name: '링크' }));
+      await user.click(screen.getByRole('button', { name: '링크' }));
       const input = screen.getByLabelText('링크 주소');
-      fireEvent.change(input, {
-        target: { value: composing ? 'https://example.com' : 'javascript:alert(1)' },
-      });
+      await user.type(input, composing ? 'https://example.com' : 'javascript:alert(1)');
+      // 조합 중 Enter의 기본 동작 취소 여부는 저수준 키 이벤트로 확인합니다.
+      // oxlint-disable-next-line testing-library/prefer-user-event
       expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: composing })).toBe(false);
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
       expect(screen.queryByRole('alert')?.textContent ?? '').toBe(
@@ -81,30 +82,28 @@ describe('공지 에디터', () => {
     expect(screen.getByRole('textbox')).not.toBe(previous);
   });
   it('툴바 서식과 링크 오류를 표시한다', async () => {
+    const user = userEvent.setup();
     render(<NoticeEditor labelId="label" />);
     await screen.findByRole('textbox');
-    fireEvent.click(screen.getByRole('button', { name: '굵게' }));
+    await user.click(screen.getByRole('button', { name: '굵게' }));
     expect(screen.getByRole('button', { name: '굵게' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: '링크' }));
-    fireEvent.change(screen.getByLabelText('링크 주소'), {
-      target: { value: 'javascript:alert(1)' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '적용' }));
+    await user.click(screen.getByRole('button', { name: '링크' }));
+    await user.type(screen.getByLabelText('링크 주소'), 'javascript:alert(1)');
+    await user.click(screen.getByRole('button', { name: '적용' }));
     expect(screen.getByRole('alert')).toHaveTextContent('허용되지 않는 링크 주소');
   });
   it('선택 없이 링크를 추가하면 URL을 삽입하고 수정·제거할 수 있다', async () => {
+    const user = userEvent.setup();
     render(<NoticeEditor labelId="label" />);
     await screen.findByRole('textbox');
-    fireEvent.click(screen.getByRole('button', { name: '링크' }));
-    fireEvent.change(screen.getByLabelText('링크 주소'), {
-      target: { value: 'https://example.com' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '적용' }));
+    await user.click(screen.getByRole('button', { name: '링크' }));
+    await user.type(screen.getByLabelText('링크 주소'), 'https://example.com');
+    await user.click(screen.getByRole('button', { name: '적용' }));
     expect(screen.getByRole('link')).toHaveTextContent('https://example.com');
     expect(screen.getByRole('link')).toHaveAttribute('href', 'https://example.com');
-    fireEvent.click(screen.getByRole('link'));
-    fireEvent.click(screen.getByRole('button', { name: '링크' }));
-    fireEvent.click(screen.getByRole('button', { name: '링크 제거' }));
+    await user.click(screen.getByRole('link'));
+    await user.click(screen.getByRole('button', { name: '링크' }));
+    await user.click(screen.getByRole('button', { name: '링크 제거' }));
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });

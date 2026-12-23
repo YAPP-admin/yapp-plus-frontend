@@ -16,13 +16,14 @@ const VIEWER = vi.hoisted(() => ({
 vi.mock('../model/use-notice-image-viewer', () => ({ useNoticeImageViewer: () => VIEWER }));
 
 it('원래 순서의 썸네일에서 해당 사진을 선택하고 전체보기 컨트롤은 미리 표시하지 않는다', async () => {
+  const user = userEvent.setup();
   const images = memberNoticeDetailFixture.images.flatMap((image) => [
     image,
     { ...image, imageKey: 'second-image', filename: '두 번째 안내.png' },
   ]);
   render(<NoticeAttachments images={images} viewer={VIEWER} />);
 
-  await userEvent.click(screen.getByRole('button', { name: '두 번째 안내.png 전체보기' }));
+  await user.click(screen.getByRole('button', { name: '두 번째 안내.png 전체보기' }));
   expect(VIEWER.onSelect).toHaveBeenCalledWith('second-image');
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.queryByText('1 / 2')).not.toBeInTheDocument();

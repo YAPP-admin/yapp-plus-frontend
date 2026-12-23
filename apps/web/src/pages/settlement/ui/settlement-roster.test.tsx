@@ -77,6 +77,7 @@ it('cursor 없이 한 번 받은 후보 안에서 검색·선택·필터를 처�
   expect(requests).toEqual(['']);
 });
 it('후보 조회 실패는 오류 경계의 재시도로 복구한다', async () => {
+  const user = userEvent.setup();
   const path = `${apiBaseUrl}/api/afterparties/3/settlement-participants`;
   server.use(http.get(path, () => new HttpResponse(null, { status: 503 })));
   mount();
@@ -86,14 +87,14 @@ it('후보 조회 실패는 오류 경계의 재시도로 복구한다', async (
   expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
   // 반복 실패 후에도 같은 화면에서 키보드로 다시 복구할 수 있습니다.
   retry.focus();
-  await userEvent.keyboard('{Enter}');
+  await user.keyboard('{Enter}');
   await screen.findByRole('heading', { name: '정산 후보를 불러오지 못했어요.' });
   server.use(
     http.get(path, () =>
       HttpResponse.json({ afterpartyId: 3, settlementId: null, items: [], nextCursor: null }),
     ),
   );
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(
     await screen.findByRole('checkbox', { name: '테스트 회원 (나, 필수 포함)' }),
   ).toBeChecked();
@@ -111,13 +112,14 @@ it('등록된 기수가 없으면 선택기를 비활성화하고 후보를 표�
 });
 
 it('기수 칩을 키보드로 열고 닫을 수 있다', async () => {
+  const user = userEvent.setup();
   mount();
   const trigger = await screen.findByRole('combobox', { name: '기수' });
   trigger.focus();
-  await userEvent.keyboard('{Enter}');
+  await user.keyboard('{Enter}');
   expect(await screen.findByRole('option', { name: '27기' })).toBeVisible();
   expect(trigger).toHaveAttribute('aria-expanded', 'true');
-  await userEvent.keyboard('{Escape}');
+  await user.keyboard('{Escape}');
   expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
 

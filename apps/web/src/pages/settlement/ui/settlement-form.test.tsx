@@ -45,6 +45,7 @@ function mount(client = new QueryClient({ defaultOptions: { queries: { retry: fa
 }
 
 it('첫 조회 실패를 복구한 뒤에만 작성을 시작하고 화면을 다시 열면 새로 기록한다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
@@ -56,7 +57,7 @@ it('첫 조회 실패를 복구한 뒤에만 작성을 시작하고 화면을 �
   const view = mount(client);
   const retry = await screen.findByRole('button', { name: '다시 시도' });
   expect(events).toEqual([]);
-  await userEvent.click(retry);
+  await user.click(retry);
   await screen.findByRole('checkbox', { name: '서야뿌' });
   const started = { name: 'settlement_create_started', properties: { dining_id: '3' } };
   expect(events).toEqual([started]);

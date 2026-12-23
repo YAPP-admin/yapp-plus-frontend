@@ -134,6 +134,7 @@ it('SEED가 거절한 파일의 사유를 안내하고 유효한 파일은 추�
   const select = (files: File[]) => {
     const transfer = new DataTransfer();
     files.forEach((file) => transfer.items.add(file));
+    // oxlint-disable-next-line testing-library/prefer-user-event -- happy-dom의 반복 파일 선택을 실제 FileList로 재현합니다.
     fireEvent.change(input, { target: { files: transfer.files } });
   };
   select([photo('original.png')]);

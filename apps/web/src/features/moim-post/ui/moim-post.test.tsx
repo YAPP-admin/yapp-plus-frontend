@@ -61,6 +61,7 @@ it('인증 상세에 주차와 긴 본문, 반응 수를 보이고 키보드로 
 });
 
 it('번개 기록은 본문과 주차 없이 표시하고 허용된 본인 글에만 관리 슬롯을 넣는다', async () => {
+  const user = userEvent.setup();
   const { studyId: _studyId, weekId: _weekId, weekLabel, ...common } = POST;
   const post: MoimPostData = {
     ...common,
@@ -91,6 +92,6 @@ it('번개 기록은 본문과 주차 없이 표시하고 허용된 본인 글�
   );
   expect(screen.queryByText('내 글 관리')).not.toBeInTheDocument();
   view.rerender(<MoimPost variant="detail" post={{ ...post, isMine: true }} {...slots} />);
-  await userEvent.click(screen.getByRole('button', { name: '내 글 관리' }));
+  await user.click(screen.getByRole('button', { name: '내 글 관리' }));
   expect(onManage).toHaveBeenCalledTimes(1);
 });

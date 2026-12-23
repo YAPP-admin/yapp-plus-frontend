@@ -60,6 +60,7 @@ afterEach(() => {
 it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
   '기존 %s를 초기 선택하고 반대 응답을 저장한다',
   async (initial) => {
+    const user = userEvent.setup();
     const choice = initial === 'ATTENDING' ? 'NOT_ATTENDING' : 'ATTENDING';
     const save = vi.fn<({ request }: { request: Request }) => Promise<Response>>(
       async ({ request }) => {
@@ -72,11 +73,9 @@ it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
     expect(
       await screen.findByRole('radio', { name: initial === 'ATTENDING' ? '참석' : '불참' }),
     ).toBeChecked();
-    await userEvent.click(
-      screen.getByRole('radio', { name: choice === 'ATTENDING' ? '참석' : '불참' }),
-    );
+    await user.click(screen.getByRole('radio', { name: choice === 'ATTENDING' ? '참석' : '불참' }));
     expect(save).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: '수정' }));
+    await user.click(screen.getByRole('button', { name: '수정' }));
     await vi.waitFor(() =>
       expect(submitted).toHaveBeenCalledWith(
         `${choice === 'ATTENDING' ? '참석' : '불참'}으로 수정했어요`,
@@ -98,14 +97,16 @@ it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
 );
 
 it('재조회가 원래 응답을 반환해도 수정 중 선택을 덮어쓰지 않는다', async () => {
+  const user = userEvent.setup();
   const { client } = mount();
-  await userEvent.click(await screen.findByRole('radio', { name: '불참' }));
+  await user.click(await screen.findByRole('radio', { name: '불참' }));
   await act(() => client.invalidateQueries());
   expect(screen.getByRole('radio', { name: '불참' })).toBeChecked();
   expect(submitted).not.toHaveBeenCalled();
 });
 
 it.each([503, 409])('수정 중 %i 실패는 이동하지 않고 선택을 유지한다', async (status) => {
+  const user = userEvent.setup();
   server.use(
     http.put(
       `${apiBaseUrl}/api/afterparties/42/response`,
@@ -113,8 +114,8 @@ it.each([503, 409])('수정 중 %i 실패는 이동하지 않고 선택을 유�
     ),
   );
   const { events } = mount();
-  await userEvent.click(await screen.findByRole('radio', { name: '불참' }));
-  await userEvent.click(screen.getByRole('button', { name: '수정' }));
+  await user.click(await screen.findByRole('radio', { name: '불참' }));
+  await user.click(screen.getByRole('button', { name: '수정' }));
   expect(
     await screen.findByText(
       status === 409
@@ -136,21 +137,23 @@ it('미응답 직접 진입은 빈 선택으로 시작한다', async () => {
 });
 
 it('마감된 수정 URL은 입력 없이 안내를 표시하고 Esc로 닫는다', async () => {
+  const user = userEvent.setup();
   const { events } = mount('ATTENDING', true);
   expect(await screen.findByText(/기한이 지났어요/)).toBeVisible();
   expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-  await userEvent.keyboard('{Escape}');
+  await user.keyboard('{Escape}');
   expect(events).toEqual([]);
   expect(onOpenChange.mock.calls[0]?.[0]).toBe(false);
 });
 
 it('선택 후 마감 시각이 지나면 서버 요청 전에 입력을 잠근다', async () => {
+  const user = userEvent.setup();
   const save = vi.fn<() => Response>(() => HttpResponse.json({ respondedAt: null }));
   server.use(http.put(`${apiBaseUrl}/api/afterparties/42/response`, save));
   const { dining, events } = mount();
-  await userEvent.click(await screen.findByRole('radio', { name: '불참' }));
+  await user.click(await screen.findByRole('radio', { name: '불참' }));
   vi.spyOn(Date, 'now').mockReturnValue(Date.parse(dining.deadline) + 1);
-  await userEvent.click(screen.getByRole('button', { name: '수정' }));
+  await user.click(screen.getByRole('button', { name: '수정' }));
   expect(await screen.findByText('참석 조사가 마감되었어요.')).toBeVisible();
   expect(screen.getByRole('button', { name: '수정' })).toBeDisabled();
   expect(events).toEqual([]);
@@ -190,6 +193,7 @@ it('저장 중에는 선택과 중복 제출을 막고 성공은 한 번만 알�
 });
 
 it('저장 요청 중 계정이 바뀌면 이전 응답을 새 계정에 기록하지 않는다', async () => {
+  const user = userEvent.setup();
   const { client, events } = mount();
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/42/response`, () => {
@@ -197,8 +201,8 @@ it('저장 요청 중 계정이 바뀌면 이전 응답을 새 계정에 기록�
       return HttpResponse.json({ respondedAt: null });
     }),
   );
-  await userEvent.click(await screen.findByRole('radio', { name: '불참' }));
-  await userEvent.click(screen.getByRole('button', { name: '수정' }));
+  await user.click(await screen.findByRole('radio', { name: '불참' }));
+  await user.click(screen.getByRole('button', { name: '수정' }));
   await vi.waitFor(() => expect(submitted).toHaveBeenCalledTimes(1));
   expect(events).toEqual([]);
 });

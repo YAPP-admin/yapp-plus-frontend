@@ -127,6 +127,8 @@ it('한글 조합 중 Enter는 입력을 방해하지 않는다', async () => {
   const nameInput = await screen.findByRole('textbox', { name: '팀명' });
   const event = createEvent.keyDown(nameInput, { key: 'Enter', isComposing: true });
 
+  // 조합 중인 Enter의 기본 동작 취소 여부를 직접 확인합니다.
+  // oxlint-disable-next-line testing-library/prefer-user-event
   fireEvent(nameInput, event);
 
   expect(event.defaultPrevented).toBe(false);
