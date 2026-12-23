@@ -5,6 +5,7 @@ import { memberPreviewAfterMapping } from '~/features/member-management/fixtures
 import { MemberEditForm } from './member-edit-form';
 
 const member = memberPreviewAfterMapping.members.at(0);
+
 if (member === undefined) {
   throw new Error('회원 fixture가 비어 있습니다.');
 }
@@ -55,6 +56,7 @@ it('저장과 비활동 처리는 준비 중으로 비활성화하고 Enter 제�
 
 it('변경 이력이 없는 활동은 빈 상태를 표시한다', () => {
   const emptyHistoryMember = memberPreviewAfterMapping.members.at(1);
+
   if (emptyHistoryMember === undefined) {
     throw new Error('회원 fixture가 비어 있습니다.');
   }

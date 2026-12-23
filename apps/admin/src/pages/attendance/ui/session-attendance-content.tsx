@@ -269,34 +269,42 @@ function getAttendanceStatusOptionValue(
         ? 'unauthorizedLateWithinThreeHours'
         : 'unauthorizedLateWithinOneHour';
     }
+
     return attendance.durationBand === 'withinThreeHours'
       ? 'lateWithinThreeHours'
       : 'lateWithinOneHour';
   }
+
   if (attendance.status === 'earlyLeave') {
     if (attendance.penaltyCategory === 'unauthorized') {
       return attendance.durationBand === 'withinThreeHours'
         ? 'unauthorizedEarlyLeaveWithinThreeHours'
         : 'unauthorizedEarlyLeaveWithinOneHour';
     }
+
     return attendance.durationBand === 'withinThreeHours'
       ? 'earlyLeaveWithinThreeHours'
       : 'earlyLeaveWithinOneHour';
   }
+
   if (attendance.status === 'present') {
     return 'present';
   }
+
   if (attendance.status === 'absent') {
     return attendance.penaltyCategory === 'unauthorized' ? 'unauthorizedAbsent' : 'absent';
   }
+
   return 'undecided';
 }
 
 function getAttendanceStatusOption(value: AttendanceStatusOptionValue): AttendanceStatusOption {
   const option = attendanceStatusOptions.find((candidate) => candidate.value === value);
+
   if (!option) {
     throw new Error(`지원하지 않는 출결 선택값입니다: ${value}`);
   }
+
   return option;
 }
 
@@ -309,21 +317,26 @@ function getAttendanceStatusOptionValueFromEdit(
         ? 'unauthorizedLateWithinThreeHours'
         : 'unauthorizedLateWithinOneHour';
     }
+
     return edit.durationBand === 'withinThreeHours' ? 'lateWithinThreeHours' : 'lateWithinOneHour';
   }
+
   if (edit.status === 'earlyLeave') {
     if (edit.penaltyCategory === 'unauthorized') {
       return edit.durationBand === 'withinThreeHours'
         ? 'unauthorizedEarlyLeaveWithinThreeHours'
         : 'unauthorizedEarlyLeaveWithinOneHour';
     }
+
     return edit.durationBand === 'withinThreeHours'
       ? 'earlyLeaveWithinThreeHours'
       : 'earlyLeaveWithinOneHour';
   }
+
   if (edit.status === 'absent') {
     return edit.penaltyCategory === 'unauthorized' ? 'unauthorizedAbsent' : 'absent';
   }
+
   return edit.status;
 }
 
@@ -462,13 +475,16 @@ function MemberRow({
     const mockTimeOptionValues = mockSelectionValues?.filter(
       (value) => getAttendancePickerGroup(value) !== undefined,
     );
+
     if (mockTimeOptionValues !== undefined && mockTimeOptionValues.length > 0) {
       return mockTimeOptionValues;
     }
+
     return getAttendancePickerGroup(serverSelectedOption.value) ? [serverSelectedOption.value] : [];
   });
   const selectedTimeOptions = selectedTimeOptionValues.flatMap((value) => {
     const option = getAttendancePickerOption(value);
+
     return option === undefined ? [] : [option];
   });
   const triggerOptions =
@@ -476,10 +492,12 @@ function MemberRow({
   const triggerLabel = triggerOptions
     .map((option) => {
       const timeOption = selectedTimeOptions.find((candidate) => candidate.value === option.value);
+
       return timeOption ? formatAttendancePickerOption(timeOption) : option.label;
     })
     .join(' + ');
   let triggerScore = '점수 확인 필요';
+
   if (selectedTimeOptions.length > 0) {
     triggerScore = `${selectedTimeOptions.reduce((total, option) => total + getScoreValue(option.scoreLabel), 0)}점`;
   } else if (member.score.delta !== null) {
@@ -505,6 +523,7 @@ function MemberRow({
       const withoutGroup = current.filter(
         (value) => getAttendancePickerGroup(value)?.value !== group,
       );
+
       return current.includes(option.value) ? withoutGroup : [...withoutGroup, option.value];
     });
   };
@@ -512,12 +531,14 @@ function MemberRow({
     const edits = selectedTimeOptions.flatMap((option) =>
       option.edit === null ? [] : [option.edit],
     );
+
     if (edits.length === 0) {
       return;
     }
     onAttendanceChange(member, edits);
     setPickerOpen(false);
   };
+
   return (
     <tr>
       <th scope="row">
@@ -594,6 +615,7 @@ function MemberRow({
                       const isSelected =
                         selectedTimeOptions.length === 0 &&
                         option.value === selectedSingleOption.value;
+
                       return (
                         <button
                           className={`${styles.attendanceChoice} ${styles.attendanceSingleChoice} ${isSelected ? styles.attendanceChoiceSelected : ''}`}
@@ -633,6 +655,7 @@ function MemberRow({
                         <div className={styles.attendanceTimeOptions}>
                           {group.options.map((option) => {
                             const isSelected = selectedTimeOptionValues.includes(option.value);
+
                             return (
                               <button
                                 className={`${styles.attendanceTimeChoice} ${isSelected ? styles.attendanceChoiceSelected : ''}`}
@@ -703,6 +726,7 @@ function MemberRow({
 
 function ReportRow({ member }: { member: AttendanceMemberViewModel }) {
   const report = member.latestReport;
+
   if (!report) {
     return null;
   }
@@ -712,6 +736,7 @@ function ReportRow({ member }: { member: AttendanceMemberViewModel }) {
     ineligible: '확인 필요',
     unknown: '판단 보류',
   };
+
   return (
     <tr>
       <th scope="row">
@@ -789,10 +814,12 @@ function TeamReviewRow({
       )
     : [];
   let attendanceTargetLabel = '미정';
+
   if (review.photo) {
     attendanceTargetLabel =
       selectedMembers.length > 0 ? selectedMembers.map((member) => member.name).join(', ') : '없음';
   }
+
   return (
     <li className={styles.reviewCard}>
       <div>
@@ -965,9 +992,11 @@ function SessionAttendanceData({
   ...searchProps
 }: { sessionId: string } & SessionAttendanceSearchProps) {
   const generation = useOptionalAdminGeneration();
+
   if (!generation) {
     return <MockSessionAttendanceData sessionId={sessionId} {...searchProps} />;
   }
+
   return (
     <ApiSessionAttendanceData
       generationId={generation.currentGeneration.generationId}
@@ -991,6 +1020,7 @@ function MockSessionAttendanceData({
       attendanceCodeQueryOptions(sessionId),
     ],
   });
+
   return (
     <SessionAttendanceView
       sessionId={sessionId}
@@ -1018,14 +1048,17 @@ function ApiSessionAttendanceData({
   if (sessionsQuery.isPending) {
     return <output>세션 정보를 불러오는 중입니다.</output>;
   }
+
   if (sessionsQuery.isError) {
     throw new Error('세션 정보를 불러오지 못했습니다.', { cause: sessionsQuery.error });
   }
+
   if (!sessions) {
     return <output>세션 정보를 불러오는 중입니다.</output>;
   }
 
   const session = sessions.find((item) => item.id === sessionId);
+
   if (!session) {
     throw new Error('출석을 조회할 세션을 찾을 수 없습니다.');
   }
@@ -1051,6 +1084,7 @@ function ApiSessionAttendanceData({
     },
     members,
   };
+
   return (
     <SessionAttendanceView
       sessionId={sessionId}
@@ -1116,6 +1150,7 @@ function SessionAttendanceView({
       ? {
           mutationFn: async (input: AttendanceMutationInput) => {
             const edits = Array.isArray(input) ? input : [input];
+
             for (const edit of edits) {
               await updateMemberAttendance(sessionId, edit);
             }
@@ -1174,6 +1209,7 @@ function SessionAttendanceView({
   const cancelMutation = generationId === undefined ? previewCancel : apiCancel;
   const sessionPath =
     generationId === undefined ? undefined : { generationId, sessionId: Number(sessionId) };
+
   if (sessionPath && !Number.isInteger(sessionPath.sessionId)) {
     throw new Error('세션 ID는 숫자 식별자여야 합니다.');
   }
@@ -1205,9 +1241,11 @@ function SessionAttendanceView({
     },
   });
   let displayedSession = session;
+
   if (closeMutation.isSuccess) {
     displayedSession = { ...session, phase: 'closed', canCancelClose: true };
   }
+
   if (cancelMutation.isSuccess) {
     displayedSession = { ...session, phase: 'open', canCancelClose: false };
   }
@@ -1222,6 +1260,7 @@ function SessionAttendanceView({
       onReissue={() => reissueCodeMutation.mutate()}
     />
   );
+
   // 수정·마감은 전체 명단 기준이고, 검색 조건은 표시할 행만 좁힌다.
   const visibleMembers = selectAttendanceCheckMembers(members, search);
   const reportedMembers = filterAttendanceMembersByNameAndPart(members, search).filter(
@@ -1253,6 +1292,7 @@ function SessionAttendanceView({
       />
     );
   }
+
   return (
     <RegularSessionContent
       sessionId={sessionId}
@@ -1599,6 +1639,7 @@ function RegularSessionContent({
                       const edits = Array.isArray(status) ? status : [status];
                       const inputs = edits.map((edit) => createAttendanceEdit(nextMember, edit));
                       const [firstInput] = inputs;
+
                       if (firstInput === undefined) {
                         return;
                       }
@@ -1729,6 +1770,7 @@ function getSessionAction({
       </ActionButton>
     );
   }
+
   if (session.phase === 'open') {
     return (
       <ActionButton
@@ -1742,5 +1784,6 @@ function getSessionAction({
       </ActionButton>
     );
   }
+
   return null;
 }

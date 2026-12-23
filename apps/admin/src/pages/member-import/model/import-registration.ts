@@ -23,6 +23,7 @@ function toApiRole(role: MemberRole): ApiRole {
   if (role === 'admin') {
     throw new Error('현재 사전 명단 등록 API는 admin 권한을 지원하지 않습니다.');
   }
+
   return roleByMemberRole[role];
 }
 
@@ -40,6 +41,7 @@ export function buildMemberImportRegistrationRequest({
     if (row.status === 'error') {
       return [];
     }
+
     if (row.status === 'duplicate' && duplicateSelections[row.sourceRow] !== 'overwrite') {
       return [];
     }

@@ -46,6 +46,7 @@ function getCreateFailureMessage(code: SessionOperationFailureCode) {
     case 'SESSION_UPDATE_CONFLICT':
       return CREATE_FAILURE_MESSAGES.UNKNOWN_SESSION_RESULT;
   }
+
   return CREATE_FAILURE_MESSAGES.UNKNOWN_SESSION_RESULT;
 }
 
@@ -63,6 +64,7 @@ function getUpdateFailureMessage(code: SessionOperationFailureCode) {
     case 'SESSION_LIST_UNAVAILABLE':
       return UPDATE_FAILURE_MESSAGES.UNKNOWN_SESSION_RESULT;
   }
+
   return UPDATE_FAILURE_MESSAGES.UNKNOWN_SESSION_RESULT;
 }
 

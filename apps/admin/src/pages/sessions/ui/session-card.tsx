@@ -86,6 +86,7 @@ function SessionDetails({ session }: { session: SessionViewModel }) {
     session.type === 'regular'
       ? [session.location.roadAddress, session.location.detailAddress].filter(Boolean).join(' ')
       : '팀별 자율 장소';
+
   return (
     <dl className={styles.details}>
       <div className={styles.detail}>

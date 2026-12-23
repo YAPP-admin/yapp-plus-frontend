@@ -28,6 +28,7 @@ export function PendingMembers() {
 
   useEffect(() => {
     const target = loadMoreRef.current;
+
     if (
       target === null ||
       !hasNextPage ||
@@ -43,6 +44,7 @@ export function PendingMembers() {
       }
     });
     observer.observe(target);
+
     return () => observer.disconnect();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 

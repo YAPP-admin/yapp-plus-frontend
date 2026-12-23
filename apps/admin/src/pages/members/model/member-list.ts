@@ -18,11 +18,13 @@ export function getMemberTeamOptions(
     .reduce((teamMap, activity) => {
       const team = activity.team ?? { id: unassignedTeamId, name: '팀 미배정' };
       const option = teamMap.get(team.id);
+
       if (option === undefined) {
         teamMap.set(team.id, { id: team.id, name: team.name, count: 1 });
       } else {
         option.count += 1;
       }
+
       return teamMap;
     }, new Map<string, MemberTeamOption>());
 
@@ -30,9 +32,11 @@ export function getMemberTeamOptions(
     if (a.id === unassignedTeamId) {
       return 1;
     }
+
     if (b.id === unassignedTeamId) {
       return -1;
     }
+
     return a.name.localeCompare(b.name, 'ko') || a.id.localeCompare(b.id, 'en');
   });
 }
@@ -47,9 +51,11 @@ export function filterMembers(
   const requestedTeam = search.team === undefined ? undefined : String(search.team);
   const team =
     requestedTeam !== undefined && teamIds.has(requestedTeam) ? requestedTeam : undefined;
+
   return members
     .filter((member) => {
       const activity = member.activities.find((item) => item.generation === currentGeneration);
+
       return (
         activity &&
         member.name.includes(query) &&

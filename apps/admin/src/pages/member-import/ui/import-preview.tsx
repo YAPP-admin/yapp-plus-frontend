@@ -65,6 +65,7 @@ export function ImportPreview({
 
   if (members !== undefined && currentGeneration !== undefined) {
     const rows = classifyMemberImportRows(validateMemberImportRows(result.rows), members);
+
     return (
       <ImportPreviewContent
         result={result}
@@ -215,12 +216,15 @@ function getBlockingNotice({
   if (hasGenerationMismatch) {
     return `현재 선택된 ${currentGeneration}기와 다른 기수의 행이 있어요. CSV의 기수를 확인해 주세요.`;
   }
+
   if (hasTooManyRows) {
     return `한 번에 ${MAX_IMPORT_ROWS.toLocaleString()}건까지 등록할 수 있어요.`;
   }
+
   if (!isValid) {
     return '파일 오류를 수정하면 현재 기수의 기존 사전 명단과 중복을 확인할 수 있어요.';
   }
+
   return undefined;
 }
 
@@ -247,6 +251,7 @@ function ImportPreviewContent({
   const importSummary = summarizeMemberImportRows(rows, duplicateSelections);
   const canSubmit = onSubmit !== undefined && importSummary.planned > 0;
   let submitLabel = '반영할 회원 없음';
+
   if (isSubmitting) {
     submitLabel = '회원 명단 반영 중';
   } else if (onSubmit === undefined) {
@@ -258,6 +263,7 @@ function ImportPreviewContent({
   /** 검증된 CSV만 반영 요청으로 넘기고 브라우저 기본 제출은 막는다. */
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (!canSubmit || onSubmit === undefined || isSubmitting) {
       return;
     }

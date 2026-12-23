@@ -40,6 +40,7 @@ export function MemberList({
 }) {
   const rows = members.flatMap((member) => {
     const activity = member.activities.find((item) => item.generation === currentGeneration);
+
     return activity ? [{ member, activity }] : [];
   });
 

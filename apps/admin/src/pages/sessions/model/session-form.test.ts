@@ -15,6 +15,7 @@ it('다음 날 종료하는 세션은 전체 종료 일시가 늦으면 허용�
   const result = parseSessionForm({ ...base, endDate: '2026-11-21' });
 
   expect(result.success).toBe(true);
+
   if (!result.success) {
     throw new Error('유효한 날짜 범위가 거부되었습니다.');
   }

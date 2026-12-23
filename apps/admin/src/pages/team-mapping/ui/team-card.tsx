@@ -30,6 +30,7 @@ export function TeamCard({
   const members = team.memberActivityIds
     .map((activityId) => getMemberByActivityId(snapshot, activityId))
     .filter((member) => member !== undefined);
+
   return (
     <article className={styles.card} aria-label={`${team.name} 팀`}>
       <div className={styles.identity}>

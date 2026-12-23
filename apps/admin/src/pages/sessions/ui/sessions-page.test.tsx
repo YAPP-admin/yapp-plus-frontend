@@ -174,6 +174,7 @@ async function setup(generationId: number, initialType: SessionFilter = 'all') {
 
   function Harness() {
     const [type, setType] = useState(initialType);
+
     return (
       <QueryClientProvider client={queryClient}>
         <AdminOverlayProvider>
@@ -229,6 +230,7 @@ async function openEdit(user: ReturnType<typeof userEvent.setup>, name: string) 
   const menu = await screen.findByRole('menu', { name: `${name} 관리` });
   expect(within(menu).getByRole('menuitem', { name: '정보' })).toHaveFocus();
   await user.keyboard('{Enter}');
+
   return screen.findByRole('dialog', { name: '세션 수정' });
 }
 
@@ -237,6 +239,7 @@ async function openDelete(user: ReturnType<typeof userEvent.setup>, name: string
   await user.click(trigger);
   const menu = await screen.findByRole('menu', { name: `${name} 관리` });
   await user.click(within(menu).getByRole('menuitem', { name: '삭제' }));
+
   return screen.findByRole('alertdialog', { name: '세션을 삭제할까요?' });
 }
 
@@ -248,6 +251,7 @@ it('생성 Query 옵션으로 기수 전체 목록을 조회하고 인증 헤더
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, ({ request }) => {
       requestedUrl = request.url;
       authorization = request.headers.get('authorization') ?? '';
+
       return HttpResponse.json(SESSION_LIST);
     }),
   );
@@ -289,6 +293,7 @@ it('조회 오류를 노출하지 않고 재시도 후 목록을 복구한다', 
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       requestCount += 1;
+
       return requestCount === 1
         ? HttpResponse.json({ code: 'GENERATION_NOT_FOUND', message: 'private' }, { status: 404 })
         : HttpResponse.json(SESSION_LIST);
@@ -315,8 +320,10 @@ it('기수를 전환하면 진행 중이던 이전 기수 목록을 표시하지
       if (params.generationId === '25') {
         oldListRequested.resolve();
         await releaseOldList.promise;
+
         return HttpResponse.json(SESSION_LIST);
       }
+
       return HttpResponse.json({
         ...SESSION_LIST,
         sessions: [nextGenerationSession],
@@ -344,6 +351,7 @@ it('생성 성공과 목록 재조회 실패를 각각 안내하고 기존 목�
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       listRequestCount += 1;
+
       return listRequestCount === 1
         ? HttpResponse.json(SESSION_LIST)
         : HttpResponse.json({ code: 'PRIVATE', message: 'private' }, { status: 500 });
@@ -373,6 +381,7 @@ it('날짜 충돌 시 서버 메시지를 숨기고 입력 초안을 유지한�
     ),
     http.post(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       createRequestCount += 1;
+
       return HttpResponse.json(
         { code: 'SESSION_DATE_CONFLICT', message: 'private' },
         { status: 409 },
@@ -401,11 +410,13 @@ it('제출 중 중복 요청을 막고 페이지 이동 뒤 완료 UI를 실행�
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       listRequestCount += 1;
+
       return HttpResponse.json(SESSION_LIST);
     }),
     http.post(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, async () => {
       createRequestCount += 1;
       await createPending;
+
       return HttpResponse.json({ sessionId: 301 }, { status: 201 });
     }),
   );
@@ -456,6 +467,7 @@ it('저장 장소·초 단위 시간을 복원하고 전체 본문으로 유형�
         requestedPath = `${String(params.generationId)}/${String(params.sessionId)}`;
         requestedBody = await request.json();
         updated = true;
+
         return new HttpResponse(null, { status: 204 });
       },
     ),
@@ -494,6 +506,7 @@ it('수정 성공과 목록 재조회 실패를 구분하고 기존 목록을 �
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       listRequestCount += 1;
+
       return listRequestCount === 1
         ? HttpResponse.json(SESSION_LIST)
         : HttpResponse.json({ code: 'PRIVATE', message: 'private' }, { status: 500 });
@@ -540,11 +553,13 @@ it('수정 요청 중 페이지를 이동하면 이전 화면의 완료 알림�
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       listRequestCount += 1;
+
       return HttpResponse.json(SESSION_LIST);
     }),
     http.put(`${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId`, async () => {
       updateRequestCount += 1;
       await updatePending.promise;
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -593,6 +608,7 @@ it('삭제 취소에 초기 포커스를 두고 요청 없이 목록 메뉴로 �
     ),
     http.delete(`${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId`, () => {
       deleteRequestCount += 1;
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -620,6 +636,7 @@ it('삭제 성공 뒤 재조회한 항목과 집계를 표시하고 완료를 �
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       listRequestCount += 1;
+
       return listRequestCount === 1
         ? HttpResponse.json(singleTeamList)
         : HttpResponse.json({
@@ -635,6 +652,7 @@ it('삭제 성공 뒤 재조회한 항목과 집계를 표시하고 완료를 �
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId`,
       ({ params }) => {
         requestedPath = `${String(params.generationId)}/${String(params.sessionId)}`;
+
         return new HttpResponse(null, { status: 204 });
       },
     ),
@@ -665,6 +683,7 @@ it('삭제 요청 중에는 중복 실행과 다이얼로그 닫기를 막는다
       async () => {
         deleteRequestCount += 1;
         await deletePending.promise;
+
         return new HttpResponse(null, { status: 204 });
       },
     ),
@@ -691,6 +710,7 @@ it('삭제 성공 뒤 목록 재조회가 실패하면 기존 목록과 별도 �
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       listRequestCount += 1;
+
       return listRequestCount === 1
         ? HttpResponse.json(SESSION_LIST)
         : HttpResponse.json({ code: 'PRIVATE', message: 'private' }, { status: 500 });
@@ -721,6 +741,7 @@ it('삭제 시점에 출석이 시작되면 확인 창을 유지하고 최신 �
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       listRequestCount += 1;
+
       return HttpResponse.json(
         listRequestCount === 1
           ? SESSION_LIST
@@ -747,6 +768,7 @@ it('이미 사라진 세션은 확인 창을 닫고 목록 새로고침과 포�
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       listRequestCount += 1;
+
       return HttpResponse.json(
         listRequestCount === 1
           ? SESSION_LIST

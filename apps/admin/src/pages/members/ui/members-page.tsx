@@ -36,10 +36,12 @@ export function MembersPage({
   if (search.tab === 'pending') {
     return <PendingMembers />;
   }
+
   if (members === undefined || currentGeneration === undefined) {
     return <ApiMembersPage search={search} onSearch={onSearch} onFilterChange={onFilterChange} />;
   }
   const listSearch = teamMapping === 'after' ? search : { ...search, team: undefined };
+
   return (
     <main className={styles.page}>
       <PageHeader

@@ -45,6 +45,7 @@ export function formatMembershipReviewDate(value: string) {
 
 export function parseGenerationId(value: string): number | undefined {
   const generationId = Number(value);
+
   return Number.isInteger(generationId) && generationId > 0 ? generationId : undefined;
 }
 
@@ -58,6 +59,7 @@ export type MembershipReviewFailure = {
 export function toMembershipReviewFailure(error: unknown): MembershipReviewFailure {
   if (error instanceof ApiError) {
     const body = zErrorResponse.safeParse(error.body);
+
     return {
       code: body.success ? body.data.code : `HTTP_${error.status}`,
       message: body.success ? (body.data.message ?? undefined) : undefined,

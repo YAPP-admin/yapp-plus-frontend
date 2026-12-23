@@ -45,6 +45,7 @@ vi.mock('../model/location/coordinates', () => ({
   lookupCoordinates: vi.fn<typeof lookupCoordinates>(),
 }));
 vi.mock('./address-search', () => ({
+  // 마지막 결과는 도로명주소가 같고 건물 관리번호만 다른 공급자 사례입니다.
   AddressSearch: ({
     onSelect,
     disabled,
@@ -54,7 +55,6 @@ vi.mock('./address-search', () => ({
   }) => (
     <div>
       {['주소 A', '주소 B', '같은 주소의 다른 건물'].map((label) => (
-        // 마지막 결과는 도로명주소가 같고 건물 관리번호만 다른 공급자 사례입니다.
         <button
           key={label}
           type="button"
@@ -125,6 +125,7 @@ function setup(
   const close = vi.fn<() => void>();
   function Harness() {
     const [open, setOpen] = useState(true);
+
     return (
       <>
         <button type="button" onClick={() => setOpen(true)}>
@@ -149,6 +150,7 @@ function setup(
       <Harness />
     </QueryClientProvider>,
   );
+
   return { user: userEvent.setup(), save, close, client };
 }
 async function fill(user: ReturnType<typeof userEvent.setup>, label: string, value: string) {
@@ -407,6 +409,7 @@ it.each(['취소', '닫기', 'Escape'])(
   async (action) => {
     const { user, close } = setup(initial);
     await fill(user, '세션명', '버릴 초안');
+
     if (action === 'Escape') {
       await user.keyboard('{Escape}');
     } else {

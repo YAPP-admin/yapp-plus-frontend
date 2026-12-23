@@ -25,6 +25,7 @@ function csvFile(name: string, memberName: string, generation = '33') {
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
   return render(
     <QueryClientProvider client={client}>
       <MemberImportPage

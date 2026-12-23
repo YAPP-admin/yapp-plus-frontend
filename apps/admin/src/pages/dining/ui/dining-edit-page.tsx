@@ -22,6 +22,7 @@ function DiningEditContent({ afterpartyId }: { afterpartyId: number }) {
   if (detail.isPending) {
     return <p className={styles.loading}>뒤풀이 정보를 불러오는 중입니다.</p>;
   }
+
   if (detail.error || detail.data === undefined) {
     return (
       <DetailError
@@ -31,6 +32,7 @@ function DiningEditContent({ afterpartyId }: { afterpartyId: number }) {
       />
     );
   }
+
   // 서버는 시작 시각 이후 수정을 409로 거절하므로 같은 정책을 화면 진입에서 먼저 안내합니다.
   if (detail.data.state === 'ENDED') {
     return <DetailError message="이미 시작한 뒤풀이는 수정할 수 없어요." />;

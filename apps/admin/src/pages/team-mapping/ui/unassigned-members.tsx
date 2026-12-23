@@ -61,6 +61,7 @@ export function UnassignedMembers({
 
     setIsApplying(true);
     setApplyError(undefined);
+
     try {
       await onApplyAssignments(changes);
       clearChanges();

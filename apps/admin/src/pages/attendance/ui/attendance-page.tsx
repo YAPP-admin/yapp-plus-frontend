@@ -35,6 +35,7 @@ function PartFilter<T extends AttendanceSessionPart>({
   allLabel = '모든 직군',
 }: FilterProps<T> & { options: readonly T[]; allLabel?: string }) {
   const labels = { ...partLabels, all: allLabel };
+
   return (
     <FilterSelect
       className={styles.filter}
@@ -248,6 +249,7 @@ export function ScoreRow({
   if (generationId === undefined) {
     return <ScoreRowContent score={score} />;
   }
+
   return <ApiScoreRow score={score} generationId={generationId} />;
 }
 
@@ -290,6 +292,7 @@ function ScoreRowContent({
 }) {
   const attendanceEntries = detail?.attendanceEntries ?? score.attendanceEntries;
   const adjustmentEntries = detail?.adjustmentEntries ?? score.adjustmentEntries;
+
   return (
     <tr>
       <th className={styles.scoreCell} scope="row">

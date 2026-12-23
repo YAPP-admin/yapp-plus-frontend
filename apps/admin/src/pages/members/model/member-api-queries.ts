@@ -13,6 +13,7 @@ function parseTeamId(value: string | number | undefined) {
     return undefined;
   }
   const teamId = Number(value);
+
   return Number.isInteger(teamId) && teamId > 0 ? teamId : undefined;
 }
 

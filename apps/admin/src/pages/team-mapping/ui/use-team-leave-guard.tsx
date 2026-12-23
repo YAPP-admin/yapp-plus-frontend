@@ -7,6 +7,7 @@ export function useTeamLeaveGuard({ dirty, onLeave }: { dirty: boolean; onLeave:
   function requestLeave() {
     if (!dirty) {
       onLeave();
+
       return;
     }
 

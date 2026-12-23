@@ -77,6 +77,7 @@ function LocationMapCanvas({
   onMove: (value: CoordinatesViewModel) => void;
 }) {
   const [loading, error] = useKakaoLoader({ appkey });
+
   if (error) {
     return (
       <p role="alert">
@@ -84,9 +85,11 @@ function LocationMapCanvas({
       </p>
     );
   }
+
   if (loading) {
     return <output aria-live="polite">지도를 불러오고 있습니다.</output>;
   }
+
   return (
     <Map
       className={styles.map}

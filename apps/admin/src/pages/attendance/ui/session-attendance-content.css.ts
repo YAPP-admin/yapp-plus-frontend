@@ -476,6 +476,7 @@ export const statHelpTrigger = style({
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
+
   // 작은 아이콘이어도 터치 영역을 확보한다.
   minWidth: '2rem',
   minHeight: '2rem',

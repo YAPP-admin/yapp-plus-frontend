@@ -101,16 +101,19 @@ async function setup() {
   });
   await router.load();
   render(<RouterProvider router={router} />);
+
   return userEvent.setup();
 }
 
 async function openApprovalDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: '가입 신청자 승인' }));
+
   return screen.findByRole('heading', { name: '가입 신청자님을 명단에서 찾았어요' });
 }
 
 async function openRejectionDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: '가입 신청자 거절' }));
+
   return screen.findByRole('heading', { name: '가입 거절' });
 }
 
@@ -165,6 +168,7 @@ it('명단 후보를 선택해 연결 승인하고 성공 후 Dialog를 닫고 �
       `${apiBaseUrl}/api/admin/membership-approvals/:memberId/approve`,
       async ({ request }) => {
         requestBody = await request.json();
+
         return HttpResponse.json(detailResponse);
       },
     ),
@@ -194,6 +198,7 @@ it('새 회원으로 등록을 누르면 등록 Dialog로 이동하고 저장 �
       `${apiBaseUrl}/api/admin/membership-approvals/:memberId/approve`,
       async ({ request }) => {
         requestBody = await request.json();
+
         return HttpResponse.json(detailResponse);
       },
     ),
@@ -228,6 +233,7 @@ it('거절 버튼은 사유 입력 Dialog를 열고 줄바꿈·특수문자를 �
       `${apiBaseUrl}/api/admin/membership-approvals/:memberId/reject`,
       async ({ request }) => {
         requestBody = await request.json();
+
         return HttpResponse.json(detailResponse);
       },
     ),

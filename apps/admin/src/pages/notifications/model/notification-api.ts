@@ -12,6 +12,7 @@ export function toNotificationApiFailure(error: unknown): NotificationApiFailure
   }
 
   const body = zErrorResponse.safeParse(error.body);
+
   return {
     status: error.status,
     code: body.success ? body.data.code : undefined,

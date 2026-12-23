@@ -25,6 +25,7 @@ export function ApiMemberList({
 
   useEffect(() => {
     const target = loadMoreRef.current;
+
     if (
       target === null ||
       !hasNextPage ||
@@ -40,6 +41,7 @@ export function ApiMemberList({
       }
     });
     observer.observe(target);
+
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, onFetchNextPage]);
 

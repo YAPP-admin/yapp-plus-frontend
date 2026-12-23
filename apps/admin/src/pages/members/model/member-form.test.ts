@@ -12,6 +12,7 @@ import {
 
 const [mappedMember, ...restMembers] = memberPreviewAfterMapping.members;
 const unassignedMember = restMembers.at(-1);
+
 if (mappedMember === undefined || unassignedMember === undefined) {
   throw new Error('회원 fixture가 비어 있습니다.');
 }
@@ -64,6 +65,7 @@ it('팀과 출석 기록이 없는 활동은 다른 기수로 정정할 수 있�
 
 it('검증은 원본 회원 활동을 변경하지 않는다', () => {
   const firstMember = memberPreviewBeforeMapping.members.at(0);
+
   if (firstMember === undefined) {
     throw new Error('회원 fixture가 비어 있습니다.');
   }

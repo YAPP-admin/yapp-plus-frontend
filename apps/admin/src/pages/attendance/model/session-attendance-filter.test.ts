@@ -11,6 +11,7 @@ import {
 } from './session-attendance-filter';
 
 const [base] = createSessionStore().getSessionAttendance('demo-regular-session').members;
+
 if (!base) {
   throw new Error('정규 세션 fixture에 회원이 없습니다.');
 }

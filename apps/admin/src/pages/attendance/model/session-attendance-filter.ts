@@ -11,6 +11,7 @@ export function filterAttendanceMembersByNameAndPart(
   { q, part }: AttendanceMemberSearch,
 ) {
   const query = q.trim();
+
   return members.filter(
     (member) => (part === 'all' || member.part === part) && member.name.includes(query),
   );
@@ -27,9 +28,11 @@ export function selectAttendanceCheckMembers(
   const filtered = filterAttendanceMembersByNameAndPart(members, search).filter(
     (member) => search.status === 'all' || member.attendance.status === search.status,
   );
+
   if (search.sort === 'default') {
     return filtered;
   }
+
   return filtered.toSorted(
     (a, b) =>
       a.name.localeCompare(b.name, 'ko') || a.membershipId.localeCompare(b.membershipId, 'en'),

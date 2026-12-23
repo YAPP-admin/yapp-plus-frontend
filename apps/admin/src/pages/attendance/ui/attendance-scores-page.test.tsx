@@ -42,6 +42,7 @@ const scores: MemberScoreViewModel[] = [
 it('회원별 총점과 상세 근거, 40점 미만 경고를 표시한다', async () => {
   const firstScore = scores[0];
   const secondScore = scores[1];
+
   if (!firstScore || !secondScore) {
     throw new Error('점수 예시가 없습니다.');
   }
@@ -58,6 +59,7 @@ it('회원별 총점과 상세 근거, 40점 미만 경고를 표시한다', asy
   const user = userEvent.setup();
   const detailSummaries = within(table).getAllByText('상세 보기');
   const [firstSummary, secondSummary] = detailSummaries;
+
   if (!firstSummary || !secondSummary) {
     throw new Error('점수 상세 버튼이 없습니다.');
   }

@@ -54,6 +54,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
   const [selectedGenerationId, setSelectedGenerationId] = useState<number | undefined>();
   const [generationTouched, setGenerationTouched] = useState(false);
   const [roles, setRoles] = useState<DiningRole[]>(['STAFF', 'PLAYER']);
+
   // 수정 모드는 저장된 일정이 이미 지났을 수 있어 일정 오류를 처음부터 보여줍니다.
   const [touched, setTouched] = useState<Partial<Record<FormField, boolean>>>(
     editing ? { startsAt: true, deadline: true } : {},
@@ -78,6 +79,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
     enabled: !editing && generationId !== undefined && normalizedRoles.length > 0,
   });
   const recipientCount = previewQuery.data?.recipientCount ?? 0;
+
   // 비활성 Query는 계속 pending이므로 수정 모드에서는 미리보기 로딩으로 보지 않습니다.
   const previewLoading = !editing && (previewQuery.isPending || previewQuery.isFetching);
 
@@ -114,6 +116,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
 
   useEffect(() => {
     const shouldWarn = isDirty || previewLoading || pending;
+
     if (!shouldWarn) {
       return undefined;
     }
@@ -122,6 +125,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
+
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [pending, isDirty, previewLoading]);
 
@@ -143,6 +147,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
         params: { diningId: String(afterparty.afterpartyId) },
         search: { response: 'ALL' },
       });
+
       return;
     }
     void navigate({ to: '/dining', search: {} });
@@ -151,6 +156,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
   function leaveFormPage() {
     if (isDirty || previewLoading || pending) {
       setExitDialogOpen(true);
+
       return;
     }
     navigateBack();
@@ -163,6 +169,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
 
   function submitUpdate(target: AdminAfterpartyResponse) {
     const afterpartyId = target.afterpartyId;
+
     if (afterpartyId === undefined) {
       return;
     }
@@ -203,11 +210,14 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitAttempted(true);
+
     if (!canSubmit || generationId === undefined) {
       return;
     }
+
     if (editing) {
       submitUpdate(afterparty);
+
       return;
     }
 
@@ -379,6 +389,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
                     <legend className={styles.inviteLegend}>초대 범위</legend>
                     {invitationOptions.map(({ value, label }) => {
                       const selected = roles.includes(value);
+
                       return (
                         <button
                           key={value}
@@ -398,6 +409,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
                       disabled={generationOptions.length === 0 || pending}
                       onValueChange={(values) => {
                         const next = Number(values[0]);
+
                         if (!Number.isInteger(next)) {
                           return;
                         }
@@ -540,6 +552,7 @@ function validateForm({
   } else if (Array.from(trimmedTitle).length > 50) {
     errors.title = '제목은 50자 이내로 입력해 주세요.';
   }
+
   if (trimmedContent.length === 0) {
     errors.content = '소개 글을 입력해 주세요.';
   } else if (Array.from(trimmedContent).length > 2000) {
@@ -548,11 +561,13 @@ function validateForm({
 
   const startsAt = toDate(startsDate, startsTime);
   const deadline = toDate(deadlineDate, deadlineTime);
+
   if (startsAt === undefined) {
     errors.startsAt = '뒤풀이 날짜와 시간을 선택해 주세요.';
   } else if (startsAt.getTime() <= Date.now()) {
     errors.startsAt = '미래 시각을 선택해 주세요.';
   }
+
   if (deadline === undefined) {
     errors.deadline = '조사 기한 날짜와 시간을 선택해 주세요.';
   } else if (deadline.getTime() <= Date.now()) {
@@ -560,12 +575,15 @@ function validateForm({
   } else if (startsAt !== undefined && deadline.getTime() >= startsAt.getTime()) {
     errors.deadline = '조사 기한은 뒤풀이 시작 전이어야 해요.';
   }
+
   if (requireInvitation && generationId === undefined) {
     errors.generation = '기수를 선택해 주세요.';
   }
+
   if (requireInvitation && roles.length === 0) {
     errors.roles = '초대 범위를 하나 이상 선택해 주세요.';
   }
+
   return errors;
 }
 
@@ -574,12 +592,14 @@ function toDate(date: string, time: string) {
     return undefined;
   }
   const value = new Date(`${date}T${time}:00+09:00`);
+
   return Number.isNaN(value.getTime()) ? undefined : value;
 }
 
 function toInitialValues(afterparty: AdminAfterpartyResponse | undefined) {
   const startsAt = toKstDateTime(afterparty?.startsAt);
   const deadline = toKstDateTime(afterparty?.deadline);
+
   return {
     title: afterparty?.title ?? '',
     content: afterparty?.content ?? '',
@@ -593,10 +613,12 @@ function toInitialValues(afterparty: AdminAfterpartyResponse | undefined) {
 /** 서버 시각을 폼의 한국 시간 날짜(`YYYY-MM-DD`)·시각(`HH:mm`)으로 나눕니다. 초 단위는 버립니다. */
 function toKstDateTime(value: string | undefined) {
   const time = value === undefined ? Number.NaN : new Date(value).getTime();
+
   if (Number.isNaN(time)) {
     return { date: '', time: '' };
   }
   const kst = new Date(time + 9 * 60 * 60 * 1000).toISOString();
+
   return { date: kst.slice(0, 10), time: kst.slice(11, 16) };
 }
 
@@ -604,6 +626,7 @@ function formatInvitationRoles(roles: AdminAfterpartyResponse['invitationRoles']
   const labels = invitationOptions
     .filter(({ value }) => roles?.includes(value))
     .map(({ label }) => label);
+
   return labels.length > 0 ? labels.join('·') : '-';
 }
 
@@ -620,5 +643,6 @@ function formatDateValue(value: string) {
     return '';
   }
   const date = new Date(`${value}T00:00:00+09:00`);
+
   return `${value.replaceAll('-', '.')} (${weekdayFormatter.format(date)})`;
 }

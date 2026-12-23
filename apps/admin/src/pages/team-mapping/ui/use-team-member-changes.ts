@@ -40,8 +40,10 @@ export function useTeamMemberChanges(
       { activityId, destinationTeamId },
     ];
     const issues = getTeamChangeIssues(snapshot, nextChanges);
+
     if (issues.length > 0) {
       setFeedback(issues[0]?.message);
+
       return;
     }
 
@@ -70,6 +72,7 @@ export function useTeamMemberChanges(
   function selectDestination(activityId: string, value: string) {
     if (value === teamMemberChangeSelectValues.none) {
       cancelChange(activityId);
+
       return;
     }
 
@@ -86,6 +89,7 @@ export function useTeamMemberChanges(
     if (value === teamMemberChangeSelectValues.exclude) {
       return { value, label: '팀에서 제외' };
     }
+
     if (value === teamMemberChangeSelectValues.none) {
       return { value, label: '변경 없음' };
     }

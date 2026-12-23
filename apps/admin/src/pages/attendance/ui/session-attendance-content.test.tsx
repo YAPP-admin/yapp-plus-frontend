@@ -26,10 +26,12 @@ import { SessionAttendanceContent } from './session-attendance-content';
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof TanStackRouter>();
+
   return { ...actual, useHydrated: () => true };
 });
 vi.mock('~/features/session-management', async (importOriginal) => {
   const actual = await importOriginal<typeof SessionManagement>();
+
   return {
     ...actual,
     cancelAttendance: vi.fn<typeof cancelAttendance>(),
@@ -124,11 +126,13 @@ it('마감된 정규 세션은 마감 안내를 표시하고 출결 변경을 �
   );
   expect(within(sessionInfo).queryByRole('button', { name: '출석 마감' })).not.toBeInTheDocument();
   expect(within(sessionInfo).getByRole('button', { name: '마감 취소' })).toBeEnabled();
+
   // 출결 선택은 Popover 트리거라 disabled 대신 aria-disabled로 잠금 상태를 전달한다.
   expect(screen.getByRole('button', { name: /가상 회원 1 출결 상태/ })).toHaveAttribute(
     'aria-disabled',
     'true',
   );
+
   for (const badgeButton of screen.getAllByRole('button', { name: '명찰 확인' })) {
     expect(badgeButton).toBeDisabled();
   }
@@ -149,6 +153,7 @@ it('출석 코드를 발급하고 재발급하면 코드 조회를 갱신한다'
   );
   vi.mocked(issueAttendanceCode).mockImplementation(() => {
     issued = true;
+
     return Promise.resolve(issuedCode);
   });
   vi.mocked(reissueAttendanceCode).mockResolvedValue({
@@ -224,6 +229,7 @@ it('회원별 변경 이력을 열고 이력이 없는 상태를 구분한다', 
   );
   await screen.findByRole('table', { name: /출석 체크/ });
   const historyButton = screen.getAllByRole('button', { name: '이력' })[0];
+
   if (!historyButton) {
     throw new Error('이력 버튼이 없습니다.');
   }
@@ -237,6 +243,7 @@ it('변경 이력 조회 실패 후 다시 시도할 수 있다', async () => {
   const user = userEvent.setup();
   const data = createSessionStore().getSessionAttendance('demo-regular-session');
   const member = data.members[0];
+
   if (!member) {
     throw new Error('mock 회원이 없습니다.');
   }
@@ -255,6 +262,7 @@ it('변경 이력 조회 실패 후 다시 시도할 수 있다', async () => {
   );
   await screen.findByRole('table', { name: /출석 체크/ });
   const historyButton = screen.getAllByRole('button', { name: '이력' })[0];
+
   if (!historyButton) {
     throw new Error('이력 버튼이 없습니다.');
   }
@@ -288,6 +296,7 @@ it('출결 상태와 명찰 확인은 서로 독립적으로 mock mutation을 �
   const user = userEvent.setup();
   const data = createSessionStore().getSessionAttendance('demo-regular-session');
   const member = data.members[0];
+
   if (!member) {
     throw new Error('mock 회원이 없습니다.');
   }
@@ -311,6 +320,7 @@ it('출결 상태와 명찰 확인은 서로 독립적으로 mock mutation을 �
   await screen.findByRole('table', { name: /출석 체크/ });
   await user.click(screen.getByRole('button', { name: /가상 회원 1 출결 상태/ }));
   const picker = await screen.findByRole('dialog', { name: '현재 출결 선택' });
+
   for (const label of ['출석', '결석', '무단결석', '지각', '무단지각', '조퇴', '무단조퇴']) {
     expect(within(picker).getAllByText(label, { exact: true }).length).toBeGreaterThan(0);
   }
@@ -318,6 +328,7 @@ it('출결 상태와 명찰 확인은 서로 독립적으로 mock mutation을 �
   expect(within(picker).getAllByText('3시간', { exact: true })).toHaveLength(4);
   await user.click(within(picker).getByRole('button', { name: /^무단결석 -20점/ }));
   const badgeButton = screen.getAllByRole('button', { name: '명찰 확인' })[0];
+
   if (!badgeButton) {
     throw new Error('명찰 버튼이 없습니다.');
   }
@@ -346,6 +357,7 @@ it('시간 상태는 여러 그룹을 선택해 함께 적용한다', async () =
     expiresAt: null,
   });
   const member = data.members[0];
+
   if (!member) {
     throw new Error('mock 회원이 없습니다.');
   }
@@ -366,6 +378,7 @@ it('시간 상태는 여러 그룹을 선택해 함께 적용한다', async () =
   const oneHourOptions = within(picker).getAllByRole('button', { name: '1시간 -4점' });
   const lateOption = oneHourOptions[0];
   const earlyLeaveOption = oneHourOptions[1];
+
   if (!lateOption || !earlyLeaveOption) {
     throw new Error('지각·조퇴 선택지가 없습니다.');
   }
@@ -394,6 +407,7 @@ it('팀 세션의 검수 대기 사진은 출석 마감을 막고 승인 후 마
   const data = store.getSessionAttendance('demo-team-session');
   const reviews = store.getTeamReviews('demo-team-session');
   const pending = reviews.find((review) => review.reviewState === 'pending');
+
   if (!pending?.photo) {
     throw new Error('검수 대기 사진이 필요합니다.');
   }
@@ -438,6 +452,7 @@ it('팀 세션에서 탭을 전환해 사전 보고를 확인하고 직군으로
   const store = createSessionStore();
   const data = store.getSessionAttendance('demo-team-session');
   const [template] = data.members;
+
   if (!template) {
     throw new Error('팀 세션 회원이 필요합니다.');
   }
@@ -501,6 +516,7 @@ it('검색 조건으로 출석 체크 명단만 좁히고 출결 상태·정렬 
   const user = userEvent.setup();
   const data = createSessionStore().getSessionAttendance('demo-regular-session');
   const [target] = data.members;
+
   if (!target) {
     throw new Error('정규 세션 fixture에 회원이 없습니다.');
   }
