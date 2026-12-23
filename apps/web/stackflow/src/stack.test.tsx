@@ -37,6 +37,7 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 import { delay, http, HttpResponse } from 'msw';
 import { memberNoticeDetailFixture } from '@/mocks/member-notice-handlers';
 import { createStackflowApp, stackflowConfig } from './stack';
+
 // Vite의 최초 모듈 변환 시간은 화면 탐색 검증 시간과 분리합니다.
 import './activities/team-attendance-gallery-activities';
 import type { AuthResult, NotificationOpen } from '@yapp-plus/app-bridge';
@@ -53,12 +54,14 @@ vi.mock(import('@seed-design/stackflow'), async (importOriginal) => {
     seedPlugin: vi.fn<typeof original.seedPlugin>(original.seedPlugin),
     Primitive: {
       ...original.Primitive,
+
       // seedPlugin 내부 구현은 유지하고 앱이 추가하는 공개 컴포넌트만 추적합니다.
       GlobalInteraction: forwardRef<
         HTMLDivElement,
         ComponentPropsWithoutRef<typeof original.Primitive.GlobalInteraction>
       >((props, ref) => {
         extraInteraction.render();
+
         return <original.Primitive.GlobalInteraction {...props} ref={ref} />;
       }),
     },
@@ -77,6 +80,7 @@ const startupBridge = vi.hoisted(() => ({
 }));
 vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
   const original = await importOriginal<typeof WebBridge>();
+
   return {
     ...original,
     pickAttendancePhoto: photoBridge.pick,
@@ -84,6 +88,7 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
       if (!startupBridge.native) {
         return original.getAppBridge();
       }
+
       return {
         getSession: startupBridge.getSession,
         signIn: startupBridge.signIn,
@@ -93,6 +98,7 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
             if (startupBridge.throwStore) {
               throw new Error('계측 저장소 조회 실패');
             }
+
             return {
               appLifecycleState: 'active',
               startupDocumentId: startupBridge.documentId,
@@ -101,6 +107,7 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
           },
           subscribe: (listener: () => void) => {
             startupBridge.listeners.add(listener);
+
             return () => {
               startupBridge.listeners.delete(listener);
             };
@@ -161,6 +168,7 @@ it('정산 목록의 탭·필터를 복원하고 직접 진입에서 마이페�
   const user = userEvent.setup();
   mockSettlementList();
   window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
+
   // 탭·필터 복원 검증에는 실제 화면 전환 시간 대기가 필요하지 않습니다.
   renderStack({ reducedMotion: true });
   await screen.findByRole('link', { name: '32기 데모데이 회식' }, { timeout: 10000 });
@@ -304,6 +312,7 @@ beforeEach(() => {
   startupBridge.reportReady.mockReset().mockResolvedValue(true);
   startupBridge.reportIssue.mockReset().mockResolvedValue(true);
   vi.stubEnv('VITE_API_MOCKING', 'true');
+
   // 각 테스트의 새 문서에서 생성한 history 구독을 수거합니다.
   vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
     if (type === 'popstate' && listener) {
@@ -314,6 +323,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'setInterval').mockImplementation((handler, timeout, ...args) => {
     const interval = addInterval(handler, timeout, ...args);
     stackflowIntervals.add(interval);
+
     return interval;
   });
   window.history.replaceState({}, '', '/');
@@ -331,6 +341,7 @@ afterEach(async () => {
     clearInterval(interval);
   }
   stackflowIntervals.clear();
+
   if (
     'happyDOM' in window &&
     window.happyDOM instanceof Object &&
@@ -339,6 +350,7 @@ afterEach(async () => {
   ) {
     await window.happyDOM.abort();
   }
+
   for (const listener of popstateListeners.splice(0)) {
     window.removeEventListener('popstate', listener);
   }
@@ -392,11 +404,14 @@ function renderStack({
     reducedMotion,
     ...(startupBridge.native ? { queryClient } : {}),
   });
+
   if (capture) {
     configureAnalyticsCapture(queryClient, capture);
   }
+
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
+
     if (!startupBridge.native) {
       queryClient.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
     }
@@ -421,6 +436,7 @@ function renderStack({
       </SnackbarProvider>
     </QueryClientProvider>,
   );
+
   return { ...view, actions, queryClient };
 }
 
@@ -428,6 +444,7 @@ function renderStartupStack(result: AuthResult) {
   startupBridge.native = true;
   startupBridge.getSession.mockResolvedValue(result);
   vi.stubGlobal('ReactNativeWebView', {});
+
   return renderStack({ native: true, reducedMotion: true });
 }
 
@@ -492,6 +509,7 @@ it('늦은 문서 ID를 받기 전에 수동 로그인을 취소해도 준비를
 
   act(() => {
     startupBridge.documentId = 'first';
+
     for (const listener of startupBridge.listeners) {
       listener();
     }
@@ -508,6 +526,7 @@ it.each(['push', 'other-tab'])(
   '최초 목적지를 벗어나면 다시 홈을 열어도 집계하지 않는다 (%s)',
   async (destination) => {
     const user = userEvent.setup();
+
     if (destination === 'push') {
       startupBridge.notificationOpen = { eventId: 'test-open', destination: { type: 'ALERTS' } };
     } else {
@@ -521,6 +540,7 @@ it.each(['push', 'other-tab'])(
         ),
       { timeout: 8000 },
     );
+
     if (destination === 'other-tab') {
       await user.click(await screen.findByRole('tab', { name: '홈' }));
     }
@@ -539,6 +559,7 @@ async function waitForTopHeading(name: string | RegExp) {
         ].find((candidate) => {
           // 화면 제목은 전환 중에도 보입니다. 실제로 조작 가능한 시점까지 기다립니다.
           const interaction = candidate.closest('[data-global-transition-state]');
+
           if (
             interaction &&
             interaction.getAttribute('data-global-transition-state') !== 'enter-done'
@@ -551,6 +572,7 @@ async function waitForTopHeading(name: string | RegExp) {
             typeof name === 'string'
               ? heading?.textContent === name
               : name.test(heading?.textContent ?? '');
+
           return matches;
         }) ?? null;
       expect(element).toBeInTheDocument();
@@ -711,6 +733,7 @@ describe('Stackflow FSD 화면 연결', () => {
   it('공지 사진 이동은 이력을 늘리지 않고 browser back은 전체보기만 닫는다', async () => {
     const user = userEvent.setup();
     vi.mocked(useReducedMotion).mockReturnValue(false);
+
     // 공유 레이아웃의 복귀가 완료되도록 DOM 환경에 실제 표시 영역을 제공합니다.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
@@ -720,6 +743,7 @@ describe('Stackflow FSD 화면 연결', () => {
       },
     );
     const first = memberNoticeDetailFixture.images[0];
+
     if (!first) {
       throw new Error('첨부 이미지 fixture가 필요합니다.');
     }
@@ -834,6 +858,7 @@ describe('Stackflow FSD 화면 연결', () => {
       capture(event) {
         if (event.name === 'notification_opened') {
           opened.push(event);
+
           throw new Error('분석 전송 실패');
         }
       },
@@ -881,6 +906,7 @@ describe('Stackflow FSD 화면 연결', () => {
     server.use(
       http.get(`${apiBaseUrl}/api/posts/2`, async () => {
         await delay('infinite');
+
         return HttpResponse.json(memberNoticeDetailFixture);
       }),
     );
@@ -1298,6 +1324,7 @@ it.each([
       ),
       http.post(`${endpoint}/presign`, () => {
         requests.push('presign');
+
         return HttpResponse.json({
           imageKey: 'test-image',
           uploadUrl: 'https://storage.test/team-photo',
@@ -1308,12 +1335,14 @@ it.each([
       http.put('https://storage.test/team-photo', async ({ request }) => {
         uploadedBytes = (await request.arrayBuffer()).byteLength;
         requests.push('put');
+
         return new HttpResponse(null, { status: 200 });
       }),
       http.post(endpoint, async ({ request }) => {
         requests.push('submit');
         submitBody(await request.json());
         submitted = true;
+
         return HttpResponse.json(
           { photoId: 1, submittedAt: '2026-11-24T05:00:00Z', status: 'PENDING' },
           { status: 201 },
@@ -1328,6 +1357,7 @@ it.each([
       capture(event) {
         if (event.name.startsWith('team_cert_')) {
           events.push(event);
+
           // 전송 오류가 사진 선택이나 접수 완료 화면 전환을 막지 않아야 한다.
           throw new Error('전송 실패');
         }
@@ -1344,6 +1374,7 @@ it.each([
     result.style.transform = 'none';
     await user.click(within(result).getByRole('button', { name: '다시 업로드하기' }));
     await waitFor(() => expect(window.location.pathname).toBe('/team-attendance/guide'));
+
     // happy-dom은 Drawer의 기본 transform을 계산하지 않는다.
     (await screen.findByRole('dialog')).style.transform = 'none';
     await user.click(await screen.findByRole('button', { name: label }));
@@ -1453,6 +1484,7 @@ it('팀원 조회 실패는 사진 선택을 유지한 채 화면 안 오류 UI�
   server.use(
     http.get(`${apiBaseUrl}/api/sessions/42/team-members`, async () => {
       await pending;
+
       return HttpResponse.json(teamMembers);
     }),
   );
@@ -1751,6 +1783,7 @@ it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다
           this.notify([{ intersectionRatio: 1 }]);
         }
       }
+
       disconnect() {}
       unobserve() {}
     },
@@ -1762,6 +1795,7 @@ it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다
     capture: (event) => {
       if (event.name.startsWith('dining_')) {
         events.push(event);
+
         throw new Error('분석 전송 실패');
       }
     },
@@ -1942,6 +1976,7 @@ it('수정 명단에서 돌아가도 확정·이탈을 기록하지 않고 실�
         event.name === 'settlement_roster_confirmed'
       ) {
         events.push(event);
+
         throw new Error('분석 전송 실패');
       }
     },
@@ -1974,6 +2009,7 @@ it.each([false, true])(
       capture: (event) => {
         if (event.name.startsWith('settlement_') && event.name !== 'settlement_status_viewed') {
           events.push(event.name);
+
           throw new Error('분석 전송 실패');
         }
       },
@@ -1985,11 +2021,13 @@ it.each([false, true])(
     const amount = await waitForTopHeading('정산하기');
     await user.type(amount.getByRole('textbox', { name: '총 금액' }), '2400');
     await user.click(amount.getByRole('button', { name: '은행 선택: 미선택' }));
+
     // happy-dom은 Drawer의 transform 계산을 구현하지 않으므로 키보드 선택으로 연결을 검증합니다.
     (await screen.findByRole('button', { name: '토스뱅크' })).focus();
     await user.keyboard('{Enter}');
     await user.type(amount.getByRole('textbox', { name: '계좌번호' }), '001-234');
     await user.type(amount.getByRole('textbox', { name: '예금주' }), '김야뿌');
+
     if (withProof) {
       await user.upload(
         amount.getByLabelText('증빙 사진 선택'),
@@ -2136,6 +2174,7 @@ it('정산 증빙은 카드별 사진을 구분하고 이동·만료·뒤로가�
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/1/settlements/:settlementId`, ({ params }) => {
       const id = Number(params.settlementId);
+
       return HttpResponse.json({
         ...fakeSettlementDetailResponse(),
         participantCount: 3,
@@ -2249,6 +2288,7 @@ it('응답 수정 직접 진입은 저장 후 부모 상세와 최신 응답·�
     http.put(`${apiBaseUrl}/api/afterparties/42/response`, async ({ request }) => {
       expect(await request.json()).toEqual({ response: 'NOT_ATTENDING' });
       response = 'NOT_ATTENDING';
+
       return HttpResponse.json({ response, respondedAt: new Date().toISOString() });
     }),
   );
@@ -2357,8 +2397,10 @@ it('받을 돈 증빙은 선택한 사진부터 열고 전환·뒤로가기 후 
 /** 화면 이동 대신 열린 수정 모달 안에서 입력과 닫기 동작을 검증합니다. */
 async function waitForDiningSheet() {
   const dialog = await screen.findByRole('dialog', { name: '참석 여부 수정' }, { timeout: 5000 });
+
   // happy-dom에는 실제 레이아웃·전환이 없어 SEED의 초기 이동을 해제합니다.
   dialog.style.transform = 'none';
+
   return within(dialog);
 }
 
@@ -2370,6 +2412,7 @@ it('저장 중 시트를 닫아도 늦은 응답이 뒤풀이 상세를 추가�
   });
   const save = vi.fn<() => Promise<Response>>(async () => {
     await gate;
+
     return HttpResponse.json({ response: 'ATTENDING', respondedAt: new Date().toISOString() });
   });
   server.use(http.put(`${apiBaseUrl}/api/afterparties/1/response`, save));
@@ -2482,6 +2525,7 @@ function holdResponse() {
   const ready = new Promise<void>((resolve) => {
     release = resolve;
   });
+
   return { ready, release: () => release?.() };
 }
 
@@ -2489,11 +2533,13 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
   const roster = holdResponse();
   const loadParticipants = vi.fn<() => Promise<Response>>(async () => {
     await roster.ready;
+
     return HttpResponse.json({ ...gathering, participants });
   });
   const activity = holdResponse();
   const loadActivity = vi.fn<() => Promise<Response>>(async () => {
     await activity.ready;
+
     return HttpResponse.json({
       ...fakeGatheringActivityResponse(),
       weeks: [{ week: 1, completed: false }],
@@ -2529,6 +2575,7 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
   await screen.findByRole('button', { name: /전체 목록/ }, { timeout: 10000 });
   await user.click(screen.getByRole('radio', { name: '소모임' }));
   await user.click(await screen.findByRole('button', { name: /웹 스터디/ }));
+
   try {
     expect(
       await screen.findByRole('region', { name: '소모임을 불러오고 있어요', busy: true }),
@@ -2546,6 +2593,7 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
   expect(rows.map((row) => row.textContent)).toEqual(['김야뿌Web', '김야뿌29기모임장', '이야뿌']);
   expect(loadActivity).not.toHaveBeenCalled();
   await user.click(detail.getByRole('tab', { name: '활동 인증' }));
+
   try {
     const loading = await detail.findByRole('region', { name: '활동 기록을 불러오고 있어요' });
     expect(loading).toHaveAttribute('aria-busy', 'true');
@@ -2576,21 +2624,26 @@ it('활동 순서와 첫 페이지 요약을 보존하고 재조회 후 완료 �
     http.get(activityUrl, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
       requests.push(cursor);
+
       if (denied) {
         return new HttpResponse(null, { status: 403 });
       }
+
       if (cursor && requests.length === 2) {
         return new HttpResponse(null, { status: 503 });
       }
       const last = certification(1, 1, '이야뿌', '이전 주 기록');
       let items = [first];
+
       if (refreshed) {
         items = [last];
       } else if (cursor) {
         items = [first, certification(2, 2, '김야뿌', '같은 주 기록'), last];
       }
+
       return HttpResponse.json({
         ...fakeGatheringActivityResponse(),
+
         // 추가 페이지의 요약과 권한으로 화면 전체를 덮어쓰지 않습니다.
         weeks: [
           { week: 1, completed: true },
@@ -2789,12 +2842,14 @@ function mockActivity(reaction?: () => { likedByMe: boolean; likeCount: number }
     http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
     http.get(activityUrl, activity),
   );
+
   return activity;
 }
 
 function openPostWithComments(count = 1) {
   server.use(http.get(postUrl, () => HttpResponse.json({ ...postDetail, commentCount: count })));
   window.history.replaceState({}, '', postPath);
+
   return renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
 }
 
@@ -2835,6 +2890,7 @@ it.each([20, 21])(
       http.get(commentsUrl, ({ request }) => {
         const cursor = new URL(request.url).searchParams.get('cursor');
         cursors.push(cursor);
+
         return HttpResponse.json(
           cursor
             ? { items: [items[19], comment], nextCursor: null }
@@ -2846,6 +2902,7 @@ it.each([20, 21])(
     const section = within(await screen.findByRole('region', { name: '댓글' }, { timeout: 10000 }));
     expect(section.getByRole('heading')).toHaveTextContent(`댓글 ${count}`);
     expect(section.getAllByRole('listitem')).toHaveLength(20);
+
     if (count === 21) {
       await user.click(screen.getByRole('button', { name: '이전 댓글 더 보기' }));
       await section.findByText('인증 댓글');
@@ -2867,15 +2924,18 @@ it('인증 글 조회 중 뒤로가기를 제공하고 댓글을 기다리는 �
   server.use(
     http.get(postUrl, async () => {
       await post.ready;
+
       return HttpResponse.json(postDetail);
     }),
     http.get(commentsUrl, async () => {
       await comments.ready;
+
       return HttpResponse.json({ items: [comment], nextCursor: null });
     }),
   );
   window.history.replaceState({}, '', postPath);
   renderStack({ native: true, reducedMotion: true });
+
   try {
     const loading = await screen.findByRole(
       'region',
@@ -2924,9 +2984,11 @@ it.each([400, 503])(
     server.use(
       http.get(commentsUrl, ({ request }) => {
         cursors.push(new URL(request.url).searchParams.get('cursor'));
+
         if (cursors.length === 2) {
           return new HttpResponse(null, { status });
         }
+
         return HttpResponse.json(
           cursors.length === 1
             ? { items: [comment], nextCursor: 'older' }
@@ -3027,11 +3089,13 @@ it('비멤버의 연속 탭을 막고 좋아요 추가·취소 결과를 목록�
   const add = vi.fn<() => Promise<Response>>(async () => {
     await gate;
     result = { likedByMe: true, likeCount: 8 };
+
     return HttpResponse.json(result);
   });
   const remove = vi.fn<() => Response>(() => {
     // 다른 기기에서 먼저 취소한 경우도 응답의 현재 집계를 그대로 쓴다.
     result = { likedByMe: false, likeCount: 8 };
+
     return HttpResponse.json(result);
   });
   const activity = mockActivity(() => result);
@@ -3086,6 +3150,7 @@ it('상세를 닫은 뒤 받은 좋아요 결과도 활동 목록의 해당 페�
     http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
     http.get(activityUrl, ({ request }) => {
       const next = new URL(request.url).searchParams.has('cursor');
+
       return HttpResponse.json({
         weeks: [{ week: 2, completed: true }],
         items: [
@@ -3101,6 +3166,7 @@ it('상세를 닫은 뒤 받은 좋아요 결과도 활동 목록의 해당 페�
     http.delete(likeUrl, async () => {
       await gate;
       count = 9;
+
       return HttpResponse.json({ likedByMe: false, likeCount: 9 });
     }),
   );
@@ -3153,6 +3219,7 @@ it.each([403, 404])('좋아요 %i이면 권한을 다시 확인하거나 삭제�
   ).toBeVisible();
   expect(screen.queryByText('인증 본문')).toBeNull();
   expect(read).toHaveBeenCalledTimes(status === 403 ? 1 : 0);
+
   if (status === 404) {
     await user.click(screen.getByRole('button', { name: '활동 목록으로' }));
   } else {
@@ -3194,6 +3261,7 @@ it('사진 실패 시 상세를 한 번 다시 조회하고 반복 실패를 안
     if (read.mock.calls.length === 2) {
       await refresh.ready;
     }
+
     return HttpResponse.json(postDetail);
   });
   server.use(http.get(postUrl, read));
@@ -3205,6 +3273,7 @@ it('사진 실패 시 상세를 한 번 다시 조회하고 반복 실패를 안
     { timeout: 10000 },
   );
   fireEvent.error(within(first).getByAltText(''));
+
   try {
     expect(
       await screen.findByRole('region', { name: '활동 인증을 불러오고 있어요', busy: true }),
@@ -3353,6 +3422,7 @@ function setupCertificationDelete(detail: boolean, status = 204, otherPost = fal
   const remove = vi.fn<(request: Request) => Promise<Response>>(async () => {
     await delay(50);
     deleted = status === 204 || status === 404;
+
     return new HttpResponse(null, { status });
   });
   const read = vi.fn<() => Response>(() => HttpResponse.json({ ...postDetail, authorId: 1 }));
@@ -3373,6 +3443,7 @@ function setupCertificationDelete(detail: boolean, status = 204, otherPost = fal
   );
   window.history.replaceState({}, '', detail ? postPath : '/gatherings/7?tab=activity');
   const { queryClient } = renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+
   return { queryClient, remove, read, activity };
 }
 
@@ -3382,6 +3453,7 @@ async function openDeleteDialog() {
     await screen.findByRole('button', { name: '내 활동 인증 관리' }, { timeout: 10000 }),
   );
   await user.click(await screen.findByRole('menuitem', { name: '삭제' }));
+
   return within(await screen.findByRole('alertdialog'));
 }
 
@@ -3450,6 +3522,7 @@ it('인증 삭제가 404이면 성공으로 안내하지 않고 목록으로 돌
 
 it('인증 삭제 응답이 유실되면 재전송 전 조회만 재시도한다', async () => {
   const user = userEvent.setup();
+
   // 결과 확인 실패는 오류 경계에서 처리하며 재시도할 수 있다.
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const { remove, read, queryClient } = setupCertificationDelete(false, 503);
@@ -3552,6 +3625,7 @@ it('비멤버도 댓글을 등록하고 응답 전에는 중복 제출을 막으
       bodies.push(await request.json());
       await gate;
       saved = true;
+
       return HttpResponse.json(
         { comment: { ...comment, id: 2, body: '함께해요' }, commentCount: 2 },
         { status: 201 },
@@ -3622,6 +3696,7 @@ it('댓글 등록 결과가 불명이면 조회 성공 전까지 전송을 막�
   server.use(
     http.get(commentsUrl, () => {
       reads += 1;
+
       return reads === 2
         ? new HttpResponse(null, { status: 503 })
         : HttpResponse.json({ items: [comment], nextCursor: null });
@@ -3668,6 +3743,7 @@ it('댓글 등록 도중 계정이 바뀌면 이전 요청 성공을 새 계정 
   });
   const post = vi.fn<() => Promise<Response>>(async () => {
     await gate;
+
     return HttpResponse.json(
       { comment: { ...comment, id: 9, body: '이전 계정의 댓글' }, commentCount: 2 },
       { status: 201 },
@@ -3700,6 +3776,7 @@ it('같은 렌더에서 두 번 제출해도 댓글 요청을 한 번만 보낸�
   });
   const post = vi.fn<() => Promise<Response>>(async () => {
     await gate;
+
     return HttpResponse.json({ comment: { ...comment, id: 2 }, commentCount: 2 }, { status: 201 });
   });
   server.use(http.post(commentsUrl, post));
@@ -3724,6 +3801,7 @@ it('오프라인 상태의 댓글 요청은 재연결 때까지 보류하지 않
   const input = await screen.findByRole('textbox', { name: '댓글 작성' }, { timeout: 10000 });
   await screen.findByText('인증 댓글');
   await user.type(input, '오프라인 초안');
+
   try {
     act(() => onlineManager.setOnline(false));
     await user.click(screen.getByRole('button', { name: '댓글 등록' }));
@@ -3742,6 +3820,7 @@ it('좋아요 요청 중 상세를 닫으면 롤백하고 이전 화면에 오�
   });
   const remove = vi.fn<() => Promise<Response>>(async () => {
     await gate;
+
     return new HttpResponse(null, { status: 503 });
   });
   mockActivity();
@@ -3781,6 +3860,7 @@ it('댓글 전송 중 사진 재조회가 끝나도 초안과 전송 상태를 �
   const post = vi.fn<() => Promise<Response>>(async () => {
     await gate;
     saved = true;
+
     return HttpResponse.json(
       { comment: { ...comment, id: 2, body: '사진과 댓글' }, commentCount: 2 },
       { status: 201 },
@@ -3844,6 +3924,7 @@ async function startCommentEdit() {
   const input = screen.getByRole('textbox', { name: '댓글 수정' });
   await user.clear(input);
   await user.type(input, '  수정한 내용  ');
+
   return input;
 }
 
@@ -3869,6 +3950,7 @@ it('비멤버의 본인 댓글 수정은 초안을 분리하고 최초 시각과
   const patch = async ({ request }: { request: Request }) => {
     bodies.push(await request.json());
     await gate.ready;
+
     return HttpResponse.json(saved);
   };
   let reads = 0;
@@ -3920,6 +4002,7 @@ it.each([1, 0])('댓글 수가 %i일 때 삭제 204 이후 서버 집계를 그�
   server.use(
     http.delete(ownCommentUrl, () => {
       deleted = true;
+
       return new HttpResponse(null, { status: 204 });
     }),
     http.get(commentsUrl, () =>
@@ -3995,6 +4078,7 @@ function setupCertificationEdit(
   );
   window.history.replaceState({}, '', path);
   const { queryClient } = renderStack({ native: true, reducedMotion: true, staleTime: 30000 });
+
   return { queryClient, save, post, activity };
 }
 
@@ -4084,6 +4168,7 @@ it('인증 수정 · 기존 사진을 삭제하고 본문과 주차를 저장한
   server.use(
     http.put(postUrl, async ({ request }) => {
       requests.push(await request.json());
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -4133,10 +4218,12 @@ it('인증 수정 · 새 사진을 예약하고 전송한 참조를 기존 사�
     ),
     http.put('https://storage.test/gathering-post-uploads/new', ({ request }) => {
       authorization = request.headers.get('authorization');
+
       return new HttpResponse(null, { status: 200 });
     }),
     http.put(postUrl, async ({ request }) => {
       requests.push(await request.json());
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -4167,6 +4254,7 @@ it('인증 수정 · 서버 내용이 다르면 초안을 보존하고 재시도
   server.use(
     http.put(postUrl, () => {
       calls += 1;
+
       return HttpResponse.error();
     }),
   );
@@ -4229,6 +4317,7 @@ it('인증 목록에서 사진을 찾아 상세 뷰어를 닫은 뒤 목록으�
     ),
     http.get(`${apiBaseUrl}/api/generations/28/team-attendance-photos`, async () => {
       await galleryPending;
+
       return HttpResponse.json({ code: 'TEAM_PHOTO_NOT_ELIGIBLE' }, { status: 403 });
     }),
   );
@@ -4366,6 +4455,7 @@ it('정적 모드에서는 모아보기 직접 링크에서 사진을 요청하�
     ].map((path) =>
       http.get(`${apiBaseUrl}${path}`, () => {
         request();
+
         return HttpResponse.error();
       }),
     ),

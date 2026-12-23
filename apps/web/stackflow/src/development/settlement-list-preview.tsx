@@ -78,6 +78,7 @@ export function SettlementListPreview() {
   const step = useStepFlow('SettlementList');
   const params = activity.steps.at(-1)?.params ?? activity.params;
   const selection = parseSettlementListSelection(params);
+
   if (!import.meta.env.DEV) {
     return (
       <ActivityScreen title="페이지 없음">
@@ -85,6 +86,7 @@ export function SettlementListPreview() {
       </ActivityScreen>
     );
   }
+
   return (
     <ActivityScreen title="뒤풀이 정산">
       <PageShell header={null} plain>

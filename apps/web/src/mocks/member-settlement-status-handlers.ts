@@ -26,6 +26,7 @@ const initialSummary = (afterpartyId: unknown, settlementId: unknown) => {
       expectedReceivableAmount: 60000,
     };
   }
+
   if (Number(afterpartyId) === 4 && Number(settlementId) === 5) {
     return {
       settlementId: 5,
@@ -35,6 +36,7 @@ const initialSummary = (afterpartyId: unknown, settlementId: unknown) => {
       expectedReceivableAmount: 310000,
     };
   }
+
   if (Number(afterpartyId) === 3 && Number(settlementId) === 6) {
     return {
       settlementId: 6,
@@ -44,6 +46,7 @@ const initialSummary = (afterpartyId: unknown, settlementId: unknown) => {
       expectedReceivableAmount: 80000,
     };
   }
+
   return undefined;
 };
 
@@ -54,12 +57,14 @@ const key = (afterpartyId: unknown, settlementId: unknown) =>
 export function createMemberSettlementStatusHandlers(baseUrl: string) {
   const factory = createMswHandlers({ baseUrl });
   const details = new Map<string, SettlementDetailResponse>();
+
   for (const [afterpartyId, settlementId] of [
     [4, 5],
     [3, 6],
     [4, 7],
   ]) {
     const summary = initialSummary(afterpartyId, settlementId);
+
     if (!summary) {
       continue;
     }
@@ -83,11 +88,13 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
   }
   const findSummary = (afterpartyId: unknown, settlementId: unknown) => {
     const detail = details.get(key(afterpartyId, settlementId));
+
     if (!detail) {
       return undefined;
     }
     const debtorCount = detail.recipientUserIds?.length ?? 0;
     const perPersonAmount = detail.perPersonAmount ?? 0;
+
     return {
       settlementId: detail.settlementId,
       debtorCount,
@@ -96,24 +103,30 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
       expectedReceivableAmount: debtorCount * perPersonAmount,
     };
   };
+
   return [
     factory.pick.detail(({ params }) => {
       const detail = details.get(key(params.afterpartyId, params.settlementId));
+
       return detail ? HttpResponse.json(detail) : undefined;
     }),
     factory.pick.update(async ({ params, request }) => {
       const detail = details.get(key(params.afterpartyId, params.settlementId));
+
       if (!detail) {
         return undefined;
       }
       const parsed = zSettlementUpdateRequest.safeParse(await request.json());
+
       if (!parsed.success) {
         return new HttpResponse(null, { status: 400 });
       }
       const input = parsed.data;
+
       if (input.expectedRevision !== detail.revision) {
         return HttpResponse.json({ code: 'SETTLEMENT_REVISION_CONFLICT' }, { status: 409 });
       }
+
       if (!input.recipientUserIds) {
         return new HttpResponse(null, { status: 400 });
       }
@@ -125,6 +138,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
         perPersonAmount: input.perPersonAmount,
         recipientUserIds: input.recipientUserIds,
       };
+
       if (
         (detail.paidCount ?? 0) > 0 &&
         Object.entries(financial).some(
@@ -145,14 +159,17 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
             },
         ),
       });
+
       return HttpResponse.json(detail);
     }),
     factory.pick.summary(({ params }) => {
       const summary = findSummary(params.afterpartyId, params.settlementId);
+
       return summary ? HttpResponse.json(summary) : undefined;
     }),
     factory.pick.recipients(({ params, request }) => {
       const summary = findSummary(params.afterpartyId, params.settlementId);
+
       if (!summary) {
         return undefined;
       }
@@ -161,6 +178,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
       const count =
         paymentStatus === 'PAID' ? summary.paidCount : summary.debtorCount - summary.paidCount;
       const offset = Number(query.get('cursor') ?? 0);
+
       return HttpResponse.json({
         afterpartyId: Number(params.afterpartyId),
         settlementId: summary.settlementId,

@@ -343,6 +343,7 @@ const tabRoutes = [
 function initialHistory(history: NonNullable<Route<never>['defaultHistory']>): typeof history {
   return (...args) => {
     const result = history(...args);
+
     return {
       entries: Array.isArray(result) ? result : result.entries,
       skipDefaultHistorySetupTransition: true,
@@ -381,6 +382,7 @@ function studyParents(source?: string) {
       },
     ];
   }
+
   return [
     ...(import.meta.env.DEV ? [{ activityName: 'DevRoutes' as const, activityParams: {} }] : []),
     { activityName: 'MoimPreview' as const, activityParams: {} },
@@ -511,6 +513,7 @@ export const stackflowConfig = defineConfig({
       name: 'TeamAttendanceFeed',
       route: {
         path: '/team-attendance/proofs/:sessionId',
+
         // 전체보기는 브라우저 이력 단계만 사용하고 공유 링크에는 선택한 사진까지만 남깁니다.
         encode: ({ sessionId, photoId }: ActivityBaseParams) => ({ sessionId, photoId }),
         decode: ({ sessionId, photoId }) => ({ sessionId: sessionId ?? '', photoId }),
@@ -520,6 +523,7 @@ export const stackflowConfig = defineConfig({
         ]),
       },
     },
+
     // history-sync의 업로드 동적 세그먼트보다 고정 모아보기 경로를 먼저 검사합니다.
     {
       name: 'TeamAttendanceUpload',
@@ -566,6 +570,7 @@ export const stackflowConfig = defineConfig({
     { name: 'SignupComplete', route: '/signup/complete' },
     { name: 'SignupUnregistered', route: '/signup/unregistered' },
     { name: 'DevRoutes', route: '/dev/routes' },
+
     // 운영에서는 인증 가드 이전에 catch-all NotFound로 해석되도록 경로도 제외합니다.
     ...(import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
       ? [
@@ -762,6 +767,7 @@ function canonicalHistoryPlugin(): StackflowPlugin {
   return () => ({
     key: 'canonical-history',
     onInit: scheduleCanonicalPath,
+
     // history-sync 2는 전환이 끝난 Stack 변경에서 URL을 확정합니다.
     onChanged: scheduleCanonicalPath,
   });
@@ -774,6 +780,7 @@ function scheduleCanonicalPath() {
     }
 
     const url = new URL(window.location.href);
+
     if (url.pathname === '/' || !url.pathname.endsWith('/')) {
       return;
     }
@@ -792,6 +799,7 @@ function isStackflowInitialContext(context: unknown): context is StackflowInitia
   }
 
   const candidate = context as Partial<StackflowInitialContext>;
+
   return (
     (candidate.platform === 'ios' ||
       candidate.platform === 'android' ||
@@ -829,6 +837,7 @@ export function createStackflowApp(
       canonicalHistoryPlugin(),
     ],
   });
+
   // Link 3은 탐색 플러그인의 URL resolver를 명시적으로 전달받습니다.
   return {
     ...app,

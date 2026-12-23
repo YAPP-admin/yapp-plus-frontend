@@ -20,6 +20,7 @@ function setup() {
     const dialog = within(await screen.findByRole('alertdialog'));
     await user.click(dialog.getByRole('button', { name: '올리기' }));
   }
+
   return { user, start, submit };
 }
 
@@ -63,6 +64,7 @@ it('이번 주 등록 사진은 작성 종료 후에도 열리며 초기화하�
 it('지난 주와 빈 주차에 등록해도 주차 순서를 유지하고 예시를 바꾸면 초기화한다', async () => {
   const { user, start, submit } = setup();
   await user.click(screen.getByRole('radio', { name: '소모임 인증 · 사진 선택' }));
+
   for (const label of ['5주차', '4주차']) {
     await start();
     await user.click(activity().getByRole('combobox'));
@@ -88,6 +90,7 @@ it.each(['목록', '상세'])(
     const { user } = setup();
     const detail = entry === '상세';
     const body = '의존성 주입 방식을 비교해 봤어요.';
+
     if (detail) {
       await user.click(activity().getByRole('button', { name: '정야뿌님의 활동 인증 상세 보기' }));
     }
@@ -95,6 +98,7 @@ it.each(['목록', '상세'])(
     async function confirm() {
       await user.click(trigger);
       await user.click(await screen.findByRole('menuitem', { name: '삭제' }));
+
       return within(
         await screen.findByRole('alertdialog', {
           name: detail ? '활동 인증을 삭제할까요?' : '인증 게시물을 삭제할까요?',
@@ -132,9 +136,11 @@ it('같은 주차의 등록 글 중 선택한 글의 사진만 해제하고 검�
   const { user, start, submit } = setup();
   function findPost(body: string) {
     const article = activity().getByText(body).closest('article');
+
     if (!article) {
       throw new Error('등록한 게시물을 찾을 수 없습니다.');
     }
+
     return within(article);
   }
   async function register(body: string) {
@@ -149,6 +155,7 @@ it('같은 주차의 등록 글 중 선택한 글의 사진만 해제하고 검�
     const article = findPost(body);
     const src = article.getByAltText('활동 인증 사진 1').getAttribute('src');
     expect(src).toMatch(/^blob:/);
+
     return src;
   }
   const first = await register('먼저 쓴 글');
@@ -161,6 +168,7 @@ it('같은 주차의 등록 글 중 선택한 글의 사진만 해제하고 검�
   async function openDialog() {
     await user.click(manage);
     await user.click(await screen.findByRole('menuitem', { name: '삭제' }));
+
     return within(await screen.findByRole('alertdialog'));
   }
   await user.click((await openDialog()).getByRole('button', { name: '취소' }));
@@ -267,6 +275,7 @@ it('수정을 취소하면 원본 사진을 보존하고 완료하면 제거한 
   const [first, second] = sources();
   expect(first).toMatch(/^blob:/);
   expect(second).toMatch(/^blob:/);
+
   for (const finish of ['뒤로가기', '수정 완료']) {
     await user.click(activity().getByRole('button', { name: '내 활동 인증 관리' }));
     await user.click(await screen.findByRole('menuitem', { name: '수정' }));

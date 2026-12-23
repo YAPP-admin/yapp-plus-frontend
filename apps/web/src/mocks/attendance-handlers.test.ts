@@ -45,6 +45,7 @@ it('잘못된 코드·세션은 기록을 바꾸지 않고 정상 재입력만 �
   expect(week?.session?.sessionId).toBe(39902);
   const before = (await find10()).data;
   const score = (await mine()).data;
+
   for (const [body, status, code] of [
     [{ sessionId: 39902, code: 1111 }, 400, 'INVALID_ATTENDANCE_CODE'],
     [{ sessionId: 42, code: 1234 }, 404, 'ATTENDANCE_SESSION_NOT_FOUND'],

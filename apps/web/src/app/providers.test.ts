@@ -46,8 +46,9 @@ it('업무 Mutation의 401만 인증 상태를 갱신하고 상위 전파 대상
 it('조회와 업무 변경 실패를 보고 경계로 전달하되 native 인증 작업은 그대로 처리한다', async () => {
   const client = createAppQueryClient();
   const queryError = new ApiError(503, {});
+
+  // 독립 QueryClient에서 동일 오류 인스턴스의 보고 여부만 검증합니다.
   await expect(
-    // 독립 QueryClient에서 동일 오류 인스턴스의 보고 여부만 검증합니다.
     // oxlint-disable-next-line query/exhaustive-deps
     client.fetchQuery({ queryKey: ['failing-query'], queryFn: () => Promise.reject(queryError) }),
   ).rejects.toBe(queryError);
@@ -74,6 +75,7 @@ it('이번 주 현황의 대상 없음만 보고하지 않고 다른 조회 오�
   const missing = new ApiError(404, { code: 'TEAM_PHOTO_NOT_FOUND' });
   const unrelated = new ApiError(404, { code: 'OTHER' });
   const progressKey = find7QueryKey();
+
   // 테스트의 오류 인스턴스는 서버 요청을 식별하는 값이 아닙니다.
   // oxlint-disable-next-line query/exhaustive-deps
   const missingProgress = queryOptions({

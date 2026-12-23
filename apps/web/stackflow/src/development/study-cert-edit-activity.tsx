@@ -93,10 +93,12 @@ function renderEditError(onBack: () => void, { error, resetErrorBoundary }: Fall
     if (error.status === 400 || error.status === 404) {
       return <EditUnavailable title="인증 글을 찾을 수 없어요" onBack={onBack} />;
     }
+
     if (error.status === 403 || error.status === 409) {
       return <EditUnavailable title="인증 글을 수정할 수 없어요" onBack={onBack} />;
     }
   }
+
   return (
     <ErrorState
       variant="page"
@@ -136,6 +138,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
   useEffect(() => {
     const active = new AbortController();
     controllerRef.current = active;
+
     return () => {
       active.abort();
       controllerRef.current = null;
@@ -143,6 +146,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
   }, []);
   function currentSession() {
     const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
+
     return (
       !!controllerRef.current &&
       !controllerRef.current.signal.aborted &&
@@ -158,17 +162,21 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
     mutationFn: async () => {
       const submission = attemptRef.current;
       const signal = controllerRef.current?.signal;
+
       if (!submission || !signal) {
         throw new Error('수정 내용을 확인해 주세요.');
       }
+
       if (detail.photoUrls.length !== detail.photoReferences.length) {
         throw new Error('사진 정보를 다시 확인해 주세요.');
       }
       const retained = (submission.draft.savedPhotos ?? []).map((photo) => photo.reference);
+
       if (retained.some((reference) => !reference)) {
         throw new Error('사진 정보를 다시 확인해 주세요.');
       }
       let uploaded: string[] = [];
+
       try {
         uploaded = submission.draft.photos.length
           ? await upload.mutateAsync(submission.draft.photos)
@@ -177,6 +185,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
         if (cause instanceof ApiError) {
           throw cause;
         }
+
         // 전송 오류에 포함될 수 있는 서명 URL을 오류 수집에 넘기지 않습니다.
         // oxlint-disable-next-line eslint/preserve-caught-error -- 전송 정보 보호
         throw new Error('사진을 업로드하지 못했어요. 다시 시도해 주세요.');
@@ -187,10 +196,12 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
         body: submission.draft.body.trim() ? submission.draft.body : null,
         photoReferences: [...retained, ...uploaded],
       });
+
       if (!result.success) {
         throw new Error('수정 내용을 확인해 주세요.');
       }
       const body = result.data;
+
       try {
         await edit({
           ...apiOptions,
@@ -202,8 +213,10 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
       } catch (cause) {
         if (cause instanceof ApiError && cause.status < 500) {
           const parsed = zErrorResponse.safeParse(cause.body);
+
           throw new ApiError(cause.status, parsed.success ? { code: parsed.data.code } : undefined);
         }
+
         try {
           const latest = await readPost({
             ...apiOptions,
@@ -211,6 +224,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
             signal,
             throwOnError: true,
           });
+
           if (
             latest.data.week === body.weekNumber &&
             latest.data.body === body.body &&
@@ -221,6 +235,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
         } catch {
           throw new UnconfirmedEditError();
         }
+
         // 요청 오류에는 본문이나 사진 정보가 포함될 수 있어 보관하지 않습니다.
         // oxlint-disable-next-line eslint/preserve-caught-error -- 원본 요청 정보 보호
         throw new Error('저장된 내용이 달라요. 확인 후 다시 시도해 주세요.');
@@ -233,8 +248,10 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
     }
     attemptRef.current = submission;
     setError('');
+
     try {
       await mutation.mutateAsync();
+
       if (!currentSession()) {
         return;
       }
@@ -242,6 +259,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
         queryKey: readPostQueryKey({ path: { gatheringId, postId } }),
       });
       void client.invalidateQueries({ queryKey: read2InfiniteQueryKey({ path: { gatheringId } }) });
+
       if (parent?.name === 'StudyCertDetail') {
         onBack();
       } else {
@@ -251,14 +269,17 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
       if (!currentSession()) {
         return;
       }
+
       if (cause instanceof UnconfirmedEditError) {
         setUncertain(true);
         setError(cause.message);
       } else if (cause instanceof ApiError) {
         const code = zErrorResponse.pick({ code: true }).safeParse(cause.body);
+
         if (code.success && code.data.code === 'INVALID_GATHERING_PHOTO_UPLOAD') {
           upload.clearUploaded();
         }
+
         if (code.success && code.data.code === 'GATHERING_POST_FUTURE_WEEK') {
           void client.invalidateQueries({
             queryKey: read2InfiniteQueryKey({ path: { gatheringId } }),
@@ -286,6 +307,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
       attemptRef.current = null;
     }
   }
+
   return (
     <StudyCertEditPage
       post={{

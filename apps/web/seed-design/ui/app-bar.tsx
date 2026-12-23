@@ -94,6 +94,7 @@ export const AppBarBackButton = ({
   if (!activity) {
     return null;
   }
+
   if (activity.isRoot) {
     return null;
   }

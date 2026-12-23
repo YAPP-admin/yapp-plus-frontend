@@ -30,11 +30,13 @@ export function createMemberSettlementSendHandlers(baseUrl: string) {
     photos:
       index === 0 ? [{ imageId: 1, readUrl: null, expiresAt: null, retentionExpiresAt: null }] : [],
   }));
+
   return [
     factory.pick.list(({ params }) => {
       if (Number(params.afterpartyId) !== 1) {
         return undefined;
       }
+
       return HttpResponse.json({ items: entries, nextCursor: null });
     }),
     factory.pick.detail(({ params }) => {
@@ -42,6 +44,7 @@ export function createMemberSettlementSendHandlers(baseUrl: string) {
         return undefined;
       }
       const entry = entries.find((item) => item.settlementId === Number(params.settlementId));
+
       return entry ? HttpResponse.json(entry) : new HttpResponse(null, { status: 404 });
     }),
     factory.pick.payment(async ({ params, request }) => {
@@ -49,11 +52,13 @@ export function createMemberSettlementSendHandlers(baseUrl: string) {
         return undefined;
       }
       const entry = entries.find((item) => item.settlementId === Number(params.settlementId));
+
       if (!entry) {
         return new HttpResponse(null, { status: 404 });
       }
       entry.paymentStatus = zSettlementPaymentRequest.parse(await request.json()).paymentStatus;
       entry.statusChangedAt = new Date().toISOString();
+
       return HttpResponse.json({
         settlementId: entry.settlementId,
         recipientId: 1,

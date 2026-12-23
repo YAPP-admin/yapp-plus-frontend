@@ -29,6 +29,7 @@ export function StartupContentScope({
     (status: StartupContent) => publish?.({ activityId, status }) ?? (() => {}),
     [activityId, publish],
   );
+
   return (
     <StartupContentPublisherContext value={active && publish ? publishContent : undefined}>
       {children}
@@ -46,6 +47,7 @@ export function startupScreenPlugin(): StackflowReactPlugin {
 
 function StartupScreen({ children }: { children: ReactNode }) {
   const { isNative } = useNativeAuthSession();
+
   return isNative && 'ReactNativeWebView' in window ? (
     <NativeStartupScreen>{children}</NativeStartupScreen>
   ) : (
@@ -81,12 +83,14 @@ function NativeStartupScreen({ children }: { children: ReactNode }) {
   const excluded = demo || otherDestination || destination === 'excluded';
 
   let screen: 'home' | 'login' | null = null;
+
   if (destination === 'home' && phase === 'SIGNED_IN' && home) {
     screen = 'home';
   } else if (destination === 'login' && phase === 'SIGNED_OUT' && login) {
     screen = 'login';
   }
   let outcome: 'cancelled' | 'excluded' | undefined;
+
   if (destination === 'cancelled') {
     outcome = 'cancelled';
   } else if (excluded) {
@@ -109,7 +113,9 @@ function NativeStartupScreen({ children }: { children: ReactNode }) {
 
   const [publish] = useState(() => (next: Content) => {
     setContent(next);
+
     return () => setContent((current) => (current === next ? null : current));
   });
+
   return <StartupContentContext value={publish}>{children}</StartupContentContext>;
 }

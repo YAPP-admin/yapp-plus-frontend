@@ -36,20 +36,28 @@ export function useStudyCommentSubmission(gatheringId: string, postId: string) {
           if (error.status === 401) {
             return;
           }
+
           if (error.status === 404) {
             notify('인증 글을 찾을 수 없어 댓글을 등록하지 못했어요');
+
             return;
           }
+
           if (error.status === 403) {
             notify('댓글을 작성할 권한이 없어요');
+
             return;
           }
+
           if (error.status === 409) {
             notify('종료된 소모임에는 댓글을 작성할 수 없어요');
+
             return;
           }
+
           if (error.status === 400 || error.status === 415) {
             notify('댓글 내용을 확인해 주세요');
+
             return;
           }
         }
@@ -57,6 +65,7 @@ export function useStudyCommentSubmission(gatheringId: string, postId: string) {
       },
     });
   }
+
   return {
     draft,
     setDraft,

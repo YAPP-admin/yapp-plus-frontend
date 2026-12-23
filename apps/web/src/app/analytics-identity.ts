@@ -17,6 +17,7 @@ export function connectAnalyticsIdentity(client: QueryClient): void {
     }
     const result = client.getQueryData<AuthResult>(nativeSessionQueryKey);
     let userId: string | null = null;
+
     if (result?.status === 'SIGNED_IN') {
       userId = String(result.session.userId);
     } else if (result?.status === 'REVIEW_REQUIRED') {
@@ -27,22 +28,27 @@ export function connectAnalyticsIdentity(client: QueryClient): void {
       result?.status === 'WITHDRAWN' ||
       result?.status === 'SIGNUP_REQUIRED' ||
       isAuthenticationRequiredResult(result);
+
     // 복구 대기·일시 오류·취소는 확정한 계정 경계가 아닙니다.
     if (!userId && !signedOut) {
       return;
     }
+
     try {
       const previous = analyticsClient.get_property('$user_id');
+
       if (previous && previous !== userId) {
         analyticsClient.reset(true);
         analyticsClient.register({ environment: 'production' });
       }
+
       if (userId && previous !== userId) {
         analyticsClient.identify(userId);
       }
     } catch {
       // 식별 실패 뒤 이전 회원으로 전송하지 않으며 제품 인증은 계속 진행합니다.
       stopped = true;
+
       try {
         analyticsClient.opt_out_capturing();
       } catch {

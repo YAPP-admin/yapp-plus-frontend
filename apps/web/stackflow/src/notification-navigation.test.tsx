@@ -36,12 +36,14 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
       getState: () => native.snapshot,
       subscribe: (listener: () => void) => {
         native.listeners.add(listener);
+
         return () => native.listeners.delete(listener);
       },
     },
     acknowledgeNotificationOpen: native.ack,
     markNotificationAnalytics: ({ eventId, stage }: MarkNotificationAnalyticsInput) => {
       const open = native.snapshot.notificationOpen;
+
       if (open?.eventId === eventId) {
         native.snapshot = {
           ...native.snapshot,
@@ -49,6 +51,7 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
         };
         native.listeners.forEach((listener) => listener());
       }
+
       return Promise.resolve();
     },
   }),
@@ -56,16 +59,19 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
 
 vi.mock('@/features/auth', async (importOriginal) => {
   const { useSyncExternalStore } = await import('react');
+
   return {
     ...(await importOriginal<typeof AuthFeature>()),
     useNativeAuthSession: () => {
       const phase = useSyncExternalStore(
         (listener) => {
           native.authListeners.add(listener);
+
           return () => native.authListeners.delete(listener);
         },
         () => native.phase,
       );
+
       return {
         isNative: true,
         phase,
@@ -106,6 +112,7 @@ afterEach(() => {
 const publish = (notificationOpen: NotificationOpen | null, notificationRevision = 0) => {
   act(() => {
     native.snapshot = { notificationOpen, notificationRevision };
+
     for (const listener of native.listeners) {
       listener();
     }
@@ -131,11 +138,13 @@ function renderStack() {
     </QueryClientProvider>
   );
   const view = render(tree());
+
   return { ...view, actions, client, events };
 }
 
 it('수신만으로 이동하지 않고 탭은 알림함으로 이동한 뒤 ack한다', async () => {
   renderStack();
+
   // 첫 Stack의 lazy 모듈 로딩까지 기다린 뒤 알림 구독 동작을 검증합니다.
   await waitFor(() => expect(native.listeners.size).toBe(1), { timeout: 10000 });
 
@@ -244,6 +253,7 @@ it('인증 복원 전 탭을 보존하고 준비 후 공지 상세로 이동한�
 
   act(() => {
     native.phase = 'SIGNED_IN';
+
     for (const listener of native.authListeners) {
       listener();
     }
@@ -304,6 +314,7 @@ it('잘못된 이동 대상은 무시하고 로그아웃하면 브리지 구독�
 
   act(() => {
     native.phase = 'SIGNED_OUT';
+
     for (const listener of native.authListeners) {
       listener();
     }

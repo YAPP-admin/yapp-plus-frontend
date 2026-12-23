@@ -43,6 +43,7 @@ it('선택한 예시의 데이터·역할·행동을 함께 공급하고 빈 입
 
 function Draft({ scenario }: { scenario: MoimPreviewScenario }) {
   const [value, setValue] = useState(scenario.label);
+
   return (
     <label>
       검수 초안
@@ -151,6 +152,7 @@ it('반응 검수 조건마다 허용 행동을 구분하고 번개 기록으로
   const user = userEvent.setup();
   render(<MoimPreviewContent />);
   const preview = within(screen.getByRole('region', { name: '게시물 반응 검수' }));
+
   for (const [name, canLike, canComment] of [
     ['좋아요만 허용', true, false],
     ['모두 비허용', false, false],

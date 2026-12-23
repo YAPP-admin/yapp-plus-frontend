@@ -25,6 +25,7 @@ const formatActionAvailability = (allowed: boolean) => (allowed ? '가능' : '�
 export function MoimPreview() {
   const flow = useFlow();
   const session = useStudySession();
+
   return (
     <ActivityScreen title="모임 개발 검수">
       <PageShell header={null} plain>
@@ -70,6 +71,7 @@ export function MoimPreviewContent({
 }) {
   const [scenario, setScenario] = useState<MoimPreviewScenario>(DEFAULT_MOIM_SCENARIO);
   const [revision, setRevision] = useState(0);
+
   return (
     <VStack as="main" gap="x6" width="full">
       <VStack gap="x2" px="x5">
@@ -86,6 +88,7 @@ export function MoimPreviewContent({
           selectedId={scenario.id}
           onSelectScenario={(id) => {
             const next = MOIM_PREVIEW_SCENARIOS.find((item) => item.id === id);
+
             if (next && next.id !== scenario.id) {
               setScenario(next);
               onScenario?.(next);

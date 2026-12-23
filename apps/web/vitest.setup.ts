@@ -13,6 +13,7 @@ vi.mock(import('motion/react'), async (importOriginal) => ({
   ...(await importOriginal()),
   useReducedMotion: vi.fn<() => boolean>(() => true),
 }));
+
 // 애니메이션의 실제 이동과 시간은 Storybook·WebView에서 확인합니다.
 MotionGlobalConfig.skipAnimations = true;
 

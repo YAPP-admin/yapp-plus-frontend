@@ -8,6 +8,7 @@ import { DEFAULT_MOIM_SCENARIO, MOIM_PREVIEW_SCENARIOS } from './moim-preview-sc
 function PanelExample({ initialId }: { initialId: string }) {
   const [selectedId, setSelectedId] = useState(initialId);
   const [resetCount, setResetCount] = useState(0);
+
   return (
     <VStack p="x5" gap="x4">
       <MoimPreviewPanel

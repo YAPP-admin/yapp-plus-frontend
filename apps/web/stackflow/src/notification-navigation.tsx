@@ -24,11 +24,13 @@ export function notificationNavigationPlugin(): StackflowReactPlugin {
 
 function NotificationNavigation() {
   const { isNative, phase, session } = useNativeAuthSession();
+
   if (!isNative || phase !== 'SIGNED_IN' || !session) {
     return null;
   }
 
   const bridge = getAppBridge();
+
   if (!bridge.isNativeMethodAvailable('acknowledgeNotificationOpen')) {
     return null;
   }
@@ -104,14 +106,17 @@ function NotificationConsumer({ bridge }: { bridge: LinkedAppBridge }) {
     const open = notificationOpenSchema.safeParse(snapshot.notificationOpen).data;
     const arrived = !!open && isNotificationDestination(top, open.destination);
     syncNotificationAnalytics(queryClient, open, top.id, arrived);
+
     if (!open) {
       return;
     }
 
     const { eventId, destination } = open;
+
     if (arrived) {
       navigatedEventIdRef.current = eventId;
       acknowledgeOpenOnce(bridge, eventId, acknowledgedEventIdRef);
+
       return;
     }
 

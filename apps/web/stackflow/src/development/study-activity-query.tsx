@@ -51,6 +51,7 @@ function isActivityNotStarted(error: unknown) {
     return false;
   }
   const parsed = zErrorResponse.safeParse(error.body);
+
   return parsed.success && parsed.data.code === 'GATHERING_ACTIVITY_NOT_STARTED';
 }
 
@@ -71,6 +72,7 @@ function renderActivityError(onBack: () => void, { error, resetErrorBoundary }: 
     );
   }
   const status = error instanceof ApiError ? error.status : undefined;
+
   if (status === 400 || status === 404) {
     return (
       <ErrorState
@@ -81,6 +83,7 @@ function renderActivityError(onBack: () => void, { error, resetErrorBoundary }: 
       />
     );
   }
+
   return (
     <ErrorState
       variant="section"
@@ -96,6 +99,7 @@ export function studyActivityOptions(
   apiOptions: ReturnType<typeof useNativeAuthSession>['apiOptions'],
 ) {
   const generated = read2InfiniteOptions({ ...apiOptions, path: { gatheringId } });
+
   return {
     ...generated,
     meta: { hideDataOnForbidden: true },
@@ -116,6 +120,7 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
   const query = useSuspenseInfiniteQuery(options);
   useThrowQueryError(query);
   const { error } = query;
+
   if (
     !query.isFetching &&
     !isReset() &&
@@ -185,6 +190,7 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
       }
     />
   );
+
   return (
     <>
       {deletion.recovery}

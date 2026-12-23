@@ -22,11 +22,13 @@ export function startMocking(): Promise<void> {
   // StrictMode와 여러 소비자가 같은 worker 시작을 기다리도록 한다.
   startPromise ??= (async () => {
     const baseUrl = client.getConfig().baseUrl;
+
     if (!baseUrl) {
       throw new Error('모킹할 API base URL이 없습니다.');
     }
 
     const defaultFixtures: SessionFixtures = createSessionFixtures(Date.now());
+
     // 개발 홈에서 장소 표시와 지도 이동을 바로 확인할 수 있는 시연 좌표다.
     const venue = {
       location: '서울시청',
@@ -34,8 +36,10 @@ export function startMocking(): Promise<void> {
       latitude: 37.5665,
       longitude: 126.978,
     };
+
     if (defaultFixtures.currentWeekFixture.session) {
       Object.assign(defaultFixtures.currentWeekFixture.session, venue);
+
       for (const session of defaultFixtures.scheduleFixture.sessions) {
         if (session.sessionId === defaultFixtures.currentWeekFixture.session.sessionId) {
           Object.assign(session, venue);
@@ -76,5 +80,6 @@ export function startMocking(): Promise<void> {
       onUnhandledRequest: onUnhandledApiRequest(baseUrl),
     });
   })();
+
   return startPromise;
 }

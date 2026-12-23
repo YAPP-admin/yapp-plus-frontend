@@ -24,6 +24,7 @@ export const ShortPost: Story = {
       '--safe-area-inset-bottom': '34px',
       paddingTop: 'var(--seed-safe-area-top)',
     };
+
     return (
       <div style={frame}>
         <ReactionExample {...args} />
@@ -34,6 +35,7 @@ export const ShortPost: Story = {
     const input = canvas.getByRole('textbox', { name: '댓글 작성' });
     const height = window.innerHeight;
     await expect(height - input.getBoundingClientRect().bottom).toBe(42);
+
     // 본문이 한 화면에 들어갈 때 안전 영역만큼 더 스크롤되지 않아야 합니다.
     if (height >= 800) {
       await expect(canvasElement.scrollHeight).toBe(height);
@@ -88,6 +90,7 @@ export const ManagementWithoutCreation: Story = { args: { example: 'manageWithou
 
 function PendingCommentExample() {
   const [draft, setDraft] = useState('다음 모임도 기대돼요!');
+
   return (
     <MoimPostCommentInput
       postId="example"

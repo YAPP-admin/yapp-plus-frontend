@@ -55,6 +55,7 @@ export function useStudyCommentCreate(
   const createCommentOptions = createMutation({ ...apiOptions, path });
   const createCommentMutation = useMutation({
     ...createCommentOptions,
+
     // 오프라인에서 요청이 보류됐다가 재연결 시 자동 전송되지 않도록 합니다.
     networkMode: 'always',
     onSuccess: () => {

@@ -17,6 +17,7 @@ it('홈 주간 공지·목록·상세가 같은 두 공지를 표시하고 세�
   const list = await noticeListSchema.parseAsync((await list4()).data);
   expect(list.totalPostCount).toBe(2);
   expect(weeklyNotices(list, now)).toEqual(list.items);
+
   for (const notice of list.items) {
     const detail = await noticeDetailSchema.parseAsync(
       (await detail4({ path: { postId: notice.postId } })).data,

@@ -111,6 +111,7 @@ function initialComments(
     ['강야뿌', 'WEB', '1일 전', flash ? '사진 고마워요.' : '노션 정리 공유 부탁드려요'],
     [viewer.name, 'DESIGN', '2일 전', '다음엔 제가 이길게요!'],
   ] as const;
+
   return rows.slice(0, post.commentCount).map(([name, position, createdAtLabel, body], index) => ({
     id: `${post.id}-${index}`,
     postId: post.id,
@@ -130,6 +131,7 @@ function isExample(id: string): id is Example {
 /** 역할과 무관한 검수 가정을 선택하며 전환 시 초안·반응·완료 안내를 함께 폐기합니다. */
 export function MoimPostReactionsPreview() {
   const [example, setExample] = useState<Example>('certification');
+
   return (
     <VStack as="section" gap="x4" aria-label="게시물 반응 검수">
       <VStack px="x5" gap="x2">
@@ -161,6 +163,7 @@ type DetailProps = { example: Example; connected?: Connection };
 /** 예시를 바꾸면 이전 게시물의 스낵바도 함께 제거합니다. */
 export function ReactionExample({ example, connected }: DetailProps) {
   const [bottom, setBottom] = useState<number>();
+
   return (
     <SnackbarProvider key={example} regionStyle={{ ...SNACKBAR_REGION_STYLE, bottom }}>
       <PostDetail example={example} connected={connected} onHeightChange={setBottom} />
@@ -177,6 +180,7 @@ type Connection = {
   update: (next: Feedback) => void;
   render: (reactions: React.ReactNode) => React.ReactNode;
 };
+
 /** 실제 검수 탐색에서는 게시물별 반응을 상위에 보존하고 입력 초안만 상세에서 관리합니다. */
 function PostDetail({
   example,
@@ -239,12 +243,14 @@ function PostDetail({
   };
   const startEdit = (id: string) => {
     const target = comments.find((comment) => comment.id === id);
+
     if ((!editing || editingId === id) && target?.isMine && target.canEdit) {
       setEditingId(id);
     }
   };
   const editComment = ({ commentId, body }: { commentId: string; body: string }) => {
     const target = comments.find((comment) => comment.id === commentId);
+
     if (editingId !== commentId || !target?.isMine || !target.canEdit) {
       return;
     }
@@ -256,10 +262,12 @@ function PostDetail({
   };
   const deleteComment = (id: string) => {
     const target = comments.find((comment) => comment.id === id);
+
     if (!target?.isMine || !target.canDelete) {
       return;
     }
     setComments((current) => current.filter((comment) => comment.id !== id));
+
     if (editingId === id) {
       setEditingId(undefined);
     }
@@ -281,6 +289,7 @@ function PostDetail({
       }}
     />
   );
+
   return (
     <VStack width="full" minHeight="calc(100dvh - var(--seed-safe-area-top, 0px))">
       {connected ? (

@@ -4,6 +4,7 @@
 export function moimThumbnailUrl(reference: string) {
   try {
     const url = new URL(reference);
+
     return url.protocol === 'https:' ? url.href : undefined;
   } catch {
     return undefined;

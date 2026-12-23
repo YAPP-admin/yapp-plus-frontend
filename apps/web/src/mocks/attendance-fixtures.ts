@@ -35,6 +35,7 @@ export function createAttendanceFixtures(fixtures: SessionFixtures) {
         nextCursor: null,
       };
     },
+
     // 진행 중인 세션의 제출은 마감 세션 기준 집계에 포함하지 않는다.
     score: {
       generationId: fixtures.scheduleFixture.generationId,
@@ -45,5 +46,6 @@ export function createAttendanceFixtures(fixtures: SessionFixtures) {
       earlyLeaveCount: 0,
     } satisfies MyAttendanceScoreResponse,
   };
+
   return state;
 }

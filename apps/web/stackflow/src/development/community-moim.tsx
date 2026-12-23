@@ -46,6 +46,7 @@ function CommunityMoimContent() {
   const [filter, setFilter] = useState<MoimFilter>('all');
   const active = useScreenActiveContext();
   const [visited, setVisited] = useState(active);
+
   if (active && !visited) {
     setVisited(true);
   }
@@ -79,9 +80,11 @@ function CommunityMoimContent() {
     onCreateFlash: () => showNotice('번개 만들기는 아직 준비 중이에요'),
     hasBottomNavigation: true,
   };
+
   if (filter === 'flash') {
     return <MoimListPage {...props} items={[]} content={<FlashPreparation />} />;
   }
+
   if (phase !== 'SIGNED_IN') {
     return (
       <MoimListPage
@@ -98,9 +101,11 @@ function CommunityMoimContent() {
   const loading = (
     <MoimListPage {...props} items={[]} content={<MoimListLoading filter={filter} />} />
   );
+
   if (!active && !visited) {
     return loading;
   }
+
   return (
     <LocalErrorBoundary resetKeys={[filter]} fallbackRender={renderMoimError.bind(null, props)}>
       <Suspense fallback={loading}>
@@ -136,6 +141,7 @@ function toMoimItem(card: GatheringCardResponse): MoimListItem {
   }).formatToParts(date);
   const value = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? '';
+
   return {
     type: 'study',
     id: String(card.id),
@@ -210,6 +216,7 @@ function CommunityMoimList(props: {
       }
     />
   );
+
   return (
     <ScreenPullToRefresh
       onRefresh={() => client.invalidateQueries({ queryKey: generated.queryKey, exact: true })}

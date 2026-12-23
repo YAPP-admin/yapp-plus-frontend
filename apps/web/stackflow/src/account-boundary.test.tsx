@@ -43,12 +43,15 @@ const bridge = vi.hoisted(() => ({
 const replacedActivities = vi.hoisted(() => vi.fn<(name: string) => void>());
 vi.mock(import('./account-boundary'), async (importOriginal) => {
   const original = await importOriginal();
+
   return {
     ...original,
     accountBoundaryPlugin: () => {
       const plugin = original.accountBoundaryPlugin();
+
       return () => {
         const hooks = plugin();
+
         return {
           ...hooks,
           onReplaced: (args: Parameters<NonNullable<typeof hooks.onReplaced>>[0]) => {
@@ -73,6 +76,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/');
   bridge.result = { status: 'SIGNED_OUT' };
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
+
   // 팀 사진 폼은 개발 모의 환경에서만 노출한다. 인증 경계 검증도 같은 조건으로 실행한다.
   vi.stubEnv('VITE_API_MOCKING', 'true');
   vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
@@ -84,6 +88,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'setInterval').mockImplementation((handler, timeout, ...args) => {
     const interval = addInterval(handler, timeout, ...args);
     stackflowIntervals.add(interval);
+
     return interval;
   });
   replaceDocument.mockClear();
@@ -108,6 +113,7 @@ afterEach(async () => {
     clearInterval(interval);
   }
   stackflowIntervals.clear();
+
   if (
     'happyDOM' in window &&
     window.happyDOM instanceof Object &&
@@ -116,6 +122,7 @@ afterEach(async () => {
   ) {
     await window.happyDOM.abort();
   }
+
   for (const listener of historyListeners.splice(0)) {
     window.removeEventListener('popstate', listener);
   }
@@ -146,21 +153,25 @@ const apply = (
   kind: 'authenticate' | 'signup' | 'logout' | 'withdraw' = 'authenticate',
 ) => {
   bridge.result = result;
+
   if (kind === 'withdraw') {
     return new MutationObserver(client, nativeWithdrawMutationOptions(client)).mutate({
       input: undefined,
     });
   }
+
   if (kind === 'logout') {
     return new MutationObserver(client, nativeSignOutMutationOptions(client)).mutate({
       input: undefined,
     });
   }
+
   if (kind === 'signup') {
     return new MutationObserver(client, nativeSignupMutationOptions(client)).mutate({
       input: { name: '테스트', phoneNumber: '01012345678' },
     });
   }
+
   return new MutationObserver(client, nativeSignInMutationOptions(client)).mutate({
     input: 'google',
   });
@@ -181,6 +192,7 @@ const mount = (client: QueryClient, initialContext = context) => {
       </ErrorBoundaryPolicyProvider>
     </QueryClientProvider>,
   );
+
   return { ...view, actions };
 };
 
@@ -189,12 +201,14 @@ function TeamAttendancePhotoFixture() {
   useEffect(() => {
     setPhoto(new File(['abc'], 'team-attendance.jpg', { type: 'image/jpeg' }));
   }, [setPhoto]);
+
   return null;
 }
 
 it('구 앱의 전환 필드 없는 세션은 거부하고 로그인 화면에 머문다', async () => {
   window.history.replaceState(null, '', '/login');
   const approved = session(1);
+
   if (approved.status !== 'SIGNED_IN') {
     throw new Error('승인된 세션 fixture가 필요합니다.');
   }
@@ -321,6 +335,7 @@ it.each([
     await user.click(await screen.findByRole('button', { name: '로그인으로 돌아가기' }));
     await waitFor(() => expect(window.location.pathname).toBe('/login'));
     const approved = session(userId);
+
     if (approved.status !== 'SIGNED_IN') {
       throw new Error('승인된 세션 fixture가 필요합니다.');
     }
@@ -461,6 +476,7 @@ it('최종 조회 401은 보호 내용을 숨기고 로그인으로 한 번 이�
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
       calls += 1;
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );
@@ -477,12 +493,14 @@ it('최종 조회 401은 보호 내용을 숨기고 로그인으로 한 번 이�
 it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로그인으로 위임한다', async () => {
   // 인증 상태 알림이 늦어도 이전 화면이 401 요청을 반복하지 않아야 합니다.
   notifyManager.setScheduler((callback) => setTimeout(callback, 100));
+
   try {
     const client = createAppQueryClient();
     bridge.getSession.mockResolvedValue(session(1));
     bridge.refreshSession.mockResolvedValue(session(1, 2));
     const request = vi.fn<() => Response>(() => {
       client.setQueryData(['private-notice'], 'private');
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     });
     server.use(http.get(`${apiBaseUrl}/api/posts/2`, request));
@@ -566,6 +584,7 @@ it('다음 페이지 최종 401도 목록을 유지하지 않고 로그인으로
           ]),
         );
       }
+
       observe = vi.fn<() => void>();
       disconnect = vi.fn<() => void>();
     },
@@ -573,6 +592,7 @@ it('다음 페이지 최종 401도 목록을 유지하지 않고 로그인으로
   server.use(
     http.get(`${apiBaseUrl}/api/users/me/notifications`, ({ request }) => {
       calls += 1;
+
       if (!new URL(request.url).searchParams.has('cursor')) {
         return HttpResponse.json({
           items: [
@@ -594,6 +614,7 @@ it('다음 페이지 최종 401도 목록을 유지하지 않고 로그인으로
           nextCursor: 'next',
         });
       }
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );
@@ -826,6 +847,7 @@ it('계정 전환 후 MY는 세션 이름을 표시하지 않는다', async () =
 
 vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
   const original = await importOriginal<typeof AppBridgeWeb>();
+
   // RPC 전송만 대체해 실제 웹 수신 검증과 정규화도 탐색 흐름에 포함합니다.
   const nativeBridge = {
     isNativeMethodAvailable: () => false,
@@ -836,6 +858,7 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
     getSession: bridge.getSession,
     refreshSession: bridge.refreshSession,
   };
+
   return {
     ...original,
     getAppBridge: () => nativeBridge,
@@ -877,6 +900,7 @@ it('위치 응답 전에 계정이 바뀌면 이전 계정의 출석을 전송�
   window.history.replaceState(null, '', '/attendance/code');
   const view = mount(client);
   await screen.findByRole('textbox', { name: '출석 코드 1번째 자리' });
+
   for (const [index, input] of screen.getAllByRole('textbox').entries()) {
     await user.type(input, String(index + 1));
   }
@@ -972,6 +996,7 @@ it.each(['participants', 'activity', 'posts/3', 'posts/3/comments'] as const)(
   async (endpoint) => {
     bridge.getSession.mockResolvedValue(session(1));
     bridge.refreshSession.mockResolvedValue(session(1, 2));
+
     if (endpoint === 'posts/3/comments') {
       server.use(
         http.get(`${apiBaseUrl}/api/gatherings/7/posts/3`, () =>

@@ -89,6 +89,7 @@ export const AppScreenContent = ({
 
   const setLayerRef = (element: HTMLDivElement | null) => {
     layerRef.current = element;
+
     if (typeof ref === 'function') {
       ref(element);
     } else if (ref) {

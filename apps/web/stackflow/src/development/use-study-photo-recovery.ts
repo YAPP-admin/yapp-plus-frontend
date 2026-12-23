@@ -21,11 +21,14 @@ export function useStudyPhotoRecovery(refetch: (options: RefetchOptions) => Prom
 
   function onPhotoError(index: number) {
     failedPhotosRef.current.add(index);
+
     if (refresh.isPending) {
       return;
     }
+
     if (attemptedRef.current) {
       setHasRepeatedFailure(true);
+
       return;
     }
     retry();

@@ -9,9 +9,11 @@ export function useCommentInputContainer(onHeightChange: (height: number) => voi
 
   useEffect(() => {
     const input = inputContainerRef.current;
+
     if (!active || !input) {
       return undefined;
     }
+
     // iOS WebView가 키보드를 따라 이미 이동한 거리만큼은 다시 보정하지 않습니다.
     const viewport = window.visualViewport;
     let frame: number | undefined;
@@ -32,13 +34,16 @@ export function useCommentInputContainer(onHeightChange: (height: number) => voi
     syncViewport();
     viewport?.addEventListener('resize', scheduleViewportSync);
     viewport?.addEventListener('scroll', scheduleViewportSync);
+
     // 여러 줄 초안과 수정 안내, 하단 여백을 포함한 입력 영역 위에 스낵바를 띄웁니다.
     const observer = new ResizeObserver(() => onHeightChange(input.offsetHeight));
     observer.observe(input, { box: 'border-box' });
+
     return () => {
       observer.disconnect();
       viewport?.removeEventListener('resize', scheduleViewportSync);
       viewport?.removeEventListener('scroll', scheduleViewportSync);
+
       if (frame !== undefined) {
         cancelAnimationFrame(frame);
       }

@@ -63,6 +63,7 @@ export function TabPanel({
   children: ReactNode;
 }) {
   const screenActive = useContext(ScreenActiveContext);
+
   return (
     <Tabs.Content value={tab} className={panel} inert={!active}>
       <ScreenActiveContext value={screenActive && active}>{children}</ScreenActiveContext>

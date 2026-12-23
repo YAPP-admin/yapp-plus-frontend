@@ -17,6 +17,7 @@ function ReadClient({ onClient }: { onClient: (client: QueryClient) => void }) {
   useEffect(() => {
     onClient(client);
   }, [client, onClient]);
+
   return null;
 }
 
@@ -28,9 +29,11 @@ function mount() {
     </Providers>,
   );
   const [client] = clients;
+
   if (!client) {
     throw new Error('회원 웹 QueryClient가 준비되지 않았어요.');
   }
+
   return client;
 }
 
@@ -42,6 +45,7 @@ function observeFailure(
   hideDataOnForbidden = false,
 ) {
   const queryKey = [key, status];
+
   if (cached) {
     client.setQueryData(queryKey, '기존 데이터');
   }
@@ -53,6 +57,7 @@ function observeFailure(
     meta: { hideDataOnForbidden },
   });
   const unsubscribe = observer.subscribe(() => {});
+
   return { observer, unsubscribe };
 }
 
@@ -82,6 +87,7 @@ it('앱 전면 복귀로 오래된 조회가 실패해도 스낵바를 표시한
     refetchOnMount: false,
   });
   const unsubscribe = observer.subscribe(() => {});
+
   try {
     focusManager.setFocused(false);
     act(() => focusManager.setFocused(true));
@@ -99,6 +105,7 @@ it('숨겨진 문서에서 재조회가 실패하면 스낵바를 표시하지 �
   const visibility = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
   const client = mount();
   const { observer, unsubscribe } = observeFailure(client, 'hidden-document', 503);
+
   try {
     await act(async () => {
       await observer.refetch();
