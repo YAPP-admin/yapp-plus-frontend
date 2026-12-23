@@ -201,7 +201,7 @@ function PostDetail({
   const [editingId, setEditingId] = useState<string>();
   const snackbar = useSnackbarAdapter();
 
-  const noticeSequence = useRef(0);
+  const noticeSequenceRef = useRef(0);
   const inputContainer = useCommentInputContainer(onHeightChange);
 
   const createComment: MoimPostCommentInputProps['onCreateComment'] = ({ postId, body }) => {
@@ -224,14 +224,14 @@ function PostDetail({
     (comment) => comment.id === editingId && comment.isMine && comment.canEdit,
   );
   const notify = (message: string, id?: string) => {
-    noticeSequence.current += 1;
-    const sequence = noticeSequence.current;
+    noticeSequenceRef.current += 1;
+    const sequence = noticeSequenceRef.current;
     snackbar.dismiss();
     setHighlighted(id);
     snackbar.create({
       render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
       onClose: () => {
-        if (noticeSequence.current === sequence) {
+        if (noticeSequenceRef.current === sequence) {
           setHighlighted(undefined);
         }
       },

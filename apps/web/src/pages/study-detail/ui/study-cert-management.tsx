@@ -45,13 +45,13 @@ export function StudyCertManagement({
 
 function ManagementMenu({ post, variant, onDeletePost, deletingPostId, onEditPost }: Props) {
   const [confirming, setConfirming] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   return (
     <>
       <Menu.Root placement="bottom-end" strategy="fixed">
         <Menu.Trigger asChild>
           <ActionButton
-            ref={trigger}
+            ref={triggerRef}
             type="button"
             aria-label="내 활동 인증 관리"
             variant="ghost"
@@ -77,7 +77,7 @@ function ManagementMenu({ post, variant, onDeletePost, deletingPostId, onEditPos
                     tone="critical"
                     onClick={() => {
                       // 닫히는 메뉴 항목 대신 관리 버튼으로 포커스를 복구합니다.
-                      trigger.current?.focus({ preventScroll: true });
+                      triggerRef.current?.focus({ preventScroll: true });
                       setConfirming(true);
                     }}
                   >

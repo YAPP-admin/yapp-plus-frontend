@@ -11,7 +11,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
   useNotificationDestination({ type: 'POST', postId });
   const client = useQueryClient();
   const active = useScreenActiveContext();
-  const reading = useRef<{
+  const readingRef = useRef<{
     opened: boolean;
     elapsed: number;
     started: number | null;
@@ -28,7 +28,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
       if (!node || !active) {
         return () => {};
       }
-      const state = reading.current;
+      const state = readingRef.current;
       const pause = () => {
         if (state.started !== null) {
           state.elapsed += performance.now() - state.started;
@@ -69,7 +69,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
   );
 
   const confirmRead = () => {
-    const state = reading.current;
+    const state = readingRef.current;
     if (state.started === null) {
       return;
     }
@@ -84,7 +84,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
     });
   };
   const clickLink = (linkType: 'content' | 'submission') => {
-    if (reading.current.started === null) {
+    if (readingRef.current.started === null) {
       return;
     }
     captureAnalyticsEvent(client, {

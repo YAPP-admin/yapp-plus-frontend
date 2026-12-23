@@ -83,24 +83,24 @@ export function useSettlementDraftActions(options: DraftOptions) {
       : undefined,
   );
   const client = useQueryClient();
-  const progress = useRef<SettlementStep | 'saved' | null>(null);
+  const progressRef = useRef<SettlementStep | 'saved' | null>(null);
   useActivityPop(() => {
-    const step = progress.current;
+    const step = progressRef.current;
     if (step && step !== 'saved') {
       captureAnalyticsEvent(client, createSettlementAbandonedEvent(diningId, isEdit, step));
     }
   });
 
   function onStepReady(step: SettlementStep) {
-    if (progress.current === null) {
+    if (progressRef.current === null) {
       const started = createSettlementStartedEvent(
         isEdit ? { diningId, isEdit, settlementId: options.settlementId } : { diningId, isEdit },
       );
       captureAnalyticsEvent(client, started);
     }
     const initialStep = isEdit ? 'amount' : 'roster';
-    if (progress.current === null || progress.current === initialStep) {
-      progress.current = step;
+    if (progressRef.current === null || progressRef.current === initialStep) {
+      progressRef.current = step;
     }
   }
 
@@ -125,7 +125,7 @@ export function useSettlementDraftActions(options: DraftOptions) {
     if (!saved) {
       return;
     }
-    progress.current = 'saved';
+    progressRef.current = 'saved';
     if (isEdit) {
       options.onSaved();
     } else {

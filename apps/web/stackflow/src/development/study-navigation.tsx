@@ -28,9 +28,9 @@ function useSession() {
   }
   return { scenario, reset, data };
 }
-const Session = createContext<ReturnType<typeof useSession> | null>(null);
+const SessionContext = createContext<ReturnType<typeof useSession> | null>(null);
 export function useStudySession() {
-  const session = useContext(Session);
+  const session = useContext(SessionContext);
   if (!session) {
     throw new Error('모임 검수 상태가 없습니다.');
   }
@@ -64,9 +64,9 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     }
   }, [communityActive]);
   return (
-    <Session value={session}>
+    <SessionContext value={session}>
       <SnackbarProvider regionStyle={SNACKBAR_REGION_STYLE}>{children}</SnackbarProvider>
-    </Session>
+    </SessionContext>
   );
 }
 function Missing({ source }: { source?: 'community' }) {

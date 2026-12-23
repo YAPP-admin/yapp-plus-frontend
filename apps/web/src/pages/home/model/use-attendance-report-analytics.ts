@@ -33,13 +33,13 @@ export function useAttendanceReportStart(
 /** 오류 복구로 본문이 다시 마운트되어도 기록 이력을 유지하도록 시트의 오류·로딩 경계 밖에서 호출합니다. */
 export function useAttendanceReportSheetAnalytics() {
   const client = useQueryClient();
-  const recorded = useRef(new Set<ReportSheetEvent['name']>());
+  const recordedRef = useRef(new Set<ReportSheetEvent['name']>());
   return useCallback(
     (event: ReportSheetEvent) => {
-      if (recorded.current.has(event.name)) {
+      if (recordedRef.current.has(event.name)) {
         return;
       }
-      recorded.current.add(event.name);
+      recordedRef.current.add(event.name);
       captureAnalyticsEvent(client, event);
     },
     [client],

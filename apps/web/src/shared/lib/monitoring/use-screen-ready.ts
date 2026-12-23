@@ -10,16 +10,16 @@ export function useScreenReady({
   contentFailed,
   outcome,
 }: ScreenReadyCandidate) {
-  const tracker = useRef<ReturnType<typeof createScreenReadyTracker> | null>(null);
+  const trackerRef = useRef<ReturnType<typeof createScreenReadyTracker> | null>(null);
   useLayoutEffect(() => {
     const observation = createScreenReadyTracker();
-    tracker.current = observation;
+    trackerRef.current = observation;
     return () => {
       observation.close();
-      tracker.current = null;
+      trackerRef.current = null;
     };
   }, []);
   useLayoutEffect(() => {
-    tracker.current?.update({ screen, issueStage, authFailed, contentFailed, outcome });
+    trackerRef.current?.update({ screen, issueStage, authFailed, contentFailed, outcome });
   }, [screen, issueStage, authFailed, contentFailed, outcome]);
 }

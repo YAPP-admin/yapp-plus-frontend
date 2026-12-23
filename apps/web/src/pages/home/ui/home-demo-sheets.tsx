@@ -301,7 +301,7 @@ function AttendanceCodeInputGroup({
   onChange,
 }: AttendanceCodeInputGroupProps) {
   const errorId = useId();
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
   function handleChange(index: number, inputValue: string) {
     if (!/^\d*$/.test(inputValue)) {
@@ -311,13 +311,13 @@ function AttendanceCodeInputGroup({
     nextValue[index] = inputValue.slice(-1);
     onChange(nextValue);
     if (inputValue && index < 3) {
-      inputRefs.current[index + 1]?.focus();
+      inputsRef.current[index + 1]?.focus();
     }
   }
 
   function handleKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Backspace' && !value[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
+      inputsRef.current[index - 1]?.focus();
     }
   }
 
@@ -327,7 +327,7 @@ function AttendanceCodeInputGroup({
     }
     const digits = text.slice(0, 4 - index).split('');
     onChange(value.map((digit, position) => digits[position - index] ?? digit));
-    inputRefs.current[Math.min(index + digits.length, 3)]?.focus();
+    inputsRef.current[Math.min(index + digits.length, 3)]?.focus();
   }
 
   return (
@@ -337,7 +337,7 @@ function AttendanceCodeInputGroup({
           <input
             key={index}
             ref={(element) => {
-              inputRefs.current[index] = element;
+              inputsRef.current[index] = element;
             }}
             type="text"
             inputMode="numeric"

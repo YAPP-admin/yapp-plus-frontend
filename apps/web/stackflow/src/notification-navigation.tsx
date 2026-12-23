@@ -92,8 +92,8 @@ function NotificationConsumer({ bridge }: { bridge: LinkedAppBridge }) {
     stack.globalTransitionState === 'idle' &&
     top.name !== 'Login';
 
-  const navigatedEventId = useRef<string | undefined>(undefined);
-  const acknowledgedEventId = useRef<string | undefined>(undefined);
+  const navigatedEventIdRef = useRef<string | undefined>(undefined);
+  const acknowledgedEventIdRef = useRef<string | undefined>(undefined);
 
   usePushAlertsRefresh(snapshot.notificationRevision, top?.name === 'Alerts' && top.isActive);
 
@@ -110,15 +110,15 @@ function NotificationConsumer({ bridge }: { bridge: LinkedAppBridge }) {
 
     const { eventId, destination } = open;
     if (arrived) {
-      navigatedEventId.current = eventId;
-      acknowledgeOpenOnce(bridge, eventId, acknowledgedEventId);
+      navigatedEventIdRef.current = eventId;
+      acknowledgeOpenOnce(bridge, eventId, acknowledgedEventIdRef);
       return;
     }
 
-    if (navigatedEventId.current === eventId) {
+    if (navigatedEventIdRef.current === eventId) {
       return;
     }
-    navigatedEventId.current = eventId;
+    navigatedEventIdRef.current = eventId;
 
     pushNotificationDestination(flow, destination);
   }, [snapshot.notificationOpen, isNavigationReady, top, flow, bridge, queryClient]);

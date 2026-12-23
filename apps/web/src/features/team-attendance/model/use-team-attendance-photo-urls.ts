@@ -28,8 +28,8 @@ export function useTeamAttendancePhotoUrls(
   refetch: (options?: { cancelRefetch?: boolean }) => Promise<{ isError: boolean }>,
 ) {
   const active = useScreenActiveContext();
-  const failed = useRef(new Map<number, string>());
-  const attempted = useRef(new Set<number>());
+  const failedRef = useRef(new Map<number, string>());
+  const attemptedRef = useRef(new Set<number>());
   const [failedUrls, setFailedUrls] = useState<ReadonlyMap<number, string>>(() => new Map());
 
   function getImageUrl(photo: TeamPhotoUrl) {
@@ -41,27 +41,27 @@ export function useTeamAttendancePhotoUrls(
   }
 
   async function retryImages() {
-    const previous = new Map(failed.current);
+    const previous = new Map(failedRef.current);
     const { isError } = await refetch({ cancelRefetch: false });
     if (!isError) {
       for (const [id, url] of previous) {
-        if (failed.current.get(id) === url) {
-          failed.current.delete(id);
-          attempted.current.delete(id);
+        if (failedRef.current.get(id) === url) {
+          failedRef.current.delete(id);
+          attemptedRef.current.delete(id);
         }
       }
-      setFailedUrls(new Map(failed.current));
+      setFailedUrls(new Map(failedRef.current));
     }
   }
 
   function onImageError(photo: TeamPhotoUrl) {
-    if (!active || !photo.imageUrl || failed.current.get(photo.photoId) === photo.imageUrl) {
+    if (!active || !photo.imageUrl || failedRef.current.get(photo.photoId) === photo.imageUrl) {
       return;
     }
-    failed.current.set(photo.photoId, photo.imageUrl);
-    setFailedUrls(new Map(failed.current));
-    if (!attempted.current.has(photo.photoId)) {
-      attempted.current.add(photo.photoId);
+    failedRef.current.set(photo.photoId, photo.imageUrl);
+    setFailedUrls(new Map(failedRef.current));
+    if (!attemptedRef.current.has(photo.photoId)) {
+      attemptedRef.current.add(photo.photoId);
       void refetch({ cancelRefetch: false });
     }
   }
@@ -72,7 +72,7 @@ export function useTeamAttendancePhotoUrls(
         (current) => current.photoId === photo.photoId && current.imageUrl === photo.imageUrl,
       )
     ) {
-      attempted.current.delete(photo.photoId);
+      attemptedRef.current.delete(photo.photoId);
     }
   }
 

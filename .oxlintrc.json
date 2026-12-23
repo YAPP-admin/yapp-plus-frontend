@@ -45,6 +45,9 @@
       "rules": {
         "no-unsanitized/method": "error",
         "no-unsanitized/property": "error",
+        "react-naming/context-name": "error",
+        "react-naming/id-name": "error",
+        "react-naming/ref-name": "error",
         "react-web-api/no-leaked-event-listener": "error",
         "react-web-api/no-leaked-intersection-observer": "error",
         "react-web-api/no-leaked-interval": "error",
