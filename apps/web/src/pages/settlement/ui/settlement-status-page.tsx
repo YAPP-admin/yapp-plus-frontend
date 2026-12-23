@@ -28,7 +28,7 @@ export function SettlementStatusPage({
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
 
   return (
-    <VStack as="main" width="full" maxWidth="480px" mx="auto" minHeight="100%" bg="bg.layerDefault">
+    <VStack as="main" width="full" maxWidth="480px" mx="auto" height="100%" bg="bg.layerDefault">
       {(!validIds || !canQuery) && <SettlementStatusHeader />}
       {!validIds && <Text as="p">정산을 찾을 수 없어요.</Text>}
       {validIds && !canQuery && <Text as="p">YAPP+ 앱에 로그인한 후 정산을 확인할 수 있어요.</Text>}

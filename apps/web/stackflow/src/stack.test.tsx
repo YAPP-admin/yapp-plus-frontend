@@ -2868,6 +2868,8 @@ it('다른 회원의 인증 글을 당기면 본문과 댓글만 갱신하고 �
       HttpResponse.json({ items: [{ ...comment, body: '갱신한 댓글' }], nextCursor: null }),
     ),
   );
+  const header = screen.getByRole('banner', { name: '활동 인증' });
+  expect(header.closest('[data-ptr-state]')).toBeNull();
   pullToRefresh(body);
   expect(await screen.findByText('갱신한 본문')).toBeVisible();
   expect(await screen.findByText('갱신한 댓글')).toBeVisible();

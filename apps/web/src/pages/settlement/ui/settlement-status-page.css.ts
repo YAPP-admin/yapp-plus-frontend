@@ -3,7 +3,9 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { vars } from '@seed-design/css/vars';
 
 export const info = style({ columnGap: vars.$dimension.x4, rowGap: vars.$dimension.x2 });
-export const header = style({ textAlign: 'center' });
+export const header = style({
+  textAlign: 'center',
+});
 export const wrap = style({ overflowWrap: 'anywhere' });
 export const list = style({ listStyle: 'none' });
 export const meta = style({});
@@ -29,6 +31,10 @@ export const edit = style({
   fontWeight: vars.$fontWeight.medium,
 });
 export const tabs = style({
+  position: 'sticky',
+  top: 0,
+  zIndex: 1,
+  background: vars.$color.bg.layerDefault,
   paddingInline: vars.$dimension.x4,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
 });

@@ -14,7 +14,6 @@ import {
   type StudyDetail,
 } from '@/pages/study-detail';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ActivityScreen } from '../activities/activity-screen';
@@ -153,18 +152,17 @@ function StudyContent({ gatheringId, onBack }: StudyProps) {
   }
 
   return (
-    <ScreenPullToRefresh onRefresh={refreshStudy}>
-      <StudyDetailPage
-        study={query.data}
-        onBack={onBack}
-        selectedTab={selected === 'activity' ? 'activity' : 'participants'}
-        onTabChange={(next) =>
-          steps.replaceStep({ gatheringId, tab: next }, { targetActivityId: activity.id })
-        }
-        activityContent={
-          <StudyActivityQuery key={gatheringId} gatheringId={gatheringId} onBack={onBack} />
-        }
-      />
-    </ScreenPullToRefresh>
+    <StudyDetailPage
+      onRefresh={refreshStudy}
+      study={query.data}
+      onBack={onBack}
+      selectedTab={selected === 'activity' ? 'activity' : 'participants'}
+      onTabChange={(next) =>
+        steps.replaceStep({ gatheringId, tab: next }, { targetActivityId: activity.id })
+      }
+      activityContent={
+        <StudyActivityQuery key={gatheringId} gatheringId={gatheringId} onBack={onBack} />
+      }
+    />
   );
 }
