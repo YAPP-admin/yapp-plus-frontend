@@ -4,9 +4,9 @@ import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import { staticContentEnabled } from '@/features/static-content';
 
 /** 공지 목록의 인증·조회·탭 상태를 렌더링하는 페이지 UI다. */
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { ActionButton } from '@yapp-plus/ui';
 import { HStack, ProgressCircle, Skeleton, VStack } from '@seed-design/react';
 import { Suspense } from 'react';
@@ -34,13 +34,19 @@ export type NoticesPageProps = {
 
 /** 인증된 회원의 공지 목록 상태와 탭 UI를 연결하는 페이지 경계다. */
 export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: NoticesPageProps) {
-  const { phase } = useNativeAuthSession();
+  const { phase, apiOptions } = useNativeAuthSession();
   const canQuery =
     staticContentEnabled() ||
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
 
-  return (
+  const client = useQueryClient();
+  const handleRefresh = () =>
+    client.invalidateQueries({
+      queryKey: memberNoticeListInfiniteQueryOptions(category, apiOptions).queryKey,
+      exact: true,
+    });
+  const content = (
     <VStack as="main" width="full" maxWidth="480px" mx="auto" bg="bg.layerDefault" minHeight="100%">
       <h1 className={srOnly} data-analytics-public>
         게시판
@@ -66,6 +72,11 @@ export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: N
       </VStack>
     </VStack>
   );
+  return (
+    <ScreenPullToRefresh disabled={!canQuery || staticContentEnabled()} onRefresh={handleRefresh}>
+      {content}
+    </ScreenPullToRefresh>
+  );
 }
 
 function NoticeList({ category, onCategoryChange }: Required<NoticesPageProps>) {
@@ -73,7 +84,6 @@ function NoticeList({ category, onCategoryChange }: Required<NoticesPageProps>) 
   const notices = useSuspenseInfiniteQuery(
     memberNoticeListInfiniteQueryOptions(category, apiOptions),
   );
-  useRefetchOnScreenReturn(notices);
   useThrowQueryError(notices);
   const items = notices.data.pages.flatMap((page) => page.items);
   const isEmpty = items.length === 0 && !notices.hasNextPage;

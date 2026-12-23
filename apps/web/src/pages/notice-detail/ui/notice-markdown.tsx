@@ -1,4 +1,5 @@
 /** 서버 Markdown 본문을 읽기 전용 React 요소로 바꾸고 외부 URL 경계를 적용한다. */
+import { PullToRefresh } from '@seed-design/react';
 import {
   Children,
   createContext,
@@ -167,7 +168,11 @@ function MarkdownQuote({ children }: ComponentProps<'blockquote'>) {
 }
 
 function MarkdownPre({ children }: ComponentProps<'pre'>) {
-  return <pre className={codeBlock}>{children}</pre>;
+  return (
+    <pre className={codeBlock} {...PullToRefresh.preventPull}>
+      {children}
+    </pre>
+  );
 }
 
 function MarkdownCode({ children }: ComponentProps<'code'>) {

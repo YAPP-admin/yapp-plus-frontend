@@ -37,12 +37,12 @@ function getGridRows(
   navigation: ReactNode | undefined,
 ) {
   if (customHeader === null) {
-    return navigation ? '1fr auto' : '1fr';
+    return navigation ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr)';
   }
   if (navigation && !plain) {
-    return 'auto 1fr auto';
+    return 'auto minmax(0, 1fr) auto';
   }
-  return 'auto 1fr';
+  return 'auto minmax(0, 1fr)';
 }
 
 /** 셸은 투명하게 두어 상위 화면의 배경을 드러내고 헤더·본문·하단 탐색을 배치합니다. */

@@ -1,5 +1,5 @@
 import { vars } from '@seed-design/css/vars';
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
 export const screen = style({
   background: vars.$color.bg.layerDefault,
@@ -14,6 +14,11 @@ export const scrollLayer = style({
 });
 
 export const lockedScrollLayer = style({ overflow: 'hidden' });
+
+// SEED Root의 인라인 overflow도 사진 전체보기 중에는 잠급니다.
+globalStyle(`${lockedScrollLayer} [data-screen-pull-to-refresh]`, {
+  overflow: 'hidden !important',
+});
 
 export const statusBar = style({
   height: 'var(--seed-safe-area-top)',
