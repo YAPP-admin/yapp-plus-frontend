@@ -45,6 +45,8 @@
       "rules": {
         "no-unsanitized/method": "error",
         "no-unsanitized/property": "error",
+        "react/button-has-type": "error",
+        "react/jsx-no-useless-fragment": "error",
         "react-naming/context-name": "error",
         "react-naming/id-name": "error",
         "react-naming/ref-name": "error",

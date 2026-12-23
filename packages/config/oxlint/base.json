@@ -148,6 +148,8 @@
     "react/jsx-no-duplicate-props": "error",
     "react/jsx-pascal-case": "error",
     "react/jsx-no-target-blank": "error",
+    // 저장된 사진의 고유 식별자와 재조회 시 안정성을 서버와 확인한 뒤 적용한다.
+    "react/no-array-index-key": "off",
     "react/no-clone-element": "error",
     "react/no-deriving-state-in-effects": "error",
     "react/no-unknown-property": "error",
