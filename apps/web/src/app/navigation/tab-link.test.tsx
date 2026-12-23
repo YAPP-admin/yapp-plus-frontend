@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TabLink } from './tab-link';
 import type { TabsState } from './tab';
@@ -63,44 +63,48 @@ beforeEach(() => {
   state.stepParams = {};
 });
 
-it('Tabs에서는 Stackflow가 현재 활성 화면을 갱신하고 조회 조건을 유지한다', () => {
+it('Tabs에서는 Stackflow가 현재 활성 화면을 갱신하고 조회 조건을 유지한다', async () => {
+  const user = userEvent.setup();
   state.currentName = 'Tabs';
   state.stepParams = { initialTab: 'home', session: 'team' };
   render(<TabLink tab="schedule">일정</TabLink>);
-  fireEvent.click(screen.getByRole('link', { name: '일정' }));
+  await user.click(screen.getByRole('link', { name: '일정' }));
   expect(state.replace).toHaveBeenCalledWith('a', { initialTab: 'schedule', session: 'team' });
   expect(state.push).not.toHaveBeenCalled();
 });
 
-it('Alerts에서 pop한 뒤 Stackflow가 복원한 Tabs를 갱신한다', () => {
+it('Alerts에서 pop한 뒤 Stackflow가 복원한 Tabs를 갱신한다', async () => {
+  const user = userEvent.setup();
   state.stepParams = { initialTab: 'home', session: 'team' };
   state.queues.set('a', []);
   render(<TabLink tab="notices">게시판</TabLink>);
-  fireEvent.click(screen.getByRole('link', { name: '게시판' }));
+  await user.click(screen.getByRole('link', { name: '게시판' }));
   expect(state.pop).toHaveBeenCalledWith('a');
   expect(state.replace).not.toHaveBeenCalled();
   state.queues.get('a')?.[0]?.(() => {});
   expect(state.replace).toHaveBeenCalledWith('a', { initialTab: 'notices', session: 'team' });
 });
 
-it('Tabs와 Alerts 밖에서는 새 Tabs로 진입한다', () => {
+it('Tabs와 Alerts 밖에서는 새 Tabs로 진입한다', async () => {
+  const user = userEvent.setup();
   state.currentName = 'NotFound';
   render(<TabLink tab="schedule">일정</TabLink>);
-  fireEvent.click(screen.getByRole('link', { name: '일정' }));
+  await user.click(screen.getByRole('link', { name: '일정' }));
   expect(state.push).toHaveBeenCalledWith('Tabs', { initialTab: 'schedule' });
   expect(state.pop).not.toHaveBeenCalled();
   expect(state.replace).not.toHaveBeenCalled();
 });
 
-it('Alerts에서 탭 복귀는 각 Stack의 history 큐로 처리하고 다른 Stack의 예약을 덮지 않는다', () => {
+it('Alerts에서 탭 복귀는 각 Stack의 history 큐로 처리하고 다른 Stack의 예약을 덮지 않는다', async () => {
+  const user = userEvent.setup();
   state.queues.set('a', []);
   state.queues.set('b', []);
   state.scope = 'a';
   render(<TabLink tab="notices">A 게시판</TabLink>);
   state.scope = 'b';
   render(<TabLink tab="schedule">B 일정</TabLink>);
-  fireEvent.click(screen.getByRole('link', { name: 'A 게시판' }));
-  fireEvent.click(screen.getByRole('link', { name: 'B 일정' }));
+  await user.click(screen.getByRole('link', { name: 'A 게시판' }));
+  await user.click(screen.getByRole('link', { name: 'B 일정' }));
 
   expect(state.pop.mock.calls).toEqual([['a'], ['b']]);
   expect(state.replace).not.toHaveBeenCalled();
@@ -114,12 +118,25 @@ it('Alerts에서 탭 복귀는 각 Stack의 history 큐로 처리하고 다른 S
   ]);
 });
 
-it('수정키로 탭 링크를 열면 브라우저의 기본 이동을 유지한다', () => {
+it('수정키로 탭 링크를 열면 브라우저의 기본 이동을 유지한다', async () => {
+  const user = userEvent.setup();
   state.queues.set('a', []);
   render(<TabLink tab="notices">게시판</TabLink>);
   const link = screen.getByRole('link', { name: '게시판' });
   expect(link).toHaveAttribute('href', '/notices');
-  expect(fireEvent.click(link, { ctrlKey: true })).toBe(true);
+  const clicks: boolean[] = [];
+  document.addEventListener(
+    'click',
+    (event) => {
+      clicks.push(event.defaultPrevented);
+      event.preventDefault();
+    },
+    { once: true },
+  );
+  await user.keyboard('{Control>}');
+  await user.click(link);
+  await user.keyboard('{/Control}');
+  expect(clicks).toEqual([false]);
   expect(state.pop).not.toHaveBeenCalled();
   expect(state.queues.get('a')).toHaveLength(0);
 });
@@ -190,7 +207,8 @@ it.each(['Control', 'Meta', 'Shift', 'Alt'])(
   },
 );
 
-it('현재 탭 링크도 명시한 조회 조건이 있으면 갱신한다', () => {
+it('현재 탭 링크도 명시한 조회 조건이 있으면 갱신한다', async () => {
+  const user = userEvent.setup();
   state.currentName = 'Tabs';
   state.stepParams = { initialTab: 'notices', noticeCategory: 'ALL' };
   render(
@@ -198,7 +216,7 @@ it('현재 탭 링크도 명시한 조회 조건이 있으면 갱신한다', () 
       과제
     </TabLink>,
   );
-  fireEvent.click(screen.getByRole('link', { name: '과제' }));
+  await user.click(screen.getByRole('link', { name: '과제' }));
   expect(state.replace).toHaveBeenCalledExactlyOnceWith('a', {
     initialTab: 'notices',
     noticeCategory: 'ASSIGNMENT',

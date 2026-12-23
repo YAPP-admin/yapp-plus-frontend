@@ -27,7 +27,7 @@ import { memberNoticeListQueryOptions } from '@/features/member-notice';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { memberNoticeFixture } from '../../../mocks/member-notice-handlers';
 import { currentWeekFixture, scheduleFixture } from '../../../mocks/session-handlers';
-import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { act, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -190,9 +190,10 @@ function renderHome(
   const result = render(renderTree());
   return { ...result, client, renderTree, events };
 }
-function renderDemo() {
+async function renderDemo() {
+  const user = userEvent.setup();
   const { events } = renderHome({ initialSession: 'team' });
-  fireEvent.click(screen.getByRole('button', { name: '정기 세션 화면으로 전환' }));
+  await user.click(screen.getByRole('button', { name: '정기 세션 화면으로 전환' }));
   return events;
 }
 
@@ -262,6 +263,7 @@ describe('HomePage', () => {
   it('실제 노출된 배너만 활성·전면 구간과 뒤풀이별로 기록하고 클릭은 최신 응답을 쓴다', async ({
     onTestFinished,
   }) => {
+    const user = userEvent.setup();
     let intersect!: (ratio: number) => void;
     vi.stubGlobal(
       'IntersectionObserver',
@@ -299,7 +301,7 @@ describe('HomePage', () => {
     await screen.findByRole('link', { name: '변경 투표하기' });
     intersect(1);
     banner.addEventListener('click', (event) => event.preventDefault());
-    fireEvent.click(banner);
+    await user.click(banner);
     const view = 'dining_banner_viewed';
     const answered = { dining_id: '42', has_responded: true };
     expect(bannerEvents()).toEqual([
@@ -489,6 +491,7 @@ describe('HomePage', () => {
   );
 
   it('명시적 미리보기는 전달받은 배너만 표시하고 운영 뒤풀이를 조회하지 않는다', async () => {
+    const user = userEvent.setup();
     const request = vi.fn<() => Response>(() =>
       HttpResponse.json({ items: [homeDining()], nextCursor: null }),
     );
@@ -497,18 +500,18 @@ describe('HomePage', () => {
     const banner = screen.getByRole('link', { name: '미리보기 뒤풀이 투표하기' });
     expect(banner).toHaveAttribute('href', '/dining/7');
     banner.addEventListener('click', (event) => event.preventDefault());
-    fireEvent.click(banner);
+    await user.click(banner);
     expect(events.some((event) => event.name.startsWith('dining_banner_'))).toBe(false);
     await waitFor(() => expect(client.isFetching()).toBe(0));
     expect(request).not.toHaveBeenCalled();
   });
-  it('홈에 개발용 화면 목록 링크를 노출하지 않는다', () => {
-    renderDemo();
+  it('홈에 개발용 화면 목록 링크를 노출하지 않는다', async () => {
+    await renderDemo();
     expect(screen.queryByRole('link', { name: '개발용 화면 목록' })).not.toBeInTheDocument();
   });
 
   it('이번 주 공지 3개가 각각의 공지 상세 페이지로 연결된다', async () => {
-    renderDemo();
+    await renderDemo();
     const notices = within(screen.getByRole('region', { name: '이번 주 공지' }));
     expect(notices.getByRole('heading', { level: 2, name: '이번 주 공지' })).toBeInTheDocument();
     expect(await notices.findByRole('link', { name: '6주차 세션 안내' })).toHaveAttribute(
@@ -550,21 +553,22 @@ describe('HomePage', () => {
     },
   );
 
-  it('정기 세션과 팀 세션 모드를 토글할 수 있다', () => {
-    renderDemo();
+  it('정기 세션과 팀 세션 모드를 토글할 수 있다', async () => {
+    const user = userEvent.setup();
+    await renderDemo();
     const toggleButton = screen.getByRole('button', { name: '팀 세션 화면으로 전환' });
     expect(toggleButton).toBeInTheDocument();
 
     // 팀 세션 전환
-    fireEvent.click(toggleButton);
+    await user.click(toggleButton);
     expect(
       screen.getByRole('heading', { level: 2, name: '이번 주는 팀 세션이에요' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '인증 사진 올리기' })).toBeInTheDocument();
   });
 
-  it('세션 정보, 주간 캘린더, 출석하기 버튼을 렌더링한다', () => {
-    renderDemo();
+  it('세션 정보, 주간 캘린더, 출석하기 버튼을 렌더링한다', async () => {
+    await renderDemo();
     expect(screen.getByText('DMC 첨단산업센터')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 2, name: '이번 주는 유저 플로우 리뷰 세션이에요' }),
@@ -573,8 +577,8 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: '출석하기' })).toBeInTheDocument();
   });
 
-  it('일정 및 출결 보고 바로가기 카드를 제공하고 일반 브라우저 보고를 막는다', () => {
-    renderDemo();
+  it('일정 및 출결 보고 바로가기 카드를 제공하고 일반 브라우저 보고를 막는다', async () => {
+    await renderDemo();
     const navigation = within(screen.getByRole('navigation', { name: '홈 바로가기' }));
     expect(navigation.getByRole('link', { name: '전체 세션 확인하기' })).toHaveAttribute(
       'href',
@@ -584,18 +588,20 @@ describe('HomePage', () => {
     expect(screen.queryByText('세션 시작 전에 미리 보고해 주세요')).not.toBeInTheDocument();
   });
 
-  it('출석하기 버튼 클릭 시 출석 코드 바텀시트가 열린다', () => {
-    renderDemo();
+  it('출석하기 버튼 클릭 시 출석 코드 바텀시트가 열린다', async () => {
+    const user = userEvent.setup();
+    await renderDemo();
     const attendanceBtn = screen.getByRole('button', { name: '출석하기' });
-    fireEvent.click(attendanceBtn);
+    await user.click(attendanceBtn);
 
     expect(mockPush).toHaveBeenCalledWith('AttendanceCode', {});
   });
 
-  it('일반 브라우저의 출결 보고 버튼은 목업 설정과 무관하게 이동하지 않는다', () => {
-    const events = renderDemo();
+  it('일반 브라우저의 출결 보고 버튼은 목업 설정과 무관하게 이동하지 않는다', async () => {
+    const user = userEvent.setup();
+    const events = await renderDemo();
     const reportBtn = screen.getByRole('button', { name: '출결 보고 준비 중' });
-    fireEvent.click(reportBtn);
+    await user.click(reportBtn);
     expect(events.some(({ name }) => name === 'attendance_report_started')).toBe(false);
 
     expect(mockPush).not.toHaveBeenCalled();
@@ -918,6 +924,7 @@ it('일반 브라우저는 모의 URL 상태로 API나 성공 흐름을 실행�
 });
 
 it('로그인 WebView는 실제 출석과 출결 보고 진입을 허용한다', async () => {
+  const user = userEvent.setup();
   vi.stubEnv('VITE_API_MOCKING', 'false');
   let authorization: string | null = null;
   server.use(
@@ -930,7 +937,7 @@ it('로그인 WebView는 실제 출석과 출결 보고 진입을 허용한다',
   expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
   expect(authorization).toBe('Bearer test-token');
   expect(screen.getByRole('button', { name: '출석하기' })).toBeEnabled();
-  await userEvent.click(screen.getByRole('button', { name: '출결 보고하기' }));
+  await user.click(screen.getByRole('button', { name: '출결 보고하기' }));
   expect(events.filter(({ name }) => name === 'attendance_report_started')).toEqual([
     {
       name: 'attendance_report_started',
@@ -942,21 +949,23 @@ it('로그인 WebView는 실제 출석과 출결 보고 진입을 허용한다',
 });
 
 it('분석 전송에 실패해도 출결 보고 시트를 연다', async () => {
+  const user = userEvent.setup();
   const { client } = renderHome({}, true);
   await screen.findByRole('heading', { name: /설계 리뷰/ });
   configureAnalyticsCapture(client, () => {
     throw new Error('분석 전송 실패');
   });
-  await userEvent.click(screen.getByRole('button', { name: '출결 보고하기' }));
+  await user.click(screen.getByRole('button', { name: '출결 보고하기' }));
   expect(mockPush).toHaveBeenCalledExactlyOnceWith('AttendanceReport', {});
 });
 
 it('기간 내 출결 보고 안내는 홈이 비활성화되면 제거되고 복귀하면 다시 표시한다', async () => {
+  const user = userEvent.setup();
   vi.stubEnv('VITE_API_MOCKING', 'false');
   const view = renderHome({}, true);
 
   expect(await screen.findByText('세션 시작 전에 미리 보고해 주세요')).toBeVisible();
-  fireEvent.pointerDown(document.body);
+  await user.pointer({ target: document.body, keys: '[MouseLeft>]' });
   expect(screen.getByText('세션 시작 전에 미리 보고해 주세요')).toBeVisible();
 
   view.rerender(view.renderTree(false));
@@ -1004,6 +1013,7 @@ it('세션이 없으면 출결 보고 진입을 막고 세션 유무가 바뀌�
 });
 
 it('세션 조회 중과 조회 실패를 보고할 세션 없음으로 표시하지 않는다', async () => {
+  const user = userEvent.setup();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(
     http.get(url, async () => {
@@ -1017,7 +1027,7 @@ it('세션 조회 중과 조회 실패를 보고할 세션 없음으로 표시�
   expect(screen.queryByText('보고할 세션 없음')).not.toBeInTheDocument();
   expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
   expect(screen.queryByText('보고할 세션 없음')).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: '출결 보고하기' }));
+  await user.click(screen.getByRole('button', { name: '출결 보고하기' }));
   expect(events.filter(({ name }) => name === 'attendance_report_started')).toStrictEqual([
     { name: 'attendance_report_started', properties: { entry: 'home' } },
   ]);

@@ -163,6 +163,7 @@ it('빈 명단과 소속 누락은 서버 값에 맞게 표시한다', async () 
 });
 
 it('초기 조회 실패는 응답 요약을 유지하고 명단 영역만 재시도한다', async () => {
+  const user = userEvent.setup();
   server.use(
     http.get(
       `${apiBaseUrl}/api/afterparties/42/attendees`,
@@ -175,11 +176,12 @@ it('초기 조회 실패는 응답 요약을 유지하고 명단 영역만 재�
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, () => HttpResponse.json(page())),
   );
-  await userEvent.click(retry);
+  await user.click(retry);
   expect(await screen.findByText('김야뿌')).toBeVisible();
 });
 
 it('무한 스크롤의 다음 페이지 실패는 기존 명단을 보존하고 같은 커서로 재시도한다', async () => {
+  const user = userEvent.setup();
   let fail = true;
   const cursors: (string | null)[] = [];
   server.use(
@@ -203,7 +205,7 @@ it('무한 스크롤의 다음 페이지 실패는 기존 명단을 보존하고
   expect(screen.getByText('김야뿌')).toBeVisible();
   expect(screen.getAllByRole('listitem')).toHaveLength(1);
   fail = false;
-  await userEvent.click(screen.getByRole('button', { name: '명단 다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
   expect(await screen.findByText('이야뿌')).toBeVisible();
   expect(screen.getAllByRole('listitem')).toHaveLength(2);
   expect(screen.getByRole('heading', { name: '참석 12명' })).toBeVisible();

@@ -102,12 +102,13 @@ it('사진 실패 후에도 이동하고 조회 결과에서 사진이 사라지
 });
 
 it('한 장의 만료 사진도 닫을 수 있고 Escape 닫기 요청을 화면에 전달한다', async () => {
+  const user = userEvent.setup();
   render(<Gallery items={[{ id: 'expired', src: null, alt: '만료 사진' }]} />);
-  await userEvent.click(screen.getByRole('button', { name: '사진 열기' }));
+  await user.click(screen.getByRole('button', { name: '사진 열기' }));
   const dialog = screen.getByRole('dialog');
   expect(screen.queryByRole('button', { name: '다음 사진' })).not.toBeInTheDocument();
   expect(dialog).toHaveAttribute('aria-modal', 'true');
-  await userEvent.keyboard('{Escape}');
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
@@ -191,8 +192,9 @@ it.each([
   '/relative',
   'invalid-url',
 ])('허용하지 않은 링크에는 케밥을 제공하지 않는다: %s', async (href) => {
+  const user = userEvent.setup();
   render(<Gallery items={[{ id: 'unsafe', src: null, alt: '사진', href }]} />);
-  await userEvent.click(screen.getByRole('button', { name: '사진 열기' }));
+  await user.click(screen.getByRole('button', { name: '사진 열기' }));
   expect(screen.queryByRole('button', { name: '이미지 메뉴' })).not.toBeInTheDocument();
 });
 

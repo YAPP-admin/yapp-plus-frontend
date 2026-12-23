@@ -33,6 +33,7 @@ it('입력 순서와 독립적인 도장 상태를 표시하고 주차 선택 �
 });
 
 it('작성 허용 시 완료 도장과 무관하게 이번 주의 소모임 맥락을 전달한다', async () => {
+  const user = userEvent.setup();
   const onCreateCertification = vi.fn<(target: { studyId: string; weekId: string }) => void>();
   render(
     <StudyActivity
@@ -44,7 +45,7 @@ it('작성 허용 시 완료 도장과 무관하게 이번 주의 소모임 맥�
       )}
     />,
   );
-  await userEvent.click(screen.getByRole('button', { name: '인증하기' }));
+  await user.click(screen.getByRole('button', { name: '인증하기' }));
   expect(onCreateCertification).toHaveBeenCalledExactlyOnceWith({
     studyId: 'preview-study',
     weekId: 'week-6',
@@ -116,6 +117,7 @@ it('이번 주에 완료 도장을 입력해도 이번 주 강조를 유지한�
 });
 
 it('게시물이 있는 주차를 첫 등장 순서로 묶고 다른 소모임과 없는 주차를 제외한다', async () => {
+  const user = userEvent.setup();
   const onOpenPost = vi.fn<(id: string) => void>();
   const [current, previous] = studyActivityPostsFixture;
   render(
@@ -139,7 +141,7 @@ it('게시물이 있는 주차를 첫 등장 순서로 묶고 다른 소모임�
   expect(screen.queryByText('없는 주차 게시물')).toBeNull();
   expect(screen.queryByRole('heading', { name: '4주차' })).toBeNull();
   expect(screen.queryByText('아직 등록된 활동 인증이 없어요.')).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: '이야뿌님의 활동 인증 상세 보기' }));
+  await user.click(screen.getByRole('button', { name: '이야뿌님의 활동 인증 상세 보기' }));
   expect(onOpenPost).toHaveBeenCalledExactlyOnceWith('second');
 });
 

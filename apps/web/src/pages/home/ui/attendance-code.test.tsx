@@ -6,7 +6,7 @@ import { find6QueryKey, find10Options } from '@yapp-plus/api/generated';
 import { getAppBridge } from '@yapp-plus/app-bridge/web';
 import type { LocationResult } from '@yapp-plus/app-bridge';
 import type { CurrentWeekSessionResponse } from '@yapp-plus/api/generated';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
@@ -456,6 +456,7 @@ it('네 자리 입력 검증은 제출 후 시작하고 수정 즉시 해제한�
 });
 
 it('최초 조회 대기와 오류를 시트 안에 표시하고 재시도로 입력을 연다', async () => {
+  const user = userEvent.setup();
   let respond!: () => void;
   const response = new Promise<void>((resolve) => {
     respond = resolve;
@@ -478,7 +479,7 @@ it('최초 조회 대기와 오류를 시트 안에 표시하고 재시도로 �
   expect(await screen.findByRole('heading', { name: '세션을 불러오지 못했어요' })).toBeVisible();
   expect(events).toEqual([]);
   server.use(http.get(weekUrl, () => HttpResponse.json(week)));
-  await userEvent.click(screen.getByRole('button', { name: '세션 다시 확인' }));
+  await user.click(screen.getByRole('button', { name: '세션 다시 확인' }));
   await enter();
   expect(screen.getAllByRole('textbox')).toHaveLength(4);
   expect(events.map((event) => event.name)).toEqual(['attendance_code_opened']);
@@ -508,9 +509,9 @@ it('입력·위치 오류는 제외하고 코드 오류 후 수정한 재제출�
   );
   expect(onComplete).not.toHaveBeenCalled();
   server.use(http.post(verifyUrl, () => HttpResponse.json(success)));
-  fireEvent.change(screen.getByRole('textbox', { name: '출석 코드 4번째 자리' }), {
-    target: { value: '4' },
-  });
+  const lastDigit = screen.getByRole('textbox', { name: '출석 코드 4번째 자리' });
+  await user.clear(lastDigit);
+  await user.type(lastDigit, '4');
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
   await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
   expect(events).toMatchObject([
@@ -745,9 +746,9 @@ it.each(['오류 후 닫기', '화면 제거'])(
     const view = setup();
     const user = await enter();
     const submitButton = screen.getByRole('button', { name: '위치 확인 후 출석하기' });
-    fireEvent.click(submitButton);
+    await user.click(submitButton);
     await waitFor(() => expect(submitButton).toBeDisabled());
-    fireEvent.click(submitButton);
+    await user.click(submitButton);
     await waitFor(() => expect(received).toHaveBeenCalledOnce());
     expect(nativeLocation.request).toHaveBeenCalledOnce();
     expect(submitButton).toBeDisabled();
@@ -809,6 +810,7 @@ it('목업 출석 성공은 홈 완료 표시와 이미 조회한 출석 내역�
 });
 
 it('조회 중 코드 입력을 숨기고 시트를 닫을 수 있다', async () => {
+  const user = userEvent.setup();
   server.use(
     http.get(weekUrl, async () => {
       await delay('infinite');
@@ -822,6 +824,6 @@ it('조회 중 코드 입력을 숨기고 시트를 닫을 수 있다', async ()
   expect(screen.getByRole('heading', { name: '출석 코드를 입력해 주세요' })).toBeInTheDocument();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   screen.getByRole('dialog').style.transform = 'none';
-  await userEvent.keyboard('{Escape}');
+  await user.keyboard('{Escape}');
   expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(false);
 });

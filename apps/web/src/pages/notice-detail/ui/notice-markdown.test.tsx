@@ -60,6 +60,7 @@ it('HTTP(S) 링크는 새 창으로 열고 이미지는 실패 시 대체 문구
 });
 
 it('본문 이미지의 등장 위치를 구분하고 링크 이미지는 전체보기에서 링크를 제공한다', async () => {
+  const user = userEvent.setup();
   const viewer = {
     imageId: null,
     onSelect: vi.fn<(id: string) => void>(),
@@ -78,6 +79,6 @@ it('본문 이미지의 등장 위치를 구분하고 링크 이미지는 전체
   expect(first.dataset.noticeImageId).not.toBe(second.dataset.noticeImageId);
   expect(second).toHaveAttribute('data-notice-image-href', 'https://example.com/link');
   expect(second.closest('a')).toBeNull();
-  await userEvent.click(second);
+  await user.click(second);
   expect(viewer.onSelect).toHaveBeenCalledWith(second.dataset.noticeImageId);
 });

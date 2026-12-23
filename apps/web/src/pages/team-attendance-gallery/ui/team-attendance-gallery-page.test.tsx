@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@yapp-plus/api';
 import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
@@ -186,14 +187,15 @@ it('당기면 현황과 새로 확인한 기수의 사진 목록만 무효화한
   ]);
 });
 
-it('이번 주 현황이 없거나 일반 오류여도 기수 목록을 유지한다', () => {
+it('이번 주 현황이 없거나 일반 오류여도 기수 목록을 유지한다', async () => {
+  const user = userEvent.setup();
   state.progress = { isSuccess: true, data: null, refetch };
   const { rerender } = render(<TeamAttendanceGalleryPage FeedLink={TestFeedLink} />);
   expect(screen.getByText('서버 세션 제목')).toBeInTheDocument();
   state.progress = { isError: true, error: new ApiError(503, undefined), refetch };
   rerender(<TeamAttendanceGalleryPage FeedLink={TestFeedLink} />);
   expect(screen.getByText('서버 세션 제목')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(refetch).toHaveBeenCalled();
 });
 
@@ -216,12 +218,13 @@ it('사진 목록 재조회가 403이면 기존 사진과 현황을 숨긴다', 
 });
 
 it('권한 오류에서 재시도하면 목록을 다시 표시한다', async () => {
+  const user = userEvent.setup();
   const authorizedProgress = state.progress;
   state.progress = { isError: true, error: new ApiError(403, undefined), refetch };
   render(<TeamAttendanceGalleryPage FeedLink={TestFeedLink} />);
   expect(screen.queryByText('서버 세션 제목')).not.toBeInTheDocument();
   state.progress = authorizedProgress;
-  fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByText('서버 세션 제목')).toBeInTheDocument();
 });
 

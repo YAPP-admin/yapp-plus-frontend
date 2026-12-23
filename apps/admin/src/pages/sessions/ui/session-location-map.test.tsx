@@ -1,5 +1,6 @@
 /** 마커 드래그·초기 복귀와 읽기 전용 좌표 표시를 검증합니다. */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useState, type ReactNode } from 'react';
 import { useKakaoLoader } from 'react-kakao-maps-sdk';
@@ -77,22 +78,24 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it('마커 드래그와 초기 복귀가 읽기 전용 좌표를 갱신한다', () => {
+it('마커 드래그와 초기 복귀가 읽기 전용 좌표를 갱신한다', async () => {
+  const user = userEvent.setup();
   const onChange = setup();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   expect(screen.getByText('37.5665000')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '마커 드래그' }));
+  await user.click(screen.getByRole('button', { name: '마커 드래그' }));
   expect(onChange).toHaveBeenLastCalledWith({ latitude: 37.6, longitude: 127.2 });
   expect(screen.getByText('37.6000000')).toBeInTheDocument();
   expect(screen.getByText('127.2000000')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: '초기 위치로 되돌리기' }));
+  await user.click(screen.getByRole('button', { name: '초기 위치로 되돌리기' }));
   expect(onChange).toHaveBeenLastCalledWith(initialPosition);
   expect(screen.getByText('37.5665000')).toBeInTheDocument();
   expect(screen.getByText('126.9780000')).toBeInTheDocument();
 });
-it('지도 클릭은 좌표를 변경하지 않는다', () => {
+it('지도 클릭은 좌표를 변경하지 않는다', async () => {
+  const user = userEvent.setup();
   const onChange = setup();
-  fireEvent.click(screen.getByRole('button', { name: '지도 클릭' }));
+  await user.click(screen.getByRole('button', { name: '지도 클릭' }));
   expect(onChange).not.toHaveBeenCalled();
   expect(screen.getByText('37.5665000')).toBeInTheDocument();
 });
@@ -104,14 +107,15 @@ it('지도 실패는 새로고침을 안내하고 현재 좌표를 유지한다'
   expect(screen.getByText('37.5665000')).toBeInTheDocument();
   expect(onChange).not.toHaveBeenCalled();
 });
-it('비활성화 상태에서는 드래그와 초기 복귀를 막는다', () => {
+it('비활성화 상태에서는 드래그와 초기 복귀를 막는다', async () => {
+  const user = userEvent.setup();
   const onChange = setup(true);
   const marker = screen.getByRole('button', { name: '마커 드래그' });
   const reset = screen.getByRole('button', { name: '초기 위치로 되돌리기' });
   expect(marker).toBeDisabled();
   expect(reset).toBeDisabled();
-  fireEvent.click(marker);
-  fireEvent.click(reset);
+  await user.click(marker);
+  await user.click(reset);
   expect(onChange).not.toHaveBeenCalled();
 });
 it('지도 로딩 중에도 현재 좌표를 표시한다', () => {

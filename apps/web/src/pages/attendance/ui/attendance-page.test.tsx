@@ -151,6 +151,7 @@ it('결석 경고 재조회 실패는 기존 경고와 내역을 유지한다', 
   expect(screen.getByText('세션 1')).toBeVisible();
 });
 it('점수 실패가 목록을 막지 않고 최초 내역 오류는 재시도로 복구한다', async () => {
+  const user = userEvent.setup();
   let fail = true;
   server.use(
     http.get(`${apiBaseUrl}/api/attendance-scores/me`, () => HttpResponse.error()),
@@ -161,7 +162,7 @@ it('점수 실패가 목록을 막지 않고 최초 내역 오류는 재시도�
   const { events } = renderPage();
   expect(await screen.findByText('출석 내역을 불러오지 못했어요.')).toBeVisible();
   fail = false;
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByText('세션 1')).toBeVisible();
   expect(await screen.findByRole('button', { name: '경고 정보 다시 시도' })).toBeVisible();
   expect(events).toEqual([]);
@@ -176,6 +177,7 @@ it('마지막 빈 페이지에서만 빈 화면을 표시한다', async () => {
   expect(await screen.findByText('아직 출석 내역이 없어요')).toBeVisible();
 });
 it('빈 중간 페이지 추가 요청은 중복을 막고 실패 시 자동 중단·수동 복구한다', async () => {
+  const user = userEvent.setup();
   let calls = 0;
   let fail = true;
   server.use(
@@ -199,7 +201,7 @@ it('빈 중간 페이지 추가 요청은 중복을 막고 실패 시 자동 중
   act(() => intersect?.());
   expect(calls).toBe(2);
   fail = false;
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByText('세션 1')).toBeVisible();
   expect(calls).toBe(3);
 });

@@ -1,5 +1,5 @@
 import type * as SeedDesign from '@seed-design/react';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -82,8 +82,8 @@ describe('좁은 화면 관리자 메뉴', () => {
       throw new Error('기수 선택의 native fallback을 찾을 수 없습니다.');
     }
 
-    // SidePanel 안의 portal Select는 happy-dom에서 목록을 열지 못하므로 native fallback으로 변경 이벤트를 검증한다.
-    fireEvent.change(hiddenSelect, { target: { value: '32' } });
+    // SidePanel 안의 portal Select는 happy-dom에서 목록을 열지 못하므로 native fallback을 사용합니다.
+    await user.selectOptions(hiddenSelect, '32');
 
     expect(dialog).toBeVisible();
     expect(within(dialog).getByText('32기 운영 워크스페이스')).toBeVisible();

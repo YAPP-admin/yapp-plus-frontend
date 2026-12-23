@@ -210,6 +210,7 @@ it('오래된 받을 돈 요약은 탭 복귀에서 유지되고 당길 때 갱�
 });
 
 it('공통 정산 목록 오류는 탭 전환으로 재시도하지 않고 재시도 버튼에서 복구한다', async () => {
+  const user = userEvent.setup();
   let fail = true;
   const read = vi.fn<() => Response>(() =>
     fail
@@ -241,7 +242,7 @@ it('공통 정산 목록 오류는 탭 전환으로 재시도하지 않고 재�
   expect(read).toHaveBeenCalledOnce();
   rerender(view('send'));
   fail = false;
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByText('남은 금액 300원')).toBeVisible();
   expect(screen.getByText('남은 금액 0원')).toBeVisible();
 });

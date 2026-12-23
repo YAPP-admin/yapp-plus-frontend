@@ -346,6 +346,7 @@ it('잘못된 ID는 네트워크 요청 없이 오류 콘텐츠를 표시한다'
 });
 
 it('본문과 첨부 이미지를 순서대로 하나의 전체보기에서 탐색한다', async () => {
+  const user = userEvent.setup();
   server.use(
     http.get(`${apiBaseUrl}/api/posts/2`, () =>
       HttpResponse.json({
@@ -355,25 +356,26 @@ it('본문과 첨부 이미지를 순서대로 하나의 전체보기에서 탐�
     ),
   );
   renderPage();
-  await userEvent.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
+  await user.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
   const dialog = await screen.findByRole('dialog', { name: '이미지 전체보기' });
   expect(within(dialog).getByText('1 / 2')).toBeVisible();
   expect(within(dialog).getByRole('img', { name: '본문 사진', hidden: true })).toHaveAttribute(
     'src',
     'https://example.com/body.png',
   );
-  await userEvent.click(within(dialog).getByRole('button', { name: '다음 사진' }));
+  await user.click(within(dialog).getByRole('button', { name: '다음 사진' }));
   expect(within(dialog).getByText('2 / 2')).toBeVisible();
   expect(
     within(dialog).getByRole('img', { name: 'assignment-guide.png', hidden: true }),
   ).toHaveAttribute('src', 'https://images.example.com/notice-1.png');
-  await userEvent.click(within(dialog).getByRole('button', { name: '전체보기 뒤로가기' }));
+  await user.click(within(dialog).getByRole('button', { name: '전체보기 뒤로가기' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog', { name: '이미지 전체보기' })).not.toBeInTheDocument(),
   );
 });
 
 it('첨부 키가 본문 접두사와 같아도 본문과 첨부를 구분한다', async () => {
+  const user = userEvent.setup();
   const image = memberNoticeDetailFixture.images[0];
   if (!image) {
     throw new Error('첨부 이미지 fixture가 필요합니다.');
@@ -388,9 +390,9 @@ it('첨부 키가 본문 접두사와 같아도 본문과 첨부를 구분한다
     ),
   );
   renderPage();
-  await userEvent.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
+  await user.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
   const dialog = await screen.findByRole('dialog', { name: '이미지 전체보기' });
   expect(within(dialog).getByText('1 / 2')).toBeVisible();
-  await userEvent.click(within(dialog).getByRole('button', { name: '다음 사진' }));
+  await user.click(within(dialog).getByRole('button', { name: '다음 사진' }));
   expect(within(dialog).getByText('2 / 2')).toBeVisible();
 });

@@ -1,6 +1,7 @@
 /** 홈의 실제 조회·시트·저장 흐름을 검증합니다. 관련 없는 카드·공지와 네이티브 인증 공급만 대체합니다. */
 import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse, delay } from 'msw';
@@ -169,12 +170,13 @@ async function shown() {
 }
 
 it('실제 표시 후 버튼 클릭 없이 기록하고 닫아도 같은 진입에서 다음 결과를 열지 않는다', async () => {
+  const user = userEvent.setup();
   setup();
   await shown();
   expect(JSON.parse(localStorage.getItem(storageKey()) ?? '{}')).toEqual({
     '101': { photoId: 203, result: 'REJECTED' },
   });
-  fireEvent.keyDown(screen.getByRole('dialog', { name: /팀 세션|결석으로/ }), { key: 'Escape' });
+  await user.keyboard('{Escape}');
   await waitFor(() =>
     expect(screen.queryByRole('dialog', { name: /팀 세션|결석으로/ })).not.toBeInTheDocument(),
   );
@@ -215,9 +217,10 @@ it('홈 복귀 시 이미 본 현재 결과를 다시 안내하거나 과거 결
 });
 
 it('홈을 당기면 같은 제출자의 새 사진 반려를 다시 안내한다', async () => {
+  const user = userEvent.setup();
   setup();
   const dialog = await shown();
-  fireEvent.keyDown(dialog, { key: 'Escape' });
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
   photoId = 204;
   pullToRefresh(screen.getByRole('main'));
@@ -227,9 +230,10 @@ it('홈을 당기면 같은 제출자의 새 사진 반려를 다시 안내한�
 });
 
 it('홈을 당길 때 이번 주 세션이 바뀌면 새 세션의 사진만 조회한다', async () => {
+  const user = userEvent.setup();
   setup();
   const dialog = await shown();
-  fireEvent.keyDown(dialog, { key: 'Escape' });
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
   currentSessionId = 102;
   photoId = 205;
@@ -307,20 +311,22 @@ it('사진 조회 실패는 홈을 유지하고 결과를 기록하지 않는다
 });
 
 it('재업로드는 닫은 뒤 안내 화면에 해당 세션을 전달하고 기존 이력을 유지한다', async () => {
+  const user = userEvent.setup();
   setup();
   await shown();
-  fireEvent.click(screen.getByRole('button', { name: '다시 업로드하기' }));
+  await user.click(screen.getByRole('button', { name: '다시 업로드하기' }));
   expect(push).toHaveBeenCalledWith('TeamAttendanceGuide', { sessionId: '101' });
   expect(localStorage.getItem(storageKey())).toContain('203');
   expect(screen.queryByRole('dialog', { name: /팀 세션|결석으로/ })).not.toBeInTheDocument();
 });
 
 it('결석 문의는 시트를 닫고 기존 운영진 문의 주소로 이동한다', async () => {
+  const user = userEvent.setup();
   status = 'ABSENT';
   const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
   setup();
   await shown();
-  fireEvent.click(screen.getByRole('button', { name: '운영진에게 문의하기' }));
+  await user.click(screen.getByRole('button', { name: '운영진에게 문의하기' }));
   expect(assign).toHaveBeenCalledWith('https://pf.kakao.com/_aGxofd');
   expect(screen.queryByRole('dialog', { name: /팀 세션|결석으로/ })).not.toBeInTheDocument();
   assign.mockRestore();

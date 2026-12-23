@@ -49,6 +49,7 @@ function renderLoginErrorPage() {
 
 describe('LoginErrorPage', () => {
   it('오류 메시지와 그래픽, 문의하기 링크를 정상적으로 렌더링한다', async () => {
+    const user = userEvent.setup();
     const events = renderLoginErrorPage();
 
     expect(
@@ -61,7 +62,7 @@ describe('LoginErrorPage', () => {
     expect(contactLink).toHaveAttribute('target', '_blank');
     expect(events).toEqual([]);
     contactLink.addEventListener('click', (event) => event.preventDefault());
-    await userEvent.click(contactLink);
+    await user.click(contactLink);
     expect(events).toEqual([
       { name: 'support_contact_clicked', properties: { source_screen: 'login_error' } },
     ]);

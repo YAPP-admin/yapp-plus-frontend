@@ -154,6 +154,7 @@ it('빈 입력은 가짜 금액이나 카드를 만들지 않는다', () => {
 });
 
 it('조회 오류는 빈 결과와 추가 목록 대신 표시하고 탭·필터와 재시도는 유지한다', async () => {
+  const user = userEvent.setup();
   const retry = vi.fn<() => void>();
   render(
     <SettlementListPage
@@ -173,6 +174,6 @@ it('조회 오류는 빈 결과와 추가 목록 대신 표시하고 탭·필터
   expect(screen.queryByText('빈 결과 안내')).toBeNull();
   expect(screen.queryByRole('list')).toBeNull();
   expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(retry).toHaveBeenCalledOnce();
 });
