@@ -23,6 +23,7 @@ describe('관리자 로그인 API', () => {
     server.use(
       http.post(`${apiBaseUrl}/api/admin/auth/sessions`, async ({ request }) => {
         requestBody = await request.json();
+
         return HttpResponse.json(successResponse);
       }),
     );

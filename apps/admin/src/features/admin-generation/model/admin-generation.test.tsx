@@ -23,6 +23,7 @@ afterEach(() => {
 
 function renderProvider(children: ReactNode) {
   const queryClient = createAdminQueryClient();
+
   return render(
     <QueryClientProvider client={queryClient}>
       <QueryErrorResetBoundary>
@@ -56,6 +57,7 @@ function renderProvider(children: ReactNode) {
 
 function GenerationConsumer() {
   const { currentGeneration, selectGeneration } = useAdminGeneration();
+
   return (
     <>
       <output>{currentGeneration.generationName}</output>
@@ -102,9 +104,11 @@ it('조회 오류 후 재시도로 기수 목록을 다시 조회한다', async 
   server.use(
     http.get(`${apiBaseUrl}/api/admin/generations`, () => {
       requestCount += 1;
+
       if (requestCount === 1) {
         return HttpResponse.json({ code: 'INTERNAL_SERVER_ERROR' }, { status: 500 });
       }
+
       return HttpResponse.json(GENERATIONS);
     }),
   );

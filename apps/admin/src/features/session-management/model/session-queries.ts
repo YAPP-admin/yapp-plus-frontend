@@ -72,6 +72,7 @@ function toSessionPhase(
   if (attendancePhase === 'CLOSED') {
     return 'closed' as const;
   }
+
   return attendanceStatus === 'STARTED' ? ('open' as const) : ('unknown' as const);
 }
 
@@ -80,6 +81,7 @@ export const sessionsQueryOptions = (generationId: number) => {
     path: { generationId },
     query: { type: 'ALL' },
   });
+
   return queryOptions({
     ...options,
     retry: false,
@@ -104,6 +106,7 @@ export const sessionsQueryOptions = (generationId: number) => {
 
 export const memberScoresQueryOptions = (generationId: number) => {
   const options = list13Options({ path: { generationId } });
+
   return queryOptions({
     ...options,
     retry: false,
@@ -149,6 +152,7 @@ export const memberScoreDetailQueryOptions = (generationId: number, membershipId
   const options = detail6Options({
     path: { generationId, membershipId: toNumberId(membershipId, '회원 ID') },
   });
+
   return queryOptions({
     ...options,
     retry: false,
@@ -402,6 +406,7 @@ function toMemberViewModel(
   const attendanceEdits = row.selectedStatuses.map((selectedStatus) =>
     toAttendanceEditFromSelectedStatus(String(row.membershipId), selectedStatus),
   );
+
   return {
     membershipId: String(row.membershipId),
     name: row.userName,
@@ -440,8 +445,10 @@ function toMemberViewModel(
 export const sessionAttendanceQueryOptions = (generationId: number, sessionId: string) => {
   const path = { generationId, sessionId: Number(sessionId) };
   const generated = list10InfiniteOptions({ path, query: { size: '50' } });
+
   return {
     ...generated,
+
     // 생성 타입에는 skipToken도 포함되지만 Suspense는 함수 queryFn만 허용합니다.
     queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
     retry: false,
@@ -452,9 +459,11 @@ export const sessionAttendanceQueryOptions = (generationId: number, sessionId: s
 
 function toNumberId(id: string, label: string) {
   const value = Number(id);
+
   if (!Number.isInteger(value)) {
     throw new Error(`${label}는 숫자 식별자여야 합니다.`);
   }
+
   return value;
 }
 
@@ -470,6 +479,7 @@ function toLateOverrideStatus(
       ? 'UNEXCUSED_LATE_THREE_HOUR'
       : 'UNEXCUSED_LATE_ONE_HOUR';
   }
+
   return input.durationBand === 'withinThreeHours' ? 'LATE_THREE_HOUR' : 'LATE_ONE_HOUR';
 }
 
@@ -481,6 +491,7 @@ function toEarlyLeaveOverrideStatus(
       ? 'UNEXCUSED_EARLY_LEAVE_THREE_HOUR'
       : 'UNEXCUSED_EARLY_LEAVE_ONE_HOUR';
   }
+
   return input.durationBand === 'withinThreeHours'
     ? 'EARLY_LEAVE_THREE_HOUR'
     : 'EARLY_LEAVE_ONE_HOUR';
@@ -508,6 +519,7 @@ export function toAttendanceOverrideRequest(
 ): OverrideAttendanceRequest {
   const inputs = Array.isArray(input) ? input : [input];
   const [firstInput] = inputs;
+
   if (firstInput === undefined) {
     return { statuses: [], reason: null };
   }
@@ -515,6 +527,7 @@ export function toAttendanceOverrideRequest(
   return {
     statuses: inputs.flatMap((edit) => {
       const status = toAttendanceOverrideStatus(edit);
+
       return status === null ? [] : [status];
     }),
     reason: firstInput.reason,
@@ -538,6 +551,7 @@ export const attendanceOverrideMutationOptions = (generationId: number, sessionI
     mutationFn: async (input: AttendanceMutationInput) => {
       const inputs = Array.isArray(input) ? input : [input];
       const [primaryInput] = inputs;
+
       if (primaryInput === undefined) {
         return;
       }
@@ -572,6 +586,7 @@ export const attendanceCodeIssueMutationOptions = (generationId: number, session
         path: { generationId, sessionId: toNumberId(sessionId, '세션 ID') },
         throwOnError: true,
       });
+
       return toAttendanceCodeViewModel(response.data);
     },
   });
@@ -583,6 +598,7 @@ export const attendanceCodeReissueMutationOptions = (generationId: number, sessi
         path: { generationId, sessionId: toNumberId(sessionId, '세션 ID') },
         throwOnError: true,
       });
+
       return toAttendanceCodeViewModel(response.data);
     },
   });
@@ -643,6 +659,7 @@ function toAttendanceCodeViewModel(response: AttendanceCodeResponse): Attendance
   if (response.status === 'NOT_ISSUED' || response.code === null) {
     return { state: 'notIssued', code: null, expiresAt: null };
   }
+
   return { state: 'active', code: String(response.code), expiresAt: null };
 }
 
@@ -664,11 +681,13 @@ export const attendanceCodeApiQueryOptions = (generationId: number, sessionId: s
           signal,
           throwOnError: true,
         });
+
         return toAttendanceCodeViewModel(response.data);
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
           return { state: 'notIssued' as const, code: null, expiresAt: null };
         }
+
         throw error;
       }
     },
@@ -709,6 +728,7 @@ function toTeamMemberViewModel(teamId: number, membershipId: number, name: strin
 function toTeamReviewViewModel(photo: TeamPhotoWithUrl): TeamReviewViewModel {
   const status = photo.status.toUpperCase();
   let reviewState: TeamReviewViewModel['reviewState'];
+
   if (status === 'PENDING' || status === 'SUBMITTED') {
     reviewState = 'pending';
   } else if (status === 'APPROVED') {
@@ -741,6 +761,7 @@ function toTeamReviewViewModel(photo: TeamPhotoWithUrl): TeamReviewViewModel {
         selectedMembershipIds,
         readUrl: null,
       };
+
   return {
     teamId: String(photo.teamId),
     teamName: photo.teamName,
@@ -761,6 +782,7 @@ export const teamReviewsApiQueryOptions = (generationId: number, sessionId: stri
         signal,
         throwOnError: true,
       });
+
       return response.data.items.map(toTeamReviewViewModel);
     },
   });

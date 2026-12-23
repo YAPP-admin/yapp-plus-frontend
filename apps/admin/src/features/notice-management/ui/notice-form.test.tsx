@@ -39,6 +39,7 @@ async function setup() {
   const user = userEvent.setup();
   render(<NoticeForm onSubmit={onSubmit} />);
   await user.type(screen.getByLabelText('제목'), '  테스트 공지  ');
+
   return { user, onSubmit };
 }
 

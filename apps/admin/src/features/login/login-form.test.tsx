@@ -153,6 +153,7 @@ describe('로그인 폼', () => {
     '서비스 오류를 안내하고 제출 잠금을 해제한다: %s',
     async (mode) => {
       const login = vi.fn<Login>();
+
       if (mode === 'response') {
         login.mockResolvedValue({ status: 'unavailable' });
       } else {

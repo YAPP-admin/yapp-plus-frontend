@@ -47,6 +47,7 @@ export const teamMappingTeamSchema = z
     serviceName: z.string().trim().min(1).nullable(),
     memberActivityIds: identifier.array().min(1).readonly(),
     leaderActivityId: identifier.nullable(),
+
     /** API 목록·상세 응답의 동시 수정 방지용 버전. fixture에서는 생략할 수 있다. */
     version: z.number().int().nonnegative().optional(),
   })
@@ -103,6 +104,7 @@ export const teamMappingSnapshotSchema = z
             message: '존재하지 않는 회원 활동을 팀에 배정할 수 없습니다.',
           });
         }
+
         if (assignments.has(activityId)) {
           context.addIssue({
             code: 'custom',
@@ -136,14 +138,19 @@ export const teamMappingSnapshotSchema = z
 
 /** 원본 snapshot의 팀 매핑 상태다. */
 export type TeamMappingStatus = z.infer<typeof teamMappingStatusSchema>;
+
 /** 화면에서 사용하는 직군 식별자다. */
 export type TeamMappingPart = z.infer<typeof teamMappingPartSchema>;
+
 /** 팀 목록 필터 식별자다. */
 export type TeamMappingFilter = z.infer<typeof teamMappingFilterSchema>;
+
 /** 팀 매핑 후보 회원의 읽기 전용 입력이다. */
 export type TeamMappingMember = z.infer<typeof teamMappingMemberSchema>;
+
 /** 팀 카드와 상세 패널의 읽기 전용 팀 입력이다. */
 export type TeamMappingTeam = z.infer<typeof teamMappingTeamSchema>;
+
 /** 화면이 받는 팀 매핑 원본 snapshot이다. */
 export type TeamMappingSnapshot = z.infer<typeof teamMappingSnapshotSchema>;
 
@@ -192,10 +199,12 @@ export function getTeamPartCounts(
   };
   team.memberActivityIds.forEach((activityId) => {
     const member = getMemberByActivityId(snapshot, activityId);
+
     if (member !== undefined) {
       counts[member.part] += 1;
     }
   });
+
   return counts;
 }
 
@@ -208,6 +217,7 @@ export function isTeamCompositionComplete(counts: TeamPartCounts): boolean {
     return true;
   }
   const memberCount = Object.values(counts).reduce((sum, count) => sum + count, 0);
+
   return counts['ai-native'] > 0 && counts['ai-native'] === memberCount;
 }
 
@@ -222,6 +232,7 @@ export function getTeamFilter(
 /** 팀원 목록을 원본 기준으로 계산해 미배정 회원만 반환한다. */
 export function getUnassignedMembers(snapshot: TeamMappingSnapshot): readonly TeamMappingMember[] {
   const assigned = new Set(snapshot.teams.flatMap((team) => team.memberActivityIds));
+
   return snapshot.members.filter((member) => !assigned.has(member.activityId));
 }
 
@@ -233,6 +244,7 @@ export function getTeamsForFilter(
   if (filter === 'all' || filter === 'unassigned') {
     return snapshot.teams;
   }
+
   return snapshot.teams.filter((team) => getTeamFilter(snapshot, team) === filter);
 }
 

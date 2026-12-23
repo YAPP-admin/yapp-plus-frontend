@@ -19,6 +19,7 @@ export function adminGenerationQueryOptions() {
 /** 인증된 관리자 작업 영역에서 기수 목록과 현재 선택을 제공한다. */
 export function AdminGenerationProvider({ children }: { children: ReactNode }) {
   const { data } = useSuspenseQuery(adminGenerationQueryOptions());
+
   // OpenAPI 생성 타입은 최소 길이를 표현하지 않지만 서버 계약상 목록에는 항상 기수가 하나 이상이다.
   // oxlint-disable-next-line typescript/no-non-null-assertion -- 서버 계약의 non-empty 배열을 보존한다.
   const firstGeneration = data.generations[0]!;
@@ -50,9 +51,11 @@ export function AdminGenerationProvider({ children }: { children: ReactNode }) {
 /** 현재 관리자 작업 영역의 기수와 선택 함수를 반환한다. */
 export function useAdminGeneration() {
   const value = useContext(AdminGenerationContext);
+
   if (value === null) {
     throw new Error('AdminGenerationProvider 안에서 useAdminGeneration을 호출해야 합니다.');
   }
+
   return value;
 }
 

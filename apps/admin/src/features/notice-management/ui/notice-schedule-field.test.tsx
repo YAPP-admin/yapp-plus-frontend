@@ -21,6 +21,7 @@ function setup(type: 'date' | 'time', initial: string) {
       />
     </OverlayProvider>,
   );
+
   return { user: userEvent.setup(), onChange };
 }
 

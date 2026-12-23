@@ -19,6 +19,7 @@ export function createMockSessionMembers(session: Session): AttendanceMemberView
     { status: 'absent', count: absent },
     { status: 'undecided', count: pending },
   ].flatMap(({ status, count }) => Array.from({ length: count }, () => status));
+
   return statuses.map((status, index) => {
     const membershipId = `mock-member-${index + 1}`;
     const attendance = attendanceResultSchema.parse({
@@ -32,6 +33,7 @@ export function createMockSessionMembers(session: Session): AttendanceMemberView
       explicitlyOverridden: false,
     });
     const delta = calculateMockAttendanceDelta(attendance);
+
     return {
       membershipId,
       name: `가상 회원 ${index + 1}`,
@@ -70,6 +72,7 @@ export function createMockAttendanceSession(
 ): AttendanceSessionViewModel {
   const count = (status: string) =>
     members.filter((member) => member.attendance.status === status).length;
+
   return {
     id: session.id,
     generationId: 'mock-generation',

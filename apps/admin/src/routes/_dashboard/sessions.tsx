@@ -14,6 +14,7 @@ function SessionsRoute() {
   const { type } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { currentGeneration } = useAdminGeneration();
+
   return (
     <SessionsPage
       type={type}

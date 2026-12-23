@@ -23,9 +23,11 @@ const userAuth = {
 
 function getConfiguredAuth() {
   const auth = client.getConfig().auth;
+
   if (typeof auth !== 'function') {
     throw new Error('관리자 API client auth callback이 설정되지 않았습니다.');
   }
+
   return auth;
 }
 
@@ -111,6 +113,7 @@ describe('관리자 세션', () => {
     server.use(
       http.delete(`${apiBaseUrl}/api/admin/auth/sessions/current`, ({ request }) => {
         authorization = request.headers.get('Authorization');
+
         return new HttpResponse(null, { status: 204 });
       }),
     );

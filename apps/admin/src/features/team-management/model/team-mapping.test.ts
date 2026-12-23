@@ -42,6 +42,7 @@ const snapshot = teamMappingSnapshotSchema.parse({
 describe('팀 매핑 원본 집계', () => {
   it('직군 수를 계산하고 구성 누락 여부와 무관하게 팀을 유지한다', () => {
     const team = snapshot.teams[0];
+
     if (team === undefined) {
       throw new Error('팀 fixture가 비어 있습니다.');
     }

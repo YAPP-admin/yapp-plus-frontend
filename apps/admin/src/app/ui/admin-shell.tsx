@@ -16,6 +16,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const navigation = useMatches({
     select: (matches) => matches.at(-1)?.staticData.navigation,
   });
+
   if (!navigation) {
     throw new Error('관리자 페이지의 staticData.navigation 설정이 필요합니다.');
   }

@@ -23,10 +23,13 @@ export function NoticeEditorToolbar({ editor }: { editor: Editor }) {
   });
   function applyLink() {
     const href = url.trim();
+
     if (!href || !editor.can().setLink({ href })) {
       setError('허용되지 않는 링크 주소입니다.');
+
       return;
     }
+
     if (editor.state.selection.empty && !editor.isActive('link')) {
       editor
         .chain()
@@ -39,9 +42,11 @@ export function NoticeEditorToolbar({ editor }: { editor: Editor }) {
         .command(({ tr }) => {
           tr.setMeta('preventAutolink', true);
           const link = editor.schema.marks.link;
+
           if (link) {
             tr.removeStoredMark(link);
           }
+
           return true;
         })
         .run();
@@ -50,6 +55,7 @@ export function NoticeEditorToolbar({ editor }: { editor: Editor }) {
     }
     setLinkOpen(false);
   }
+
   return (
     <>
       <fieldset className={styles.toolbar} aria-label="본문 서식">
@@ -132,6 +138,7 @@ export function NoticeEditorToolbar({ editor }: { editor: Editor }) {
                 }
                 event.preventDefault();
                 event.stopPropagation();
+
                 if (!event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
                   applyLink();
                 }

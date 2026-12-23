@@ -15,11 +15,13 @@ const configureStart = createIsomorphicFn()
     const { setResponseHeader } = await import('@tanstack/react-start/server');
     const profilingPolicy = createMiddleware().server(({ next }) => {
       setResponseHeader('Document-Policy', 'js-profiling');
+
       return next();
     });
     const csrfMiddleware = createCsrfMiddleware({
       filter: (ctx) => ctx.handlerType === 'serverFn',
     });
+
     return {
       requestMiddleware: [sentryGlobalRequestMiddleware, profilingPolicy, csrfMiddleware],
       functionMiddleware: [sentryGlobalFunctionMiddleware],

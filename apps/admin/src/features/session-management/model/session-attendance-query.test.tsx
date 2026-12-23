@@ -49,6 +49,7 @@ const attendanceResponse = {
 
 function createWrapper() {
   const client = createAdminQueryClient();
+
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={client}>
@@ -65,6 +66,7 @@ it('출석 명단 조회 실패 후 원본 조회 상태로 재시도하면 명�
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
       () => {
         requests += 1;
+
         return requests === 1
           ? HttpResponse.json({ message: '조회 실패' }, { status: 500 })
           : HttpResponse.json(attendanceResponse);
@@ -75,6 +77,7 @@ it('출석 명단 조회 실패 후 원본 조회 상태로 재시도하면 명�
   const { result } = renderHook(
     () => {
       const { query, members } = useSessionAttendanceQueryState(33, '101');
+
       return { isError: query.isError, refetch: query.refetch, members };
     },
     { wrapper: createWrapper() },
@@ -325,6 +328,7 @@ it('생성 SDK 출석 코드와 팀 사진 검수 응답을 화면 모델로 변
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code`,
       ({ request }) => {
         paths.push(new URL(request.url).pathname);
+
         return HttpResponse.json({
           status: 'ISSUED',
           code: 123456,
@@ -338,6 +342,7 @@ it('생성 SDK 출석 코드와 팀 사진 검수 응답을 화면 모델로 변
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/team-attendance-photos`,
       ({ request }) => {
         paths.push(new URL(request.url).pathname);
+
         return HttpResponse.json({
           items: [
             {
@@ -413,6 +418,7 @@ it('출결 변경 mutation이 생성 SDK 계약에 맞는 요청을 보낸다', 
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId`,
       async ({ request }) => {
         overrideBody = await request.json();
+
         return HttpResponse.json({});
       },
     ),
@@ -420,6 +426,7 @@ it('출결 변경 mutation이 생성 SDK 계약에 맞는 요청을 보낸다', 
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId/badge`,
       async ({ request }) => {
         badgeBody = await request.json();
+
         return HttpResponse.json({});
       },
     ),
@@ -427,6 +434,7 @@ it('출결 변경 mutation이 생성 SDK 계약에 맞는 요청을 보낸다', 
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance/close`,
       () => {
         closeRequestCount += 1;
+
         return HttpResponse.json({});
       },
     ),
@@ -434,6 +442,7 @@ it('출결 변경 mutation이 생성 SDK 계약에 맞는 요청을 보낸다', 
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance/close/cancel`,
       () => {
         cancelRequestCount += 1;
+
         return HttpResponse.json({});
       },
     ),
@@ -480,6 +489,7 @@ it('복수 출결 상태를 하나의 PATCH 요청으로 전송한다', async ()
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance/:membershipId`,
       async ({ request }) => {
         overrideBodies.push(await request.json());
+
         return HttpResponse.json({});
       },
     ),
@@ -522,6 +532,7 @@ it('mock 출결 수정 결과가 다시 조회한 명단에 반영된다', async
 
   expect(initialResponse.ok).toBe(true);
   expect(member).toBeDefined();
+
   if (member === undefined) {
     throw new Error('mock 출석 명단이 비어 있습니다.');
   }
@@ -586,6 +597,7 @@ it('출석 코드와 팀 사진 검수 mutation이 생성 SDK 계약에 맞는 �
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code`,
       () => {
         issueRequestCount += 1;
+
         return HttpResponse.json({
           status: 'ISSUED',
           code: 123456,
@@ -599,6 +611,7 @@ it('출석 코드와 팀 사진 검수 mutation이 생성 SDK 계약에 맞는 �
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance-code/reissue`,
       () => {
         reissueRequestCount += 1;
+
         return HttpResponse.json({
           status: 'ISSUED',
           code: 654321,
@@ -612,6 +625,7 @@ it('출석 코드와 팀 사진 검수 mutation이 생성 SDK 계약에 맞는 �
       `${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/team-attendance-photos/:photoId/decision`,
       async ({ request }) => {
         decisionBody = await request.json();
+
         return HttpResponse.json({
           photoId: 7,
           status: 'REJECTED',
@@ -718,6 +732,7 @@ it('저장된 마감 상태를 진행 여부보다 우선해 세션 출석 단�
     attendanceSummary: { ...session.attendanceSummary, status },
   });
   const { select } = sessionsQueryOptions(33);
+
   if (!select) {
     throw new Error('세션 목록 변환 함수가 필요합니다.');
   }

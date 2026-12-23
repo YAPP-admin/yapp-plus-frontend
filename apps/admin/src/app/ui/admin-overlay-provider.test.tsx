@@ -101,6 +101,7 @@ async function setup() {
   const onConfirm = vi.fn<(value: string) => void>();
   function Launcher() {
     const client = useQueryClient();
+
     return (
       <button
         type="button"
@@ -135,6 +136,7 @@ async function setup() {
   });
   await router.load();
   render(<RouterProvider router={router} />);
+
   return { user: userEvent.setup(), router, onConfirm };
 }
 
@@ -149,6 +151,7 @@ async function setupGenerationScoped() {
       <RouterProvider router={router} />
     </GenerationContext>,
   );
+
   return {
     user: userEvent.setup(),
     changeGeneration: (generationId: number) =>
@@ -204,6 +207,7 @@ it('시스템 테마가 바뀌어도 Portal 모달의 입력과 포커스를 유
     expect(input).toHaveFocus();
   } finally {
     vi.restoreAllMocks();
+
     if (previousScheme === undefined) {
       delete document.documentElement.dataset.seedUserColorScheme;
     } else {

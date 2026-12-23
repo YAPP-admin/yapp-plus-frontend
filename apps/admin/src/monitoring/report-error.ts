@@ -27,6 +27,7 @@ export function connectAdminRouter(router: AnyRouter) {
   if (router.isServer) {
     return;
   }
+
   try {
     connectRouter(router);
   } catch {

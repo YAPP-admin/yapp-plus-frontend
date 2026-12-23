@@ -32,6 +32,7 @@ function renderAttachments(initialAttachments: NoticeAttachment[] = []) {
 
   function Form() {
     const [entries, setEntries] = useState(() => getNoticeAttachmentEntries(initialAttachments));
+
     return <NoticeAttachmentInput entries={entries} onEntriesChange={setEntries} />;
   }
 

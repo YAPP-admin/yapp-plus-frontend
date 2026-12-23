@@ -44,6 +44,7 @@ export const memberActivitySchema = z
       .object({ id: identifier, name: z.string().trim().min(1), isLeader: z.boolean() })
       .readonly()
       .nullable(),
+
     // 0점과 기록 없음을 구분하고 기수 정정 제한에는 기록 존재 여부를 사용한다.
     attendance: z.object({ score: z.number().nullable(), hasRecords: z.boolean() }).readonly(),
     changes: changeSchema.array().readonly(),

@@ -18,15 +18,18 @@ function getBrowserStorage(): Storage | undefined {
 /** 브라우저에서 유효한 관리자 token을 읽고 저장소가 없거나 읽을 수 없으면 undefined를 반환합니다. */
 export function readAdminAccessToken(): string | undefined {
   const storage = getBrowserStorage();
+
   if (!storage) {
     return undefined;
   }
 
   try {
     const token = storage.getItem(ACCESS_TOKEN_KEY);
+
     if (token === null || token.length === 0) {
       return undefined;
     }
+
     return token;
   } catch {
     return undefined;
@@ -40,12 +43,14 @@ export function saveAdminAccessToken(token: string): boolean {
   }
 
   const storage = getBrowserStorage();
+
   if (!storage) {
     return false;
   }
 
   try {
     storage.setItem(ACCESS_TOKEN_KEY, token);
+
     return true;
   } catch {
     return false;
@@ -55,12 +60,14 @@ export function saveAdminAccessToken(token: string): boolean {
 /** 브라우저에 남은 관리자 access token을 삭제하고 삭제 성공 여부를 반환한다. */
 export function clearAdminAccessToken(): boolean {
   const storage = getBrowserStorage();
+
   if (!storage) {
     return false;
   }
 
   try {
     storage.removeItem(ACCESS_TOKEN_KEY);
+
     return true;
   } catch {
     return false;

@@ -52,9 +52,11 @@ it('취소를 제외하고 서버의 네트워크·코드 오류는 유지한다
 
 function activeOptions() {
   const options = createServerOptions(ENV, 'cloudflare');
+
   if (!options.enabled) {
     throw new Error('활성 fixture 설정 오류');
   }
+
   return options;
 }
 

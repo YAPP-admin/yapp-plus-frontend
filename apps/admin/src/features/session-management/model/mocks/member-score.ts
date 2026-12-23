@@ -48,6 +48,7 @@ export function createMockMemberScores(): MemberScoreViewModel[] {
     const penalty = isLowScore ? [20, 20, 18, 16, 15] : [index % 4, 0, 2, 0, 1];
     const attendanceEntries = mockScoreSessions.map(([sessionId, title], entryIndex) => {
       const delta = hasUnknownScore && entryIndex === 2 ? null : -(penalty[entryIndex] ?? 0);
+
       return {
         sessionId,
         title,
@@ -68,6 +69,7 @@ export function createMockMemberScores(): MemberScoreViewModel[] {
             },
           ]
         : [];
+
     return createMockMemberScore(
       `mock-member-${index + 1}`,
       `가상 회원 ${index + 1}`,
