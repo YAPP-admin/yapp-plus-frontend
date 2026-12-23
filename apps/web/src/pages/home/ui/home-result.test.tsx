@@ -1,7 +1,8 @@
 /** 홈의 실제 조회·시트·저장 흐름을 검증합니다. 관련 없는 카드·공지와 네이티브 인증 공급만 대체합니다. */
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse, delay } from 'msw';
 import {
   fakeAttendanceHistoryItemResponse,
@@ -70,7 +71,9 @@ const storageKey = (userId = 7) => `yapp-plus:team-attendance:shown:v2:${userId}
 let photoId = 203;
 let status = 'REJECTED';
 let failed = false;
-let slow = false;
+let slow: '세션' | '사진' | undefined;
+let currentSessionId = 101;
+let photos: string[] = [];
 let queries = 0;
 
 beforeEach(() => {
@@ -83,7 +86,9 @@ beforeEach(() => {
   photoId = 203;
   status = 'REJECTED';
   failed = false;
-  slow = false;
+  slow = undefined;
+  currentSessionId = 101;
+  photos = [];
   queries = 0;
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
@@ -95,7 +100,7 @@ beforeEach(() => {
     }),
     http.get(`${apiBaseUrl}/api/sessions/current-week`, async () => {
       queries++;
-      if (slow) {
+      if (slow === '세션') {
         await delay(100);
       }
       return HttpResponse.json({
@@ -104,6 +109,7 @@ beforeEach(() => {
         session: {
           ...fakeCurrentWeekSessionDetailResponse(),
           ...session,
+          sessionId: currentSessionId,
           attendanceStatus: status,
           canSubmitTeamPhoto: true,
         },
@@ -121,11 +127,15 @@ beforeEach(() => {
         })),
       }),
     ),
-    http.get(`${apiBaseUrl}/api/sessions/:sessionId/team-attendance-photos`, () =>
-      failed
+    http.get(`${apiBaseUrl}/api/sessions/:sessionId/team-attendance-photos`, async ({ params }) => {
+      photos.push(String(params.sessionId));
+      if (slow === '사진') {
+        await delay(100);
+      }
+      return failed
         ? new HttpResponse(null, { status: 503 })
-        : HttpResponse.json({ photo: { ...photo, photoId } }),
-    ),
+        : HttpResponse.json({ photo: { ...photo, photoId } });
+    }),
   );
 });
 afterEach(() => {
@@ -137,7 +147,9 @@ afterEach(() => {
 });
 
 function setup(active = true) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: 30_000, retry: false } },
+  });
   const tree = (enabled: boolean) => (
     <QueryClientProvider client={client}>
       <ScreenActiveContext value={enabled}>
@@ -169,9 +181,21 @@ it('실제 표시 후 버튼 클릭 없이 기록하고 닫아도 같은 진입�
   expect(localStorage.getItem(storageKey())).not.toContain('100');
 });
 
-it('숨은 홈은 조회·기록하지 않고 활성화 후 한 건을 표시한다', async () => {
+it('팀 출석 결과 시트의 배경에서는 홈 새로고침을 시작하지 않는다', async () => {
+  const { client } = setup();
+  await shown();
+  const backdrop = document.querySelector<HTMLElement>('.seed-bottom-sheet__backdrop');
+  assert(backdrop);
+  const refresh = vi.spyOn(client, 'invalidateQueries');
+  pullToRefresh(backdrop);
+  expect(refresh).not.toHaveBeenCalled();
+  expect(queries).toBe(1);
+});
+
+it('숨은 홈은 결과를 기록하지 않고 활성화 후 캐시된 결과를 표시한다', async () => {
   const view = setup(false);
-  expect(queries).toBe(0);
+  await waitFor(() => expect(queries).toBe(1));
+  await waitFor(() => expect(view.client.isFetching()).toBe(0));
   expect(localStorage.getItem(storageKey())).toBeNull();
   view.activate(true);
   await shown();
@@ -181,32 +205,80 @@ it('홈 복귀 시 이미 본 현재 결과를 다시 안내하거나 과거 결
   const view = setup();
   await shown();
   view.activate(false);
+  vi.setSystemTime(Date.now() + 31_000);
   view.activate(true);
   await waitFor(() => expect(view.client.isFetching()).toBe(0));
+  expect(queries).toBe(1);
+  expect(photos).toEqual(['101']);
   expect(screen.queryByRole('dialog', { name: /팀 세션|결석으로/ })).not.toBeInTheDocument();
   expect(localStorage.getItem(storageKey())).not.toContain('100');
 });
 
-it('앱 복귀 시 같은 제출자의 새 사진 반려를 다시 안내한다', async () => {
+it('홈을 당기면 같은 제출자의 새 사진 반려를 다시 안내한다', async () => {
   setup();
-  await shown();
-  act(() => focusManager.setFocused(false));
+  const dialog = await shown();
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
   photoId = 204;
-  act(() => focusManager.setFocused(true));
+  pullToRefresh(screen.getByRole('main'));
   await waitFor(() => expect(localStorage.getItem(storageKey())).toContain('204'));
+  expect(queries).toBe(2);
+  expect(photos).toEqual(['101', '101']);
 });
 
-it('조회 중 숨겨진 홈의 늦은 응답은 표시·기록하지 않는다', async () => {
-  slow = true;
-  const view = setup();
-  await waitFor(() => expect(queries).toBe(1));
-  view.activate(false);
-  await act(async () => {
-    await delay(150);
-  });
-  expect(screen.queryByRole('dialog', { name: /팀 세션|결석으로/ })).not.toBeInTheDocument();
-  expect(localStorage.getItem(storageKey())).toBeNull();
+it('홈을 당길 때 이번 주 세션이 바뀌면 새 세션의 사진만 조회한다', async () => {
+  setup();
+  const dialog = await shown();
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  currentSessionId = 102;
+  photoId = 205;
+  pullToRefresh(screen.getByRole('main'));
+  await waitFor(() => expect(localStorage.getItem(storageKey())).toContain('205'));
+  expect(photos).toEqual(['101', '102']);
 });
+
+it('앱 전면 복귀 시 오래된 세션과 사진만 갱신하고 새 반려 결과를 안내한다', async () => {
+  focusManager.setFocused(undefined);
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  function changeVisibility(state: DocumentVisibilityState) {
+    visibility.mockReturnValue(state);
+    fireEvent(window, new Event('visibilitychange'));
+  }
+  try {
+    setup();
+    await shown();
+    changeVisibility('hidden');
+    photoId = 204;
+    changeVisibility('visible');
+    await act(async () => {});
+    expect(queries).toBe(1);
+    expect(photos).toEqual(['101']);
+    changeVisibility('hidden');
+    vi.setSystemTime(Date.now() + 31_000);
+    changeVisibility('visible');
+    await waitFor(() => expect(localStorage.getItem(storageKey())).toContain('204'));
+    expect(queries).toBe(2);
+    expect(photos).toEqual(['101', '101']);
+  } finally {
+    visibility.mockRestore();
+  }
+});
+
+it.each(['세션', '사진'] as const)(
+  '%s 조회 중 숨겨진 홈의 늦은 응답은 표시·기록하지 않는다',
+  async (target) => {
+    slow = target;
+    const view = setup();
+    await waitFor(() => expect(target === '세션' ? queries : photos.length).toBe(1));
+    view.activate(false);
+    await act(async () => {
+      await delay(150);
+    });
+    expect(screen.queryByRole('dialog', { name: /팀 세션|결석으로/ })).not.toBeInTheDocument();
+    expect(localStorage.getItem(storageKey())).toBeNull();
+  },
+);
 
 it('계정 변경은 이전 계정의 시트를 없애고 새 계정에만 별도 기록한다', async () => {
   const view = setup();

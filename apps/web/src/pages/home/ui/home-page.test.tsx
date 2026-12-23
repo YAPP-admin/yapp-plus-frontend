@@ -1,3 +1,4 @@
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import userEvent from '@testing-library/user-event';
 import {
   QueryClient,
@@ -375,7 +376,7 @@ describe('HomePage', () => {
   });
 
   it.each(['서버 오류', '필수 제목 누락'] as const)(
-    '뒤풀이 조회 실패(%s)는 배너만 숨기고 홈 복귀 시 복구한다',
+    '뒤풀이 조회 실패(%s)는 배너만 숨기고 홈을 당기면 복구한다',
     async (failure) => {
       let failed = true;
       server.use(
@@ -398,11 +399,12 @@ describe('HomePage', () => {
       rerender(renderTree(false));
       failed = false;
       rerender(renderTree(true));
+      pullToRefresh(screen.getByRole('main'));
       expect(await screen.findByRole('link', { name: '홈 뒤풀이 투표하기' })).toBeVisible();
     },
   );
 
-  it('뒤풀이 재조회 실패 시 이전 배너도 숨긴다', async () => {
+  it('뒤풀이 수동 갱신 실패 시 이전 배너를 유지한다', async () => {
     let failed = false;
     server.use(
       http.get(`${apiBaseUrl}/api/afterparties`, () =>
@@ -411,15 +413,16 @@ describe('HomePage', () => {
           : HttpResponse.json({ items: [homeDining()], nextCursor: null }),
       ),
     );
-    const { rerender, renderTree } = renderHome();
+    const { client } = renderHome();
     expect(await screen.findByRole('link', { name: '홈 뒤풀이 투표하기' })).toBeVisible();
-    rerender(renderTree(false));
     failed = true;
-    vi.setSystemTime(new Date('2026-11-06T15:01:00Z'));
-    rerender(renderTree(true));
+    pullToRefresh(screen.getByRole('main'));
     await waitFor(() =>
-      expect(screen.queryByRole('link', { name: /투표하기/ })).not.toBeInTheDocument(),
+      expect(client.getQueryState(list7QueryKey({ query: { filter: 'OPEN' } }))?.status).toBe(
+        'error',
+      ),
     );
+    expect(screen.getByRole('link', { name: '홈 뒤풀이 투표하기' })).toBeVisible();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -441,7 +444,7 @@ describe('HomePage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('상위 인증 처리');
   });
 
-  it('홈 복귀 시 새 뒤풀이를 반영하고 다시 복귀할 때 마감됐으면 숨긴다', async () => {
+  it('홈을 당겨 새 뒤풀이를 반영하고 다시 당길 때 마감됐으면 숨긴다', async () => {
     let items: AppAfterpartyListItemResponse[] = [];
     server.use(
       http.get(`${apiBaseUrl}/api/afterparties`, () =>
@@ -455,10 +458,12 @@ describe('HomePage', () => {
     items = [homeDining()];
     vi.setSystemTime(new Date('2026-11-06T15:01:00Z'));
     rerender(renderTree(true));
+    pullToRefresh(screen.getByRole('main'));
     expect(await screen.findByRole('link', { name: '홈 뒤풀이 투표하기' })).toBeVisible();
     rerender(renderTree(false));
     vi.setSystemTime(new Date('2026-11-09T15:00:00Z'));
     rerender(renderTree(true));
+    pullToRefresh(screen.getByRole('main'));
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: /투표하기/ })).not.toBeInTheDocument(),
     );
@@ -1033,7 +1038,7 @@ it('세션 없음 조회 뒤 재조회가 실패해도 보고 오류 확인 진�
 });
 
 it.each(['화면 복귀', '앱 복귀'])(
-  'fresh 주간 캐시도 %s 시 서버 정정을 반영한다',
+  'fresh 주간 캐시는 %s 시 유지하고 직접 당기면 갱신한다',
   async (trigger) => {
     let calls = 0;
     server.use(
@@ -1075,6 +1080,9 @@ it.each(['화면 복귀', '앱 복귀'])(
         focusManager.setFocused(true);
       });
     }
+    expect(client.isFetching()).toBe(0);
+    expect(calls).toBe(1);
+    pullToRefresh(screen.getByRole('main'));
     expect(await screen.findByRole('button', { name: '출석하기' })).toBeEnabled();
     expect(screen.queryByLabelText('2026-11-07 출석 완료')).not.toBeInTheDocument();
     expect(screen.getByLabelText('2026-11-07 세션 예정')).toHaveClass(calendarDateBadgeActive);
@@ -1083,9 +1091,9 @@ it.each(['화면 복귀', '앱 복귀'])(
   },
 );
 
-it('주 경계가 지나도 타이머로 조회하지 않고 화면 복귀 시 새 주를 조회한다', async () => {
+it('주 경계가 지나고 캐시가 오래되면 앱 전면 복귀 시 새 주를 조회한다', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-11-07T14:59:59.900Z'));
+  vi.setSystemTime(new Date('2026-11-07T14:59:29.900Z'));
   let calls = 0;
   server.use(
     http.get(url, () => {
@@ -1125,11 +1133,11 @@ it('프로덕션에서는 목업 플래그가 있어도 시연 상태를 활성�
   expect(screen.getByRole('button', { name: '출결 보고 준비 중' })).toBeDisabled();
 });
 
-it('주 경계를 지난 캐시로 복귀하면 staleTime과 무관하게 새 주를 조회한다', async () => {
+it('주가 바뀌어도 30초 이내 캐시를 유지하고 직접 당기면 새 주를 조회한다', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-07T15:00:01Z'));
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
   });
   const weeklySessionQueryKey = [...find6Options().queryKey];
   client.setQueryData(weeklySessionQueryKey, response, {
@@ -1145,6 +1153,9 @@ it('주 경계를 지난 캐시로 복귀하면 staleTime과 무관하게 새 �
       <HomePage />
     </QueryClientProvider>,
   );
+  expect(await screen.findByRole('heading', { name: /설계 리뷰/ })).toBeVisible();
+  expect(client.isFetching({ queryKey: weeklySessionQueryKey })).toBe(0);
+  pullToRefresh(screen.getByRole('main'));
   expect(await screen.findByText('이번 주 예정된 세션이 없어요')).toBeVisible();
   expect(screen.getByLabelText('2026-11-08')).toHaveAttribute('aria-current', 'date');
 });
@@ -1336,6 +1347,21 @@ it.each([
   expect(await screen.findByRole('alert')).toHaveTextContent('인증 사진 상태를 불러오지 못했어요');
   expect(screen.queryByRole('button', { name: '인증 사진 업로드하기' })).not.toBeInTheDocument();
   expect(mockPush).not.toHaveBeenCalled();
+});
+
+it('TEAM 사진 첫 조회가 실패해도 홈을 당기면 검토 중 사진을 복구한다', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  server.use(
+    http.get(url, () => HttpResponse.json(pendingTeamResponse)),
+    http.get(teamPhotoUrl, () => new HttpResponse(null, { status: 503 })),
+  );
+  renderHome({}, true);
+  expect(await screen.findByRole('alert')).toHaveTextContent('인증 사진 상태를 불러오지 못했어요');
+
+  server.use(http.get(teamPhotoUrl, () => HttpResponse.json(submittedPhoto('PENDING'))));
+  vi.setSystemTime(Date.now() + 1_000);
+  pullToRefresh(screen.getByRole('main'));
+  expect(await screen.findByRole('status')).toHaveTextContent('운영진이 확인하고 있어요');
 });
 
 it('TEAM 사진 재조회 실패는 기존 검토 상태를 유지한다', async () => {

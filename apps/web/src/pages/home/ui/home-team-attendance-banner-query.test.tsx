@@ -1,13 +1,15 @@
 /** 홈은 선택 세션과 회원의 현재 기수 자격으로 모아보기 배너를 표시합니다. */
 import type * as Auth from '@/features/auth';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { find3QueryKey, find9QueryKey } from '@yapp-plus/api/generated';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { profileFixture } from '@/mocks/member-profile-handlers';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { currentWeekFixture, scheduleFixture } from '@/mocks/session-handlers';
+import { currentWeekQueryOptions } from '@/features/team-attendance';
 import { HomeTeamAttendanceBanner } from './home-team-attendance-banner';
 
 vi.mock('@/features/auth', async (importOriginal) => ({
@@ -22,6 +24,11 @@ vi.mock('@/app/navigation/activity-link', () => ({
     <a href="/team-attendance/proofs">{children}</a>
   ),
 }));
+
+function TestBanner() {
+  const week = useQuery(currentWeekQueryOptions({ baseUrl: apiBaseUrl, retry: 0 }));
+  return <HomeTeamAttendanceBanner week={week} />;
+}
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -62,14 +69,26 @@ it('팀 세션 주간에 현재 기수 회원에게만 배너를 표시하고 �
     }),
     http.get(`${apiBaseUrl}/api/sessions/current-week/team-attendance-photos`, unexpectedRequest),
   );
-  render(
+  const view = (active: boolean) => (
     <QueryClientProvider client={client}>
-      <HomeTeamAttendanceBanner />
-    </QueryClientProvider>,
+      <ScreenActiveContext value={active}>
+        <div hidden={!active}>
+          <TestBanner />
+        </div>
+      </ScreenActiveContext>
+    </QueryClientProvider>
   );
+  const { rerender } = render(view(true));
   expect(
     await screen.findByRole('link', { name: '이번 주 팀별 인증 모아보기 확인하기' }),
   ).toBeVisible();
+
+  rerender(view(false));
+  vi.setSystemTime(Date.now() + 31_000);
+  rerender(view(true));
+  expect(screen.getByRole('link')).toBeVisible();
+  expect(client.isFetching()).toBe(0);
+  expect(scheduleRequests).toBe(1);
 
   const key = find3QueryKey({ baseUrl: apiBaseUrl });
   for (const [membershipStatus, generationId, visible] of [

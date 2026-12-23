@@ -2,7 +2,7 @@
  * 조회·저장 없이 결과를 표시합니다. 호출자는 실제 표시 기록과 후속 화면 이동을 담당합니다.
  * 반려·결석 사유는 Figma의 고정 안내 문구이며 서버 photo.rejectionReason과 무관하게 표시합니다.
  */
-import { HStack, Text, VStack } from '@seed-design/react';
+import { PullToRefresh, HStack, Text, VStack } from '@seed-design/react';
 import { useActivityZIndexBase } from '@seed-design/stackflow';
 import { ActionButton, BottomSheetContent, BottomSheetRoot } from '@yapp-plus/ui';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
@@ -83,6 +83,7 @@ export function TeamAttendanceResultSheet({
   return (
     <BottomSheetRoot open={open} onOpenChange={onOpenChange} lazyMount unmountOnExit>
       <BottomSheetContent
+        {...PullToRefresh.preventPull}
         ref={contentRef}
         layerIndex={layerIndex}
         className={styles.content}
