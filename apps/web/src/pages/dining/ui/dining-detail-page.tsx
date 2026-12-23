@@ -1,13 +1,12 @@
 /** 서버에서 조회한 뒤풀이 정보와 본인 응답을 표시합니다. */
 'use client';
 
-import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useDiningExposure, type DiningSource } from '../model/dining-analytics';
 import { BackButton } from '@/app/navigation/back-button';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { DiningSettlementSection, type DiningSettlementSummary } from './dining-settlement-section';
-import { DiningLiveSettlements, useDiningSettlements } from './dining-live-settlements';
+import { DiningLiveSettlements, refreshDiningSettlements } from './dining-live-settlements';
 import { Text } from '@yapp-plus/ui';
 import { Box, HStack, VStack } from '@seed-design/react';
 import { isDiningSurveyOpen } from '../model/dining-model';
@@ -18,7 +17,6 @@ import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningResponseForm } from './dining-response-form';
 import { DiningAttendeeList } from './dining-attendee-list';
 import { DiningHeader, DiningPageFrame } from './dining-page-frame';
-import { DiningDetailLoading } from './dining-loading';
 import {
   answerSummaryItem,
   closedSurveySection,
@@ -70,18 +68,10 @@ function DiningDetailContent({
   const client = useQueryClient();
   const { apiOptions } = useDiningAccess();
   const saving = useIsMutating({ mutationKey: respondMutationKey(apiOptions) }) > 0;
-  const liveSettlements = useDiningSettlements(diningId, settlements === undefined);
   const query = useDiningDetail(diningId);
   const dining = query.data;
   useDiningExposure(dining, source);
   const { settlementOpen } = dining;
-  const hasLiveSettlementPage = settlementOpen && settlements === undefined;
-  useThrowQueryError({
-    error: hasLiveSettlementPage ? liveSettlements.list.error : null,
-    isFetching: liveSettlements.list.isFetching,
-    isFetchNextPageError: liveSettlements.list.isFetchNextPageError,
-    data: liveSettlements.list.data,
-  });
   const backButton = (
     <BackButton
       fallbackActivityName="Tabs"
@@ -89,24 +79,16 @@ function DiningDetailContent({
       iconOnly
     />
   );
-  if (hasLiveSettlementPage && liveSettlements.list.isPending) {
-    return (
-      <>
-        <DiningHeader title="뒤풀이" backButton={backButton} />
-        <DiningDetailLoading />
-      </>
-    );
-  }
   const canRespond = isDiningSurveyOpen(dining, query.dataUpdatedAt);
   const showResponseForm = !settlementOpen && canRespond && dining.response === 'UNANSWERED';
   async function refresh() {
     const path = { afterpartyId: Number(diningId) };
     await Promise.all([
+      settlements === undefined && refreshDiningSettlements(client, path.afterpartyId, apiOptions),
       query.refetch(),
       !settlementOpen &&
         dining.response !== 'UNANSWERED' &&
         client.invalidateQueries({ queryKey: attendeesInfiniteQueryKey({ path }), exact: true }),
-      settlements === undefined && liveSettlements.refresh(),
     ]);
   }
   const content = (
@@ -182,11 +164,7 @@ function DiningDetailContent({
         </>
       )}
       {settlements === undefined ? (
-        <DiningLiveSettlements
-          diningId={diningId}
-          settlementOpen={settlementOpen}
-          list={liveSettlements.list}
-        />
+        <DiningLiveSettlements diningId={diningId} settlementOpen={settlementOpen} />
       ) : (
         <DiningSettlementSection
           items={settlements}

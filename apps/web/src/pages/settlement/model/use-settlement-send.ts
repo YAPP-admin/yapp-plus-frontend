@@ -24,8 +24,7 @@ import {
   zSettlementDetailResponse,
 } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
-import { shouldThrowQueryError, useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useErrorBoundaryPolicy } from '@/shared/ui/error-boundary-policy';
+import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 
 const SETTLEMENT_ID_SCHEMA = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const SETTLEMENT_LIST_SCHEMA = zSettlementListResponse.extend({
@@ -58,7 +57,6 @@ function payableItems({ pages }: InfiniteData<SettlementListResponse>) {
 /** 불러온 페이지의 본인 송금 대상만 상세 조회합니다. 다음 페이지가 있으면 합계는 전체 금액이 아닙니다. */
 export function useSettlementSend(afterpartyId: number) {
   const { apiOptions } = useNativeAuthSession();
-  const { shouldRethrow } = useErrorBoundaryPolicy();
   const client = useQueryClient();
   const saving = useIsMutating({ mutationKey: paymentMutationKey(apiOptions) }) > 0;
   const options = { ...apiOptions, path: { afterpartyId } };
@@ -94,10 +92,7 @@ export function useSettlementSend(afterpartyId: number) {
     );
   }
   useThrowQueryError(settlementListQuery);
-  const failure = settlementDetailQueries.find((query) =>
-    shouldThrowQueryError(query, shouldRethrow),
-  );
-  useThrowQueryError({ error: failure?.error, isFetching: false, data: failure?.data });
+  useThrowQueryError(settlementDetailQueries);
   const payableSettlements = settlementDetailQueries.map(({ data }) => data);
   const unpaid = payableSettlements.filter(({ paymentStatus }) => paymentStatus === 'UNPAID');
   return {

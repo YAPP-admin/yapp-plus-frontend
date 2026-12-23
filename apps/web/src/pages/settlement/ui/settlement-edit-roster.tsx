@@ -1,11 +1,12 @@
 /** 기존 대상과 참석 후보를 병합하며 아직 조회되지 않은 대상의 선택도 보존합니다. */
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useInfiniteQuery, useSuspenseQueries } from '@tanstack/react-query';
+import { ApiError } from '@yapp-plus/api';
 import { VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import { ErrorState } from '@/shared/ui/error-state';
 import { find3Options, list5Options, participants1Options } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
-import { useSettlementRecipients } from '../model/use-settlement-status';
+import { useSettlementRecipientOptions } from '../model/use-settlement-status';
 import {
   settlementCandidatesSchema,
   type SettlementCandidate,
@@ -51,7 +52,9 @@ export function SettlementEditRoster({
   const selectedGeneration = generations.some((item) => item.generationId === generationId)
     ? generationId
     : (generations[0]?.generationId ?? null);
-  const recipients = useSettlementRecipients(diningId, settlementId, 'UNPAID');
+  const recipients = useInfiniteQuery(
+    useSettlementRecipientOptions(diningId, settlementId, 'UNPAID'),
+  );
   const previous: SettlementCandidate[] = (recipients.data ?? []).flatMap((member) => {
     const userId = member.userId;
     return userId !== undefined && Number.isSafeInteger(userId) && userId > 0
@@ -97,6 +100,11 @@ export function SettlementEditRoster({
         <ErrorState
           variant="section"
           title="기존 명단을 불러오지 못했어요."
+          description={
+            recipients.error instanceof ApiError && recipients.error.status === 403
+              ? '정산자만 확인할 수 있어요.'
+              : undefined
+          }
           retryLabel="명단 다시 시도"
           onRetry={() => void recipients.refetch()}
         />
