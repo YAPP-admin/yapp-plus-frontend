@@ -79,6 +79,13 @@ export function NoticeAttachmentInput({
     return true;
   }
 
+  const errorCounts = new Map<string, number>();
+  const errorItems = errors.map((message) => {
+    const count = (errorCounts.get(message) ?? 0) + 1;
+    errorCounts.set(message, count);
+    return { message, key: `${message}-${count}` };
+  });
+
   return (
     <Field.Root invalid={errors.length > 0}>
       <Field.Label asChild>
@@ -116,8 +123,8 @@ export function NoticeAttachmentInput({
       {errors.length > 0 && (
         <Field.ErrorMessage asChild>
           <ul id={`${inputId}-errors`} role="alert" className={styles.errors}>
-            {errors.map((error, index) => (
-              <li key={`${index}-${error}`}>{error}</li>
+            {errorItems.map(({ message, key }) => (
+              <li key={key}>{message}</li>
             ))}
           </ul>
         </Field.ErrorMessage>

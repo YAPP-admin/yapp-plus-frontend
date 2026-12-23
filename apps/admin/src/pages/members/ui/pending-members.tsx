@@ -210,8 +210,8 @@ function PendingMemberTable({
           </tr>
         </thead>
         <tbody>
-          {members.map((member, index) => (
-            <tr key={`${member.memberId}-${member.signedUpAt}-${index}`}>
+          {members.map((member) => (
+            <tr key={`${member.memberId}-${member.signedUpAt}`}>
               <th scope="row">{member.name}</th>
               <td>{member.phoneNumber}</td>
               <td>
