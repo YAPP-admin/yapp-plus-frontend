@@ -66,43 +66,39 @@ function WeeklyNoticesContent() {
   const { data } = query;
   const notices = weeklyNotices(data);
 
-  return (
-    <>
-      {notices.length ? (
-        <VStack gap="x2_5">
-          {notices.map((notice) => (
-            <ActivityLink
-              key={notice.postId}
-              activityName="NoticeDetail"
-              activityParams={{ noticeId: String(notice.postId) }}
-              className={noticeCard}
-              aria-label={notice.title}
-            >
-              <VStack gap="x2" className={noticeContent}>
-                <HStack align="center" gap="x1_5">
-                  <NoticeCategoryBadge category={notice.type} />
-                </HStack>
-                <p className={noticeTitle}>{notice.title}</p>
-              </VStack>
-              <span className={noticeChevron} aria-hidden="true">
-                <IconChevronRightFill width={20} height={20} />
-              </span>
-            </ActivityLink>
-          ))}
-        </VStack>
-      ) : (
-        <output className={noticeEmpty}>
-          <Image
-            src="/images/notices/graphic-none.svg"
-            alt=""
-            width={66}
-            height={54}
-            className={noticeEmptyGraphic}
-          />
-          <p className={noticeEmptyText}>아직 공지사항이 없어요</p>
-        </output>
-      )}
-    </>
+  return notices.length ? (
+    <VStack gap="x2_5">
+      {notices.map((notice) => (
+        <ActivityLink
+          key={notice.postId}
+          activityName="NoticeDetail"
+          activityParams={{ noticeId: String(notice.postId) }}
+          className={noticeCard}
+          aria-label={notice.title}
+        >
+          <VStack gap="x2" className={noticeContent}>
+            <HStack align="center" gap="x1_5">
+              <NoticeCategoryBadge category={notice.type} />
+            </HStack>
+            <p className={noticeTitle}>{notice.title}</p>
+          </VStack>
+          <span className={noticeChevron} aria-hidden="true">
+            <IconChevronRightFill width={20} height={20} />
+          </span>
+        </ActivityLink>
+      ))}
+    </VStack>
+  ) : (
+    <output className={noticeEmpty}>
+      <Image
+        src="/images/notices/graphic-none.svg"
+        alt=""
+        width={66}
+        height={54}
+        className={noticeEmptyGraphic}
+      />
+      <p className={noticeEmptyText}>아직 공지사항이 없어요</p>
+    </output>
   );
 }
 

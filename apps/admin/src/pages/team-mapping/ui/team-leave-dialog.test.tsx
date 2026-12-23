@@ -10,11 +10,9 @@ function GuardHarness({ dirty, onLeave }: { dirty: boolean; onLeave: () => void 
   const { requestLeave } = useTeamLeaveGuard({ dirty, onLeave });
 
   return (
-    <>
-      <button type="button" onClick={requestLeave}>
-        닫기
-      </button>
-    </>
+    <button type="button" onClick={requestLeave}>
+      닫기
+    </button>
   );
 }
 

@@ -66,31 +66,27 @@ function ScheduleList() {
   useThrowQueryError(query);
   const { data, dataUpdatedAt } = query;
   useScheduleTabExposure();
-  return (
-    <>
-      {data.sessions.length ? (
-        <List.Root className={list} aria-label="세션 일정 목록">
-          {data.sessions.map((session) => {
-            const timing = getScheduleTiming(session);
-            const endDateLabel = formatScheduleEndDate(session.date, timing);
-            return (
-              <li key={String(session.sessionId)}>
-                <ScheduleItem
-                  title={session.name}
-                  date={`${Number(session.date.slice(5, 7))}.${Number(session.date.slice(8))} (${KOREAN_WEEKDAY.format(koreanTimestamp(session.date))})`}
-                  location={session.location ?? '-'}
-                  time={`${formatKoreanTime(session.startTime)} ~ ${endDateLabel}${formatKoreanTime(session.endTime)}`}
-                  chipText={session.type === 'REGULAR' ? '정규 세션' : undefined}
-                  isPast={timing.endsAt <= dataUpdatedAt}
-                />
-              </li>
-            );
-          })}
-        </List.Root>
-      ) : (
-        <ScheduleEmpty />
-      )}
-    </>
+  return data.sessions.length ? (
+    <List.Root className={list} aria-label="세션 일정 목록">
+      {data.sessions.map((session) => {
+        const timing = getScheduleTiming(session);
+        const endDateLabel = formatScheduleEndDate(session.date, timing);
+        return (
+          <li key={String(session.sessionId)}>
+            <ScheduleItem
+              title={session.name}
+              date={`${Number(session.date.slice(5, 7))}.${Number(session.date.slice(8))} (${KOREAN_WEEKDAY.format(koreanTimestamp(session.date))})`}
+              location={session.location ?? '-'}
+              time={`${formatKoreanTime(session.startTime)} ~ ${endDateLabel}${formatKoreanTime(session.endTime)}`}
+              chipText={session.type === 'REGULAR' ? '정규 세션' : undefined}
+              isPast={timing.endsAt <= dataUpdatedAt}
+            />
+          </li>
+        );
+      })}
+    </List.Root>
+  ) : (
+    <ScheduleEmpty />
   );
 }
 

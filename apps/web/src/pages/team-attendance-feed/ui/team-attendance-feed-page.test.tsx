@@ -14,7 +14,7 @@ vi.mock('@/features/team-attendance', async (importOriginal) => ({
   useTeamAttendanceGalleryAccess: () => ({ canQuery: true, apiOptions: {} }),
 }));
 vi.mock('@/shared/ui/image-viewer', () => ({
-  ImageViewerGroup: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  ImageViewerGroup: ({ children }: { children: React.ReactNode }) => children,
   ImageViewer: ({
     items,
     navigation,

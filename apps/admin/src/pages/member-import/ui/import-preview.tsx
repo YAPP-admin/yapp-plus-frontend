@@ -187,20 +187,16 @@ function ApiImportPreview({
   };
 
   return (
-    <>
-      <ImportPreviewContent
-        result={result}
-        rows={rows}
-        duplicateSelections={duplicateSelections}
-        onDuplicateActionChange={onDuplicateActionChange}
-        noticeText={
-          blockingNotice ?? `${currentGeneration}기 사전 명단을 기준으로 검토하고 있어요.`
-        }
-        onSubmit={handleRegister}
-        isSubmitting={registration.isPending}
-        submitError={registration.isError ? '잠시 후 다시 시도해 주세요.' : undefined}
-      />
-    </>
+    <ImportPreviewContent
+      result={result}
+      rows={rows}
+      duplicateSelections={duplicateSelections}
+      onDuplicateActionChange={onDuplicateActionChange}
+      noticeText={blockingNotice ?? `${currentGeneration}기 사전 명단을 기준으로 검토하고 있어요.`}
+      onSubmit={handleRegister}
+      isSubmitting={registration.isPending}
+      submitError={registration.isError ? '잠시 후 다시 시도해 주세요.' : undefined}
+    />
   );
 }
 
