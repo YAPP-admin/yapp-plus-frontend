@@ -228,16 +228,12 @@ function AbsenceWarning() {
   const availableScore = score.data.status === 'available' ? score.data.score : null;
   const showWarning = availableScore !== null && isAbsenceWarning(availableScore.absentCount);
   useMyAttendanceExposure(availableScore);
-  return (
-    <>
-      {showWarning && (
-        <HStack mt="x2_5" className={warningBanner} role="alert">
-          <Image src="/images/my/info.svg" alt="" width={18} height={18} />
-          <p className={warningText}>10번 이상 결석하면 제적처리 될 수 있어요. </p>
-        </HStack>
-      )}
-    </>
-  );
+  return showWarning ? (
+    <HStack mt="x2_5" className={warningBanner} role="alert">
+      <Image src="/images/my/info.svg" alt="" width={18} height={18} />
+      <p className={warningText}>10번 이상 결석하면 제적처리 될 수 있어요. </p>
+    </HStack>
+  ) : null;
 }
 
 function AttendanceSkeleton() {
