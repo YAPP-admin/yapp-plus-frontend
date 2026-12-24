@@ -113,6 +113,11 @@ export function toCertificationPost(
 ): StudyCertificationPost {
   const isMine = item.authorId === userId;
   const detail = 'photoUrls' in item ? item : undefined;
+  const urls = 'photoUrls' in item ? item.photoUrls : item.photoPreviewUrls;
+  const photos = urls.map((url, index) => ({
+    src: httpsImage.safeParse(url).data ?? '',
+    alt: `활동 인증 사진 ${index + 1}`,
+  }));
 
   return {
     id: String(item.id),
@@ -122,11 +127,9 @@ export function toCertificationPost(
     weekLabel: `${item.week}주차`,
     ...authorAndTime(item, detail?.authorProfileImageUrl),
     body: item.body ?? '',
-    photos:
-      detail?.photoUrls.map((url, index) => ({
-        src: httpsImage.safeParse(url).data ?? '',
-        alt: `활동 인증 사진 ${index + 1}`,
-      })) ?? [],
+
+    // 상세는 저장 참조와 인덱스를 맞추고, 목록은 첫 두 장을 표시할 수 없으면 사진 수만 남깁니다.
+    photos: detail || photos.slice(0, 2).every((photo) => photo.src) ? photos : [],
     photoCount: 'photoCount' in item ? item.photoCount : item.photoUrls.length,
     likeCount: item.likeCount,
     commentCount: item.commentCount,

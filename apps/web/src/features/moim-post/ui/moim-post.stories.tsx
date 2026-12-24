@@ -72,6 +72,11 @@ const meta = { title: '웹/모임/게시물', component: Example } satisfies Met
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Certification: Story = { args: { post: STUDY } };
+export const CertificationPreview: Story = {
+  name: '활동 목록 · 미리보기 3장과 전체 10장',
+  args: { post: { ...STUDY, photos: PHOTOS.slice(0, 3), photoCount: 10 } },
+  render: ({ post }) => <MoimPost post={post} variant="list" />,
+};
 export const Detail: Story = {
   args: { post: { ...STUDY, photos: PHOTOS.slice(0, 3) }, detail: true },
 };
