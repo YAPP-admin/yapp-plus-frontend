@@ -2,6 +2,8 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./packages/config/oxlint/base.json"],
   "jsPlugins": [
+    { "name": "expo", "specifier": "eslint-plugin-expo" },
+    { "name": "react-native", "specifier": "@react-native/eslint-plugin" },
     { "name": "stylistic", "specifier": "@stylistic/eslint-plugin" },
     { "name": "query", "specifier": "@tanstack/eslint-plugin-query" },
     { "name": "router", "specifier": "@tanstack/eslint-plugin-router" },
@@ -36,6 +38,31 @@
     "**/node_modules/**"
   ],
   "overrides": [
+    {
+      "files": ["apps/mobile/{app,src}/**/*.{js,jsx,ts,tsx,mjs,cjs}"],
+      "rules": {
+        "expo/no-dynamic-env-var": "error",
+        "expo/no-env-var-destructuring": "error",
+        "expo/use-dom-exports": "error",
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "react-native/**",
+                  "!react-native/asset-registry",
+                  "!react-native/react-private-interface",
+                  "!react-native/setup-env"
+                ],
+                "message": "React Native의 공개 진입점에서 가져와 주세요."
+              }
+            ]
+          }
+        ],
+        "react-native/platform-colors": "error"
+      }
+    },
     {
       "files": [
         "apps/web/**/*.{js,jsx,ts,tsx,mjs,cjs}",
