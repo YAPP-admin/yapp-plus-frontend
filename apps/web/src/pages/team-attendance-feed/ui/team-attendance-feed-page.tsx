@@ -1,10 +1,12 @@
 /** 세션의 승인 사진을 서버 순서로 보여 주고 선택 사진과 전체보기 이력을 연결합니다. */
 import { Suspense, useRef, type ReactNode } from 'react';
-import { HStack, Skeleton, VStack, VisuallyHidden } from '@seed-design/react';
+import { Box, HStack, Skeleton, VStack, VisuallyHidden } from '@seed-design/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import type { FallbackProps } from 'react-error-boundary';
 import { ApiError } from '@yapp-plus/api';
 import { read1Options } from '@yapp-plus/api/generated';
+import { ResultSection } from '@yapp-plus/ui';
+import { Image } from '@/app/navigation/image';
 import { isAuthenticationError } from '@/features/auth';
 import {
   useTeamAttendanceGalleryAccess,
@@ -156,6 +158,8 @@ function FeedContent({
     throw query.error;
   }
 
+  const isEmpty = !query.error && items.length === 0 && !imageRefreshFailed;
+
   return (
     <ScreenPullToRefresh
       disabled={navigation.imageId !== null}
@@ -170,13 +174,28 @@ function FeedContent({
       }
     >
       <ImageViewerGroup>
-        <VStack as="main" gap="x0_5" data-analytics-private data-sentry-block>
+        <VStack
+          as="main"
+          gap="x0_5"
+          grow={isEmpty ? 1 : 0}
+          data-analytics-private
+          data-sentry-block
+        >
           {query.error ? (
             <FeedError error={query.error} onRetry={() => void query.refetch()} />
           ) : (
             <>
-              {items.length === 0 && !imageRefreshFailed && (
-                <p className={styles.message}>표시할 수 있는 사진이 없어요.</p>
+              {/* ResultSection의 제목 아래 여백만큼 그림 위에도 여백을 둬 본문 중앙에 맞춥니다. */}
+              {isEmpty && (
+                <ResultSection
+                  size="medium"
+                  asset={
+                    <Box asChild mt="x8" mb="x5">
+                      <Image src="/images/notices/graphic-none.svg" alt="" width={90} height={74} />
+                    </Box>
+                  }
+                  title="표시할 수 있는 사진이 없어요."
+                />
               )}
               {imageRefreshFailed && (
                 <div className={styles.message} role="alert">
