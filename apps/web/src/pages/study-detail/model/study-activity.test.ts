@@ -1,7 +1,11 @@
-/** 인증 글의 삭제 권한이 이름이나 열람 여부에 의존하지 않는지 확인합니다. */
-import { fakeGatheringActivityPostDetailResponse } from '@yapp-plus/api/generated/faker';
+/** 인증 글·댓글의 표시와 권한, 이번 주와 목록 사진의 표시 조건을 확인합니다. */
+import {
+  fakeGatheringActivityPostDetailResponse,
+  fakeGatheringActivityPostResponse,
+  fakeGatheringActivityResponse,
+} from '@yapp-plus/api/generated/faker';
 import { expect, it, vi } from 'vitest';
-import { toCertificationComments, toCertificationPost } from './study-activity';
+import { currentStudyWeek, toCertificationComments, toCertificationPost } from './study-activity';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 
 it.each([
@@ -98,4 +102,34 @@ it.each([
   ]);
   vi.useRealTimers();
   expect(result[0]?.createdAtLabel).toBe(label);
+});
+
+it('활동 중인 참여자는 순서나 완료 여부에 관계없이 가장 큰 주차를 기본값으로 사용한다', () => {
+  const activity = {
+    ...fakeGatheringActivityResponse(),
+    canWrite: true,
+    weeks: [
+      { week: 2, completed: true },
+      { week: 1, completed: false },
+    ],
+  };
+  expect(currentStudyWeek(activity)).toBe(2);
+  expect(currentStudyWeek({ ...activity, canWrite: false })).toBeUndefined();
+  expect(currentStudyWeek({ ...activity, weeks: [] })).toBeUndefined();
+});
+
+it('목록의 읽기 주소가 유효하지 않아도 저장소 참조를 이미지로 노출하지 않는다', () => {
+  const post = toCertificationPost(
+    '7',
+    {
+      ...fakeGatheringActivityPostResponse(),
+      photoPreviewUrls: ['http://images.example.com/photo.jpg'],
+      photoPreviewReferences: ['https://images.example.com/reference.jpg'],
+      photoCount: 1,
+    },
+    1,
+    true,
+  );
+  expect(post.photos).toEqual([]);
+  expect(post.photoCount).toBe(1);
 });

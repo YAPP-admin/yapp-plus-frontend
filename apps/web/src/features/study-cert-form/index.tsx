@@ -16,6 +16,7 @@ type Props = {
   title: string;
   weeks: readonly StudyCertWeekOption[];
   weekId: string;
+  pending?: boolean;
   onWeekChange: (weekId: string) => void;
   onCancel: () => void;
   onSubmit?: () => void;
@@ -28,6 +29,7 @@ export function StudyCertForm({
   title,
   weeks,
   weekId,
+  pending = false,
   onWeekChange,
   onCancel,
   onSubmit,
@@ -77,7 +79,7 @@ export function StudyCertForm({
               }
             }}
           >
-            <Select.Trigger aria-labelledby={labelId} disabled={!weeks.length}>
+            <Select.Trigger aria-labelledby={labelId} disabled={pending || !weeks.length}>
               <Select.Value />
               <Select.Placeholder>주차를 선택해 주세요</Select.Placeholder>
               <Select.SuffixIcon svg={<IconChevronDownLine />} />
