@@ -177,6 +177,10 @@ it('승인 사진이 없으면 빈 상태를 표시하고 없는 앵커로 이�
   );
   setup(99);
   expect(await screen.findByText('표시할 수 있는 사진이 없어요.')).toBeVisible();
+  const graphic = within(screen.getByRole('main')).getByAltText('');
+  expect(graphic).toHaveAttribute('src', '/images/notices/graphic-none.svg');
+  expect(graphic).toHaveAttribute('width', '90');
+  expect(graphic).toHaveAttribute('height', '74');
   expect(scroll).not.toHaveBeenCalled();
 });
 
@@ -215,6 +219,7 @@ it('이미지 주소가 모두 없으면 빈 상태를 표시한다', async () =
   );
   setup();
   expect(await screen.findByText('표시할 수 있는 사진이 없어요.')).toBeVisible();
+  expect(within(screen.getByRole('main')).getByAltText('')).toBeVisible();
 });
 
 it('이름이 없는 업로더와 탈퇴 업로더를 구분한다', async () => {
