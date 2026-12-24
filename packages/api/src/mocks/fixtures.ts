@@ -1,4 +1,5 @@
 import type {
+  AdminGatheringCertificationResponse,
   AdminGenerationListResponse,
   AdminMemberDetailResponse,
   AdminMemberListResponse,
@@ -29,6 +30,55 @@ export const adminGenerations = {
     { generationId: 32, generationNumber: 32, generationName: '32기' },
   ],
 } satisfies AdminGenerationListResponse;
+
+export const adminGatheringCertification = {
+  gatheringId: 1,
+  title: 'iOS 아키텍처 소모임',
+  activityStartedAt: '2026-11-29T15:00:00Z',
+  activityEndsAt: '2027-02-20T15:00:00Z',
+  leaderName: '개발 모임장',
+  participantCount: 6,
+  completedWeekCount: 2,
+  countedWeekCount: 3,
+  currentWeekStatus: 'IN_PROGRESS',
+  participationTarget: {
+    generations: [
+      { generationId: 33, generationNumber: 33 },
+      { generationId: 32, generationNumber: 32 },
+    ],
+    memberCategories: ['PLAYER', 'ACTIVE_STAFF'],
+  },
+  weeks: [
+    {
+      week: 4,
+      startsAt: '2026-12-20T15:00:00Z',
+      endsAt: '2026-12-27T15:00:00Z',
+      status: 'IN_PROGRESS',
+      post: null,
+    },
+    {
+      week: 3,
+      startsAt: '2026-12-13T15:00:00Z',
+      endsAt: '2026-12-20T15:00:00Z',
+      status: 'COMPLETED',
+      post: { id: 302, authorName: '개발 회원 A', createdAt: '2026-12-19T13:10:00Z' },
+    },
+    {
+      week: 2,
+      startsAt: '2026-12-06T15:00:00Z',
+      endsAt: '2026-12-13T15:00:00Z',
+      status: 'COMPLETED',
+      post: { id: 301, authorName: null, createdAt: '2026-12-13T12:02:00Z' },
+    },
+    {
+      week: 1,
+      startsAt: '2026-11-29T15:00:00Z',
+      endsAt: '2026-12-06T15:00:00Z',
+      status: 'NOT_CERTIFIED',
+      post: null,
+    },
+  ],
+} satisfies AdminGatheringCertificationResponse;
 
 export const adminAfterparties = [
   {
