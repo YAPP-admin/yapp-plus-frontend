@@ -92,3 +92,43 @@ export const error = style({
   padding: vars.$dimension.x12,
   color: vars.$color.fg.neutralMuted,
 });
+
+/** 버튼의 클릭 영역을 행 전체로 넓혀 마우스로는 행 어디든, 키보드로는 버튼으로 엽니다. */
+export const openableRow = style({
+  position: 'relative',
+  selectors: {
+    '&:hover': { background: vars.$color.bg.neutralWeak },
+    '&[data-open]': { background: vars.$color.bg.brandWeak },
+  },
+});
+
+export const openButton = style({
+  padding: 0,
+  border: 0,
+  background: 'transparent',
+  color: 'inherit',
+  font: 'inherit',
+  cursor: 'pointer',
+  selectors: {
+    '&::after': { content: '""', position: 'absolute', inset: 0 },
+    '&:focus-visible': { outline: 'none' },
+    '&:focus-visible::after': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: '-2px',
+    },
+  },
+});
+
+export const postedAt = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+});
+
+export const visuallyHidden = style({
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+});

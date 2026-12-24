@@ -8,26 +8,36 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { read3Options, type AdminGatheringCertificationResponse } from '@yapp-plus/api/generated';
-import { ActionButton, Badge } from '@yapp-plus/ui';
-import { LogoutButton } from '~/shared/ui/logout-button';
+import { Badge } from '@yapp-plus/ui';
+import { ChevronRight } from 'lucide-react';
 import {
   formatMemberName,
   formatParticipationTarget,
   formatPeriod,
   formatPostedAt,
-  getGatheringError,
   WEEK_STATUS,
 } from '../model/gathering-display';
+import { CertificationPanel } from './certification-panel';
 import * as styles from './gathering-detail-page.css';
+import { GatheringErrorNotice } from './gathering-error';
+
+type WeekSelection = {
+  /** URL에서 읽은 열린 주차입니다. 인증 글이 없는 주차이면 패널을 열지 않습니다. */
+  week: number | undefined;
+  onWeekChange: (week: number | undefined) => void;
+};
 
 /** 소모임이 바뀌면 조회와 오류 경계를 초기화해 이전 소모임의 정보를 남기지 않습니다. */
-export function GatheringDetailPage({ gatheringId }: { gatheringId: string }) {
+export function GatheringDetailPage({
+  gatheringId,
+  ...selection
+}: { gatheringId: string } & WeekSelection) {
   return (
     <main className={styles.page}>
       <QueryErrorResetBoundary key={gatheringId}>
         <CatchBoundary getResetKey={() => gatheringId} errorComponent={GatheringError}>
           <Suspense fallback={<output>소모임 정보를 불러오는 중입니다.</output>}>
-            <GatheringDetail gatheringId={gatheringId} />
+            <GatheringDetail gatheringId={gatheringId} {...selection} />
           </Suspense>
         </CatchBoundary>
       </QueryErrorResetBoundary>
@@ -37,31 +47,28 @@ export function GatheringDetailPage({ gatheringId }: { gatheringId: string }) {
 
 function GatheringError({ error, reset }: { error: unknown; reset: () => void }) {
   const query = useQueryErrorResetBoundary();
-  const { message, action } = getGatheringError(error);
 
   return (
-    <div role="alert" className={styles.error}>
-      <p>{message}</p>
-      {action === 'retry' && (
-        <ActionButton
-          variant="neutralWeak"
-          onClick={() => {
-            query.reset();
-            reset();
-          }}
-        >
-          다시 시도
-        </ActionButton>
-      )}
-      {action === 'login' && <LogoutButton />}
-    </div>
+    <GatheringErrorNotice
+      error={error}
+      retryMessage="소모임 정보를 불러오지 못했어요."
+      onRetry={() => {
+        query.reset();
+        reset();
+      }}
+    />
   );
 }
 
-function GatheringDetail({ gatheringId }: { gatheringId: string }) {
+function GatheringDetail({
+  gatheringId,
+  week: selectedWeek,
+  onWeekChange,
+}: { gatheringId: string } & WeekSelection) {
   const { data: gathering, dataUpdatedAt } = useSuspenseQuery(
     read3Options({ path: { gatheringId } }),
   );
+  const openWeek = gathering.weeks.find(({ week, post }) => week === selectedWeek && post !== null);
 
   // API가 상태를 주지 않아, 활동 종료 시각을 응답받은 시각과 비교합니다.
   const isEnded = Date.parse(gathering.activityEndsAt) <= dataUpdatedAt;
@@ -102,8 +109,23 @@ function GatheringDetail({ gatheringId }: { gatheringId: string }) {
         <Text as="h2" id="gathering-weeks-title" textStyle="t4Bold">
           주차별 인증
         </Text>
-        <WeekTable weeks={gathering.weeks} isEnded={isEnded} />
+        <WeekTable
+          weeks={gathering.weeks}
+          isEnded={isEnded}
+          openWeek={openWeek?.week}
+          onOpen={onWeekChange}
+        />
       </VStack>
+
+      {openWeek && (
+        <CertificationPanel
+          key={openWeek.week}
+          gatheringId={gatheringId}
+          gatheringTitle={gathering.title}
+          week={openWeek.week}
+          onClose={() => onWeekChange(undefined)}
+        />
+      )}
     </>
   );
 }
@@ -132,9 +154,13 @@ function WeekStatus({ status }: { status: keyof typeof WEEK_STATUS }) {
 function WeekTable({
   weeks,
   isEnded,
+  openWeek,
+  onOpen,
 }: {
   weeks: AdminGatheringCertificationResponse['weeks'];
   isEnded: boolean;
+  openWeek: number | undefined;
+  onOpen: (week: number) => void;
 }) {
   // 좁은 화면에서 표를 키보드로도 가로 스크롤할 수 있게 tabIndex를 둡니다.
   return (
@@ -152,21 +178,50 @@ function WeekTable({
         </thead>
         <tbody>
           {weeks.map(({ week, startsAt, endsAt, status, post }, index) => (
-            <tr key={week}>
-              {/* 서버가 최신순으로 주므로 활동 중에는 첫 행이 이번 주입니다. */}
+            <tr
+              key={week}
+              className={post === null ? undefined : styles.openableRow}
+              data-open={week === openWeek || undefined}
+            >
               <th scope="row">
-                {index === 0 && !isEnded ? `${week}주차 (이번 주)` : `${week}주차`}
+                {post === null ? (
+                  formatWeek(week, index === 0 && !isEnded)
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.openButton}
+                    aria-haspopup="dialog"
+                    onClick={() => onOpen(week)}
+                  >
+                    {formatWeek(week, index === 0 && !isEnded)}
+                    <span className={styles.visuallyHidden}> 인증 글 보기</span>
+                  </button>
+                )}
               </th>
               <td>{formatPeriod(startsAt, endsAt)}</td>
               <td>
                 <WeekStatus status={status} />
               </td>
               <td>{post === null ? '–' : formatMemberName(post.authorName)}</td>
-              <td>{post === null ? '–' : formatPostedAt(post.createdAt)}</td>
+              <td>
+                {post === null ? (
+                  '–'
+                ) : (
+                  <span className={styles.postedAt}>
+                    {formatPostedAt(post.createdAt)}
+                    <ChevronRight aria-hidden="true" size={16} />
+                  </span>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </section>
   );
+}
+
+/** 서버가 최신순으로 주므로 활동 중에는 첫 행이 이번 주입니다. */
+function formatWeek(week: number, isCurrentWeek: boolean) {
+  return isCurrentWeek ? `${week}주차 (이번 주)` : `${week}주차`;
 }

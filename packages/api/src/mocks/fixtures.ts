@@ -1,4 +1,5 @@
 import type {
+  AdminGatheringCertificationRepresentativePostResponse,
   AdminGatheringCertificationResponse,
   AdminGenerationListResponse,
   AdminMemberDetailResponse,
@@ -79,6 +80,24 @@ export const adminGatheringCertification = {
     },
   ],
 } satisfies AdminGatheringCertificationResponse;
+
+const mockPhoto = (color: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="100%" height="100%" fill="${color}"/></svg>`)}`;
+
+/** 글이 있는 모든 주차에 같은 본문·사진·댓글을 사용합니다. */
+export const adminGatheringPostContent = {
+  body: '이번 주는 의존성 규칙을 읽고 정리했어요.\n다음 주에는 예제를 함께 만들어요.',
+  photoUrls: [mockPhoto('#8fb3a5'), mockPhoto('#a5a8c9')],
+  likeCount: 4,
+  commentCount: 2,
+  comments: [
+    { id: 2, authorName: '개발 모임장', body: '좋네요! 다음 주에 같이 얘기해요.' },
+    { id: 1, authorName: null, body: '저도 읽어볼게요.' },
+  ],
+} satisfies Omit<
+  AdminGatheringCertificationRepresentativePostResponse,
+  'id' | 'authorName' | 'createdAt'
+>;
 
 export const adminAfterparties = [
   {
