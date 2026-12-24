@@ -40,7 +40,7 @@ it('기존 사진과 새 사진을 합쳐 10장까지만 원본 ID에 전달한�
     draft: {
       body: post.body,
       savedPhotos,
-      photos: files.slice(0, 2).map((file) => expect.objectContaining({ file })),
+      photos: files.slice(0, 2).map((file): unknown => expect.objectContaining({ file })),
     },
   });
   view.rerender(<StudyCertEditPage {...props} post={{ ...post, canEdit: false }} />);

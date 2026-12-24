@@ -7,7 +7,10 @@ const meta = {
   component: ScreenPullToRefresh,
   args: {
     children: <p>본문을 아래로 당겨 보세요.</p>,
-    onRefresh: () => new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+    onRefresh: () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 1500);
+      }),
   },
   decorators: [
     (Story) => (

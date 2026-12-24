@@ -86,6 +86,7 @@ it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
       ),
     );
     expect(save).toHaveBeenCalledTimes(1);
+    const expectedHoursBeforeClose: unknown = expect.any(Number);
     expect(events).toEqual([
       {
         name: 'dining_rsvp_submitted',
@@ -93,7 +94,7 @@ it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
           dining_id: '42',
           response: choice,
           is_edit: true,
-          hours_before_close: expect.any(Number),
+          hours_before_close: expectedHoursBeforeClose,
         },
       },
     ]);

@@ -1668,16 +1668,19 @@ describe('공지 작성·수정 진입점', () => {
     await user.type(screen.getByLabelText('제출 주소'), 'https://example.com/submit');
     await user.click(screen.getByRole('button', { name: '공지 등록' }));
     await waitFor(() => expect(createNotice).toHaveBeenCalledOnce());
+    const contentMarkdown: unknown = expect.stringContaining('과제 본문');
+    const assignment: unknown = expect.objectContaining({
+      submissionLinkText: '과제 제출 폼',
+      submissionUrl: 'https://example.com/submit',
+    });
+
     expect(createNotice).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'ASSIGNMENT',
         audience: { type: 'POSITION', positions },
         title: '과제 안내',
-        contentMarkdown: expect.stringContaining('과제 본문'),
-        assignment: expect.objectContaining({
-          submissionLinkText: '과제 제출 폼',
-          submissionUrl: 'https://example.com/submit',
-        }),
+        contentMarkdown,
+        assignment,
       }),
     );
   });

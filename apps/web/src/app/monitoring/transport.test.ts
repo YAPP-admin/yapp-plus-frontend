@@ -134,13 +134,14 @@ it('실제 SDK가 WebView 속성, API 진단과 세션별 회원 ID를 전송한
     items.filter(([header]) => header.type === 'event'),
   );
   expect(events).toHaveLength(3);
+  const expectedConsoleBreadcrumbs: unknown = expect.arrayContaining([
+    expect.objectContaining({ category: 'console', data: { arguments: ['schedule.retry', 2] } }),
+  ]);
   expect(events[0]?.[1]).toMatchObject({
     tags: { feature: 'schedule', client_type: 'webview', screen: '/my' },
     contexts: { cache: { hit: true } },
     extra: { retry_count: 2 },
-    breadcrumbs: expect.arrayContaining([
-      expect.objectContaining({ category: 'console', data: { arguments: ['schedule.retry', 2] } }),
-    ]),
+    breadcrumbs: expectedConsoleBreadcrumbs,
   });
   expect(events[1]?.[1]).toMatchObject({ tags: { http_status: 401 } });
   const apiEvent = events.find(([, body]) => JSON.stringify(body).includes('response_validation'));

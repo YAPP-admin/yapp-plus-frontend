@@ -23,7 +23,11 @@ async function spreadsheetFile(name: `${string}.xls` | `${string}.xlsx`) {
   const workbook = xlsx.utils.book_new();
   xlsx.utils.book_append_sheet(workbook, worksheet, '명단');
   const bookType = name.endsWith('.xls') ? 'xls' : 'xlsx';
-  const content = xlsx.write(workbook, { bookType, type: 'array' });
+  const content: unknown = xlsx.write(workbook, { bookType, type: 'array' });
+
+  if (!(content instanceof ArrayBuffer)) {
+    throw new Error('스프레드시트 파일의 내용이 ArrayBuffer가 아닙니다.');
+  }
 
   return new File([content], name);
 }

@@ -85,9 +85,10 @@ it('연속 클릭은 한 번만 실행하며 성공 뒤 재전송을 막는다',
   client.removeQueries();
   expect(events).toEqual([]);
   expect(result.current.isPending).toBe(true);
+  const expectedSignal: unknown = expect.any(AbortSignal);
   expect(client.getMutationCache().getAll()[0]?.state.variables).toEqual({
     request: deferred.promise,
-    signal: expect.any(AbortSignal),
+    signal: expectedSignal,
   });
 
   act(() => deferred.resolve(receipt));

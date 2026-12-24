@@ -67,7 +67,9 @@ it('모션을 생략하지 않고 어느 사진에서 닫아도 카드의 뷰어
       await user.click(screen.getByRole('button', { name: '전체보기 뒤로가기' }));
 
       // 첫 투영 프레임 뒤에도 Portal의 이미지가 숨겨지지 않아야 복귀가 잘리지 않습니다.
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
       expect(returningImage).toBeVisible();
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(screen.getByRole('button', { name: '증빙 사진 3장 보기' })).toBeVisible();

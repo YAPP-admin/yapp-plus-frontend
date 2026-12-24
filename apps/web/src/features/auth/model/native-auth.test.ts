@@ -123,12 +123,11 @@ it.each(['failure', 'cancelled'] as const)('RPC 예외를 보존하며 %s로 기
 
   await expect(getNativeSession('retry', controller.signal)).rejects.toBe(error);
   expect(bridge.getSession).toHaveBeenCalledTimes(1);
+  const expectedAttributes: unknown = expect.objectContaining({
+    'startup.attempt': 'retry',
+    'startup.outcome': outcome,
+  });
   expect(sentry.start).toHaveBeenCalledWith(
-    expect.objectContaining({
-      attributes: expect.objectContaining({
-        'startup.attempt': 'retry',
-        'startup.outcome': outcome,
-      }),
-    }),
+    expect.objectContaining({ attributes: expectedAttributes }),
   );
 });

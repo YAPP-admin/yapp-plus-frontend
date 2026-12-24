@@ -61,7 +61,12 @@ async function renderStack(path: string, client = createAppQueryClient()) {
 
 async function settle() {
   // 네트워크 응답 이후 Effect 재실행으로 생기는 중복 요청도 집계합니다.
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
+  await act(
+    async () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 100);
+      }),
+  );
 }
 
 // 첫 진입의 lazy 화면 로딩과 탐색을 포함하므로 내부 10초 대기보다 긴 한도를 둡니다.

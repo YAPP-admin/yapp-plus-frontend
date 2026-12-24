@@ -36,6 +36,13 @@ it('비활성 실행·재초기화·보고 실패에서도 앱 초기화와 오�
   expect(Sentry.logger.info).toHaveBeenCalledWith('웹 관측 초기화 완료', {
     operation: 'monitoring.initialize',
   });
+  const expectedDataCollection: unknown = expect.objectContaining({
+    userInfo: false,
+    cookies: false,
+    httpHeaders: false,
+    httpBodies: [],
+    urlQueryParams: false,
+  });
   expect(Sentry.init).toHaveBeenLastCalledWith(
     expect.objectContaining({
       initialScope: {
@@ -48,13 +55,7 @@ it('비활성 실행·재초기화·보고 실패에서도 앱 초기화와 오�
       profileLifecycle: 'trace',
       replaysSessionSampleRate: 1,
       replaysOnErrorSampleRate: 1,
-      dataCollection: expect.objectContaining({
-        userInfo: false,
-        cookies: false,
-        httpHeaders: false,
-        httpBodies: [],
-        urlQueryParams: false,
-      }),
+      dataCollection: expectedDataCollection,
     }),
   );
   const signedUrl = 'https://storage.test/attendance/team/example?X-Amz-Signature=test';
@@ -65,7 +66,8 @@ it('비활성 실행·재초기화·보고 실패에서도 앱 초기화와 오�
   expect(monitorOptions?.ignoreSpans).toContain('/attendance/team/');
   expect(monitorOptions?.beforeBreadcrumb?.({ data: { url: signedUrl } })).toBeNull();
   const replayOptions = vi.mocked(Sentry.replayIntegration).mock.lastCall?.[0];
-  expect(replayOptions).toEqual({ beforeAddRecordingEvent: expect.any(Function) });
+  const expectedBeforeAddRecordingEvent: unknown = expect.any(Function);
+  expect(replayOptions).toEqual({ beforeAddRecordingEvent: expectedBeforeAddRecordingEvent });
   reportWebError(error);
   expect(Sentry.captureException).toHaveBeenCalledWith(error, {
     tags: { screen: window.location.pathname },

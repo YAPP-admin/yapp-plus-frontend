@@ -13,7 +13,7 @@ export function startMocking(): Promise<void> {
       throw new Error('모킹할 API base URL이 없습니다.');
     }
 
-    const configuredScenario = import.meta.env.VITE_NOTIFICATION_MOCK_SCENARIO;
+    const configuredScenario: unknown = import.meta.env.VITE_NOTIFICATION_MOCK_SCENARIO;
     const scenario =
       configuredScenario === 'empty' || configuredScenario === 'cancel-not-found'
         ? configuredScenario

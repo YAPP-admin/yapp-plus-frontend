@@ -72,7 +72,7 @@ export function scrubAttributes<T>(values: Record<string, T> = {}): Record<strin
         ([key, value]) =>
           value !== undefined && (key === 'user.id' || !SENSITIVE_ATTRIBUTE.test(key)),
       )
-      .map(([key, value]) => {
+      .map(([key, value]): [string, T | string] => {
         if (typeof value !== 'string') {
           return [key, value];
         }
@@ -100,7 +100,8 @@ export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
     };
   }
   if (['fetch', 'xhr', 'http'].includes(crumb.category ?? '')) {
-    const { method, status_code, url } = crumb.data ?? {};
+    const data: Record<string, unknown> = crumb.data ?? {};
+    const { method, status_code, url } = data;
     return {
       ...crumb,
       message: undefined,

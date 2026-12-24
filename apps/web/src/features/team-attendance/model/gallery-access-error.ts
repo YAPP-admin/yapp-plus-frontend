@@ -3,7 +3,7 @@ import { type QueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { find7QueryKey, find8QueryKey, read1QueryKey } from '@yapp-plus/api/generated';
 
-const galleryQueryIds = new Set([
+const galleryQueryIds = new Set<unknown>([
   Reflect.get(find7QueryKey()[0], '_id'),
   Reflect.get(find8QueryKey({ path: { generationId: 1 } })[0], '_id'),
   Reflect.get(read1QueryKey({ path: { sessionId: 1 } })[0], '_id'),

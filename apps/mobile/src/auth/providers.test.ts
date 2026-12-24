@@ -185,11 +185,13 @@ it.each(['서버 실패 후 재시도', '로그아웃 후 재로그인'] as cons
     await expect(actions.signIn({ provider: 'google' })).resolves.toMatchObject({
       status: 'SIGNED_IN',
     });
+    const expectedBody: unknown = expect.objectContaining({
+      nonce: '02'.repeat(32),
+      idToken: 'explicit-token',
+    });
     expect(authenticateGoogle).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({
-        body: expect.objectContaining({ nonce: '02'.repeat(32), idToken: 'explicit-token' }),
-      }),
+      expect.objectContaining({ body: expectedBody }),
     );
     expect(google.presentExplicitSignIn).toHaveBeenCalledTimes(2);
     expect(google.signIn).not.toHaveBeenCalled();
