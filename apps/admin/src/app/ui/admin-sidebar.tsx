@@ -15,7 +15,7 @@ import * as styles from './admin-shell.css';
 const IS_DEV_DEPLOYMENT = import.meta.env.ADMIN_DEV_DEPLOYMENT;
 
 type AdminSidebarProps = {
-  menu: keyof typeof navigationItems;
+  menu: keyof typeof navigationItems | null;
   memberSearch?: MemberSearch;
   teamMapping?: boolean;
   onNavigate?: () => void;
@@ -23,6 +23,7 @@ type AdminSidebarProps = {
 
 export function AdminSidebar({ menu, memberSearch, teamMapping, onNavigate }: AdminSidebarProps) {
   const { generations, currentGeneration, selectGeneration } = useAdminGeneration();
+  const currentPath = menu === null ? undefined : navigationItems[menu].to;
   const isRoster = useRouterState({
     select: (state) => state.location.pathname === '/members/roster',
   });
@@ -99,7 +100,7 @@ export function AdminSidebar({ menu, memberSearch, teamMapping, onNavigate }: Ad
                     <Fragment key={item.to}>
                       <SideNavigation.Item
                         current={
-                          navigationItems[menu].to === item.to &&
+                          currentPath === item.to &&
                           !(
                             item.to === '/members' &&
                             (memberSearch !== undefined || teamMapping === true || isRoster)
@@ -131,9 +132,7 @@ export function AdminSidebar({ menu, memberSearch, teamMapping, onNavigate }: Ad
                               includeSearch: false,
                             }}
                             inactiveProps={
-                              navigationItems[menu].to === item.to
-                                ? { 'aria-current': 'location' }
-                                : {}
+                              currentPath === item.to ? { 'aria-current': 'location' } : {}
                             }
                           >
                             <SideNavigation.ItemLabel className={styles.navigationLabel}>
