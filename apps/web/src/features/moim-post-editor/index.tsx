@@ -4,10 +4,11 @@ import { AttachmentInput, VStack } from '@seed-design/react';
 import { attachmentInputItem } from '@seed-design/css/recipes/attachment-input-item';
 import { IconCameraFill, IconXmarkFill } from '@karrotmarket/react-monochrome-icon';
 import { Text, TextField, TextFieldTextarea } from '@yapp-plus/ui';
+import type { MoimPostPhoto } from './model/photo-reservation';
 import * as styles from './moim-post-editor.css';
 
-/** 사진의 File과 식별자는 화면 초안에만 보관하며 미리보기 URL은 포함하지 않습니다. */
-export type MoimPostPhoto = NonNullable<AttachmentInput.RootProps['acceptedFileEntries']>[number];
+export { getPhotoValidationError, type MoimPostPhoto } from './model/photo-reservation';
+export { useMoimPhotoUpload } from './model/use-moim-photo-upload';
 
 /** 기존 사진의 참조와 표시 주소를 보존하고 뒤에 새 파일을 붙입니다. 주소의 수명은 상위에서 관리합니다. */
 export type MoimPostDraft = {

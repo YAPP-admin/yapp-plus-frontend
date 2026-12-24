@@ -7,7 +7,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { NativeAuthSessionProvider, nativeSessionQueryKey } from '@/features/auth';
 import type { MoimPostPhoto } from '@/features/moim-post-editor';
 import { apiBaseUrl, server } from '@/mocks/server';
-import { validatePhoto } from './photo-reservation';
 import { useStudyCertPhotoUpload } from './use-study-cert-photo-upload';
 
 const ORIGIN = 'https://storage.test';
@@ -274,20 +273,6 @@ it.each(['편집 종료', '계정 전환'])(
     expect(reserve).toHaveBeenCalledTimes(1);
   },
 );
-
-it.each([1, 10_485_760])('파일 크기 %i바이트를 허용한다', (size) => {
-  const file = photo('test', 'image/png', new Uint8Array(size)).file;
-  expect(validatePhoto(file).sizeBytes).toBe(size);
-});
-
-it.each([0, 10_485_761])('파일 크기 %i바이트를 거부한다', (size) => {
-  const file = photo('test', 'image/png', new Uint8Array(size)).file;
-  expect(() => validatePhoto(file)).toThrow('10MB');
-});
-
-it.each(['image/webp', 'image/gif', ''])('지원하지 않는 형식 %s을 거부한다', (type) => {
-  expect(() => validatePhoto(photo('a.png', type).file)).toThrow('JPEG');
-});
 
 it.each([
   { uploadUrl: 'http://storage.test/gathering-post-uploads/a?X-Amz-Signature=private' },
