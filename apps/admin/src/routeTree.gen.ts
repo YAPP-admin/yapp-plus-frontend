@@ -19,6 +19,7 @@ import { Route as DashboardAttendanceSessionIdRouteImport } from './routes/_dash
 import { Route as DashboardAttendanceScoresRouteImport } from './routes/_dashboard/attendance/scores'
 import { Route as DashboardDiningIndexRouteImport } from './routes/_dashboard/dining/index'
 import { Route as DashboardDiningNewRouteImport } from './routes/_dashboard/dining/new'
+import { Route as DashboardGatheringsGatheringIdRouteImport } from './routes/_dashboard/gatherings/$gatheringId'
 import { Route as DashboardMembersIndexRouteImport } from './routes/_dashboard/members/index'
 import { Route as DashboardMembersImportRouteImport } from './routes/_dashboard/members/import'
 import { Route as DashboardMembersRosterRouteImport } from './routes/_dashboard/members/roster'
@@ -82,6 +83,12 @@ const DashboardDiningNewRoute = DashboardDiningNewRouteImport.update({
   path: '/dining/new',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardGatheringsGatheringIdRoute =
+  DashboardGatheringsGatheringIdRouteImport.update({
+    id: '/gatherings/$gatheringId',
+    path: '/gatherings/$gatheringId',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardMembersIndexRoute = DashboardMembersIndexRouteImport.update({
   id: '/members/',
   path: '/members/',
@@ -145,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/attendance/$sessionId': typeof DashboardAttendanceSessionIdRoute
   '/attendance/scores': typeof DashboardAttendanceScoresRoute
   '/dining/new': typeof DashboardDiningNewRoute
+  '/gatherings/$gatheringId': typeof DashboardGatheringsGatheringIdRoute
   '/members/import': typeof DashboardMembersImportRoute
   '/members/roster': typeof DashboardMembersRosterRoute
   '/members/teams': typeof DashboardMembersTeamsRoute
@@ -166,6 +174,7 @@ export interface FileRoutesByTo {
   '/attendance/$sessionId': typeof DashboardAttendanceSessionIdRoute
   '/attendance/scores': typeof DashboardAttendanceScoresRoute
   '/dining/new': typeof DashboardDiningNewRoute
+  '/gatherings/$gatheringId': typeof DashboardGatheringsGatheringIdRoute
   '/members/import': typeof DashboardMembersImportRoute
   '/members/roster': typeof DashboardMembersRosterRoute
   '/members/teams': typeof DashboardMembersTeamsRoute
@@ -189,6 +198,7 @@ export interface FileRoutesById {
   '/_dashboard/attendance/$sessionId': typeof DashboardAttendanceSessionIdRoute
   '/_dashboard/attendance/scores': typeof DashboardAttendanceScoresRoute
   '/_dashboard/dining/new': typeof DashboardDiningNewRoute
+  '/_dashboard/gatherings/$gatheringId': typeof DashboardGatheringsGatheringIdRoute
   '/_dashboard/members/import': typeof DashboardMembersImportRoute
   '/_dashboard/members/roster': typeof DashboardMembersRosterRoute
   '/_dashboard/members/teams': typeof DashboardMembersTeamsRoute
@@ -212,6 +222,7 @@ export interface FileRouteTypes {
     | '/attendance/$sessionId'
     | '/attendance/scores'
     | '/dining/new'
+    | '/gatherings/$gatheringId'
     | '/members/import'
     | '/members/roster'
     | '/members/teams'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/attendance/$sessionId'
     | '/attendance/scores'
     | '/dining/new'
+    | '/gatherings/$gatheringId'
     | '/members/import'
     | '/members/roster'
     | '/members/teams'
@@ -255,6 +267,7 @@ export interface FileRouteTypes {
     | '/_dashboard/attendance/$sessionId'
     | '/_dashboard/attendance/scores'
     | '/_dashboard/dining/new'
+    | '/_dashboard/gatherings/$gatheringId'
     | '/_dashboard/members/import'
     | '/_dashboard/members/roster'
     | '/_dashboard/members/teams'
@@ -346,6 +359,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDiningNewRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/_dashboard/gatherings/$gatheringId': {
+      id: '/_dashboard/gatherings/$gatheringId'
+      path: '/gatherings/$gatheringId'
+      fullPath: '/gatherings/$gatheringId'
+      preLoaderRoute: typeof DashboardGatheringsGatheringIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/_dashboard/members/': {
       id: '/_dashboard/members/'
       path: '/members'
@@ -426,6 +446,7 @@ interface DashboardRouteRouteChildren {
   DashboardAttendanceSessionIdRoute: typeof DashboardAttendanceSessionIdRoute
   DashboardAttendanceScoresRoute: typeof DashboardAttendanceScoresRoute
   DashboardDiningNewRoute: typeof DashboardDiningNewRoute
+  DashboardGatheringsGatheringIdRoute: typeof DashboardGatheringsGatheringIdRoute
   DashboardMembersImportRoute: typeof DashboardMembersImportRoute
   DashboardMembersRosterRoute: typeof DashboardMembersRosterRoute
   DashboardMembersTeamsRoute: typeof DashboardMembersTeamsRoute
@@ -447,6 +468,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardAttendanceSessionIdRoute: DashboardAttendanceSessionIdRoute,
   DashboardAttendanceScoresRoute: DashboardAttendanceScoresRoute,
   DashboardDiningNewRoute: DashboardDiningNewRoute,
+  DashboardGatheringsGatheringIdRoute: DashboardGatheringsGatheringIdRoute,
   DashboardMembersImportRoute: DashboardMembersImportRoute,
   DashboardMembersRosterRoute: DashboardMembersRosterRoute,
   DashboardMembersTeamsRoute: DashboardMembersTeamsRoute,

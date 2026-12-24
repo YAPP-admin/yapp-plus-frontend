@@ -295,6 +295,41 @@ describe('관리자 라우팅', () => {
     }
   });
 
+  it('개발 환경에서는 활성 메뉴 없이 소모임 상세를 연다', async () => {
+    await renderRoute('/gatherings/1');
+
+    expect(await screen.findByRole('heading', { name: 'iOS 아키텍처 소모임' })).toBeVisible();
+    expect(
+      within(screen.getByRole('navigation', { name: '현재 위치' })).getByText('소모임 상세'),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('navigation', { name: '현재 위치' })).getByText('커뮤니티'),
+    ).toBeVisible();
+    const menu = screen.getByRole('navigation', { name: '주요 메뉴' });
+    expect(menu.querySelectorAll('[aria-current]')).toHaveLength(0);
+    expect(within(menu).queryByText(/소모임/)).not.toBeInTheDocument();
+  });
+
+  it('운영 환경에서는 소모임 상세 주소로 직접 들어와도 404를 표시하고 조회하지 않는다', async () => {
+    vi.stubEnv('DEV', false);
+    const onRequest = vi.fn<() => void>();
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/gatherings/:gatheringId/certification-status`, () => {
+        onRequest();
+
+        return new HttpResponse(null, { status: 503 });
+      }),
+    );
+
+    try {
+      await renderRoute('/gatherings/1');
+      expect(await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeVisible();
+      expect(onRequest).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('운영 환경의 회원 목록은 생성 API 응답을 표시한다', async () => {
     vi.stubEnv('DEV', false);
 

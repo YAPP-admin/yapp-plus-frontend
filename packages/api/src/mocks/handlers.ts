@@ -646,6 +646,10 @@ export function createApiMockHandlers(
           generatedFaker.fakeFindCandidatesResponse200,
           schemas.zFindCandidatesResponse,
         ),
+        read3: fixedResponse(
+          fixtures.adminGatheringCertification,
+          schemas.zAdminGatheringCertificationResponse,
+        ),
         list8: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
         candidates: fakerResponse(
           generatedFaker.fakeCandidatesResponse200,
