@@ -19,6 +19,7 @@ import { NativeAuthSessionProvider } from '@/features/auth';
 import { TeamAttendancePhotoDraftProvider } from '@/pages/team-attendance-upload';
 import { createStackflowApp } from './stack';
 import { detectPlatform, getReducedMotionPreference } from './platform';
+import { env } from './env';
 
 const root = document.getElementById('root');
 
@@ -61,7 +62,7 @@ function App() {
   );
 }
 
-configureApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
+configureApiBaseUrl(env.VITE_API_BASE_URL);
 
 createRoot(root).render(
   <AppErrorBoundary>
