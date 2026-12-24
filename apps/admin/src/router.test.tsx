@@ -310,6 +310,37 @@ describe('관리자 라우팅', () => {
     expect(within(menu).queryByText(/소모임/)).not.toBeInTheDocument();
   });
 
+  it('소모임 주차 패널을 URL로 열고 뒤로가기로 닫으며 다른 주차의 글을 섞지 않는다', async () => {
+    const user = userEvent.setup();
+    const router = await renderRoute('/gatherings/1');
+
+    await user.click(await screen.findByRole('button', { name: '3주차 인증 글 보기' }));
+    expect(await screen.findByRole('dialog', { name: '3주차 인증 · 개발 회원 A' })).toBeVisible();
+    expect(router.state.location.search).toEqual({ week: 3 });
+
+    act(() => router.history.back());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe('/gatherings/1');
+
+    await user.click(await screen.findByRole('button', { name: '2주차 인증 글 보기' }));
+    expect(screen.queryByRole('dialog', { name: /개발 회원 A/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: '2주차 인증 · 탈퇴 사용자' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: '인증 글 닫기' }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each(['1', '99', 'abc', '-1'])(
+    '인증 글을 열 수 없는 주차(%s) 주소에서는 패널 없이 현황을 표시한다',
+    async (week) => {
+      await renderRoute(`/gatherings/1?week=${week}`);
+
+      expect(await screen.findByRole('table', { name: '주차별 인증' })).toBeVisible();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    },
+  );
+
   it('운영 환경에서는 소모임 상세 주소로 직접 들어와도 404를 표시하고 조회하지 않는다', async () => {
     vi.stubEnv('DEV', false);
     const onRequest = vi.fn<() => void>();

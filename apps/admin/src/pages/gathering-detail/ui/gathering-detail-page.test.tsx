@@ -56,7 +56,7 @@ function renderPage(gatheringId = '1') {
   const client = createAdminQueryClient();
   const page = (id: string) => (
     <QueryClientProvider client={client}>
-      <GatheringDetailPage gatheringId={id} />
+      <GatheringDetailPage gatheringId={id} week={undefined} onWeekChange={() => undefined} />
     </QueryClientProvider>
   );
   const { rerender } = render(page(gatheringId));
@@ -80,7 +80,7 @@ it('집계와 주차 순서는 서버 값을 유지하고 기간은 한국 시�
   const rows = within(screen.getByRole('table', { name: '주차별 인증' })).getAllByRole('row');
   expect(rows.slice(1).map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
     ['3주차 (이번 주)', '12.14 – 12.20', '진행 중', '–', '–'],
-    ['2주차', '12.07 – 12.13', '완료', '탈퇴 사용자', '12.13 00:05'],
+    ['2주차 인증 글 보기', '12.07 – 12.13', '완료', '탈퇴 사용자', '12.13 00:05'],
     ['1주차', '12.02 – 12.06', '미인증', '–', '–'],
   ]);
 });

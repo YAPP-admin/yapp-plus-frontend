@@ -1,9 +1,14 @@
 /** 소모임 상세 URL을 개발 환경에서만 페이지에 연결합니다. */
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import { GatheringDetailPage, isGatheringDetailEnabled } from '~/pages/gathering-detail';
+import {
+  GatheringDetailPage,
+  gatheringDetailSearchSchema,
+  isGatheringDetailEnabled,
+} from '~/pages/gathering-detail';
 
 export const Route = createFileRoute('/_dashboard/gatherings/$gatheringId')({
   staticData: { navigation: { menu: null, section: '커뮤니티', pageLabel: '소모임 상세' } },
+  validateSearch: gatheringDetailSearchSchema,
   beforeLoad: () => {
     if (!isGatheringDetailEnabled()) {
       // TanStack Router는 notFound 객체를 throw해 404 화면으로 전환합니다.
@@ -18,5 +23,21 @@ export const Route = createFileRoute('/_dashboard/gatherings/$gatheringId')({
 function GatheringDetailRoute() {
   const { gatheringId } = Route.useParams();
 
-  return <GatheringDetailPage gatheringId={gatheringId} />;
+  const { week } = Route.useSearch();
+  const navigate = Route.useNavigate();
+
+  return (
+    <GatheringDetailPage
+      gatheringId={gatheringId}
+      week={week}
+      onWeekChange={(nextWeek) => {
+        // 열 때만 기록을 남겨 뒤로가기로 패널을 닫고, 닫은 뒤에는 다시 열리지 않게 합니다.
+        void navigate({
+          search: { week: nextWeek },
+          replace: nextWeek === undefined,
+          resetScroll: false,
+        });
+      }}
+    />
+  );
 }

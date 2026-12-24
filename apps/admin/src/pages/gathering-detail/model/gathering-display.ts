@@ -69,10 +69,9 @@ export function formatMemberName(name: string | null) {
 }
 
 /** 다시 시도해도 결과가 같은 오류는 재시도를 제공하지 않으며, 서버 오류 원문은 노출하지 않습니다. */
-export function getGatheringError(error: unknown): {
-  message: string;
-  action: 'login' | 'retry' | null;
-} {
+export function getGatheringError(
+  error: unknown,
+): { message: string; action: 'login' | null } | { action: 'retry'; message?: never } {
   const status = error instanceof ApiError ? error.status : undefined;
 
   if (status === 401) {
@@ -88,5 +87,5 @@ export function getGatheringError(error: unknown): {
     return { message: '활동을 시작한 소모임만 인증 현황을 볼 수 있어요.', action: null };
   }
 
-  return { message: '소모임 정보를 불러오지 못했어요.', action: 'retry' };
+  return { action: 'retry' };
 }

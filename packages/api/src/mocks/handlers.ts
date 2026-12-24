@@ -650,6 +650,30 @@ export function createApiMockHandlers(
           fixtures.adminGatheringCertification,
           schemas.zAdminGatheringCertificationResponse,
         ),
+        detail7: ({ params }) => {
+          const { gatheringId, title, weeks } = fixtures.adminGatheringCertification;
+          const week = weeks.find((item) => String(item.week) === params.weekNumber);
+          if (week === undefined) {
+            return HttpResponse.json(
+              { code: 'INVALID_GATHERING_REQUEST', message: '잘못된 주차입니다.' },
+              { status: 400 },
+            );
+          }
+          const { post, week: weekNumber, startsAt, endsAt, status } = week;
+          return response(
+            {
+              gatheringId,
+              title,
+              weekNumber,
+              startsAt,
+              endsAt,
+              status,
+              representativePost: post && { ...post, ...fixtures.adminGatheringPostContent },
+            },
+            schemas.zAdminGatheringCertificationDetailResponse,
+            200,
+          );
+        },
         list8: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
         candidates: fakerResponse(
           generatedFaker.fakeCandidatesResponse200,
