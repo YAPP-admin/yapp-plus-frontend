@@ -30,6 +30,7 @@ import {
 } from '@/features/auth';
 import { ErrorBoundaryPolicyProvider } from '@/shared/ui/error-boundary-policy';
 import { createStackflowApp } from './stack';
+import { isAbortable } from './happy-dom-test-utils';
 import {
   TeamAttendancePhotoDraftProvider,
   useTeamAttendancePhotoDraft,
@@ -114,12 +115,7 @@ afterEach(async () => {
   }
   stackflowIntervals.clear();
 
-  if (
-    'happyDOM' in window &&
-    window.happyDOM instanceof Object &&
-    'abort' in window.happyDOM &&
-    typeof window.happyDOM.abort === 'function'
-  ) {
+  if ('happyDOM' in window && isAbortable(window.happyDOM)) {
     await window.happyDOM.abort();
   }
 

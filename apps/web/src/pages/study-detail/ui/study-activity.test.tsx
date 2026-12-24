@@ -23,13 +23,14 @@ const props = {
 
 it('입력 순서와 독립적인 도장 상태를 표시하고 주차 선택 기능을 제공하지 않는다', () => {
   render(<StudyActivity {...props} />);
-  const items = within(screen.getByRole('list')).getAllByRole('listitem');
+  const list = screen.getByRole('list');
+  const items = within(list).getAllByRole('listitem');
   expect(items).toHaveLength(6);
   expect(items[0]).toHaveTextContent('1주 활동 인증 완료');
   expect(items[1]).toHaveTextContent('2주 활동 인증 없음');
   expect(items[5]).toHaveTextContent('이번 주 6주차 활동 인증 대기');
   expect(screen.queryByRole('button')).toBeNull();
-  expect(screen.getByRole('list').querySelector('[tabindex]')).toBeNull();
+  expect(list.querySelector('[tabindex]')).toBeNull();
 });
 
 it('작성 허용 시 완료 도장과 무관하게 이번 주의 소모임 맥락을 전달한다', async () => {

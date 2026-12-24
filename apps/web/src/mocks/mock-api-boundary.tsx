@@ -5,7 +5,7 @@ import { staticContentEnabled } from '@/features/static-content';
 import { useEffect, useState, type ReactNode } from 'react';
 
 export function MockApiBoundary({ children }: { children: ReactNode }) {
-  const staticFlag = import.meta.env.VITE_STATIC_CONTENT;
+  const staticFlag: unknown = import.meta.env.VITE_STATIC_CONTENT;
 
   if (staticFlag !== undefined && staticFlag !== 'true' && staticFlag !== 'false') {
     return <p role="alert">콘텐츠 설정을 확인해 주세요.</p>;
@@ -19,7 +19,7 @@ export function MockApiBoundary({ children }: { children: ReactNode }) {
     return children;
   }
 
-  const flag = import.meta.env.VITE_API_MOCKING;
+  const flag: unknown = import.meta.env.VITE_API_MOCKING;
 
   if (flag === undefined || flag === 'false') {
     return children;

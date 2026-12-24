@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { AuthResult } from '@yapp-plus/app-bridge';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { createStackflowApp, stackflowConfig } from './stack';
+import { isAbortable } from './happy-dom-test-utils';
 
 // stack.tsx의 최상위 DEV 조건을 평가하기 전에 운영 환경을 고정합니다.
 vi.hoisted(() => {
@@ -41,12 +42,7 @@ afterEach(async () => {
   }
   intervals.clear();
 
-  if (
-    'happyDOM' in window &&
-    window.happyDOM instanceof Object &&
-    'abort' in window.happyDOM &&
-    typeof window.happyDOM.abort === 'function'
-  ) {
+  if ('happyDOM' in window && isAbortable(window.happyDOM)) {
     await window.happyDOM.abort();
   }
 

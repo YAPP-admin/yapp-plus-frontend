@@ -106,7 +106,7 @@ it.each(['PENDING', 'REJECTED', null] as const)(
     const runtime = setup(true, 'undetermined', reviewStatus);
     runtime.active();
     runtime.token();
-    await Promise.all(runtime.getSession.mock.results.map(({ value }) => value));
+    await Promise.all(runtime.getSession.mock.results.map(({ value }): unknown => value));
     expect(runtime.getSession).toHaveBeenCalledTimes(3);
     expect(runtime.sync).not.toHaveBeenCalled();
     expect(runtime.getToken).not.toHaveBeenCalled();
@@ -230,7 +230,9 @@ it('실패는 다음 복귀에서 재시도하고 정리 뒤에는 늦은 작업
   await vi.waitFor(() => expect(runtime.getToken).toHaveBeenCalledTimes(3));
   runtime.stop();
   token.resolve('late');
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
   expect(runtime.api.registerDevice).toHaveBeenCalledOnce();
   for (const unsubscribe of runtime.unsubscribers) {
     expect(unsubscribe).toHaveBeenCalledOnce();

@@ -84,9 +84,10 @@ export function initializeMobileMonitoring() {
   }
   try {
     const variant: unknown = Constants.expoConfig?.extra?.appVariant ?? 'production';
+    const dsn: unknown = process.env.EXPO_PUBLIC_SENTRY_DSN;
     const config = readMonitoringConfig({
       variant,
-      dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+      dsn,
       development: __DEV__,
       expoGo: Constants.executionEnvironment === ExecutionEnvironment.StoreClient,
     });
@@ -144,12 +145,13 @@ export function initializeMobileMonitoring() {
       }
       return error;
     });
+    const gitSha: unknown = process.env.EXPO_PUBLIC_SENTRY_GIT_SHA;
     Sentry.setTags(
       scrubAttributes({
         app: 'mobile',
         runtime: 'native',
         app_variant: String(variant),
-        git_sha: process.env.EXPO_PUBLIC_SENTRY_GIT_SHA,
+        git_sha: typeof gitSha === 'string' ? gitSha : undefined,
         runtime_version: Updates.runtimeVersion,
         update_id: Updates.isEmbeddedLaunch ? 'embedded' : Updates.updateId,
       }),

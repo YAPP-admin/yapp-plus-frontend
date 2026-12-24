@@ -53,9 +53,10 @@ describe('SessionManager', () => {
     try {
       const manager = new SessionManager();
       const result = await manager.establish(credentials(1), manager.captureGeneration());
+      const sessionId: unknown = expect.any(String);
       expect(result).toMatchObject({
         status: 'SIGNED_IN',
-        session: { sessionId: expect.any(String) },
+        session: { sessionId },
       });
     } finally {
       vi.unstubAllGlobals();
@@ -335,14 +336,15 @@ describe('SessionManager', () => {
     const duplicate = manager.refresh(next, renew);
     pending.resolve(renewed(3));
     const results = await Promise.all([newRequest, duplicate]);
+    const expectedSession: unknown = expect.objectContaining({ accessToken: 'access-3' });
     expect(results).toEqual([
       expect.objectContaining({
         status: 'SIGNED_IN',
-        session: expect.objectContaining({ accessToken: 'access-3' }),
+        session: expectedSession,
       }),
       expect.objectContaining({
         status: 'SIGNED_IN',
-        session: expect.objectContaining({ accessToken: 'access-3' }),
+        session: expectedSession,
       }),
     ]);
     expect(renew).toHaveBeenCalledTimes(1);

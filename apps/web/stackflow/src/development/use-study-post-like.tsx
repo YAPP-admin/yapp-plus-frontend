@@ -41,7 +41,9 @@ export function useStudyPostLike(gatheringId: string, postId: string, likedByMe:
           }
         : post,
     );
-    await new Promise((resolve) => setTimeout(resolve, LIKE_DEBOUNCE_MS));
+    await new Promise((resolve) => {
+      setTimeout(resolve, LIKE_DEBOUNCE_MS);
+    });
 
     return { previous };
   }

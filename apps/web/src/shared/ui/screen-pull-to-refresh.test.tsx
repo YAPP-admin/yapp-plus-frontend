@@ -53,7 +53,7 @@ it('비활성 화면과 비활성화된 본문에서는 당겨도 요청하지 �
 it('스크롤 잠금이 풀리면 다시 당길 수 있고 갱신 실패 후에도 재시도할 수 있다', async () => {
   const refresh = vi
     .fn<() => Promise<void>>()
-    .mockRejectedValueOnce(new Error())
+    .mockRejectedValueOnce(new Error('새로고침 요청에 실패했습니다.'))
     .mockResolvedValue(undefined);
   const { container } = render(
     <ScreenPullToRefresh onRefresh={refresh}>

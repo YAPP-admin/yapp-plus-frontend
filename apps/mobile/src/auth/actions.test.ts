@@ -239,7 +239,10 @@ describe('AuthActions', () => {
 
   it.each([
     ['NETWORK', new Error('offline')],
-    ['TIMEOUT', Object.assign(new Error(), { name: 'TimeoutError' })],
+    [
+      'TIMEOUT',
+      Object.assign(new Error('인증 요청 시간이 초과되었습니다.'), { name: 'TimeoutError' }),
+    ],
     ['SERVER', new Response(null, { status: 503 })],
   ] as const)('직접 로그인 실패를 %s로 구분하고 재시도를 허용한다', async (code, failure) => {
     const { runtime, actions } = googleActions();

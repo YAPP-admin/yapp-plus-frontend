@@ -5,7 +5,7 @@ export function MockApiBoundary({ children }: { children: ReactNode }) {
     return children;
   }
 
-  const flag = import.meta.env.VITE_API_MOCKING;
+  const flag: unknown = import.meta.env.VITE_API_MOCKING;
 
   if (flag === undefined || flag === 'false') {
     return children;

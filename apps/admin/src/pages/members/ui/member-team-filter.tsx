@@ -22,7 +22,7 @@ export function MemberTeamFilter({
   const values = ['all', ...options.map((option) => option.id)];
   const labels: Record<string, string> = Object.fromEntries([
     ['all', `전체 팀 · ${options.reduce((total, option) => total + option.count, 0)}명`],
-    ...options.map((option) => [option.id, `${option.name} · ${option.count}명`]),
+    ...options.map((option): [string, string] => [option.id, `${option.name} · ${option.count}명`]),
   ]);
   const selectedTeam = values.includes(value ?? '') ? value : undefined;
 

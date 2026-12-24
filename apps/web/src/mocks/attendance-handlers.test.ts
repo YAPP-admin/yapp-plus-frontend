@@ -22,10 +22,12 @@ it.each(['LATE', 'EARLY_LEAVE', 'ABSENT'] as const)(
   async (type) => {
     const result = await submit1({ body: { types: [type], reason: '개인 사정' } });
 
+    const expectedSubmittedAt: unknown = expect.any(String);
+    const expectedReportId: unknown = expect.any(Number);
     expect(result.data).toMatchObject({
       sessionId: 39902,
-      submittedAt: expect.any(String),
-      reportId: expect.any(Number),
+      submittedAt: expectedSubmittedAt,
+      reportId: expectedReportId,
     });
   },
 );
@@ -56,7 +58,8 @@ it('잘못된 코드·세션은 기록을 바꾸지 않고 정상 재입력만 �
     expect((await find10()).data).toEqual(before);
   }
   const result = await verify({ body: { sessionId: 39902, code: 1234 } });
-  expect(result.data).toMatchObject({ verified: true, checkedInAt: expect.any(String) });
+  const expectedCheckedInAt: unknown = expect.any(String);
+  expect(result.data).toMatchObject({ verified: true, checkedInAt: expectedCheckedInAt });
   const after = (await find10()).data;
   expect(before?.items.find(({ sessionId }) => sessionId === 39902)?.attendanceDetails).toEqual([
     'UNDECIDED',

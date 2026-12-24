@@ -104,9 +104,10 @@ it('이미지가 실패하면 자리 크기를 유지하고 이미지가 바뀌�
     throw new Error('이미지가 없습니다.');
   }
   image.dispatchEvent(new Event('error'));
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: /논문 읽기/ }).querySelector('img')).toBeNull(),
-  );
+  await waitFor(() => {
+    const button = screen.getByRole('button', { name: /논문 읽기/ });
+    expect(button.querySelector('img')).toBeNull();
+  });
   rerender(
     <MoimListPage
       items={[{ ...STUDY, imageUrl: '/new.png' }]}

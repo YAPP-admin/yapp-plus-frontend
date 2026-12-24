@@ -35,7 +35,7 @@ export function connectAnalyticsIdentity(client: QueryClient): void {
     }
 
     try {
-      const previous = analyticsClient.get_property('$user_id');
+      const previous: unknown = analyticsClient.get_property('$user_id');
 
       if (previous && previous !== userId) {
         analyticsClient.reset(true);

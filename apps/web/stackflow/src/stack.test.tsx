@@ -37,6 +37,7 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 import { delay, http, HttpResponse } from 'msw';
 import { memberNoticeDetailFixture } from '@/mocks/member-notice-handlers';
 import { createStackflowApp, stackflowConfig } from './stack';
+import { isAbortable } from './happy-dom-test-utils';
 
 // Vite의 최초 모듈 변환 시간은 화면 탐색 검증 시간과 분리합니다.
 import './activities/team-attendance-gallery-activities';
@@ -342,12 +343,7 @@ afterEach(async () => {
   }
   stackflowIntervals.clear();
 
-  if (
-    'happyDOM' in window &&
-    window.happyDOM instanceof Object &&
-    'abort' in window.happyDOM &&
-    typeof window.happyDOM.abort === 'function'
-  ) {
+  if ('happyDOM' in window && isAbortable(window.happyDOM)) {
     await window.happyDOM.abort();
   }
 
@@ -1409,6 +1405,7 @@ it.each([
     await user.click(screen.getByRole('link', { name: '확인' }));
     const returnedHome = await waitForTopHeading('홈');
     expect(await returnedHome.findByText('운영진이 확인하고 있어요')).toBeVisible();
+    const minutesFromStart: unknown = expect.any(Number);
     expect(events).toStrictEqual([
       started,
       started,
@@ -1420,7 +1417,7 @@ it.each([
           tagged_member_count: 2,
           team_size: 2,
           is_resubmission: true,
-          minutes_from_start: expect.any(Number),
+          minutes_from_start: minutesFromStart,
         },
       },
     ]);
@@ -1827,11 +1824,12 @@ it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다
     has_responded: false,
     can_respond: true,
   });
+  const hoursBeforeClose: unknown = expect.any(Number);
   expect(events[3]?.properties).toEqual({
     dining_id: '1',
     response: 'ATTENDING',
     is_edit: false,
-    hours_before_close: expect.any(Number),
+    hours_before_close: hoursBeforeClose,
   });
   await user.click(detail.getByRole('button', { name: '뒤로가기' }));
   await waitFor(() => expect(window.location.pathname).toBe('/'));
