@@ -1,6 +1,6 @@
 /** Suspense 조회와 저장 성공 이후 캐시 갱신을 연결한다. */
 import {
-  create5Mutation,
+  create6Mutation,
   delete4Mutation,
   detail2Options,
   detail2QueryKey,
@@ -113,7 +113,7 @@ export function useAdminNoticeMutations(generationId: number) {
   const client = useQueryClient();
 
   const create = useMutation({
-    ...create5Mutation(),
+    ...create6Mutation(),
     retry: false,
     onSuccess: (_, { path }) => invalidateGeneratedNoticeQueries(client, path.generationId),
   });

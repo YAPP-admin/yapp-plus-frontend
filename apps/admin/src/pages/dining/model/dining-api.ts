@@ -1,6 +1,6 @@
 import { ApiError } from '@yapp-plus/api';
 import {
-  create6Mutation,
+  create7Mutation,
   detail3Options,
   detail3QueryKey,
   groupsOptions,
@@ -110,7 +110,7 @@ export function useDiningDetailQueries(afterpartyId: number, response: DiningRes
 
 export function useDiningCreateMutation() {
   const queryClient = useQueryClient();
-  const mutation = useMutation({ ...create6Mutation(), retry: false });
+  const mutation = useMutation({ ...create7Mutation(), retry: false });
 
   return {
     ...mutation,

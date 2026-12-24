@@ -34,6 +34,7 @@ import {
   create5,
   create6,
   create7,
+  create8,
   currentWeek,
   decide,
   delete_,
@@ -118,6 +119,7 @@ import {
   renew,
   replace,
   replaceMembers,
+  reserveCreationPhoto,
   reservePhoto,
   respond,
   respond1,
@@ -206,6 +208,9 @@ import type {
   Create7Data,
   Create7Error,
   Create7Response,
+  Create8Data,
+  Create8Error,
+  Create8Response,
   CreateData,
   CreateError,
   CreateResponse,
@@ -456,6 +461,9 @@ import type {
   ReplaceMembersError,
   ReplaceMembersResponse,
   ReplaceResponse,
+  ReserveCreationPhotoData,
+  ReserveCreationPhotoError,
+  ReserveCreationPhotoResponse,
   ReservePhotoData,
   ReservePhotoError,
   ReservePhotoResponse,
@@ -1270,6 +1278,31 @@ export const presignMutation = (
   return mutationOptions;
 };
 
+export const createMutationKey2 = (options?: Partial<Options<CreateData>>) =>
+  createMutationKey('create', options);
+
+/**
+ * 소모임 활동 인증 글 작성
+ *
+ * COM-03·MEM-05. 활동 중인 소모임의 현재 참여자가 현재 또는 지난 주차에 인증 글을 올린다.
+ */
+export const createMutation = (
+  options?: Partial<Options<CreateData>>,
+): UseMutationOptions<CreateResponse, CreateError, Options<CreateData>> => {
+  const mutationOptions: UseMutationOptions<CreateResponse, CreateError, Options<CreateData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await create({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: createMutationKey2(options),
+  };
+  return mutationOptions;
+};
+
 export const reservePhotoMutationKey = (options?: Partial<Options<ReservePhotoData>>) =>
   createMutationKey('reservePhoto', options);
 
@@ -1397,27 +1430,61 @@ export const readInfiniteOptions = (options: Options<ReadData>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const createMutationKey2 = (options?: Partial<Options<CreateData>>) =>
-  createMutationKey('create', options);
+export const create1MutationKey = (options?: Partial<Options<Create1Data>>) =>
+  createMutationKey('create1', options);
 
 /**
  * 소모임 활동 인증 글에 댓글 작성
  *
  * COM-03·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 활동 중인 소모임의 열람 가능한 글에 댓글을 쓸 수 있다. 같은 작성자가 같은 본문으로 여러 댓글을 쓸 수 있다.
  */
-export const createMutation = (
-  options?: Partial<Options<CreateData>>,
-): UseMutationOptions<CreateResponse, CreateError, Options<CreateData>> => {
-  const mutationOptions: UseMutationOptions<CreateResponse, CreateError, Options<CreateData>> = {
+export const create1Mutation = (
+  options?: Partial<Options<Create1Data>>,
+): UseMutationOptions<Create1Response, Create1Error, Options<Create1Data>> => {
+  const mutationOptions: UseMutationOptions<Create1Response, Create1Error, Options<Create1Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create({
+      const { data } = await create1({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: createMutationKey2(options),
+    mutationKey: create1MutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const reserveCreationPhotoMutationKey = (
+  options?: Partial<Options<ReserveCreationPhotoData>>,
+) => createMutationKey('reserveCreationPhoto', options);
+
+/**
+ * 소모임 인증 글 작성 사진 업로드 예약
+ *
+ * COM-03·MEM-05. 작성 전에 사용할 JPEG·PNG 한 장을 예약한다. 파일 PUT 뒤 인증 글 작성 요청에서 업로드를 검증한다.
+ */
+export const reserveCreationPhotoMutation = (
+  options?: Partial<Options<ReserveCreationPhotoData>>,
+): UseMutationOptions<
+  ReserveCreationPhotoResponse,
+  ReserveCreationPhotoError,
+  Options<ReserveCreationPhotoData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReserveCreationPhotoResponse,
+    ReserveCreationPhotoError,
+    Options<ReserveCreationPhotoData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reserveCreationPhoto({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: reserveCreationPhotoMutationKey(options),
   };
   return mutationOptions;
 };
@@ -1746,27 +1813,27 @@ export const listInfiniteOptions = (options: Options<ListData>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const create1MutationKey = (options?: Partial<Options<Create1Data>>) =>
-  createMutationKey('create1', options);
+export const create2MutationKey = (options?: Partial<Options<Create2Data>>) =>
+  createMutationKey('create2', options);
 
 /**
  * 정산 생성
  *
  * 뒤풀이에 초대된 승인·미탈퇴 회원은 참석 응답과 관계없이 투표 마감 시각부터 증빙 사진을 첨부해 정산을 생성할 수 있다. 마감 전 생성 요청은 409 SETTLEMENT_VOTING_OPEN. 뒤풀이 시작 전에도 가능하며 기존 참석 응답을 유지한다. 본인 제외 승인 회원 대상. recipientUserIds 또는 기존 recipientIds 중 하나 필수. totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
  */
-export const create1Mutation = (
-  options?: Partial<Options<Create1Data>>,
-): UseMutationOptions<Create1Response, Create1Error, Options<Create1Data>> => {
-  const mutationOptions: UseMutationOptions<Create1Response, Create1Error, Options<Create1Data>> = {
+export const create2Mutation = (
+  options?: Partial<Options<Create2Data>>,
+): UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> => {
+  const mutationOptions: UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create1({
+      const { data } = await create2({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create1MutationKey(options),
+    mutationKey: create2MutationKey(options),
   };
   return mutationOptions;
 };
@@ -1866,27 +1933,27 @@ export const historyInfiniteOptions = (options?: Options<HistoryData>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const create2MutationKey = (options?: Partial<Options<Create2Data>>) =>
-  createMutationKey('create2', options);
+export const create3MutationKey = (options?: Partial<Options<Create3Data>>) =>
+  createMutationKey('create3', options);
 
 /**
  * 알림 즉시·예약 발송 접수
  *
  * Idempotency-Key가 필수다. 발송 기능이 비활성화된 환경에서는 503을 반환한다. position은 모든 targetRole에서 ALL 또는 개별 직군 8개를 받는 필수 non-null 문자열 enum이다. 숫자 ordinal 및 문자열 외 타입은 허용하지 않는다.
  */
-export const create2Mutation = (
-  options?: Partial<Options<Create2Data>>,
-): UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> => {
-  const mutationOptions: UseMutationOptions<Create2Response, Create2Error, Options<Create2Data>> = {
+export const create3Mutation = (
+  options?: Partial<Options<Create3Data>>,
+): UseMutationOptions<Create3Response, Create3Error, Options<Create3Data>> => {
+  const mutationOptions: UseMutationOptions<Create3Response, Create3Error, Options<Create3Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create2({
+      const { data } = await create3({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create2MutationKey(options),
+    mutationKey: create3MutationKey(options),
   };
   return mutationOptions;
 };
@@ -1984,27 +2051,27 @@ export const findAllOptions = (options: Options<FindAllData>) =>
     queryKey: findAllQueryKey(options),
   });
 
-export const create3MutationKey = (options?: Partial<Options<Create3Data>>) =>
-  createMutationKey('create3', options);
+export const create4MutationKey = (options?: Partial<Options<Create4Data>>) =>
+  createMutationKey('create4', options);
 
 /**
  * Team 생성
  *
  * 같은 기수의 탈퇴하지 않은 Membership 하나 이상으로 Team을 생성한다.
  */
-export const create3Mutation = (
-  options?: Partial<Options<Create3Data>>,
-): UseMutationOptions<Create3Response, Create3Error, Options<Create3Data>> => {
-  const mutationOptions: UseMutationOptions<Create3Response, Create3Error, Options<Create3Data>> = {
+export const create4Mutation = (
+  options?: Partial<Options<Create4Data>>,
+): UseMutationOptions<Create4Response, Create4Error, Options<Create4Data>> => {
+  const mutationOptions: UseMutationOptions<Create4Response, Create4Error, Options<Create4Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create3({
+      const { data } = await create4({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create3MutationKey(options),
+    mutationKey: create4MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2030,27 +2097,27 @@ export const find2Options = (options: Options<Find2Data>) =>
     queryKey: find2QueryKey(options),
   });
 
-export const create4MutationKey = (options?: Partial<Options<Create4Data>>) =>
-  createMutationKey('create4', options);
+export const create5MutationKey = (options?: Partial<Options<Create5Data>>) =>
+  createMutationKey('create5', options);
 
 /**
  * 기수 세션 등록
  *
  * KST startDate와 endDate를 함께 받는다. 기존 date만 보내면 같은 날짜로 처리한다. 종료 일시는 시작 일시보다 늦어야 한다.
  */
-export const create4Mutation = (
-  options?: Partial<Options<Create4Data>>,
-): UseMutationOptions<Create4Response, Create4Error, Options<Create4Data>> => {
-  const mutationOptions: UseMutationOptions<Create4Response, Create4Error, Options<Create4Data>> = {
+export const create5Mutation = (
+  options?: Partial<Options<Create5Data>>,
+): UseMutationOptions<Create5Response, Create5Error, Options<Create5Data>> => {
+  const mutationOptions: UseMutationOptions<Create5Response, Create5Error, Options<Create5Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create4({
+      const { data } = await create5({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create4MutationKey(options),
+    mutationKey: create5MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2285,27 +2352,27 @@ export const list1InfiniteOptions = (options: Options<List1Data>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const create5MutationKey = (options?: Partial<Options<Create5Data>>) =>
-  createMutationKey('create5', options);
+export const create6MutationKey = (options?: Partial<Options<Create6Data>>) =>
+  createMutationKey('create6', options);
 
 /**
  * 공지 작성
  *
  * Idempotency-Key로 즉시 게시하고 발행 당시 열람자의 공지 앱 푸시 작업을 원자적으로 저장한다. 일반 공지의 PLAYER 대상과 과제 공지에는 같은 기수의 승인된 앱 STAFF도 포함한다. 201은 FCM 수락·단말 표시를 뜻하지 않는다. 푸시 data의 postId로 사용자 상세로 이동하며 일반 알림 목록에는 포함되지 않는다.
  */
-export const create5Mutation = (
-  options?: Partial<Options<Create5Data>>,
-): UseMutationOptions<Create5Response, Create5Error, Options<Create5Data>> => {
-  const mutationOptions: UseMutationOptions<Create5Response, Create5Error, Options<Create5Data>> = {
+export const create6Mutation = (
+  options?: Partial<Options<Create6Data>>,
+): UseMutationOptions<Create6Response, Create6Error, Options<Create6Data>> => {
+  const mutationOptions: UseMutationOptions<Create6Response, Create6Error, Options<Create6Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create5({
+      const { data } = await create6({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create5MutationKey(options),
+    mutationKey: create6MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2403,27 +2470,27 @@ export const list2InfiniteOptions = (options: Options<List2Data>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const create6MutationKey = (options?: Partial<Options<Create6Data>>) =>
-  createMutationKey('create6', options);
+export const create7MutationKey = (options?: Partial<Options<Create7Data>>) =>
+  createMutationKey('create7', options);
 
 /**
  * Afterparty 생성
  *
  * 초대 대상·팀명·역할을 생성 시 확정한다. title/content trim, 미래 deadline < startsAt. 날짜 입력은 offset 포함 ISO8601, display는 KST다.
  */
-export const create6Mutation = (
-  options?: Partial<Options<Create6Data>>,
-): UseMutationOptions<Create6Response, Create6Error, Options<Create6Data>> => {
-  const mutationOptions: UseMutationOptions<Create6Response, Create6Error, Options<Create6Data>> = {
+export const create7Mutation = (
+  options?: Partial<Options<Create7Data>>,
+): UseMutationOptions<Create7Response, Create7Error, Options<Create7Data>> => {
+  const mutationOptions: UseMutationOptions<Create7Response, Create7Error, Options<Create7Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create6({
+      const { data } = await create7({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create6MutationKey(options),
+    mutationKey: create7MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2492,27 +2559,27 @@ export const list3InfiniteOptions = (options: Options<List3Data>) => {
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const create7MutationKey = (options?: Partial<Options<Create7Data>>) =>
-  createMutationKey('create7', options);
+export const create8MutationKey = (options?: Partial<Options<Create8Data>>) =>
+  createMutationKey('create8', options);
 
 /**
  * 어드민 소모임 생성
  *
  * COM-03·MEM-05. 모임장 한 명으로 모집을 시작한다.
  */
-export const create7Mutation = (
-  options?: Partial<Options<Create7Data>>,
-): UseMutationOptions<Create7Response, Create7Error, Options<Create7Data>> => {
-  const mutationOptions: UseMutationOptions<Create7Response, Create7Error, Options<Create7Data>> = {
+export const create8Mutation = (
+  options?: Partial<Options<Create8Data>>,
+): UseMutationOptions<Create8Response, Create8Error, Options<Create8Data>> => {
+  const mutationOptions: UseMutationOptions<Create8Response, Create8Error, Options<Create8Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await create7({
+      const { data } = await create8({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: create7MutationKey(options),
+    mutationKey: create8MutationKey(options),
   };
   return mutationOptions;
 };
