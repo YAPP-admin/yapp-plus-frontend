@@ -43,6 +43,7 @@ export default defineConfig(({ mode }) => {
       seedDesignPlugin({ colorMode: 'system' }),
     ],
     build: {
+      manifest: process.env.WEB_BUNDLE_REPORT === 'true',
       sourcemap: enabled ? 'hidden' : false,
       emptyOutDir: true,
       outDir: outputPath,
