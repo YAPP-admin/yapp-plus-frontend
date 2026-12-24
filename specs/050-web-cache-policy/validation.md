@@ -88,6 +88,8 @@ Before Worker 버전 `89f30473-e034-4072-bbc9-84e9eb6a640b`, After Worker 버전
 
 Cloudflare Wrangler 4.169.1 로컬 서버의 `/assets/*.js` 와일드카드 실험에서 실제 JS와 없는 JS 경로 모두 `public, max-age=31536000, immutable`을 반환했다. 없는 JS에는 기존 SPA fallback의 HTML과 200이 반환됐다. `/login`의 HTML은 기본 재검증 정책을 유지했다. 없는 자산의 HTML도 장기 캐시될 수 있다는 제한을 확인하고 개발 환경에서 수용했다. 실제 개발 배포와 실기기 캐시 적중은 아직 확인하지 않았다.
 
+HTML 경로 `/`, `/login`의 로컬 응답에서 `Cache-Control: public, max-age=0, must-revalidate`와 `Cloudflare-CDN-Cache-Control: s-maxage=31536000`을 확인했다. JS·CSS 경로에는 HTML용 CDN 헤더가 남지 않았다. 로컬 응답 헤더 검증이며 Cloudflare 정적 자산 CDN의 실제 TTL, 배포 전환과 최신 HTML 노출은 검증하지 않았다.
+
 ## YAP-246 개발 앱 After 측정
 
 After는 동일 iOS 17.5 시뮬레이터와 Dev Debug 앱에서 22회 시도 중 12회가 유효했다. 홈 준비 p50은 5,045ms, p75는 5,195ms다. 실패 10회와 계측 누락 10회는 같은 시도이며 연속 3회 실패 후 중단했다. Before는 30회 중 유효 26회, p50 3,957ms, p75 4,152ms, 실패와 누락이 같은 4회였다.

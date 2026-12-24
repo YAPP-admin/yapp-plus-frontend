@@ -10,7 +10,7 @@
 - 콘텐츠 해시 JS·CSS 성공 응답: `Cache-Control: public, max-age=31536000, immutable`
 - 고정 URL 자산은 기존 정책을 유지한다. 없는 자산은 `404 no-store`로 처리한다.
 
-개발 Cloudflare는 SPA fallback 동작을 유지하고 `public/_headers`에서 HTML 등 기본 응답의 브라우저 재검증을 명시한다. `/assets/*.js`, `/assets/*.css`에는 기본 헤더를 제거하고 장기 캐시를 적용한다. 고정 이름의 JS·CSS와 없는 자산 요청에 반환된 HTML에도 장기 캐시가 적용될 수 있다. Vercel 전용 CDN 헤더는 Cloudflare에 적용되지 않으며, Cloudflare의 정적 자산은 해당 Worker 버전 기준으로 CDN에 자동 캐시된다.
+개발 Cloudflare는 SPA fallback 동작을 유지하고 `public/_headers`에서 HTML 등 기본 응답의 브라우저 재검증과 `Cloudflare-CDN-Cache-Control: s-maxage=31536000`을 명시한다. `/assets/*`와 고정 서비스 워커 파일에는 HTML용 CDN 헤더를 제거하고, `/assets/*.js`, `/assets/*.css`에는 브라우저 장기 캐시를 적용한다. 고정 이름의 JS·CSS와 없는 자산 요청에 반환된 HTML에도 장기 캐시가 적용될 수 있다. Cloudflare 정적 자산의 버전별 CDN 캐시는 자동으로 작동하므로 이 헤더가 실제 엣지 TTL에 미치는 영향은 배포 환경에서 검증한다.
 
 ## 검증과 결정
 
