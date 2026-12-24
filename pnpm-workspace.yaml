@@ -55,6 +55,7 @@ catalog:
   '@stackflow/plugin-history-sync': 2.1.0
   '@stackflow/plugin-renderer-basic': 1.1.16
   '@stackflow/react': 2.1.4
+  '@t3-oss/env-core': 0.13.11
   '@storybook/addon-a11y': 10.6.0
   '@storybook/addon-docs': 10.6.0
   '@storybook/react-vite': 10.6.0
