@@ -1,10 +1,13 @@
 # Chromium의 브라우저 프로파일링을 허용합니다. Safari·WKWebView는 미지원입니다.
 /*
   Document-Policy: js-profiling
+  Cache-Control: public, max-age=0, must-revalidate
 
 # 없는 자산에 반환된 HTML에도 이 규칙이 적용될 수 있습니다.
 /assets/*.js
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
 /assets/*.css
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
