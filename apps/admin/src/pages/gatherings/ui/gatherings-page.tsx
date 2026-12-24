@@ -39,7 +39,7 @@ type GatheringsPageProps = {
 
 /** 탭과 검색어는 URL이 소유하며, 건수는 불러온 행 수가 아닌 서버 집계를 표시합니다. */
 export function GatheringsPage({ search, onTabChange, onSearch }: GatheringsPageProps) {
-  const { currentGeneration } = useAdminGeneration();
+  const { currentGeneration, generations } = useAdminGeneration();
   const query = useGatheringListQuery(currentGeneration.generationId, search);
   const counts = query.data?.pages.at(-1);
 
@@ -53,7 +53,13 @@ export function GatheringsPage({ search, onTabChange, onSearch }: GatheringsPage
         <ActionButton
           aria-haspopup="dialog"
           onClick={() => {
-            overlay.open(({ unmount }) => <GatheringCreateDialog onClose={unmount} />);
+            overlay.open(({ unmount }) => (
+              <GatheringCreateDialog
+                generations={generations}
+                currentGenerationId={currentGeneration.generationId}
+                onClose={unmount}
+              />
+            ));
           }}
         >
           <Plus size={16} aria-hidden="true" />

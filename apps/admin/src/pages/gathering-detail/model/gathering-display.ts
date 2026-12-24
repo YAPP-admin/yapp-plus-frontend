@@ -1,10 +1,10 @@
 /** 소모임 인증 현황 API 값을 화면 문구로 바꿉니다. 주차와 집계는 서버 값을 그대로 씁니다. */
 import { ApiError } from '@yapp-plus/api';
 import type { AdminGatheringCertificationResponse } from '@yapp-plus/api/generated';
+import { GATHERING_MEMBER_CATEGORY_LABELS } from '~/features/gathering';
 
 type WeekStatus = AdminGatheringCertificationResponse['currentWeekStatus'];
 type ParticipationTarget = AdminGatheringCertificationResponse['participationTarget'];
-type MemberCategory = NonNullable<ParticipationTarget>['memberCategories'][number];
 
 /** tone이 null인 상태는 아직 결과가 아니므로 배지 없이 글자로만 표시합니다. */
 export const WEEK_STATUS = {
@@ -12,14 +12,6 @@ export const WEEK_STATUS = {
   IN_PROGRESS: { label: '진행 중', tone: null },
   NOT_CERTIFIED: { label: '미인증', tone: 'critical' },
 } as const satisfies Record<WeekStatus, { label: string; tone: string | null }>;
-
-const MEMBER_CATEGORY_LABELS: Record<MemberCategory, string> = {
-  PLAYER: '활동회원',
-  ACTIVE_STAFF: '활동 운영진',
-  FORMER_STAFF: '이전 운영진',
-  OB: '정회원(OB)',
-  COMPLETED_MEMBER: '수료회원',
-};
 
 const DATE_TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
@@ -58,7 +50,9 @@ export function formatParticipationTarget(target: ParticipationTarget) {
   }
 
   const generations = target.generations.map(({ generationNumber }) => `${generationNumber}기`);
-  const categories = target.memberCategories.map((category) => MEMBER_CATEGORY_LABELS[category]);
+  const categories = target.memberCategories.map(
+    (category) => GATHERING_MEMBER_CATEGORY_LABELS[category],
+  );
 
   return `${generations.join('·')} · ${categories.join('·')}`;
 }

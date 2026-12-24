@@ -2,19 +2,38 @@
 import { useRef, useState } from 'react';
 import { Dialog, Portal } from '@seed-design/react';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
+import type { AdminGenerationListItemResponse } from '@yapp-plus/api/generated';
 import { ActionButton, TextField, TextFieldInput, TextFieldTextarea } from '@yapp-plus/ui';
 import { X } from 'lucide-react';
+import { GATHERING_MEMBER_CATEGORY_LABELS } from '~/features/gathering';
 import { SessionScheduleField } from '~/pages/sessions/ui/session-schedule-field';
 import { gatheringFormDefaults, gatheringFormSchema } from '../model/gathering-form';
 import * as styles from './gathering-create-dialog.css';
-import { GatheringImageField } from './gathering-create-fields';
+import {
+  GatheringImageField,
+  GatheringMemberField,
+  GatheringMultiSelect,
+} from './gathering-create-fields';
 
-/** 닫으면 입력을 버립니다. */
-export function GatheringCreateDialog({ onClose }: { onClose: () => void }) {
+const CATEGORY_OPTIONS = Object.entries(GATHERING_MEMBER_CATEGORY_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
+
+/** 닫으면 입력을 버립니다. 고를 수 있는 기수는 사이드바가 이미 조회한 목록을 받습니다. */
+export function GatheringCreateDialog({
+  generations,
+  currentGenerationId,
+  onClose,
+}: {
+  generations: readonly AdminGenerationListItemResponse[];
+  currentGenerationId: number;
+  onClose: () => void;
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const [isSaveBlocked, setIsSaveBlocked] = useState(false);
   const form = useForm({
-    defaultValues: gatheringFormDefaults,
+    defaultValues: gatheringFormDefaults(currentGenerationId),
     validationLogic: revalidateLogic(),
     validators: { onDynamic: gatheringFormSchema },
     onSubmit: () => setIsSaveBlocked(true),
@@ -150,6 +169,84 @@ export function GatheringCreateDialog({ onClose }: { onClose: () => void }) {
                     )}
                   </form.Field>
                 </div>
+
+                <fieldset className={styles.target}>
+                  <legend className={styles.legend}>
+                    참여 대상<span className={styles.required}>*</span>{' '}
+                    <span className={styles.help}>모든 조건을 만족하는 회원만 대상이에요</span>
+                  </legend>
+                  <div className={styles.columns}>
+                    <form.Field name="generationIds">
+                      {(field) => (
+                        <GatheringMultiSelect
+                          label="기수"
+                          values={field.state.value}
+                          options={generations.map(({ generationId, generationName }) => ({
+                            value: String(generationId),
+                            label: generationName,
+                          }))}
+                          error={getErrorMessage(field.state.meta.errors)}
+                          onChange={field.handleChange}
+                        />
+                      )}
+                    </form.Field>
+                    <form.Field name="memberCategories">
+                      {(field) => (
+                        <GatheringMultiSelect
+                          label="회원 분류"
+                          values={field.state.value}
+                          options={CATEGORY_OPTIONS}
+                          error={getErrorMessage(field.state.meta.errors)}
+                          onChange={field.handleChange}
+                        />
+                      )}
+                    </form.Field>
+                  </div>
+                  <p className={styles.help}>
+                    만든 뒤에도 넓힐 수 있어요. 좁히면 이미 들어온 멤버는 그대로 남아요
+                  </p>
+                </fieldset>
+
+                <form.Field name="leaderIds">
+                  {(field) => (
+                    <GatheringMemberField
+                      label="모임장"
+                      placeholder="이름으로 검색"
+                      selectedIds={field.state.value}
+                      excludedIds={[]}
+                      error={getErrorMessage(field.state.meta.errors)}
+                      onAdd={(id) => {
+                        // 모임장은 한 명이므로 새로 고르면 바꾸고, 멤버로 고른 회원이면 멤버에서 뺍니다.
+                        field.handleChange([id]);
+                        form.setFieldValue('memberIds', (ids) =>
+                          ids.filter((memberId) => memberId !== id),
+                        );
+                      }}
+                      onRemove={() => field.handleChange([])}
+                    />
+                  )}
+                </form.Field>
+                <form.Subscribe selector={(state) => state.values.leaderIds}>
+                  {(leaderIds) => (
+                    <form.Field name="memberIds">
+                      {(field) => (
+                        <GatheringMemberField
+                          label="멤버"
+                          indicator="모임장 포함 2명 이상"
+                          placeholder="이름으로 검색해 추가"
+                          description="참여 대상(기수 × 회원 분류)에 맞는 회원만 검색돼요"
+                          selectedIds={field.state.value}
+                          excludedIds={leaderIds}
+                          error={getErrorMessage(field.state.meta.errors)}
+                          onAdd={(id) => field.handleChange((ids) => [...ids, id])}
+                          onRemove={(id) =>
+                            field.handleChange((ids) => ids.filter((memberId) => memberId !== id))
+                          }
+                        />
+                      )}
+                    </form.Field>
+                  )}
+                </form.Subscribe>
               </Dialog.Body>
               <Dialog.Footer className={styles.footer}>
                 <output className={styles.help}>
