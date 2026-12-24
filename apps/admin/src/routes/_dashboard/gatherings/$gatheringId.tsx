@@ -1,16 +1,13 @@
 /** 소모임 상세 URL을 개발 환경에서만 페이지에 연결합니다. */
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import {
-  GatheringDetailPage,
-  gatheringDetailSearchSchema,
-  isGatheringDetailEnabled,
-} from '~/pages/gathering-detail';
+import { isGatheringEnabled } from '~/features/gathering';
+import { GatheringDetailPage, gatheringDetailSearchSchema } from '~/pages/gathering-detail';
 
 export const Route = createFileRoute('/_dashboard/gatherings/$gatheringId')({
-  staticData: { navigation: { menu: null, section: '커뮤니티', pageLabel: '소모임 상세' } },
+  staticData: { navigation: { menu: 'gatherings', pageLabel: '소모임 상세' } },
   validateSearch: gatheringDetailSearchSchema,
   beforeLoad: () => {
-    if (!isGatheringDetailEnabled()) {
+    if (!isGatheringEnabled()) {
       // TanStack Router는 notFound 객체를 throw해 404 화면으로 전환합니다.
       // oxlint-disable-next-line typescript/only-throw-error
       throw notFound();

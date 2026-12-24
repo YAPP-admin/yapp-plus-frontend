@@ -1,6 +1,7 @@
 import type {
   AdminGatheringCertificationRepresentativePostResponse,
   AdminGatheringCertificationResponse,
+  AdminGatheringRowResponse,
   AdminGenerationListResponse,
   AdminMemberDetailResponse,
   AdminMemberListResponse,
@@ -31,6 +32,39 @@ export const adminGenerations = {
     { generationId: 32, generationNumber: 32, generationName: '32기' },
   ],
 } satisfies AdminGenerationListResponse;
+
+export const adminGatherings = [
+  {
+    id: 1,
+    title: 'iOS 아키텍처 소모임',
+    leaderName: '개발 모임장',
+    participantCount: 6,
+    capacity: 8,
+    status: 'ACTIVE',
+    createdAt: '2026-11-20T03:00:00Z',
+    recruitmentClosesAt: '2026-11-29T15:00:00Z',
+  },
+  {
+    id: 2,
+    title: '주말 알고리즘 스터디',
+    leaderName: null,
+    participantCount: 4,
+    capacity: 6,
+    status: 'RECRUITING',
+    createdAt: '2026-12-20T03:00:00Z',
+    recruitmentClosesAt: '2026-12-31T15:00:00Z',
+  },
+  {
+    id: 3,
+    title: '디자인 시스템 읽기 모임',
+    leaderName: '개발 회원 A',
+    participantCount: 5,
+    capacity: 5,
+    status: 'ENDED',
+    createdAt: '2026-08-20T03:00:00Z',
+    recruitmentClosesAt: '2026-08-31T15:00:00Z',
+  },
+] satisfies AdminGatheringRowResponse[];
 
 export const adminGatheringCertification = {
   gatheringId: 1,

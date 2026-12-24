@@ -1,0 +1,187 @@
+/** 선택한 기수의 소모임을 운영 상태별로 찾아 상세로 이동하는 목록 화면입니다. */
+import { Link } from '@tanstack/react-router';
+import { ApiError } from '@yapp-plus/api';
+import type { AdminGatheringRowResponse } from '@yapp-plus/api/generated';
+import { ActionButton, Badge } from '@yapp-plus/ui';
+import { ChevronRight } from 'lucide-react';
+import { useAdminGeneration } from '~/features/admin-generation';
+import { LogoutButton } from '~/shared/ui/logout-button';
+import { PageHeader } from '~/shared/ui/page-header';
+import type { GatheringListSearch } from '../model/gathering-list-search';
+import { useGatheringListQuery } from '../model/use-gathering-list-query';
+import * as styles from './gatherings-page.css';
+
+const TABS = [
+  { tab: 'OPERATING', label: '운영 중', count: 'operatingCount' },
+  { tab: 'ENDED', label: '종료', count: 'endedCount' },
+] as const;
+
+const STATUS = {
+  ACTIVE: { label: '운영 중', tone: 'positive' },
+  RECRUITING: { label: '모집 중', tone: 'neutral' },
+  ENDED: { label: '종료', tone: 'neutral' },
+  REJECTED: { label: '반려', tone: 'neutral' },
+} as const satisfies Record<AdminGatheringRowResponse['status'], { label: string; tone: string }>;
+
+type GatheringsPageProps = {
+  search: GatheringListSearch;
+  onTabChange: (tab: GatheringListSearch['tab']) => void;
+};
+
+/** 탭은 URL이 소유하며, 건수는 불러온 행 수가 아닌 서버 집계를 표시합니다. */
+export function GatheringsPage({ search, onTabChange }: GatheringsPageProps) {
+  const { currentGeneration } = useAdminGeneration();
+  const query = useGatheringListQuery(currentGeneration.generationId, search);
+  const counts = query.data?.pages.at(-1);
+
+  return (
+    <main className={styles.page}>
+      <PageHeader
+        eyebrow="GATHERING"
+        title="소모임"
+        description="어드민에서 소모임을 만들면 멤버가 앱에서 주차별 활동을 인증해요."
+      />
+      <div className={styles.toolbar}>
+        <nav className={styles.tabs} aria-label="소모임 상태">
+          {TABS.map(({ tab, label, count }) => (
+            <button
+              key={tab}
+              type="button"
+              className={styles.tab}
+              aria-pressed={search.tab === tab}
+              onClick={() => onTabChange(tab)}
+            >
+              {label} {counts?.[count] ?? '-'}
+            </button>
+          ))}
+        </nav>
+      </div>
+      <GatheringList query={query} tab={search.tab} />
+    </main>
+  );
+}
+
+function GatheringList({
+  query,
+  tab,
+}: {
+  query: ReturnType<typeof useGatheringListQuery>;
+  tab: GatheringListSearch['tab'];
+}) {
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+
+  if (query.isPending) {
+    return <output className={styles.message}>소모임 목록을 불러오는 중입니다.</output>;
+  }
+
+  return (
+    <>
+      {items.length > 0 && <GatheringTable items={items} />}
+      {items.length === 0 && !query.isError && (
+        <p className={styles.message}>
+          {tab === 'OPERATING' ? '운영 중인 소모임이 없어요.' : '종료된 소모임이 없어요.'}
+        </p>
+      )}
+      {query.isError && (
+        <ListError
+          error={query.error}
+          isRetrying={query.isFetching}
+          onRetry={() =>
+            void (query.isFetchNextPageError ? query.fetchNextPage() : query.refetch())
+          }
+        />
+      )}
+      {query.hasNextPage && !query.isError && (
+        <ActionButton
+          variant="neutralWeak"
+          className={styles.more}
+          loading={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        >
+          더 보기
+        </ActionButton>
+      )}
+    </>
+  );
+}
+
+function ListError({
+  error,
+  isRetrying,
+  onRetry,
+}: {
+  error: unknown;
+  isRetrying: boolean;
+  onRetry: () => void;
+}) {
+  const isExpired = error instanceof ApiError && error.status === 401;
+
+  return (
+    <div role="alert" className={styles.message}>
+      <p>
+        {isExpired
+          ? '로그인이 만료되었어요. 다시 로그인해 주세요.'
+          : '소모임 목록을 불러오지 못했어요.'}
+      </p>
+      {isExpired ? (
+        <LogoutButton />
+      ) : (
+        <ActionButton variant="neutralWeak" loading={isRetrying} onClick={onRetry}>
+          다시 시도
+        </ActionButton>
+      )}
+    </div>
+  );
+}
+
+function GatheringTable({ items }: { items: readonly AdminGatheringRowResponse[] }) {
+  // 좁은 화면에서 표를 키보드로도 가로 스크롤할 수 있게 tabIndex를 둡니다.
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <section className={styles.tableRegion} aria-label="소모임 목록 표" tabIndex={0}>
+      <table className={styles.table} aria-label="소모임 목록">
+        <thead>
+          <tr>
+            {['상태', '소모임', '모임장', '멤버'].map((label) => (
+              <th key={label} scope="col">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map(({ id, title, status, leaderName, participantCount }) => (
+            <tr key={id} className={status === 'ACTIVE' ? styles.linkRow : undefined}>
+              <td>
+                <Badge variant="weak" tone={STATUS[status].tone}>
+                  {STATUS[status].label}
+                </Badge>
+              </td>
+              <th scope="row">
+                {/* 현황 API는 활동 중인 소모임만 응답하므로 나머지는 상세로 연결하지 않습니다. */}
+                {status === 'ACTIVE' ? (
+                  <Link
+                    to="/gatherings/$gatheringId"
+                    params={{ gatheringId: String(id) }}
+                    className={styles.rowLink}
+                  >
+                    {title}
+                  </Link>
+                ) : (
+                  title
+                )}
+              </th>
+              <td>{leaderName ?? '탈퇴 사용자'}</td>
+              <td>
+                <span className={styles.lastCell}>
+                  {participantCount}명
+                  {status === 'ACTIVE' && <ChevronRight aria-hidden="true" size={16} />}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}

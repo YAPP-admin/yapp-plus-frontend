@@ -19,6 +19,7 @@ import { Route as DashboardAttendanceSessionIdRouteImport } from './routes/_dash
 import { Route as DashboardAttendanceScoresRouteImport } from './routes/_dashboard/attendance/scores'
 import { Route as DashboardDiningIndexRouteImport } from './routes/_dashboard/dining/index'
 import { Route as DashboardDiningNewRouteImport } from './routes/_dashboard/dining/new'
+import { Route as DashboardGatheringsIndexRouteImport } from './routes/_dashboard/gatherings/index'
 import { Route as DashboardGatheringsGatheringIdRouteImport } from './routes/_dashboard/gatherings/$gatheringId'
 import { Route as DashboardMembersIndexRouteImport } from './routes/_dashboard/members/index'
 import { Route as DashboardMembersImportRouteImport } from './routes/_dashboard/members/import'
@@ -83,6 +84,12 @@ const DashboardDiningNewRoute = DashboardDiningNewRouteImport.update({
   path: '/dining/new',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardGatheringsIndexRoute =
+  DashboardGatheringsIndexRouteImport.update({
+    id: '/gatherings/',
+    path: '/gatherings/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardGatheringsGatheringIdRoute =
   DashboardGatheringsGatheringIdRouteImport.update({
     id: '/gatherings/$gatheringId',
@@ -159,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/notices/new': typeof DashboardNoticesNewRoute
   '/attendance/': typeof DashboardAttendanceIndexRoute
   '/dining/': typeof DashboardDiningIndexRoute
+  '/gatherings/': typeof DashboardGatheringsIndexRoute
   '/members/': typeof DashboardMembersIndexRoute
   '/notices/': typeof DashboardNoticesIndexRoute
   '/dining/$diningId/edit': typeof DashboardDiningDiningIdEditRoute
@@ -181,6 +189,7 @@ export interface FileRoutesByTo {
   '/notices/new': typeof DashboardNoticesNewRoute
   '/attendance': typeof DashboardAttendanceIndexRoute
   '/dining': typeof DashboardDiningIndexRoute
+  '/gatherings': typeof DashboardGatheringsIndexRoute
   '/members': typeof DashboardMembersIndexRoute
   '/notices': typeof DashboardNoticesIndexRoute
   '/dining/$diningId/edit': typeof DashboardDiningDiningIdEditRoute
@@ -205,6 +214,7 @@ export interface FileRoutesById {
   '/_dashboard/notices/new': typeof DashboardNoticesNewRoute
   '/_dashboard/attendance/': typeof DashboardAttendanceIndexRoute
   '/_dashboard/dining/': typeof DashboardDiningIndexRoute
+  '/_dashboard/gatherings/': typeof DashboardGatheringsIndexRoute
   '/_dashboard/members/': typeof DashboardMembersIndexRoute
   '/_dashboard/notices/': typeof DashboardNoticesIndexRoute
   '/_dashboard/dining/$diningId/edit': typeof DashboardDiningDiningIdEditRoute
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/notices/new'
     | '/attendance/'
     | '/dining/'
+    | '/gatherings/'
     | '/members/'
     | '/notices/'
     | '/dining/$diningId/edit'
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/notices/new'
     | '/attendance'
     | '/dining'
+    | '/gatherings'
     | '/members'
     | '/notices'
     | '/dining/$diningId/edit'
@@ -274,6 +286,7 @@ export interface FileRouteTypes {
     | '/_dashboard/notices/new'
     | '/_dashboard/attendance/'
     | '/_dashboard/dining/'
+    | '/_dashboard/gatherings/'
     | '/_dashboard/members/'
     | '/_dashboard/notices/'
     | '/_dashboard/dining/$diningId/edit'
@@ -357,6 +370,13 @@ declare module '@tanstack/react-router' {
       path: '/dining/new'
       fullPath: '/dining/new'
       preLoaderRoute: typeof DashboardDiningNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/_dashboard/gatherings/': {
+      id: '/_dashboard/gatherings/'
+      path: '/gatherings'
+      fullPath: '/gatherings/'
+      preLoaderRoute: typeof DashboardGatheringsIndexRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
     '/_dashboard/gatherings/$gatheringId': {
@@ -453,6 +473,7 @@ interface DashboardRouteRouteChildren {
   DashboardNoticesNewRoute: typeof DashboardNoticesNewRoute
   DashboardAttendanceIndexRoute: typeof DashboardAttendanceIndexRoute
   DashboardDiningIndexRoute: typeof DashboardDiningIndexRoute
+  DashboardGatheringsIndexRoute: typeof DashboardGatheringsIndexRoute
   DashboardMembersIndexRoute: typeof DashboardMembersIndexRoute
   DashboardNoticesIndexRoute: typeof DashboardNoticesIndexRoute
   DashboardDiningDiningIdEditRoute: typeof DashboardDiningDiningIdEditRoute
@@ -475,6 +496,7 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardNoticesNewRoute: DashboardNoticesNewRoute,
   DashboardAttendanceIndexRoute: DashboardAttendanceIndexRoute,
   DashboardDiningIndexRoute: DashboardDiningIndexRoute,
+  DashboardGatheringsIndexRoute: DashboardGatheringsIndexRoute,
   DashboardMembersIndexRoute: DashboardMembersIndexRoute,
   DashboardNoticesIndexRoute: DashboardNoticesIndexRoute,
   DashboardDiningDiningIdEditRoute: DashboardDiningDiningIdEditRoute,

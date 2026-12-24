@@ -20,8 +20,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   if (!navigation) {
     throw new Error('관리자 페이지의 staticData.navigation 설정이 필요합니다.');
   }
-  const section =
-    navigation.menu === null ? navigation.section : navigationItems[navigation.menu].section;
+  const currentItem = navigationItems[navigation.menu];
 
   return (
     <div className={styles.shell}>
@@ -55,7 +54,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <ol className={styles.breadcrumbs}>
                 <li>
                   <Text textStyle="t3Regular" color="fg.neutralMuted">
-                    {section}
+                    {currentItem.section}
                   </Text>
                 </li>
                 <li aria-hidden="true" className={styles.separator}>

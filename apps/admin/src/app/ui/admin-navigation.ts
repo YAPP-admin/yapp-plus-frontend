@@ -16,6 +16,7 @@ export const navigationItems = {
     section: '활동 관리',
     exact: true,
   },
+  gatherings: { to: '/gatherings', label: '소모임', section: '커뮤니티', exact: false },
   members: { to: '/members', label: '회원 관리', section: '운영 관리', exact: false },
   notices: { to: '/notices', label: '공지 목록', section: '운영 관리', exact: false },
   notifications: {
@@ -26,10 +27,10 @@ export const navigationItems = {
   },
 } as const;
 
-/** 메뉴가 아직 없는 개발용 화면은 menu를 null로 두고 현재 위치의 구분만 지정합니다. */
-type RouteNavigation =
-  | { menu: keyof typeof navigationItems; pageLabel: string }
-  | { menu: null; section: string; pageLabel: string };
+type RouteNavigation = {
+  menu: keyof typeof navigationItems;
+  pageLabel: string;
+};
 
 declare module '@tanstack/react-router' {
   // TanStack Router의 선언 병합에는 interface가 필요합니다.
