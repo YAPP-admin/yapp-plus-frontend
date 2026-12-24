@@ -225,6 +225,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: 21.2.2
         version: 21.2.2
+      '@react-native/eslint-plugin':
+        specifier: 0.88.2
+        version: 0.88.2
       '@stylistic/eslint-plugin':
         specifier: 6.1.0
         version: 6.1.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(oxlint@1.81.0(oxlint-tsgolint@7.0.2001))
@@ -237,6 +240,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
+      eslint-plugin-expo:
+        specifier: 1.2.1
+        version: 1.2.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       eslint-plugin-no-unsanitized:
         specifier: 4.1.5
         version: 4.1.5(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -4078,6 +4084,10 @@ packages:
     resolution: {integrity: sha512-/B32/GqJUw3VGmslSB0WHYuNMbcx04sk/FZb3yjkqzI/yBSikAP5FJjBFoqfUY8ZYrqltdT7gFtmcNwaurx27w==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
+  '@react-native/eslint-plugin@0.88.2':
+    resolution: {integrity: sha512-osOWQWqZbLxhzdmlxYU3ggpSn0N48wMGB4HKa2bBjzm+5zlr+24e5QKfcCjhNnKpTyTS3zHtiB2QmEp2/TvfqA==}
+    engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
+
   '@react-native/gradle-plugin@0.88.2':
     resolution: {integrity: sha512-xNPYO7Tr+hysP10RhQELi7V7Ljn5ku446unSBpe07yVRMDy3xQSK75by99U0BM85NKh+CdMWHBFhts4IRcUMDA==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
@@ -6718,6 +6728,12 @@ packages:
   escape-string-regexp@4.0.0:
     resolution: {integrity: sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==}
     engines: {node: '>=10'}
+
+  eslint-plugin-expo@1.2.1:
+    resolution: {integrity: sha512-6eIogfGM7tIq169MbqJTA0iaI9h/VGujSUAy85hA3OHvYecEYM8XE9fMLd7ywnQClnVkT3JgbW8NWyhEP8g5yw==}
+    engines: {node: ^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0}
+    peerDependencies:
+      eslint: '>=8.10'
 
   eslint-plugin-no-unsanitized@4.1.5:
     resolution: {integrity: sha512-MSB4hXPVFQrI8weqzs6gzl7reP2k/qSjtCoL2vUMSDejIIq9YL1ZKvq5/ORBXab/PvfBBrWO2jWviYpL+4Ghfg==}
@@ -13035,6 +13051,8 @@ snapshots:
       - supports-color
       - utf-8-validate
 
+  '@react-native/eslint-plugin@0.88.2': {}
+
   '@react-native/gradle-plugin@0.88.2': {}
 
   '@react-native/js-polyfills@0.88.2': {}
@@ -16185,6 +16203,17 @@ snapshots:
   escape-string-regexp@1.0.5: {}
 
   escape-string-regexp@4.0.0: {}
+
+  eslint-plugin-expo@1.2.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3):
+    dependencies:
+      '@typescript-eslint/types': 8.76.0
+      '@typescript-eslint/utils': 8.76.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
+    transitivePeerDependencies:
+      - '@typescript/native'
+      - supports-color
+      - tsrs
+      - typescript
 
   eslint-plugin-no-unsanitized@4.1.5(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
