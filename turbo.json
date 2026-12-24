@@ -17,6 +17,7 @@
       "env": [
         "NITRO_PRESET",
         "VERCEL_ENV",
+        "WEB_BUNDLE_REPORT",
         "VITE_ENABLE_MOIM_PREVIEW",
         "VITE_SENTRY_ENABLED",
         "VITE_SENTRY_ENVIRONMENT",
