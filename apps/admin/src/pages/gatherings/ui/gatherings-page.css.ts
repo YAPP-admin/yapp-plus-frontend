@@ -1,4 +1,4 @@
-/** 소모임 목록의 탭·표 스타일입니다. 좁은 화면에서는 표만 가로로 스크롤합니다. */
+/** 소모임 목록의 탭·검색·표 스타일입니다. 좁은 화면에서는 표만 가로로 스크롤합니다. */
 import { globalStyle, style } from '@vanilla-extract/css';
 import { vars } from '@seed-design/css/vars';
 
@@ -44,6 +44,8 @@ export const tab = style({
     '&:focus-visible': { outline: focusOutline, outlineOffset: '2px' },
   },
 });
+
+export const search = style({ width: 'min(100%, 18rem)' });
 
 export const message = style({
   display: 'grid',

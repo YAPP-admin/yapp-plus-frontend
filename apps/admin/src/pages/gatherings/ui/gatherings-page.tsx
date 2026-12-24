@@ -1,4 +1,4 @@
-/** 선택한 기수의 소모임을 운영 상태별로 찾아 상세로 이동하는 목록 화면입니다. */
+/** 선택한 기수의 소모임을 운영 상태와 이름으로 찾아 상세로 이동하는 목록 화면입니다. */
 import { Link } from '@tanstack/react-router';
 import { ApiError } from '@yapp-plus/api';
 import type { AdminGatheringRowResponse } from '@yapp-plus/api/generated';
@@ -9,6 +9,7 @@ import { LogoutButton } from '~/shared/ui/logout-button';
 import { PageHeader } from '~/shared/ui/page-header';
 import type { GatheringListSearch } from '../model/gathering-list-search';
 import { useGatheringListQuery } from '../model/use-gathering-list-query';
+import { GatheringSearchField } from './gathering-search-field';
 import * as styles from './gatherings-page.css';
 
 const TABS = [
@@ -31,10 +32,11 @@ const STATUS = {
 type GatheringsPageProps = {
   search: GatheringListSearch;
   onTabChange: (tab: GatheringListSearch['tab']) => void;
+  onSearch: (query: string) => void;
 };
 
-/** 탭은 URL이 소유하며, 건수는 불러온 행 수가 아닌 서버 집계를 표시합니다. */
-export function GatheringsPage({ search, onTabChange }: GatheringsPageProps) {
+/** 탭과 검색어는 URL이 소유하며, 건수는 불러온 행 수가 아닌 서버 집계를 표시합니다. */
+export function GatheringsPage({ search, onTabChange, onSearch }: GatheringsPageProps) {
   const { currentGeneration } = useAdminGeneration();
   const query = useGatheringListQuery(currentGeneration.generationId, search);
   const counts = query.data?.pages.at(-1);
@@ -60,32 +62,32 @@ export function GatheringsPage({ search, onTabChange }: GatheringsPageProps) {
             </button>
           ))}
         </nav>
+        <GatheringSearchField query={search.q} onSearch={onSearch} />
       </div>
-      <GatheringList query={query} tab={search.tab} />
+      <GatheringList query={query} search={search} />
     </main>
   );
 }
 
 function GatheringList({
   query,
-  tab,
+  search,
 }: {
   query: ReturnType<typeof useGatheringListQuery>;
-  tab: GatheringListSearch['tab'];
+  search: GatheringListSearch;
 }) {
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
-  if (query.isPending) {
+  // 이전 검색 결과가 비어 있었다면 새 결과가 오기 전에 빈 목록으로 단정하지 않습니다.
+  if (query.isPending || (query.isPlaceholderData && items.length === 0)) {
     return <output className={styles.message}>소모임 목록을 불러오는 중입니다.</output>;
   }
 
   return (
     <>
-      {items.length > 0 && <GatheringTable items={items} />}
+      {items.length > 0 && <GatheringTable items={items} search={search} />}
       {items.length === 0 && !query.isError && (
-        <p className={styles.message}>
-          {tab === 'OPERATING' ? '운영 중인 소모임이 없어요.' : '종료된 소모임이 없어요.'}
-        </p>
+        <p className={styles.message}>{getEmptyMessage(search)}</p>
       )}
       {query.isError && (
         <ListError
@@ -108,6 +110,14 @@ function GatheringList({
       )}
     </>
   );
+}
+
+function getEmptyMessage({ tab, q }: GatheringListSearch) {
+  if (q.trim() !== '') {
+    return '검색 결과가 없어요.';
+  }
+
+  return tab === 'OPERATING' ? '운영 중인 소모임이 없어요.' : '종료된 소모임이 없어요.';
 }
 
 function ListError({
@@ -139,7 +149,13 @@ function ListError({
   );
 }
 
-function GatheringTable({ items }: { items: readonly AdminGatheringRowResponse[] }) {
+function GatheringTable({
+  items,
+  search,
+}: {
+  items: readonly AdminGatheringRowResponse[];
+  search: GatheringListSearch;
+}) {
   // 좁은 화면에서 표를 키보드로도 가로 스크롤할 수 있게 tabIndex를 둡니다.
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -167,6 +183,7 @@ function GatheringTable({ items }: { items: readonly AdminGatheringRowResponse[]
                   <Link
                     to="/gatherings/$gatheringId"
                     params={{ gatheringId: String(id) }}
+                    search={{ q: search.q || undefined }}
                     className={styles.rowLink}
                   >
                     {title}
