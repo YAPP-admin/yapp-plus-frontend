@@ -2,6 +2,7 @@
 export { studyDetailFixture } from './model/study-detail.fixture';
 export type { StudyDetail, StudyDetailTab } from './model/study-detail';
 export {
+  currentStudyWeek,
   toStudyActivity,
   toCertificationPost,
   toCertificationComments,

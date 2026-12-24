@@ -156,6 +156,11 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
   const activity = (
     <StudyActivity
       onPreviewError={refreshPreviews}
+      onCreateCertification={
+        active && !query.isRefetchError
+          ? () => flow.push('StudyCertCompose', { gatheringId })
+          : undefined
+      }
       onEditPost={
         active ? (postId) => flow.push('StudyCertEdit', { gatheringId, postId }) : undefined
       }
