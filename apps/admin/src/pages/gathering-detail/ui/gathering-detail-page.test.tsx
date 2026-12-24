@@ -13,6 +13,7 @@ import { GatheringDetailPage } from './gathering-detail-page';
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof Router>()),
   useNavigate: () => vi.fn<() => void>(),
+  Link: ({ children }: { children: React.ReactNode }) => <a href="/gatherings">{children}</a>,
 }));
 
 const ENDPOINT = `${apiBaseUrl}/api/admin/gatherings/:gatheringId/certification-status`;

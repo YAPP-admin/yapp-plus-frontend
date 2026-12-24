@@ -1,4 +1,5 @@
-/** 소모임 목록 URL의 탭을 개발 환경에서만 페이지에 연결합니다. */
+/** 소모임 목록 URL의 탭과 검색어를 개발 환경에서만 페이지에 연결합니다. */
+import { useCallback } from 'react';
 import { createFileRoute, notFound, stripSearchParams } from '@tanstack/react-router';
 import { isGatheringEnabled } from '~/features/gathering';
 import {
@@ -25,6 +26,16 @@ export const Route = createFileRoute('/_dashboard/gatherings/')({
 function GatheringsRoute() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const handleSearch = useCallback(
+    (q: string) => {
+      void navigate({
+        search: (previous) => ({ ...previous, q }),
+        replace: true,
+        resetScroll: false,
+      });
+    },
+    [navigate],
+  );
 
   return (
     <GatheringsPage
@@ -32,6 +43,7 @@ function GatheringsRoute() {
       onTabChange={(tab) => {
         void navigate({ search: (previous) => ({ ...previous, tab }), resetScroll: false });
       }}
+      onSearch={handleSearch}
     />
   );
 }

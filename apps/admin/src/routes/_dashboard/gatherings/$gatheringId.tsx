@@ -20,17 +20,18 @@ export const Route = createFileRoute('/_dashboard/gatherings/$gatheringId')({
 function GatheringDetailRoute() {
   const { gatheringId } = Route.useParams();
 
-  const { week } = Route.useSearch();
+  const { week, q } = Route.useSearch();
   const navigate = Route.useNavigate();
 
   return (
     <GatheringDetailPage
       gatheringId={gatheringId}
       week={week}
+      listQuery={q}
       onWeekChange={(nextWeek) => {
         // 열 때만 기록을 남겨 뒤로가기로 패널을 닫고, 닫은 뒤에는 다시 열리지 않게 합니다.
         void navigate({
-          search: { week: nextWeek },
+          search: { week: nextWeek, q },
           replace: nextWeek === undefined,
           resetScroll: false,
         });

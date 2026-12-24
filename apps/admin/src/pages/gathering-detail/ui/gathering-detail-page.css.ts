@@ -14,6 +14,24 @@ export const page = style({
   '@media': { [NARROW]: { paddingInline: vars.$dimension.x4 } },
 });
 
+export const backLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifySelf: 'start',
+  gap: vars.$dimension.x1,
+  color: vars.$color.fg.neutralMuted,
+  fontSize: vars.$fontSize.t3,
+  lineHeight: vars.$lineHeight.t3,
+  textDecoration: 'none',
+  selectors: {
+    '&:hover': { textDecoration: 'underline' },
+    '&:focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.neutralContrast}`,
+      outlineOffset: '2px',
+    },
+  },
+});
+
 export const title = style({ overflowWrap: 'anywhere' });
 
 export const summary = style({

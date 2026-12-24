@@ -1,7 +1,7 @@
 /** 소모임 한 곳의 기본 정보와 주차별 인증 현황을 읽기 전용으로 표시합니다. */
 import { Suspense } from 'react';
 import { Text, VStack } from '@seed-design/react';
-import { CatchBoundary } from '@tanstack/react-router';
+import { CatchBoundary, Link } from '@tanstack/react-router';
 import {
   QueryErrorResetBoundary,
   useQueryErrorResetBoundary,
@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { read3Options, type AdminGatheringCertificationResponse } from '@yapp-plus/api/generated';
 import { Badge } from '@yapp-plus/ui';
-import { ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   formatMemberName,
   formatParticipationTarget,
@@ -30,10 +30,20 @@ type WeekSelection = {
 /** 소모임이 바뀌면 조회와 오류 경계를 초기화해 이전 소모임의 정보를 남기지 않습니다. */
 export function GatheringDetailPage({
   gatheringId,
+  listQuery,
   ...selection
-}: { gatheringId: string } & WeekSelection) {
+}: {
+  gatheringId: string;
+
+  /** 목록에서 들어온 검색어입니다. 돌아갈 때 같은 결과를 다시 보여 줍니다. */
+  listQuery?: string;
+} & WeekSelection) {
   return (
     <main className={styles.page}>
+      <Link to="/gatherings" search={{ q: listQuery }} className={styles.backLink}>
+        <ChevronLeft aria-hidden="true" size={16} />
+        소모임 목록
+      </Link>
       <QueryErrorResetBoundary key={gatheringId}>
         <CatchBoundary getResetKey={() => gatheringId} errorComponent={GatheringError}>
           <Suspense fallback={<output>소모임 정보를 불러오는 중입니다.</output>}>

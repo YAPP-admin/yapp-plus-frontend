@@ -7,16 +7,18 @@ import type {
   AdminGatheringListResponse,
   AdminGatheringRowResponse,
 } from '@yapp-plus/api/generated';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '~/mocks/server';
 import { createAdminQueryClient } from '~/query-client';
 import type { GatheringListSearch } from '../model/gathering-list-search';
 import { GatheringsPage } from './gatherings-page';
 
+const generation = vi.hoisted(() => ({ id: 29 }));
+
 vi.mock('~/features/admin-generation', () => ({
-  useAdminGeneration: () => ({ currentGeneration: { generationId: 29 } }),
+  useAdminGeneration: () => ({ currentGeneration: { generationId: generation.id } }),
 }));
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -28,7 +30,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 }));
 
 const ENDPOINT = `${apiBaseUrl}/api/admin/gatherings`;
-const OPERATING: GatheringListSearch = { tab: 'OPERATING' };
+const OPERATING: GatheringListSearch = { tab: 'OPERATING', q: '' };
 
 function row(id: number, change: Partial<AdminGatheringRowResponse> = {}) {
   return {
@@ -65,13 +67,21 @@ function list(
   });
 }
 
-function renderPage(search = OPERATING) {
-  render(
-    <QueryClientProvider client={createAdminQueryClient()}>
-      <GatheringsPage search={search} onTabChange={() => undefined} />
-    </QueryClientProvider>,
+function renderPage(initialSearch = OPERATING) {
+  const client = createAdminQueryClient();
+  const page = (search: GatheringListSearch) => (
+    <QueryClientProvider client={client}>
+      <GatheringsPage search={search} onTabChange={() => undefined} onSearch={() => undefined} />
+    </QueryClientProvider>
   );
+  const { rerender } = render(page(initialSearch));
+
+  return (search: GatheringListSearch) => rerender(page(search));
 }
+
+beforeEach(() => {
+  generation.id = 29;
+});
 
 it('서버 건수를 표시하고 다음 커서로 이어서 조회한다', async () => {
   const requests: string[] = [];
@@ -86,7 +96,7 @@ it('서버 건수를 표시하고 다음 커서로 이어서 조회한다', asyn
     }),
   );
   const user = userEvent.setup();
-  renderPage();
+  renderPage({ tab: 'OPERATING', q: ' 모임 ' });
 
   const first = await screen.findByRole('row', { name: /소모임 1/ });
   expect(within(first).getByText('탈퇴 사용자')).toBeVisible();
@@ -102,7 +112,7 @@ it('서버 건수를 표시하고 다음 커서로 이어서 조회한다', asyn
   expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument();
 
   const [initial, next] = requests.map((search) => Object.fromEntries(new URLSearchParams(search)));
-  expect(initial).toEqual({ generationId: '29', tab: 'OPERATING' });
+  expect(initial).toEqual({ generationId: '29', tab: 'OPERATING', query: '모임' });
   expect(next).toEqual({ ...initial, cursor: 'next' });
 });
 
@@ -123,9 +133,40 @@ it('현황을 조회할 수 있는 활동 중·종료 소모임만 상세로 연
   expect(screen.queryByRole('link', { name: '소모임 2' })).not.toBeInTheDocument();
 });
 
+it('검색 중에는 이전 목록을 유지하고 탭이나 기수가 바뀌면 바로 비운다', async () => {
+  server.use(
+    http.get(ENDPOINT, async ({ request }) => {
+      const { searchParams } = new URL(request.url);
+
+      if (searchParams.get('generationId') === '29' && searchParams.size === 2) {
+        return searchParams.get('tab') === 'OPERATING' ? list([row(1)]) : delay('infinite');
+      }
+
+      return delay('infinite');
+    }),
+  );
+  const show = renderPage();
+  expect(await screen.findByText('소모임 1')).toBeVisible();
+
+  show({ tab: 'OPERATING', q: '알고리즘' });
+  expect(screen.getByText('소모임 1')).toBeVisible();
+
+  show({ tab: 'ENDED', q: '' });
+  expect(screen.queryByText('소모임 1')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '종료 -' })).toBeVisible();
+
+  show(OPERATING);
+  expect(screen.getByText('소모임 1')).toBeVisible();
+  generation.id = 28;
+  show(OPERATING);
+  expect(screen.queryByText('소모임 1')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '운영 중 -' })).toBeVisible();
+});
+
 it.each<[GatheringListSearch, string]>([
   [OPERATING, '운영 중인 소모임이 없어요.'],
-  [{ tab: 'ENDED' }, '종료된 소모임이 없어요.'],
+  [{ tab: 'ENDED', q: '' }, '종료된 소모임이 없어요.'],
+  [{ tab: 'OPERATING', q: '없는 이름' }, '검색 결과가 없어요.'],
 ])('%j의 결과가 비면 "%s"로 안내한다', async (search, message) => {
   server.use(http.get(ENDPOINT, () => list([])));
   renderPage(search);
