@@ -26,17 +26,20 @@
 | `GET /api/admin/gatherings/{gatheringId}/certification-status`              | 200 `AdminGatheringCertificationResponse`       | [YAP-233](https://linear.app/yappplus/issue/YAP-233) 인증 현황      | 221 · ADM-01의 선택 기수와 Staff 접근 범위 확인           |
 | `GET /api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}` | 200 `AdminGatheringCertificationDetailResponse` | [YAP-234](https://linear.app/yappplus/issue/YAP-234) 주차 상세      | 233 · 현황과 동일한 접근 조건 확인                        |
 
-## 미배포 작업과 별도 갱신
+## 2026-12-24 추가 배포된 회원 작업
+
+- [YAP-239](https://linear.app/yappplus/issue/YAP-239) · `POST /api/gatherings/{gatheringId}/post-photo-uploads` · 201 `GatheringPhotoReservationResponse`
+- [YAP-240](https://linear.app/yappplus/issue/YAP-240) · `POST /api/gatherings/{gatheringId}/posts` · 201 `GatheringActivityPostDetailResponse`
+
+## 별도 갱신
 
 아래는 개발 서버의 해당 명세에서 확인되지 않은 기능이다. 백엔드 작업이 완료돼도 배포와 OpenAPI 제공을 확인하기 전에는 호출하지 않는다.
 
-| 담당                                                 | 소비 화면·결과        | 선행 및 확인 조건                                                                                                   |
-| ---------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| [YAP-235](https://linear.app/yappplus/issue/YAP-235) | 추가 계약 갱신        | 221 · 개발 배포 후 관리자 모임 목록·생성·멤버 추가 및 현황 대상 정보 확인. 함께 변경되는 홈·뒤풀이 계약도 별도 대조 |
-| [YAP-236](https://linear.app/yappplus/issue/YAP-236) | 관리자 목록·탭 집계   | 233, 235 · `GET /api/admin/gatherings` 제공, 기수와 대상 미설정 모임 집계 확인                                      |
-| [YAP-237](https://linear.app/yappplus/issue/YAP-237) | 관리자 모임 생성      | 236 · `POST /api/admin/gatherings` 제공, 최소 인원·모임장 예외·유예회원과 이미지 제공 방법 확인                     |
-| [YAP-238](https://linear.app/yappplus/issue/YAP-238) | 관리자 멤버 추가      | 236 · `PUT /api/admin/gatherings/{gatheringId}/members/{userId}` 제공, 회원 분류와 단계별 허용 조건 확인            |
-| [YAP-239](https://linear.app/yappplus/issue/YAP-239) | 신규 인증 사진 업로드 | 221 · 신규 등록 전용 예약 경로와 파일 조건 확인. 기존 글 수정용 예약을 재사용하지 않는다.                           |
-| [YAP-240](https://linear.app/yappplus/issue/YAP-240) | 회원 인증 글 등록     | 224, 239 · [신규 등록](https://linear.app/yappplus/issue/YAP-198) 배포 후 사진 수·주차·공개 범위를 확인한다.        |
+| 담당                                                 | 소비 화면·결과      | 선행 및 확인 조건                                                                                                   |
+| ---------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| [YAP-235](https://linear.app/yappplus/issue/YAP-235) | 추가 계약 갱신      | 221 · 개발 배포 후 관리자 모임 목록·생성·멤버 추가 및 현황 대상 정보 확인. 함께 변경되는 홈·뒤풀이 계약도 별도 대조 |
+| [YAP-236](https://linear.app/yappplus/issue/YAP-236) | 관리자 목록·탭 집계 | 233, 235 · `GET /api/admin/gatherings` 제공, 기수와 대상 미설정 모임 집계 확인                                      |
+| [YAP-237](https://linear.app/yappplus/issue/YAP-237) | 관리자 모임 생성    | 236 · `POST /api/admin/gatherings` 제공, 최소 인원·모임장 예외·유예회원과 이미지 제공 방법 확인                     |
+| [YAP-238](https://linear.app/yappplus/issue/YAP-238) | 관리자 멤버 추가    | 236 · `PUT /api/admin/gatherings/{gatheringId}/members/{userId}` 제공, 회원 분류와 단계별 허용 조건 확인            |
 
 번개 API와 운영 공개는 이 연동 범위에서 제외한다. 신규 글의 업로드·등록 주소를 클라이언트가 임의로 만들지 않는다.

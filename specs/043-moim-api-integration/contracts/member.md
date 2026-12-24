@@ -12,7 +12,7 @@
 [뒤풀이 접근 처리](../../../apps/web/src/pages/dining/model/dining-query.ts)를 참고해 실제 요청은 인증된 개발 앱의 `SIGNED_IN` 상태에서만 시작한다.
 일반 브라우저 테스트에는 명시적인 개발용 MSW를 사용한다. 인증 확인 중이거나 거부된 경우 조회 컴포넌트를 마운트하지 않는다.
 
-## 배포된 작업 13개
+## 배포된 회원 작업 15개
 
 메서드와 경로를 생성 함수 선택 기준으로 사용한다. 아래 경로는 앱의 base URL 기준이다.
 
@@ -31,6 +31,8 @@
 | W9   | DELETE /api/gatherings/{gatheringId}/posts/{postId}                      | 204 · 인증 삭제                                                         |
 | W10  | POST /api/gatherings/{gatheringId}/posts/{postId}/photo-uploads          | 201 GatheringPhotoReservationResponse · 수정용 사진 한 장 예약          |
 | W11  | PUT /api/gatherings/{gatheringId}/posts/{postId}                         | 204 · 인증 수정                                                         |
+| D5   | POST /api/gatherings/{gatheringId}/post-photo-uploads                    | 201 GatheringPhotoReservationResponse · 신규 사진 예약                  |
+| D6   | POST /api/gatherings/{gatheringId}/posts                                 | 201 GatheringActivityPostDetailResponse · 신규 글 등록                  |
 
 ## 쓰기 계약
 
@@ -39,7 +41,9 @@
 - **W9** 권한이 확인된 본인 글만 삭제 확인을 제공한다. 204 응답에는 JSON 파싱을 하지 않는다. 마지막 글을 삭제했는지 화면에서 판정하지 않는다.
 - **W10** `GatheringPhotoReservationRequest`는 JPEG·PNG의 contentType, sizeBytes(1~10,485,760), 파일 SHA-256의 표준 Base64인 checksumSha256을 보낸다. 업로드 주소와 헤더를 검증한 뒤 앱 인증 훅이 없는 별도 Ky 요청으로 원본 파일을 PUT한다. 서명된 헤더를 지키고 자동 재전송하지 않는다. uploadExpiresAt과 reservationExpiresAt을 구분한다.
 - **W11** `GatheringPostEditRequest`에 weekNumber, body, photoReferences를 모두 포함한다. 기존 주차를 기본 선택하고 활동 첫 페이지의 `weeks`에서 현재·지난 주차로 변경할 수 있다. 완료한 주차도 포함한다. 본문을 지우면 null로 보낸다. 본문은 확장 자소 클러스터 기준 최대 500자, 사진은 1~10장이다. 미완료 업로드가 있으면 저장하지 않는다.
-- **D5·D6** 등록과 신규 사진 전송은 별도 계약 대기다. W10은 postId가 필요하다. D5가 완료되기 전에는 실제 등록 제출을 열지 않는다.
+- **D5** W10과 파일 조건 및 전송 절차를 공유한다. 신규 예약에는 모임 ID만 전달한다. 작성 세션에서 성공분을 보존하고 실패하거나 만료된 파일만 다시 전송한다.
+- **D6** 보호 경로 `/gatherings/:gatheringId/posts/new`에서 활동 첫 페이지를 다시 읽는다. `canWrite`가 참이면 최대 주차를 기본으로 하고 완료된 주차도 포함한다. 공개 확인 후 사진을 전송하고 W11과 같은 요청 스키마에 신규 참조만 담아 등록한다.
+- 등록 결과가 불명확하면 초안을 보존하고 목록을 재조회한다. 같은 주차에 여러 글이 가능하므로 주차나 본문 일치로 성공을 추정하거나 자동 재제출하지 않는다.
 
 ## 실패 처리
 
