@@ -295,19 +295,35 @@ describe('관리자 라우팅', () => {
     }
   });
 
-  it('개발 환경에서는 활성 메뉴 없이 소모임 상세를 연다', async () => {
-    await renderRoute('/gatherings/1');
+  it('메뉴에서 소모임 목록을 거쳐 상세를 연다', async () => {
+    const user = userEvent.setup();
+    await renderRoute('/sessions');
 
-    expect(await screen.findByRole('heading', { name: 'iOS 아키텍처 소모임' })).toBeVisible();
+    await user.click(await screen.findByRole('link', { name: '소모임' }));
+    await user.click(await screen.findByRole('link', { name: 'iOS 아키텍처 소모임' }));
     expect(
-      within(screen.getByRole('navigation', { name: '현재 위치' })).getByText('소모임 상세'),
+      await screen.findByRole('heading', { name: 'iOS 아키텍처 소모임', level: 1 }),
     ).toBeVisible();
-    expect(
-      within(screen.getByRole('navigation', { name: '현재 위치' })).getByText('커뮤니티'),
-    ).toBeVisible();
+    const location = within(screen.getByRole('navigation', { name: '현재 위치' }));
+    expect(location.getByText('커뮤니티')).toBeVisible();
+    expect(location.getByText('소모임 상세')).toBeVisible();
     const menu = screen.getByRole('navigation', { name: '주요 메뉴' });
-    expect(menu.querySelectorAll('[aria-current]')).toHaveLength(0);
-    expect(within(menu).queryByText(/소모임/)).not.toBeInTheDocument();
+    const activeLinks = [...menu.querySelectorAll('[aria-current]')];
+    expect(activeLinks).toHaveLength(1);
+    expect(activeLinks[0]).toHaveTextContent('소모임');
+  });
+
+  it('소모임 탭을 URL에 남기고 뒤로가기로 이전 탭을 복원한다', async () => {
+    const user = userEvent.setup();
+    const router = await renderRoute('/gatherings?tab=UNKNOWN');
+
+    await user.click(await screen.findByRole('button', { name: '종료 1' }));
+    expect(await screen.findByText('디자인 시스템 읽기 모임')).toBeVisible();
+    expect(router.state.location.search).toEqual({ tab: 'ENDED' });
+
+    act(() => router.history.back());
+    expect(await screen.findByText('iOS 아키텍처 소모임')).toBeVisible();
+    expect(screen.queryByText('디자인 시스템 읽기 모임')).not.toBeInTheDocument();
   });
 
   it('소모임 주차 패널을 URL로 열고 뒤로가기로 닫으며 다른 주차의 글을 섞지 않는다', async () => {
@@ -341,21 +357,44 @@ describe('관리자 라우팅', () => {
     },
   );
 
-  it('운영 환경에서는 소모임 상세 주소로 직접 들어와도 404를 표시하고 조회하지 않는다', async () => {
-    vi.stubEnv('DEV', false);
-    const onRequest = vi.fn<() => void>();
-    server.use(
-      http.get(`${apiBaseUrl}/api/admin/gatherings/:gatheringId/certification-status`, () => {
-        onRequest();
+  it.each(['/gatherings', '/gatherings/1'])(
+    '운영 환경에서는 %s 주소로 직접 들어와도 404를 표시하고 조회하지 않는다',
+    async (path) => {
+      vi.stubEnv('DEV', false);
+      const onRequest = vi.fn<() => void>();
+      server.use(
+        http.get(`${apiBaseUrl}/api/admin/gatherings*`, () => {
+          onRequest();
 
-        return new HttpResponse(null, { status: 503 });
-      }),
-    );
+          return new HttpResponse(null, { status: 503 });
+        }),
+        http.get(`${apiBaseUrl}/api/admin/gatherings/:gatheringId/certification-status`, () => {
+          onRequest();
+
+          return new HttpResponse(null, { status: 503 });
+        }),
+      );
+
+      try {
+        await renderRoute(path);
+        expect(
+          await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' }),
+        ).toBeVisible();
+        expect(onRequest).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
+  it('운영 환경에서는 소모임 메뉴를 숨긴다', async () => {
+    vi.stubEnv('DEV', false);
 
     try {
-      await renderRoute('/gatherings/1');
-      expect(await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeVisible();
-      expect(onRequest).not.toHaveBeenCalled();
+      await renderRoute('/sessions');
+      const menu = within(await waitForAdminWorkspace());
+      expect(menu.getByRole('link', { name: '세션 관리' })).toBeVisible();
+      expect(menu.queryByText(/소모임|커뮤니티/)).not.toBeInTheDocument();
     } finally {
       vi.unstubAllEnvs();
     }

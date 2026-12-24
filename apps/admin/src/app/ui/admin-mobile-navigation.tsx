@@ -11,7 +11,7 @@ export function AdminMobileNavigation({
   memberSearch,
   teamMapping,
 }: {
-  menu: keyof typeof navigationItems | null;
+  menu: keyof typeof navigationItems;
   memberSearch?: MemberSearch;
   teamMapping?: boolean;
 }) {

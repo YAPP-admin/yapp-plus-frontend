@@ -646,6 +646,24 @@ export function createApiMockHandlers(
           generatedFaker.fakeFindCandidatesResponse200,
           schemas.zFindCandidatesResponse,
         ),
+        list3: ({ request }) => {
+          const { searchParams } = new URL(request.url);
+          const items = fixtures.adminGatherings.filter(({ title }) =>
+            title.includes(searchParams.get('query') ?? ''),
+          );
+          const ended = items.filter(({ status }) => status === 'ENDED');
+          const operating = items.filter(({ status }) => status !== 'ENDED');
+          return response(
+            {
+              items: searchParams.get('tab') === 'ENDED' ? ended : operating,
+              operatingCount: operating.length,
+              endedCount: ended.length,
+              nextCursor: null,
+            },
+            schemas.zAdminGatheringListResponse,
+            200,
+          );
+        },
         read3: fixedResponse(
           fixtures.adminGatheringCertification,
           schemas.zAdminGatheringCertificationResponse,
