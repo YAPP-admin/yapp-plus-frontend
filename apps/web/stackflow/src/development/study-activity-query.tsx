@@ -15,7 +15,7 @@ import {
   type GatheringActivityResponse,
 } from '@yapp-plus/api/generated';
 import { ActionButton, ResultSection, Text } from '@yapp-plus/ui';
-import { Suspense } from 'react';
+import { Suspense, useRef } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { useNativeAuthSession } from '@/features/auth';
 import {
@@ -32,6 +32,8 @@ import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 
 type Props = { gatheringId: string; onBack: () => void };
 
+const PREVIEW_VALIDITY_MS = 5 * 60 * 1000;
+
 /** 인증된 상세의 활동 탭이 처음 마운트될 때 조회하고, 오류 복구는 탭 안에서 처리합니다. */
 export function StudyActivityQuery({ gatheringId, onBack }: Props) {
   return (
@@ -40,7 +42,7 @@ export function StudyActivityQuery({ gatheringId, onBack }: Props) {
       fallbackRender={renderActivityError.bind(null, onBack)}
     >
       <Suspense fallback={<StudyActivityLoading />}>
-        <StudyActivityContent gatheringId={gatheringId} />
+        <StudyActivityContent key={gatheringId} gatheringId={gatheringId} />
       </Suspense>
     </LocalErrorBoundary>
   );
@@ -118,6 +120,7 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
   const deletion = useStudyCertDelete(gatheringId);
   const options = studyActivityOptions(gatheringId, apiOptions);
   const query = useSuspenseInfiniteQuery(options);
+  const nextPreviewRefreshRef = useRef(0);
   useThrowQueryError(query);
   const { error } = query;
 
@@ -136,12 +139,23 @@ function StudyActivityContent({ gatheringId }: Pick<Props, 'gatheringId'>) {
   function loadMore() {
     void query.fetchNextPage({ cancelRefetch: false });
   }
+  function refreshPreviews() {
+    // 한 번 갱신하면 모든 글의 서명 주소가 함께 바뀌므로 같은 유효기간의 실패를 묶습니다.
+    const now = Date.now();
+
+    if (!active || now < nextPreviewRefreshRef.current) {
+      return;
+    }
+    nextPreviewRefreshRef.current = now + PREVIEW_VALIDITY_MS;
+    void query.refetch({ cancelRefetch: false });
+  }
   const loadMoreRef = useLoadMoreObserver(
     query.hasNextPage && !query.isFetching && !query.isFetchNextPageError,
     loadMore,
   );
   const activity = (
     <StudyActivity
+      onPreviewError={refreshPreviews}
       onEditPost={
         active ? (postId) => flow.push('StudyCertEdit', { gatheringId, postId }) : undefined
       }

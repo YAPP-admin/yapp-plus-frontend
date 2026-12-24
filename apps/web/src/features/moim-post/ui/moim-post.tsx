@@ -14,7 +14,7 @@ export type MoimPostData = {
   body: string;
   photos: readonly { src: string; alt: string }[];
 
-  /** 미리보기 이미지가 없을 때 목록에 표시할 전체 사진 수입니다. */
+  /** 목록에 전달된 미리보기 수와 구분되는 원본 사진의 전체 개수입니다. */
   photoCount?: number;
   likeCount: number;
   commentCount: number;
@@ -31,7 +31,10 @@ export type MoimPostProps = {
   post: MoimPostData;
   onSelectPhoto?: (selection: { postId: string; index: number }) => void;
 
-  /** 상세 사진을 불러오지 못했을 때 상위에 알립니다. */
+  /** 목록에서 화면 밖 사진의 다운로드를 미룹니다. */
+  lazyPreview?: boolean;
+
+  /** 미리보기 또는 상세 사진을 불러오지 못했을 때 상위에 알립니다. */
   onPhotoError?: (index: number) => void;
 
   /** 다시 받은 사진의 로드 성공을 상위에 알립니다. */
@@ -49,6 +52,7 @@ export function MoimPost({
   variant,
   onOpenPost,
   onSelectPhoto,
+  lazyPreview,
   onPhotoError,
   onPhotoLoad,
   reactions,
@@ -105,20 +109,16 @@ export function MoimPost({
           <div className={styles.control}>{management}</div>
         )}
       </HStack>
-      {photos.length > 0 && (
+      {(photos.length > 0 || (!detail && (post.photoCount ?? 0) > 0)) && (
         <PostPhotos
           key={post.id}
           post={post}
           variant={variant}
+          lazyPreview={lazyPreview}
           onSelectPhoto={onSelectPhoto}
           onPhotoError={onPhotoError}
           onPhotoLoad={onPhotoLoad}
         />
-      )}
-      {photos.length === 0 && !detail && (post.photoCount ?? 0) > 0 && (
-        <Text as="p" textStyle="t3Regular" color="fg.neutralSubtle">
-          사진 {post.photoCount}장
-        </Text>
       )}
       {body && (
         <Text as="p" textStyle={detail ? 't5Regular' : 't4Regular'} className={styles.body}>

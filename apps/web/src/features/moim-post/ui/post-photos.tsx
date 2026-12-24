@@ -11,31 +11,56 @@ import * as styles from './moim-post.css';
 export function PostPhotos({
   post,
   variant,
+  lazyPreview,
   onSelectPhoto,
   onPhotoError,
   onPhotoLoad,
-}: Pick<MoimPostProps, 'post' | 'variant' | 'onSelectPhoto' | 'onPhotoError' | 'onPhotoLoad'>) {
+}: Pick<
+  MoimPostProps,
+  'post' | 'variant' | 'lazyPreview' | 'onSelectPhoto' | 'onPhotoError' | 'onPhotoLoad'
+>) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [position, setPosition] = useState(0);
+  const [failedPreview, setFailedPreview] = useState<string>();
   const count = post.photos.length;
 
   if (variant === 'list') {
+    const total = post.photoCount ?? count;
+    const previews = post.photos.slice(0, 2);
+
+    if (previews.length < Math.min(total, 2) || previews.some(({ src }) => src === failedPreview)) {
+      return (
+        <Text as="p" textStyle="t3Regular" color="fg.neutralSubtle">
+          사진 {total}장
+        </Text>
+      );
+    }
+
     return (
       <Grid
-        columns={count > 2 ? 'minmax(0, 1fr) 118px' : count}
-        rows={count > 2 ? 2 : 1}
+        columns={total > 2 ? 'minmax(0, 1fr) 118px' : count}
+        rows={total > 2 ? 2 : 1}
         gap="x1"
         height="200px"
       >
-        {post.photos.slice(0, 2).map(({ src, alt }, index) => (
+        {previews.map(({ src, alt }, index) => (
           <Box className={styles.photo} key={index} gridRow={index === 0 ? '1 / -1' : undefined}>
-            <img src={src} alt={alt} className={styles.image} />
+            <img
+              src={src}
+              alt={alt}
+              className={styles.image}
+              loading={lazyPreview ? 'lazy' : undefined}
+              onError={() => {
+                setFailedPreview(src);
+                onPhotoError?.(index);
+              }}
+            />
           </Box>
         ))}
-        {count > 2 && (
+        {total > 2 && (
           <Box className={styles.photo}>
             <Text textStyle="t5Bold" className={styles.more}>
-              +{count - 2}
+              +{total - 2}
             </Text>
           </Box>
         )}

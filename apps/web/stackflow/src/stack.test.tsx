@@ -2514,6 +2514,7 @@ function certification(id: number, week: number, authorName: string | null, body
     createdAt: '2026-12-20T15:30:00Z',
     body,
     photoPreviewReferences: ['photo/4', 'photo/5', 'photo/6'],
+    photoPreviewUrls: [4, 5, 6].map((number) => `https://images.example.com/${id}/${number}.jpg`),
     photoCount: 5,
     likeCount: 2,
     commentCount: 1,
@@ -2662,9 +2663,14 @@ it('활동 순서와 첫 페이지 요약을 보존하고 재조회 후 완료 �
     { name: '탈퇴 사용자님의 활동 인증' },
     { timeout: 10000 },
   );
-  expect(within(post).getByText('사진 5장')).toBeVisible();
+  expect(
+    within(post)
+      .getAllByAltText(/활동 인증 사진/)
+      .map((image) => image.getAttribute('src')),
+  ).toEqual(first.photoPreviewUrls.slice(0, 2));
+  expect(within(post).getByText('+3')).toBeVisible();
   expect(within(post).getByText('12.21 (월) 00:30')).toBeVisible();
-  expect(within(post).getAllByRole('paragraph')).toHaveLength(1);
+  expect(within(post).queryByRole('paragraph')).toBeNull();
   expect(post.querySelector('[src^="photo/"]')).toBeNull();
   expect(within(post).getByRole('button', { name: /상세 보기/ })).toBeEnabled();
   await user.click(screen.getByRole('button', { name: '활동 인증 더 보기' }));
@@ -2697,6 +2703,63 @@ it('활동 순서와 첫 페이지 요약을 보존하고 재조회 후 완료 �
   );
   expect(await screen.findByText('활동 기록을 볼 권한이 없어요')).toBeVisible();
   expect(screen.queryByText('이전 주 기록')).toBeNull();
+}, 15000);
+
+it('여러 글의 미리보기 실패를 한 번에 갱신하고 재실패한 글만 사진 수로 대체한다', async () => {
+  const response = holdResponse();
+  const readDetail = vi.fn<() => Response>(() => new HttpResponse(null, { status: 404 }));
+  let count = 0;
+  server.use(
+    http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
+    http.get(`${apiBaseUrl}/api/gatherings/7/posts/:postId`, readDetail),
+    http.get(activityUrl, async () => {
+      count += 1;
+      const version = count;
+
+      if (version === 2) {
+        await response.ready;
+      }
+
+      return HttpResponse.json({
+        ...fakeGatheringActivityResponse(),
+        weeks: [{ week: 1, completed: true }],
+        canWrite: false,
+        items: [1, 2].map((id) => ({
+          ...certification(id, 1, `작성자${id}`, '인증 본문'),
+          photoPreviewUrls: [1, 2, 3].map(
+            (index) => `https://images.example.com/${version}/${id}/${index}.jpg`,
+          ),
+        })),
+        nextCursor: null,
+      });
+    }),
+  );
+  window.history.replaceState({}, '', '/gatherings/7?tab=activity');
+  const { queryClient } = renderStack({ native: true, reducedMotion: true });
+  const first = within(
+    await screen.findByRole('article', { name: '작성자1님의 활동 인증' }, { timeout: 10000 }),
+  );
+  const second = within(screen.getByRole('article', { name: '작성자2님의 활동 인증' }));
+
+  // JSDOM은 실제 이미지 요청을 실행하지 않으므로 브라우저 로드 오류를 직접 전달합니다.
+  try {
+    fireEvent.error(first.getByAltText('활동 인증 사진 1'));
+    fireEvent.error(second.getByAltText('활동 인증 사진 2'));
+    await waitFor(() => expect(count).toBe(2));
+  } finally {
+    response.release();
+  }
+  expect(await first.findByAltText('활동 인증 사진 1')).toHaveAttribute(
+    'src',
+    'https://images.example.com/2/1/1.jpg',
+  );
+  fireEvent.error(first.getByAltText('활동 인증 사진 1'));
+  expect(first.getByText('사진 5장')).toBeVisible();
+  expect(first.getByRole('button', { name: /상세 보기/ })).toBeEnabled();
+  expect(second.getByText('+3')).toBeVisible();
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(count).toBe(2);
+  expect(readDetail).not.toHaveBeenCalled();
 }, 15000);
 
 it('활동 시작 전에는 안내를 표시하고 참여자 탭은 유지한다', async () => {

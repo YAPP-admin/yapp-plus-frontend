@@ -58,6 +58,9 @@ export type StudyActivityProps = {
   onCreateCertification?: (target: { studyId: string; weekId: string }) => void;
   onOpenPost?: (postId: string) => void;
 
+  /** 미리보기 로드 실패 시 목록에서 새 읽기 주소를 받습니다. */
+  onPreviewError?: () => void;
+
   /** 추가 조회 상태와 조작을 게시물 목록 뒤에 표시합니다. */
   pagination?: ReactNode;
 
@@ -77,6 +80,7 @@ export function StudyActivity({
   weeks,
   posts,
   onOpenPost,
+  onPreviewError,
   onDeletePost,
   deletingPostId,
   onEditPost,
@@ -160,6 +164,8 @@ export function StudyActivity({
                 key={post.id}
                 post={post}
                 variant="list"
+                lazyPreview={post !== posts[0] && post !== posts[1]}
+                onPhotoError={onPreviewError}
                 onOpenPost={onOpenPost}
                 management={
                   <StudyCertManagement
