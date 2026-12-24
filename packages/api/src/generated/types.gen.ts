@@ -80,6 +80,8 @@ export type ErrorResponse = {
     | 'GATHERING_PARTICIPANT_INELIGIBLE'
     | 'GATHERING_POST_NOT_FOUND'
     | 'GATHERING_PHOTO_UNAVAILABLE'
+    | 'GATHERING_POST_CREATE_CLOSED'
+    | 'GATHERING_POST_CREATE_FORBIDDEN'
     | 'GATHERING_POST_EDIT_CLOSED'
     | 'GATHERING_POST_EDIT_FORBIDDEN'
     | 'GATHERING_POST_FUTURE_WEEK'
@@ -188,9 +190,9 @@ export type GatheringPostEditRequest = {
    */
   weekNumber: number;
   /**
-   * 최종 본문. 확장 자소 클러스터 기준 500자 이하. null 또는 생략하면 본문을 지운다.
+   * 확장 자소 클러스터 기준 500자 이하. null 또는 생략하면 본문 없이 저장한다.
    */
-  body: string | null;
+  body?: string | null;
   /**
    * 최종 사진 순서. 첫 참조가 대표 사진이다.
    */
@@ -567,6 +569,39 @@ export type TeamPhotoUploadUrl = {
   expiresAt: string;
 };
 
+export type GatheringActivityPostDetailResponse = {
+  id: number;
+  week: number;
+  createdAt: string;
+  /**
+   * 탈퇴 작성자의 ID는 null
+   */
+  authorId: number | null;
+  /**
+   * 탈퇴 작성자는 '탈퇴 사용자'
+   */
+  authorName: string;
+  /**
+   * null이면 앱에서 기본 프로필 이미지를 표시
+   */
+  authorProfileImageUrl: string | null;
+  /**
+   * 본문을 생략하면 null
+   */
+  body: string | null;
+  /**
+   * 등록 순서대로 제공되는 5분 유효 사진 읽기 URL
+   */
+  photoUrls: Array<string>;
+  /**
+   * 사진 URL과 같은 순서의 수정 요청용 참조
+   */
+  photoReferences: Array<string>;
+  likeCount: number;
+  commentCount: number;
+  likedByMe: boolean;
+};
+
 export type GatheringPhotoReservationRequest = {
   contentType: 'image/jpeg' | 'image/png';
   sizeBytes: number;
@@ -578,7 +613,7 @@ export type GatheringPhotoReservationRequest = {
 
 export type GatheringPhotoReservationResponse = {
   /**
-   * 수정 요청에 사용하는 사진 참조
+   * 작성 또는 수정 요청에 사용하는 사진 참조
    */
   reference: string;
   /**
@@ -1671,7 +1706,7 @@ export type GatheringCardResponse = {
   title: string;
   subtitle: string;
   /**
-   * 대표 이미지 참조
+   * 별도 인증 헤더 없이 표시하는 절대 HTTPS URL. 저장 키의 서명 URL은 최대 5분 유효하며 API 재조회로 갱신한다. 변환할 수 없으면 빈 문자열을 반환하며 앱은 기본 이미지를 표시한다.
    */
   thumbnailReference: string;
   recruitmentStatus: 'RECRUITING' | 'CLOSED';
@@ -1700,39 +1735,6 @@ export type GatheringListResponse = {
   nextCursor: string | null;
 };
 
-export type GatheringActivityPostDetailResponse = {
-  id: number;
-  week: number;
-  createdAt: string;
-  /**
-   * 탈퇴 작성자의 ID는 null
-   */
-  authorId: number | null;
-  /**
-   * 탈퇴 작성자는 '탈퇴 사용자'
-   */
-  authorName: string;
-  /**
-   * null이면 앱에서 기본 프로필 이미지를 표시
-   */
-  authorProfileImageUrl: string | null;
-  /**
-   * 본문을 생략하면 null
-   */
-  body: string | null;
-  /**
-   * 등록 순서대로 제공되는 5분 유효 사진 읽기 URL
-   */
-  photoUrls: Array<string>;
-  /**
-   * 사진 URL과 같은 순서의 수정 요청용 참조
-   */
-  photoReferences: Array<string>;
-  likeCount: number;
-  commentCount: number;
-  likedByMe: boolean;
-};
-
 export type GatheringCommentPageResponse = {
   /**
    * 최초 작성 시각·댓글 ID 내림차순, 최대 20건
@@ -1758,6 +1760,9 @@ export type GatheringParticipantsResponse = {
   id: number;
   title: string;
   subtitle: string;
+  /**
+   * 별도 인증 헤더 없이 표시하는 절대 HTTPS URL. 저장 키의 서명 URL은 최대 5분 유효하며 API 재조회로 갱신한다. 변환할 수 없으면 빈 문자열을 반환하며 앱은 기본 이미지를 표시한다.
+   */
   thumbnailReference: string;
   /**
    * 목록에 표시되는 현재 인원
@@ -1793,6 +1798,10 @@ export type GatheringActivityPostResponse = {
    * 등록 순서대로 앞의 최대 3장에 대한 사진 참조
    */
   photoPreviewReferences: Array<string>;
+  /**
+   * 사진 참조와 같은 등록 순서의 5분 유효 사진 읽기 URL. 조회할 때마다 발급한다.
+   */
+  photoPreviewUrls: Array<string>;
   /**
    * 등록한 사진 전체 개수
    */
@@ -3997,6 +4006,57 @@ export type PresignResponses = {
 
 export type PresignResponse = PresignResponses[keyof PresignResponses];
 
+export type CreateData = {
+  body: GatheringPostEditRequest;
+  path: {
+    gatheringId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/posts';
+};
+
+export type CreateErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST 또는 INVALID_GATHERING_PHOTO_UPLOAD
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED 또는 GATHERING_POST_CREATE_FORBIDDEN; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_POST_CREATE_CLOSED 또는 GATHERING_POST_FUTURE_WEEK
+   */
+  409: ErrorResponse;
+  /**
+   * 지원하지 않는 요청 Content-Type
+   */
+  415: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE, MEMBER_APPROVAL_CHECK_UNAVAILABLE 또는 GATHERING_PHOTO_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type CreateError = CreateErrors[keyof CreateErrors];
+
+export type CreateResponses = {
+  /**
+   * 작성 완료
+   */
+  201: GatheringActivityPostDetailResponse;
+};
+
+export type CreateResponse = CreateResponses[keyof CreateResponses];
+
 export type ReservePhotoData = {
   body: GatheringPhotoReservationRequest;
   path: {
@@ -4104,7 +4164,7 @@ export type ReadResponses = {
 
 export type ReadResponse = ReadResponses[keyof ReadResponses];
 
-export type CreateData = {
+export type Create1Data = {
   body: GatheringCommentCreateRequest;
   path: {
     /**
@@ -4120,7 +4180,7 @@ export type CreateData = {
   url: '/api/gatherings/{gatheringId}/posts/{postId}/comments';
 };
 
-export type CreateErrors = {
+export type Create1Errors = {
   /**
    * INVALID_GATHERING_REQUEST
    */
@@ -4151,16 +4211,69 @@ export type CreateErrors = {
   503: ErrorResponse;
 };
 
-export type CreateError = CreateErrors[keyof CreateErrors];
+export type Create1Error = Create1Errors[keyof Create1Errors];
 
-export type CreateResponses = {
+export type Create1Responses = {
   /**
    * 작성 성공
    */
   201: GatheringCommentCreateResponse;
 };
 
-export type CreateResponse = CreateResponses[keyof CreateResponses];
+export type Create1Response = Create1Responses[keyof Create1Responses];
+
+export type ReserveCreationPhotoData = {
+  body: GatheringPhotoReservationRequest;
+  path: {
+    gatheringId: string;
+  };
+  query?: never;
+  url: '/api/gatherings/{gatheringId}/post-photo-uploads';
+};
+
+export type ReserveCreationPhotoErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * MEMBER_APPROVAL_REQUIRED 또는 GATHERING_POST_CREATE_FORBIDDEN; MEMBER_APPROVAL_REQUIRED
+   */
+  403: ErrorResponse;
+  /**
+   * GATHERING_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GATHERING_POST_CREATE_CLOSED
+   */
+  409: ErrorResponse;
+  /**
+   * 지원하지 않는 요청 Content-Type
+   */
+  415: ErrorResponse;
+  /**
+   * GATHERING_UNAVAILABLE, MEMBER_APPROVAL_CHECK_UNAVAILABLE 또는 GATHERING_PHOTO_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type ReserveCreationPhotoError =
+  ReserveCreationPhotoErrors[keyof ReserveCreationPhotoErrors];
+
+export type ReserveCreationPhotoResponses = {
+  /**
+   * 예약 완료
+   */
+  201: GatheringPhotoReservationResponse;
+};
+
+export type ReserveCreationPhotoResponse =
+  ReserveCreationPhotoResponses[keyof ReserveCreationPhotoResponses];
 
 export type RenewData = {
   /**
@@ -4546,7 +4659,7 @@ export type ListResponses = {
 
 export type ListResponse = ListResponses[keyof ListResponses];
 
-export type Create1Data = {
+export type Create2Data = {
   body: SettlementWriteRequest;
   path: {
     afterpartyId: number;
@@ -4555,7 +4668,7 @@ export type Create1Data = {
   url: '/api/afterparties/{afterpartyId}/settlements';
 };
 
-export type Create1Errors = {
+export type Create2Errors = {
   /**
    * INVALID_SETTLEMENT_REQUEST
    */
@@ -4582,16 +4695,16 @@ export type Create1Errors = {
   503: ErrorResponse;
 };
 
-export type Create1Error = Create1Errors[keyof Create1Errors];
+export type Create2Error = Create2Errors[keyof Create2Errors];
 
-export type Create1Responses = {
+export type Create2Responses = {
   /**
    * 생성
    */
   201: SettlementDetailResponse;
 };
 
-export type Create1Response = Create1Responses[keyof Create1Responses];
+export type Create2Response = Create2Responses[keyof Create2Responses];
 
 export type Presign1Data = {
   body: SettlementPresignRequest;
@@ -4678,7 +4791,7 @@ export type HistoryResponses = {
 
 export type HistoryResponse = HistoryResponses[keyof HistoryResponses];
 
-export type Create2Data = {
+export type Create3Data = {
   body: CreateNotificationRequest;
   headers: {
     'Idempotency-Key': string;
@@ -4688,7 +4801,7 @@ export type Create2Data = {
   url: '/api/admin/notifications';
 };
 
-export type Create2Errors = {
+export type Create3Errors = {
   /**
    * INVALID_NOTIFICATION_REQUEST
    */
@@ -4707,16 +4820,16 @@ export type Create2Errors = {
   503: ErrorResponse;
 };
 
-export type Create2Error = Create2Errors[keyof Create2Errors];
+export type Create3Error = Create3Errors[keyof Create3Errors];
 
-export type Create2Responses = {
+export type Create3Responses = {
   /**
    * Accepted
    */
   202: CreatedNotificationResponse;
 };
 
-export type Create2Response = Create2Responses[keyof Create2Responses];
+export type Create3Response = Create3Responses[keyof Create3Responses];
 
 export type CancelData = {
   body?: never;
@@ -4870,7 +4983,7 @@ export type FindAllResponses = {
 
 export type FindAllResponse = FindAllResponses[keyof FindAllResponses];
 
-export type Create3Data = {
+export type Create4Data = {
   body: CreateTeamRequest;
   path: {
     generationId: number;
@@ -4879,7 +4992,7 @@ export type Create3Data = {
   url: '/api/admin/generations/{generationId}/teams';
 };
 
-export type Create3Errors = {
+export type Create4Errors = {
   /**
    * INVALID_TEAM_REQUEST
    */
@@ -4898,16 +5011,16 @@ export type Create3Errors = {
   409: ErrorResponse;
 };
 
-export type Create3Error = Create3Errors[keyof Create3Errors];
+export type Create4Error = Create4Errors[keyof Create4Errors];
 
-export type Create3Responses = {
+export type Create4Responses = {
   /**
    * 생성 성공
    */
   201: TeamResponse;
 };
 
-export type Create3Response = Create3Responses[keyof Create3Responses];
+export type Create4Response = Create4Responses[keyof Create4Responses];
 
 export type Find2Data = {
   body?: never;
@@ -4949,7 +5062,7 @@ export type Find2Responses = {
 
 export type Find2Response = Find2Responses[keyof Find2Responses];
 
-export type Create4Data = {
+export type Create5Data = {
   body: CreateSessionRequest;
   path: {
     generationId: number;
@@ -4958,7 +5071,7 @@ export type Create4Data = {
   url: '/api/admin/generations/{generationId}/sessions';
 };
 
-export type Create4Errors = {
+export type Create5Errors = {
   /**
    * INVALID_SESSION_REQUEST
    */
@@ -4977,16 +5090,16 @@ export type Create4Errors = {
   409: ErrorResponse;
 };
 
-export type Create4Error = Create4Errors[keyof Create4Errors];
+export type Create5Error = Create5Errors[keyof Create5Errors];
 
-export type Create4Responses = {
+export type Create5Responses = {
   /**
    * 등록 성공
    */
   201: CreateSessionResponse;
 };
 
-export type Create4Response = Create4Responses[keyof Create4Responses];
+export type Create5Response = Create5Responses[keyof Create5Responses];
 
 export type DecideData = {
   body: DecideTeamPhotoRequest;
@@ -5298,7 +5411,7 @@ export type List1Responses = {
 
 export type List1Response = List1Responses[keyof List1Responses];
 
-export type Create5Data = {
+export type Create6Data = {
   body: CreateAdminPostRequest;
   headers: {
     'Idempotency-Key': string;
@@ -5310,7 +5423,7 @@ export type Create5Data = {
   url: '/api/admin/generations/{generationId}/posts';
 };
 
-export type Create5Errors = {
+export type Create6Errors = {
   /**
    * INVALID_POST_REQUEST|EMPTY_POST_AUDIENCE|INVALID_POST_IMAGE
    */
@@ -5333,16 +5446,16 @@ export type Create5Errors = {
   503: ErrorResponse;
 };
 
-export type Create5Error = Create5Errors[keyof Create5Errors];
+export type Create6Error = Create6Errors[keyof Create6Errors];
 
-export type Create5Responses = {
+export type Create6Responses = {
   /**
    * Created
    */
   201: CreatedPostResponse;
 };
 
-export type Create5Response = Create5Responses[keyof Create5Responses];
+export type Create6Response = Create6Responses[keyof Create6Responses];
 
 export type Presign2Data = {
   body: PresignPostImageRequest;
@@ -5425,7 +5538,7 @@ export type List2Responses = {
 
 export type List2Response = List2Responses[keyof List2Responses];
 
-export type Create6Data = {
+export type Create7Data = {
   body: AfterpartyCreateRequest;
   path: {
     generationId: number;
@@ -5434,7 +5547,7 @@ export type Create6Data = {
   url: '/api/admin/generations/{generationId}/afterparties';
 };
 
-export type Create6Errors = {
+export type Create7Errors = {
   /**
    * INVALID_AFTERPARTY_REQUEST
    */
@@ -5453,16 +5566,16 @@ export type Create6Errors = {
   503: ErrorResponse;
 };
 
-export type Create6Error = Create6Errors[keyof Create6Errors];
+export type Create7Error = Create7Errors[keyof Create7Errors];
 
-export type Create6Responses = {
+export type Create7Responses = {
   /**
    * 생성 성공
    */
   201: AdminAfterpartyResponse;
 };
 
-export type Create6Response = Create6Responses[keyof Create6Responses];
+export type Create7Response = Create7Responses[keyof Create7Responses];
 
 export type List3Data = {
   body?: never;
@@ -5514,14 +5627,14 @@ export type List3Responses = {
 
 export type List3Response = List3Responses[keyof List3Responses];
 
-export type Create7Data = {
+export type Create8Data = {
   body: AdminGatheringCreateRequest;
   path?: never;
   query?: never;
   url: '/api/admin/gatherings';
 };
 
-export type Create7Errors = {
+export type Create8Errors = {
   /**
    * INVALID_GATHERING_REQUEST
    */
@@ -5540,16 +5653,16 @@ export type Create7Errors = {
   503: ErrorResponse;
 };
 
-export type Create7Error = Create7Errors[keyof Create7Errors];
+export type Create8Error = Create8Errors[keyof Create8Errors];
 
-export type Create7Responses = {
+export type Create8Responses = {
   /**
    * 소모임과 참여 대상 저장 성공
    */
   201: AdminGatheringCreatedResponse;
 };
 
-export type Create7Response = Create7Responses[keyof Create7Responses];
+export type Create8Response = Create8Responses[keyof Create8Responses];
 
 export type LoginData = {
   body: StaffLoginRequest;
@@ -6615,7 +6728,7 @@ export type Read2Errors = {
    */
   409: ErrorResponse;
   /**
-   * GATHERING_UNAVAILABLE 또는 MEMBER_APPROVAL_CHECK_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
+   * GATHERING_UNAVAILABLE, MEMBER_APPROVAL_CHECK_UNAVAILABLE 또는 GATHERING_PHOTO_UNAVAILABLE; MEMBER_APPROVAL_CHECK_UNAVAILABLE
    */
   503: ErrorResponse;
 };

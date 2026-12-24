@@ -79,6 +79,9 @@ import type {
   Create7Data,
   Create7Errors,
   Create7Responses,
+  Create8Data,
+  Create8Errors,
+  Create8Responses,
   CreateData,
   CreateErrors,
   CreateResponses,
@@ -331,6 +334,9 @@ import type {
   ReplaceMembersErrors,
   ReplaceMembersResponses,
   ReplaceResponses,
+  ReserveCreationPhotoData,
+  ReserveCreationPhotoErrors,
+  ReserveCreationPhotoResponses,
   ReservePhotoData,
   ReservePhotoErrors,
   ReservePhotoResponses,
@@ -408,6 +414,7 @@ import {
   zCreate5Response,
   zCreate6Response,
   zCreate7Response,
+  zCreate8Response,
   zCreateResponse,
   zCurrentWeekResponse,
   zDecideResponse,
@@ -490,6 +497,7 @@ import {
   zRenewResponse,
   zReplaceMembersResponse,
   zReplaceResponse,
+  zReserveCreationPhotoResponse,
   zReservePhotoResponse,
   zRespond1Response,
   zRespondResponse,
@@ -1140,6 +1148,31 @@ export const presign = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 소모임 활동 인증 글 작성
+ *
+ * COM-03·MEM-05. 활동 중인 소모임의 현재 참여자가 현재 또는 지난 주차에 인증 글을 올린다.
+ */
+export const create = <ThrowOnError extends boolean = false>(
+  options: Options<CreateData, ThrowOnError>,
+): RequestResult<CreateResponses, CreateErrors, ThrowOnError> =>
+  (options.client ?? client).post<CreateResponses, CreateErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCreateResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/gatherings/{gatheringId}/posts',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * 소모임 인증 글 수정 사진 업로드 예약
  *
  * COM-03·MEM-05. 수정 대상 글에서 사용할 JPEG·PNG 한 장의 업로드를 예약한다. 파일 PUT 뒤 인증 글 수정 요청에서 업로드를 검증한다.
@@ -1190,11 +1223,11 @@ export const read = <ThrowOnError extends boolean = false>(
  *
  * COM-03·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 활동 중인 소모임의 열람 가능한 글에 댓글을 쓸 수 있다. 같은 작성자가 같은 본문으로 여러 댓글을 쓸 수 있다.
  */
-export const create = <ThrowOnError extends boolean = false>(
-  options: Options<CreateData, ThrowOnError>,
-): RequestResult<CreateResponses, CreateErrors, ThrowOnError> =>
-  (options.client ?? client).post<CreateResponses, CreateErrors, ThrowOnError>({
-    responseValidator: async (data) => await zCreateResponse.parseAsync(data),
+export const create1 = <ThrowOnError extends boolean = false>(
+  options: Options<Create1Data, ThrowOnError>,
+): RequestResult<Create1Responses, Create1Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create1Responses, Create1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate1Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1203,6 +1236,35 @@ export const create = <ThrowOnError extends boolean = false>(
       },
     ],
     url: '/api/gatherings/{gatheringId}/posts/{postId}/comments',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * 소모임 인증 글 작성 사진 업로드 예약
+ *
+ * COM-03·MEM-05. 작성 전에 사용할 JPEG·PNG 한 장을 예약한다. 파일 PUT 뒤 인증 글 작성 요청에서 업로드를 검증한다.
+ */
+export const reserveCreationPhoto = <ThrowOnError extends boolean = false>(
+  options: Options<ReserveCreationPhotoData, ThrowOnError>,
+): RequestResult<ReserveCreationPhotoResponses, ReserveCreationPhotoErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ReserveCreationPhotoResponses,
+    ReserveCreationPhotoErrors,
+    ThrowOnError
+  >({
+    responseValidator: async (data) => await zReserveCreationPhotoResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/gatherings/{gatheringId}/post-photo-uploads',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -1421,11 +1483,11 @@ export const list = <ThrowOnError extends boolean = false>(
  *
  * 뒤풀이에 초대된 승인·미탈퇴 회원은 참석 응답과 관계없이 투표 마감 시각부터 증빙 사진을 첨부해 정산을 생성할 수 있다. 마감 전 생성 요청은 409 SETTLEMENT_VOTING_OPEN. 뒤풀이 시작 전에도 가능하며 기존 참석 응답을 유지한다. 본인 제외 승인 회원 대상. recipientUserIds 또는 기존 recipientIds 중 하나 필수. totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
  */
-export const create1 = <ThrowOnError extends boolean = false>(
-  options: Options<Create1Data, ThrowOnError>,
-): RequestResult<Create1Responses, Create1Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create1Responses, Create1Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate1Response.parseAsync(data),
+export const create2 = <ThrowOnError extends boolean = false>(
+  options: Options<Create2Data, ThrowOnError>,
+): RequestResult<Create2Responses, Create2Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create2Responses, Create2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate2Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1492,11 +1554,11 @@ export const history_ = <ThrowOnError extends boolean = false>(
  *
  * Idempotency-Key가 필수다. 발송 기능이 비활성화된 환경에서는 503을 반환한다. position은 모든 targetRole에서 ALL 또는 개별 직군 8개를 받는 필수 non-null 문자열 enum이다. 숫자 ordinal 및 문자열 외 타입은 허용하지 않는다.
  */
-export const create2 = <ThrowOnError extends boolean = false>(
-  options: Options<Create2Data, ThrowOnError>,
-): RequestResult<Create2Responses, Create2Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create2Responses, Create2Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate2Response.parseAsync(data),
+export const create3 = <ThrowOnError extends boolean = false>(
+  options: Options<Create3Data, ThrowOnError>,
+): RequestResult<Create3Responses, Create3Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create3Responses, Create3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate3Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1605,11 +1667,11 @@ export const findAll = <ThrowOnError extends boolean = false>(
  *
  * 같은 기수의 탈퇴하지 않은 Membership 하나 이상으로 Team을 생성한다.
  */
-export const create3 = <ThrowOnError extends boolean = false>(
-  options: Options<Create3Data, ThrowOnError>,
-): RequestResult<Create3Responses, Create3Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create3Responses, Create3Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate3Response.parseAsync(data),
+export const create4 = <ThrowOnError extends boolean = false>(
+  options: Options<Create4Data, ThrowOnError>,
+): RequestResult<Create4Responses, Create4Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create4Responses, Create4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate4Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1651,11 +1713,11 @@ export const find2 = <ThrowOnError extends boolean = false>(
  *
  * KST startDate와 endDate를 함께 받는다. 기존 date만 보내면 같은 날짜로 처리한다. 종료 일시는 시작 일시보다 늦어야 한다.
  */
-export const create4 = <ThrowOnError extends boolean = false>(
-  options: Options<Create4Data, ThrowOnError>,
-): RequestResult<Create4Responses, Create4Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create4Responses, Create4Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate4Response.parseAsync(data),
+export const create5 = <ThrowOnError extends boolean = false>(
+  options: Options<Create5Data, ThrowOnError>,
+): RequestResult<Create5Responses, Create5Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create5Responses, Create5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate5Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1841,11 +1903,11 @@ export const list1 = <ThrowOnError extends boolean = false>(
  *
  * Idempotency-Key로 즉시 게시하고 발행 당시 열람자의 공지 앱 푸시 작업을 원자적으로 저장한다. 일반 공지의 PLAYER 대상과 과제 공지에는 같은 기수의 승인된 앱 STAFF도 포함한다. 201은 FCM 수락·단말 표시를 뜻하지 않는다. 푸시 data의 postId로 사용자 상세로 이동하며 일반 알림 목록에는 포함되지 않는다.
  */
-export const create5 = <ThrowOnError extends boolean = false>(
-  options: Options<Create5Data, ThrowOnError>,
-): RequestResult<Create5Responses, Create5Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create5Responses, Create5Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate5Response.parseAsync(data),
+export const create6 = <ThrowOnError extends boolean = false>(
+  options: Options<Create6Data, ThrowOnError>,
+): RequestResult<Create6Responses, Create6Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create6Responses, Create6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate6Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1912,11 +1974,11 @@ export const list2 = <ThrowOnError extends boolean = false>(
  *
  * 초대 대상·팀명·역할을 생성 시 확정한다. title/content trim, 미래 deadline < startsAt. 날짜 입력은 offset 포함 ISO8601, display는 KST다.
  */
-export const create6 = <ThrowOnError extends boolean = false>(
-  options: Options<Create6Data, ThrowOnError>,
-): RequestResult<Create6Responses, Create6Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create6Responses, Create6Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate6Response.parseAsync(data),
+export const create7 = <ThrowOnError extends boolean = false>(
+  options: Options<Create7Data, ThrowOnError>,
+): RequestResult<Create7Responses, Create7Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create7Responses, Create7Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate7Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1958,11 +2020,11 @@ export const list3 = <ThrowOnError extends boolean = false>(
  *
  * COM-03·MEM-05. 모임장 한 명으로 모집을 시작한다.
  */
-export const create7 = <ThrowOnError extends boolean = false>(
-  options: Options<Create7Data, ThrowOnError>,
-): RequestResult<Create7Responses, Create7Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create7Responses, Create7Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate7Response.parseAsync(data),
+export const create8 = <ThrowOnError extends boolean = false>(
+  options: Options<Create8Data, ThrowOnError>,
+): RequestResult<Create8Responses, Create8Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create8Responses, Create8Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate8Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',

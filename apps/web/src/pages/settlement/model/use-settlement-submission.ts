@@ -13,7 +13,7 @@ import { calculateFileChecksum, useFileUpload } from '@/shared/lib/use-file-uplo
 import { z } from 'zod';
 import { ApiError } from '@yapp-plus/api';
 import {
-  create1Mutation,
+  create2Mutation,
   updateMutation,
   detailQueryKey,
   summaryQueryKey,
@@ -82,7 +82,7 @@ export function useSettlementSubmission(
     networkMode: 'always',
   });
   const create = useMutation({
-    ...create1Mutation(apiOptions),
+    ...create2Mutation(apiOptions),
     networkMode: 'always',
   });
 

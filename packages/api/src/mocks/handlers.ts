@@ -200,7 +200,7 @@ export function createApiMockHandlers(
       ),
     ),
     http.post(`${normalizedBaseUrl}/api/admin/notifications`, async ({ request }) => {
-      const parsedBody = schemas.zCreate2Body.safeParse(await request.json());
+      const parsedBody = schemas.zCreate3Body.safeParse(await request.json());
       if (!parsedBody.success) {
         return new HttpResponse('잘못된 알림 요청입니다.', { status: 400 });
       }
@@ -220,7 +220,7 @@ export function createApiMockHandlers(
 
       return response(
         { id, status: scheduledAt === null ? 'QUEUED' : 'SCHEDULED', scheduledAt },
-        schemas.zCreate2Response,
+        schemas.zCreate3Response,
         202,
       );
     }),
@@ -600,27 +600,27 @@ export function createApiMockHandlers(
         reject: fakerResponse(generatedFaker.fakeRejectResponse200, schemas.zRejectResponse),
         approve: fakerResponse(generatedFaker.fakeApproveResponse200, schemas.zApproveResponse),
         findAll: fakerResponse(generatedFaker.fakeFindAllResponse200, schemas.zFindAllResponse),
-        create3: fakerResponse(
-          generatedFaker.fakeCreate3Response201,
-          schemas.zCreate3Response,
+        create4: fakerResponse(
+          generatedFaker.fakeCreate4Response201,
+          schemas.zCreate4Response,
           201,
         ),
         find2: fixedResponse(
           empty ? fixtures.emptySessions : fixtures.sessions,
           schemas.zSessionListResponse,
         ),
-        create4: fakerResponse(
-          generatedFaker.fakeCreate4Response201,
-          schemas.zCreate4Response,
+        create5: fakerResponse(
+          generatedFaker.fakeCreate5Response201,
+          schemas.zCreate5Response,
           201,
         ),
         get: fakerResponse(generatedFaker.fakeGetResponse200, schemas.zGetResponse),
         start: fakerResponse(generatedFaker.fakeStartResponse200, schemas.zStartResponse),
         reissue: fakerResponse(generatedFaker.fakeReissueResponse200, schemas.zReissueResponse),
         list1: fakerResponse(generatedFaker.fakeList1Response200, schemas.zList1Response),
-        create5: fakerResponse(
-          generatedFaker.fakeCreate5Response201,
-          schemas.zCreate5Response,
+        create6: fakerResponse(
+          generatedFaker.fakeCreate6Response201,
+          schemas.zCreate6Response,
           201,
         ),
         presign2: fakerResponse(generatedFaker.fakePresign2Response200, schemas.zPresign2Response),
