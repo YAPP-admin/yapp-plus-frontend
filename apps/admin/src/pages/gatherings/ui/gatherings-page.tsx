@@ -3,12 +3,14 @@ import { Link } from '@tanstack/react-router';
 import { ApiError } from '@yapp-plus/api';
 import type { AdminGatheringRowResponse } from '@yapp-plus/api/generated';
 import { ActionButton, Badge } from '@yapp-plus/ui';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
+import { overlay } from 'overlay-kit';
 import { useAdminGeneration } from '~/features/admin-generation';
 import { LogoutButton } from '~/shared/ui/logout-button';
 import { PageHeader } from '~/shared/ui/page-header';
 import type { GatheringListSearch } from '../model/gathering-list-search';
 import { useGatheringListQuery } from '../model/use-gathering-list-query';
+import { GatheringCreateDialog } from './gathering-create-dialog';
 import { GatheringSearchField } from './gathering-search-field';
 import * as styles from './gatherings-page.css';
 
@@ -47,7 +49,17 @@ export function GatheringsPage({ search, onTabChange, onSearch }: GatheringsPage
         eyebrow="GATHERING"
         title="소모임"
         description="어드민에서 소모임을 만들면 멤버가 앱에서 주차별 활동을 인증해요."
-      />
+      >
+        <ActionButton
+          aria-haspopup="dialog"
+          onClick={() => {
+            overlay.open(({ unmount }) => <GatheringCreateDialog onClose={unmount} />);
+          }}
+        >
+          <Plus size={16} aria-hidden="true" />
+          소모임 만들기
+        </ActionButton>
+      </PageHeader>
       <div className={styles.toolbar}>
         <nav className={styles.tabs} aria-label="소모임 상태">
           {TABS.map(({ tab, label, count }) => (
