@@ -33,36 +33,53 @@ export const adminGenerations = {
   ],
 } satisfies AdminGenerationListResponse;
 
+const gatheringDetails = {
+  capacity: null,
+  participationTarget: null,
+  currentWeekStatus: null,
+  openingGenerationId: 33,
+  description: null,
+  openChatUrl: null,
+  thumbnailReference: null,
+};
+
 export const adminGatherings = [
   {
+    ...gatheringDetails,
     id: 1,
     title: 'iOS 아키텍처 소모임',
     leaderName: '개발 모임장',
     participantCount: 6,
-    capacity: 8,
     status: 'ACTIVE',
+    currentWeekStatus: 'IN_PROGRESS',
     createdAt: '2026-11-20T03:00:00Z',
     recruitmentClosesAt: '2026-11-29T15:00:00Z',
+    startDate: '2026-11-30',
+    endDate: '2027-02-20',
   },
   {
+    ...gatheringDetails,
     id: 2,
     title: '주말 알고리즘 스터디',
     leaderName: null,
     participantCount: 4,
-    capacity: 6,
-    status: 'RECRUITING',
+    status: 'SCHEDULED',
     createdAt: '2026-12-20T03:00:00Z',
     recruitmentClosesAt: '2026-12-31T15:00:00Z',
+    startDate: '2027-01-01',
+    endDate: '2027-02-20',
   },
   {
+    ...gatheringDetails,
     id: 3,
     title: '디자인 시스템 읽기 모임',
     leaderName: '개발 회원 A',
     participantCount: 5,
-    capacity: 5,
     status: 'ENDED',
     createdAt: '2026-08-20T03:00:00Z',
     recruitmentClosesAt: '2026-08-31T15:00:00Z',
+    startDate: '2026-09-01',
+    endDate: '2026-11-30',
   },
 ] satisfies AdminGatheringRowResponse[];
 

@@ -16,12 +16,17 @@ const TABS = [
   { tab: 'ENDED', label: '종료', count: 'endedCount' },
 ] as const;
 
+/** 현황 API는 활동을 시작한 소모임만 응답하므로 hasDetail인 상태만 상세로 연결합니다. */
 const STATUS = {
-  ACTIVE: { label: '운영 중', tone: 'positive' },
-  RECRUITING: { label: '모집 중', tone: 'neutral' },
-  ENDED: { label: '종료', tone: 'neutral' },
-  REJECTED: { label: '반려', tone: 'neutral' },
-} as const satisfies Record<AdminGatheringRowResponse['status'], { label: string; tone: string }>;
+  SCHEDULED: { label: '시작 전', tone: 'neutral', hasDetail: false },
+  ACTIVE: { label: '운영 중', tone: 'positive', hasDetail: true },
+  ENDED: { label: '종료', tone: 'neutral', hasDetail: true },
+  RECRUITING: { label: '모집 중', tone: 'neutral', hasDetail: false },
+  REJECTED: { label: '반려', tone: 'neutral', hasDetail: false },
+} as const satisfies Record<
+  AdminGatheringRowResponse['status'],
+  { label: string; tone: string; hasDetail: boolean }
+>;
 
 type GatheringsPageProps = {
   search: GatheringListSearch;
@@ -151,15 +156,14 @@ function GatheringTable({ items }: { items: readonly AdminGatheringRowResponse[]
         </thead>
         <tbody>
           {items.map(({ id, title, status, leaderName, participantCount }) => (
-            <tr key={id} className={status === 'ACTIVE' ? styles.linkRow : undefined}>
+            <tr key={id} className={STATUS[status].hasDetail ? styles.linkRow : undefined}>
               <td>
                 <Badge variant="weak" tone={STATUS[status].tone}>
                   {STATUS[status].label}
                 </Badge>
               </td>
               <th scope="row">
-                {/* 현황 API는 활동 중인 소모임만 응답하므로 나머지는 상세로 연결하지 않습니다. */}
-                {status === 'ACTIVE' ? (
+                {STATUS[status].hasDetail ? (
                   <Link
                     to="/gatherings/$gatheringId"
                     params={{ gatheringId: String(id) }}
@@ -175,7 +179,7 @@ function GatheringTable({ items }: { items: readonly AdminGatheringRowResponse[]
               <td>
                 <span className={styles.lastCell}>
                   {participantCount}명
-                  {status === 'ACTIVE' && <ChevronRight aria-hidden="true" size={16} />}
+                  {STATUS[status].hasDetail && <ChevronRight aria-hidden="true" size={16} />}
                 </span>
               </td>
             </tr>
