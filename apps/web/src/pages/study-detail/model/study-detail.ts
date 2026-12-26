@@ -21,7 +21,9 @@ export type StudyDetail = {
   | {
       readonly recruitment: null;
       readonly participantCount: number;
-      readonly capacity: number;
+
+      /** 정원이 없는 소모임은 null입니다. */
+      readonly capacity: number | null;
       readonly inquiry: null;
     }
   | { readonly recruitment: 'open' | 'closed'; readonly inquiry: string | null }

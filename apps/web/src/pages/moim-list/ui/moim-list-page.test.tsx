@@ -121,3 +121,8 @@ it('이미지가 실패하면 자리 크기를 유지하고 이미지가 바뀌�
     '/new.png',
   );
 });
+
+it('정원이 없는 모임은 현재 인원만 표시한다', () => {
+  setup([{ ...STUDY, capacity: null }]);
+  expect(screen.getByText('3명')).toBeVisible();
+});

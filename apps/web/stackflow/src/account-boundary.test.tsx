@@ -1016,6 +1016,7 @@ it.each(['participants', 'activity', 'posts/3', 'posts/3/comments'] as const)(
           subtitle: '설명',
           thumbnailReference: '',
           capacity: 4,
+          openChatUrl: null,
           participantCount: 0,
           participants: [],
         }),
@@ -1037,7 +1038,14 @@ it.each(['participants', 'activity', 'posts/3', 'posts/3/comments'] as const)(
 it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', async () => {
   const client = createAppQueryClient();
   await apply(client, session(1));
-  const data = { id: 7, title: '웹 모임', subtitle: '설명', thumbnailReference: '', capacity: 4 };
+  const data = {
+    id: 7,
+    title: '웹 모임',
+    subtitle: '설명',
+    thumbnailReference: '',
+    capacity: 4,
+    openChatUrl: null,
+  };
   server.use(
     http.get(
       participantsUrl,

@@ -628,7 +628,7 @@ export function createApiMockHandlers(
         detail1: fixedResponse(fixtures.adminMemberDetail, schemas.zDetail1Response),
         detail2: fixedResponse(fixtures.adminPostDetails[101], schemas.zDetail2Response),
         update2: () => new HttpResponse(null, { status: 204 }),
-        update3: fakerResponse(generatedFaker.fakeUpdate3Response200, schemas.zUpdate3Response),
+        update4: fakerResponse(generatedFaker.fakeUpdate4Response200, schemas.zUpdate4Response),
         find6: fixedResponse(
           empty ? fixtures.emptyWeek : fixtures.currentWeek,
           schemas.zFind6Response,
