@@ -1,7 +1,7 @@
 /** Suspense 조회와 저장 성공 이후 캐시 갱신을 연결한다. */
 import {
   create6Mutation,
-  delete4Mutation,
+  delete5Mutation,
   detail2Options,
   detail2QueryKey,
   list1InfiniteOptions,
@@ -9,7 +9,7 @@ import {
   presign2Mutation,
   recipients1InfiniteOptions,
   recipients1InfiniteQueryKey,
-  update3Mutation,
+  update4Mutation,
 } from '@yapp-plus/api/generated';
 import {
   queryOptions,
@@ -118,13 +118,13 @@ export function useAdminNoticeMutations(generationId: number) {
     onSuccess: (_, { path }) => invalidateGeneratedNoticeQueries(client, path.generationId),
   });
   const update = useMutation({
-    ...update3Mutation(),
+    ...update4Mutation(),
     retry: false,
     onSuccess: (_, { path }) =>
       invalidateGeneratedNoticeQueries(client, path.generationId, path.postId),
   });
   const remove = useMutation({
-    ...delete4Mutation(),
+    ...delete5Mutation(),
     retry: false,
     onSuccess: (_, { path }) =>
       invalidateGeneratedNoticeQueries(client, path.generationId, path.postId),

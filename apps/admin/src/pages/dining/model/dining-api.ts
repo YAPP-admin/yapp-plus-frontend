@@ -8,7 +8,7 @@ import {
   list2InfiniteQueryKey,
   previewOptions,
   recipients2InfiniteOptions,
-  update4Mutation,
+  update5Mutation,
   type AfterpartyGroupResponse,
   type AfterpartyRecipientResponse,
   type AdminAfterpartyResponse,
@@ -130,7 +130,7 @@ export function useDiningCreateMutation() {
  */
 export function useDiningUpdateMutation() {
   const queryClient = useQueryClient();
-  const mutation = useMutation({ ...update4Mutation(), retry: false });
+  const mutation = useMutation({ ...update5Mutation(), retry: false });
 
   return {
     ...mutation,

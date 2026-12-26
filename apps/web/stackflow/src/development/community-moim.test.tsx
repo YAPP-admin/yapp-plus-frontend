@@ -65,6 +65,10 @@ it('당기면 선택된 서버 필터만 갱신하고 번개에는 요청하지 
             recruitmentClosesAt: '2026-12-20T15:00:00Z',
             participantCount: 2,
             capacity: 5,
+            status: 'ACTIVE',
+            startDate: '2026-12-21',
+            endDate: '2027-02-28',
+            openChatUrl: null,
           },
         ],
         nextCursor: null,
@@ -120,7 +124,11 @@ it('새 필터를 불러올 때 기존 결과 대신 로딩을 보이고 캐시�
             recruitmentStatus: 'RECRUITING',
             recruitmentClosesAt: '2026-12-20T15:00:00Z',
             participantCount: 1,
-            capacity: 2,
+            capacity: null,
+            status: 'ACTIVE',
+            startDate: '2026-12-21',
+            endDate: '2027-02-28',
+            openChatUrl: null,
           },
         ],
         nextCursor: null,
@@ -144,6 +152,7 @@ it('새 필터를 불러올 때 기존 결과 대신 로딩을 보이고 캐시�
   expect(screen.queryByText('전체 결과')).not.toBeVisible();
   release?.();
   expect(await screen.findByText('소모임 결과')).toBeVisible();
+  expect(screen.getByText('1명')).toBeVisible();
   await user.click(screen.getByRole('radio', { name: '전체' }));
   expect(screen.getByText('전체 결과')).toBeVisible();
   expect(screen.queryByRole('region', { busy: true })).toBeNull();

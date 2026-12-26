@@ -42,6 +42,7 @@ import {
   delete2,
   delete3,
   delete4,
+  delete5,
   detail,
   detail1,
   detail2,
@@ -53,6 +54,7 @@ import {
   edit,
   edit1,
   edit2,
+  end,
   find,
   find1,
   find10,
@@ -90,6 +92,7 @@ import {
   list9,
   login,
   logout,
+  members,
   mine,
   minimum,
   type Options,
@@ -97,6 +100,7 @@ import {
   participants,
   participants1,
   payment,
+  posts,
   presign,
   presign1,
   presign2,
@@ -116,6 +120,7 @@ import {
   reissue,
   reject,
   remove,
+  removeMember,
   renew,
   replace,
   replaceMembers,
@@ -138,6 +143,7 @@ import {
   update2,
   update3,
   update4,
+  update5,
   verify,
   withdraw,
 } from '../sdk.gen';
@@ -232,6 +238,9 @@ import type {
   Delete4Data,
   Delete4Error,
   Delete4Response,
+  Delete5Data,
+  Delete5Error,
+  Delete5Response,
   DeleteData,
   DeleteError,
   DeleteResponse,
@@ -268,6 +277,9 @@ import type {
   EditData,
   EditError,
   EditResponse,
+  EndData,
+  EndError,
+  EndResponse,
   Find10Data,
   Find10Error,
   Find10Response,
@@ -379,6 +391,9 @@ import type {
   LogoutData,
   LogoutError,
   LogoutResponse,
+  MembersData,
+  MembersError,
+  MembersResponse,
   MineData,
   MineError,
   MineResponse,
@@ -396,6 +411,9 @@ import type {
   PaymentData,
   PaymentError,
   PaymentResponse,
+  PostsData,
+  PostsError,
+  PostsResponse,
   Presign1Data,
   Presign1Error,
   Presign1Response,
@@ -451,6 +469,9 @@ import type {
   RejectResponse,
   RemoveData,
   RemoveError,
+  RemoveMemberData,
+  RemoveMemberError,
+  RemoveMemberResponse,
   RemoveResponse,
   RenewData,
   RenewError,
@@ -512,6 +533,9 @@ import type {
   Update4Data,
   Update4Error,
   Update4Response,
+  Update5Data,
+  Update5Error,
+  Update5Response,
   UpdateData,
   UpdateError,
   UpdateResponse,
@@ -762,7 +786,7 @@ export const unlikeMutationKey = (options?: Partial<Options<UnlikeData>>) =>
 /**
  * 소모임 인증 글 좋아요 취소
  *
- * COM-03·MEM-05. 활동 중인 소모임에서 본인 좋아요를 취소한다. 이미 취소된 상태에서도 현재 집계를 반환한다.
+ * COM-03·MEM-05. 활동 중이거나 종료된 소모임에서 본인 좋아요를 취소한다. 이미 취소된 상태에서도 현재 집계를 반환한다.
  */
 export const unlikeMutation = (
   options?: Partial<Options<UnlikeData>>,
@@ -787,7 +811,7 @@ export const likeMutationKey = (options?: Partial<Options<LikeData>>) =>
 /**
  * 소모임 인증 글 좋아요
  *
- * COM-03·MEM-05. 활동 중인 소모임에서 승인·미탈퇴 사용자의 좋아요를 추가한다. 이미 추가된 상태에서도 현재 집계를 반환한다.
+ * COM-03·MEM-05. 활동 중이거나 종료된 소모임에서 승인·미탈퇴 사용자의 좋아요를 추가한다. 이미 추가된 상태에서도 현재 집계를 반환한다.
  */
 export const likeMutation = (
   options?: Partial<Options<LikeData>>,
@@ -1120,13 +1144,92 @@ export const correctMutation = (
   return mutationOptions;
 };
 
+export const delete3MutationKey = (options?: Partial<Options<Delete3Data>>) =>
+  createMutationKey('delete3', options);
+
+/**
+ * 어드민 소모임 삭제
+ *
+ * COM-03·ADM-01. 인증 글 작성 이력이 없는 소모임만 삭제한다. 삭제한 인증 글도 작성 이력에 포함한다.
+ */
+export const delete3Mutation = (
+  options?: Partial<Options<Delete3Data>>,
+): UseMutationOptions<Delete3Response, Delete3Error, Options<Delete3Data>> => {
+  const mutationOptions: UseMutationOptions<Delete3Response, Delete3Error, Options<Delete3Data>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await delete3({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: delete3MutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const update3MutationKey = (options?: Partial<Options<Update3Data>>) =>
+  createMutationKey('update3', options);
+
+/**
+ * 어드민 소모임 수정
+ *
+ * COM-03·MEM-05. 기본 정보와 명단 전체를 교체한다. 활동 시작 후 시작일은 고정한다.
+ */
+export const update3Mutation = (
+  options?: Partial<Options<Update3Data>>,
+): UseMutationOptions<Update3Response, Update3Error, Options<Update3Data>> => {
+  const mutationOptions: UseMutationOptions<Update3Response, Update3Error, Options<Update3Data>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await update3({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: update3MutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const removeMemberMutationKey = (options?: Partial<Options<RemoveMemberData>>) =>
+  createMutationKey('removeMember', options);
+
+/**
+ * 어드민 소모임 멤버 제외
+ *
+ * COM-03·MEM-05. 모임장 포함 최소 2명을 유지하며 멤버를 제외한다.
+ */
+export const removeMemberMutation = (
+  options?: Partial<Options<RemoveMemberData>>,
+): UseMutationOptions<RemoveMemberResponse, RemoveMemberError, Options<RemoveMemberData>> => {
+  const mutationOptions: UseMutationOptions<
+    RemoveMemberResponse,
+    RemoveMemberError,
+    Options<RemoveMemberData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeMember({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: removeMemberMutationKey(options),
+  };
+  return mutationOptions;
+};
+
 export const addMemberMutationKey = (options?: Partial<Options<AddMemberData>>) =>
   createMutationKey('addMember', options);
 
 /**
  * 어드민 소모임 멤버 추가
  *
- * COM-03·MEM-05. 모집 중 또는 활동 중에 대상 회원을 추가한다.
+ * COM-03·MEM-05. 시작 전 또는 활동 중에 대상 회원을 추가한다.
  */
 export const addMemberMutation = (
   options?: Partial<Options<AddMemberData>>,
@@ -1337,7 +1440,7 @@ export const readQueryKey = (options: Options<ReadData>) => createQueryKey('read
 /**
  * 소모임 활동 인증 글의 댓글 목록 조회
  *
- * COM-03·MEM-04·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 열람할 수 있다. 삭제된 댓글은 제외하고 종료된 소모임은 읽기 전용이다.
+ * COM-03·MEM-04·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 열람할 수 있다. 삭제된 댓글은 제외하고 종료 후에도 작성 및 본인 댓글 삭제를 허용한다.
  */
 export const readOptions = (options: Options<ReadData>) =>
   queryOptions<ReadResponse, ReadError, ReadResponse, ReturnType<typeof readQueryKey>>({
@@ -1393,7 +1496,7 @@ export const readInfiniteQueryKey = (options: Options<ReadData>): QueryKey<Optio
 /**
  * 소모임 활동 인증 글의 댓글 목록 조회
  *
- * COM-03·MEM-04·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 열람할 수 있다. 삭제된 댓글은 제외하고 종료된 소모임은 읽기 전용이다.
+ * COM-03·MEM-04·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 열람할 수 있다. 삭제된 댓글은 제외하고 종료 후에도 작성 및 본인 댓글 삭제를 허용한다.
  */
 export const readInfiniteOptions = (options: Options<ReadData>) => {
   const opts = infiniteQueryOptions<
@@ -1436,7 +1539,7 @@ export const create1MutationKey = (options?: Partial<Options<Create1Data>>) =>
 /**
  * 소모임 활동 인증 글에 댓글 작성
  *
- * COM-03·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 활동 중인 소모임의 열람 가능한 글에 댓글을 쓸 수 있다. 같은 작성자가 같은 본문으로 여러 댓글을 쓸 수 있다.
+ * COM-03·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 활동 중이거나 종료된 소모임의 열람 가능한 글에 댓글을 쓸 수 있다. 같은 작성자가 같은 본문으로 여러 댓글을 쓸 수 있다.
  */
 export const create1Mutation = (
   options?: Partial<Options<Create1Data>>,
@@ -2500,7 +2603,7 @@ export const list3QueryKey = (options: Options<List3Data>) => createQueryKey('li
 /**
  * 어드민 소모임 목록 조회
  *
- * Staff 계정이 선택 기수를 대상으로 지정했거나 대상 기수가 없는 소모임을 20건씩 조회한다. 운영 중 탭은 활동 중이 모집 중보다 먼저 오며 각 그룹은 생성 시각·ID 내림차순이다. 종료 탭은 종료·반려를 생성 시각·ID 내림차순으로 반환한다. 이름 검색은 양쪽 탭 집계에 반영하며 목록에는 선택한 탭의 결과만 반환한다.
+ * 선택한 기수에 개설된 소모임과 개설 기수가 불명확한 기존 소모임을 20건씩 조회한다. 운영 중 탭은 활동 중이 시작 전보다 먼저 오며 각 그룹은 생성 시각·ID 내림차순이다. 종료 탭은 종료·반려를 생성 시각·ID 내림차순으로 반환한다. 이름 검색은 양쪽 탭 집계에 반영하며 목록에는 선택한 탭의 결과만 반환한다.
  */
 export const list3Options = (options: Options<List3Data>) =>
   queryOptions<List3Response, List3Error, List3Response, ReturnType<typeof list3QueryKey>>({
@@ -2522,7 +2625,7 @@ export const list3InfiniteQueryKey = (options: Options<List3Data>): QueryKey<Opt
 /**
  * 어드민 소모임 목록 조회
  *
- * Staff 계정이 선택 기수를 대상으로 지정했거나 대상 기수가 없는 소모임을 20건씩 조회한다. 운영 중 탭은 활동 중이 모집 중보다 먼저 오며 각 그룹은 생성 시각·ID 내림차순이다. 종료 탭은 종료·반려를 생성 시각·ID 내림차순으로 반환한다. 이름 검색은 양쪽 탭 집계에 반영하며 목록에는 선택한 탭의 결과만 반환한다.
+ * 선택한 기수에 개설된 소모임과 개설 기수가 불명확한 기존 소모임을 20건씩 조회한다. 운영 중 탭은 활동 중이 시작 전보다 먼저 오며 각 그룹은 생성 시각·ID 내림차순이다. 종료 탭은 종료·반려를 생성 시각·ID 내림차순으로 반환한다. 이름 검색은 양쪽 탭 집계에 반영하며 목록에는 선택한 탭의 결과만 반환한다.
  */
 export const list3InfiniteOptions = (options: Options<List3Data>) => {
   const opts = infiniteQueryOptions<
@@ -2565,7 +2668,7 @@ export const create8MutationKey = (options?: Partial<Options<Create8Data>>) =>
 /**
  * 어드민 소모임 생성
  *
- * COM-03·MEM-05. 모임장 한 명으로 모집을 시작한다.
+ * COM-03·MEM-05. 모임장과 최초 멤버를 함께 등록한다. 현재 기수가 참여 대상이면 종료일은 기수 종료일 이하여야 한다.
  */
 export const create8Mutation = (
   options?: Partial<Options<Create8Data>>,
@@ -2580,6 +2683,31 @@ export const create8Mutation = (
       return data;
     },
     mutationKey: create8MutationKey(options),
+  };
+  return mutationOptions;
+};
+
+export const endMutationKey = (options?: Partial<Options<EndData>>) =>
+  createMutationKey('end', options);
+
+/**
+ * 어드민 소모임 종료
+ *
+ * COM-03·ADM-01. 활동 중인 소모임을 종료한다. 이미 종료되었으면 그대로 성공한다.
+ */
+export const endMutation = (
+  options?: Partial<Options<EndData>>,
+): UseMutationOptions<EndResponse, EndError, Options<EndData>> => {
+  const mutationOptions: UseMutationOptions<EndResponse, EndError, Options<EndData>> = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await end({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: endMutationKey(options),
   };
   return mutationOptions;
 };
@@ -2609,27 +2737,27 @@ export const loginMutation = (
   return mutationOptions;
 };
 
-export const delete3MutationKey = (options?: Partial<Options<Delete3Data>>) =>
-  createMutationKey('delete3', options);
+export const delete4MutationKey = (options?: Partial<Options<Delete4Data>>) =>
+  createMutationKey('delete4', options);
 
 /**
  * 소모임 활동 인증 글의 본인 댓글 삭제
  *
- * COM-03·MEM-05. 활동 중인 소모임에서 승인·미탈퇴한 작성자가 본인 댓글을 삭제한다. 같은 권한과 상태에서 이미 삭제한 댓글을 다시 요청해도 204를 반환한다.
+ * COM-03·MEM-05. 활동 중이거나 종료된 소모임에서 승인·미탈퇴한 작성자가 본인 댓글을 삭제한다. 같은 권한과 상태에서 이미 삭제한 댓글을 다시 요청해도 204를 반환한다.
  */
-export const delete3Mutation = (
-  options?: Partial<Options<Delete3Data>>,
-): UseMutationOptions<Delete3Response, Delete3Error, Options<Delete3Data>> => {
-  const mutationOptions: UseMutationOptions<Delete3Response, Delete3Error, Options<Delete3Data>> = {
+export const delete4Mutation = (
+  options?: Partial<Options<Delete4Data>>,
+): UseMutationOptions<Delete4Response, Delete4Error, Options<Delete4Data>> => {
+  const mutationOptions: UseMutationOptions<Delete4Response, Delete4Error, Options<Delete4Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await delete3({
+      const { data } = await delete4({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: delete3MutationKey(options),
+    mutationKey: delete4MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2768,27 +2896,27 @@ export const badgeMutation = (
   return mutationOptions;
 };
 
-export const delete4MutationKey = (options?: Partial<Options<Delete4Data>>) =>
-  createMutationKey('delete4', options);
+export const delete5MutationKey = (options?: Partial<Options<Delete5Data>>) =>
+  createMutationKey('delete5', options);
 
 /**
  * 공지 삭제
  *
  * 공지 열람과 아직 시작하지 않은 앱 푸시·실패 재시도를 중단한다. 이미 수락된 푸시는 유지하며 외부 호출과 삭제가 경합하면 삭제 후 수락될 수 있다. 204는 논리 삭제 완료를 뜻하며 S3 버전 정리는 재시도될 수 있다.
  */
-export const delete4Mutation = (
-  options?: Partial<Options<Delete4Data>>,
-): UseMutationOptions<Delete4Response, Delete4Error, Options<Delete4Data>> => {
-  const mutationOptions: UseMutationOptions<Delete4Response, Delete4Error, Options<Delete4Data>> = {
+export const delete5Mutation = (
+  options?: Partial<Options<Delete5Data>>,
+): UseMutationOptions<Delete5Response, Delete5Error, Options<Delete5Data>> => {
+  const mutationOptions: UseMutationOptions<Delete5Response, Delete5Error, Options<Delete5Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await delete4({
+      const { data } = await delete5({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: delete4MutationKey(options),
+    mutationKey: delete5MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2815,27 +2943,27 @@ export const detail2Options = (options: Options<Detail2Data>) =>
     queryKey: detail2QueryKey(options),
   });
 
-export const update3MutationKey = (options?: Partial<Options<Update3Data>>) =>
-  createMutationKey('update3', options);
+export const update4MutationKey = (options?: Partial<Options<Update4Data>>) =>
+  createMutationKey('update4', options);
 
 /**
  * 공지 제목·본문·이미지 수정
  *
  * 수정 때 앱 푸시를 다시 보내지 않고 최초 발행 푸시 제목도 바꾸지 않는다.
  */
-export const update3Mutation = (
-  options?: Partial<Options<Update3Data>>,
-): UseMutationOptions<Update3Response, Update3Error, Options<Update3Data>> => {
-  const mutationOptions: UseMutationOptions<Update3Response, Update3Error, Options<Update3Data>> = {
+export const update4Mutation = (
+  options?: Partial<Options<Update4Data>>,
+): UseMutationOptions<Update4Response, Update4Error, Options<Update4Data>> => {
+  const mutationOptions: UseMutationOptions<Update4Response, Update4Error, Options<Update4Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await update3({
+      const { data } = await update4({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: update3MutationKey(options),
+    mutationKey: update4MutationKey(options),
   };
   return mutationOptions;
 };
@@ -2862,27 +2990,27 @@ export const detail3Options = (options: Options<Detail3Data>) =>
     queryKey: detail3QueryKey(options),
   });
 
-export const update4MutationKey = (options?: Partial<Options<Update4Data>>) =>
-  createMutationKey('update4', options);
+export const update5MutationKey = (options?: Partial<Options<Update5Data>>) =>
+  createMutationKey('update5', options);
 
 /**
  * Afterparty 제목·소개 글·하이퍼링크·일정 수정
  *
  * title/content/startsAt/deadline을 모두 받아 교체하며 생성과 같은 규칙(미래 deadline < startsAt)을 적용한다. hyperlink 생략 시 유지하고 null로 삭제한다. 저장된 시작 시각 전까지 가능하고 이후에는 409다. 마감 후 기한을 늦추면 다시 OPEN이 된다. 초대 범위·대상·응답은 바꾸지 않고 앱 알림을 보내지 않는다. 수정 이력은 저장하지 않는다.
  */
-export const update4Mutation = (
-  options?: Partial<Options<Update4Data>>,
-): UseMutationOptions<Update4Response, Update4Error, Options<Update4Data>> => {
-  const mutationOptions: UseMutationOptions<Update4Response, Update4Error, Options<Update4Data>> = {
+export const update5Mutation = (
+  options?: Partial<Options<Update5Data>>,
+): UseMutationOptions<Update5Response, Update5Error, Options<Update5Data>> => {
+  const mutationOptions: UseMutationOptions<Update5Response, Update5Error, Options<Update5Data>> = {
     mutationFn: async (fnOptions) => {
-      const { data } = await update4({
+      const { data } = await update5({
         ...options,
         ...fnOptions,
         throwOnError: true,
       });
       return data;
     },
-    mutationKey: update4MutationKey(options),
+    mutationKey: update5MutationKey(options),
   };
   return mutationOptions;
 };
@@ -3239,7 +3367,7 @@ export const list6QueryKey = (options?: Options<List6Data>) => createQueryKey('l
 /**
  * 앱 모임 목록 조회
  *
- * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에는 모집 중·진행 중만 포함하며 진행 중은 CLOSED(마감)로 표시한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
+ * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에도 시작 전·진행 중·종료된 신규 소모임을 모두 포함한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
  */
 export const list6Options = (options?: Options<List6Data>) =>
   queryOptions<List6Response, List6Error, List6Response, ReturnType<typeof list6QueryKey>>({
@@ -3261,7 +3389,7 @@ export const list6InfiniteQueryKey = (options?: Options<List6Data>): QueryKey<Op
 /**
  * 앱 모임 목록 조회
  *
- * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에는 모집 중·진행 중만 포함하며 진행 중은 CLOSED(마감)로 표시한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
+ * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에도 시작 전·진행 중·종료된 신규 소모임을 모두 포함한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
  */
 export const list6InfiniteOptions = (options?: Options<List6Data>) => {
   const opts = infiniteQueryOptions<
@@ -4635,12 +4763,34 @@ export const previewOptions = (options: Options<PreviewData>) =>
     queryKey: previewQueryKey(options),
   });
 
+export const membersQueryKey = (options: Options<MembersData>) =>
+  createQueryKey('members', options);
+
+/**
+ * 어드민 소모임 멤버 목록 조회
+ *
+ * 모임장 우선, 가입 시각·사용자 ID 오름차순으로 조회한다. 탈퇴·제적 회원은 제외하며 최신 유효 기수의 소속 정보를 제공한다.
+ */
+export const membersOptions = (options: Options<MembersData>) =>
+  queryOptions<MembersResponse, MembersError, MembersResponse, ReturnType<typeof membersQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await members({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: membersQueryKey(options),
+  });
+
 export const read3QueryKey = (options: Options<Read3Data>) => createQueryKey('read3', options);
 
 /**
- * 진행 중인 소모임의 주차별 인증 현황 조회
+ * 진행 중이거나 종료된 소모임의 주차별 인증 현황 조회
  *
- * COM-03·MEM-05·ADM-01. 모든 백오피스 Staff가 선택 기수와 관계없이 활동 중인 소모임 한 곳을 조회한다.
+ * COM-03·MEM-05·ADM-01. 모든 백오피스 Staff가 선택 기수와 관계없이 활동 중이거나 종료된 소모임 한 곳을 조회한다.
  */
 export const read3Options = (options: Options<Read3Data>) =>
   queryOptions<Read3Response, Read3Error, Read3Response, ReturnType<typeof read3QueryKey>>({
@@ -4660,9 +4810,9 @@ export const detail7QueryKey = (options: Options<Detail7Data>) =>
   createQueryKey('detail7', options);
 
 /**
- * 진행 중인 소모임의 지정 주차 인증 상세 조회
+ * 진행 중이거나 종료된 소모임의 지정 주차 인증 상세 조회
  *
- * 모든 백오피스 Staff가 선택 기수와 관계없이 이번 주부터 1주차까지 조회한다.
+ * 모든 백오피스 Staff가 선택 기수와 관계없이 이번 주 또는 종료된 모임의 마지막 활동 주까지 조회한다.
  */
 export const detail7Options = (options: Options<Detail7Data>) =>
   queryOptions<Detail7Response, Detail7Error, Detail7Response, ReturnType<typeof detail7QueryKey>>({
@@ -4677,6 +4827,70 @@ export const detail7Options = (options: Options<Detail7Data>) =>
     },
     queryKey: detail7QueryKey(options),
   });
+
+export const postsQueryKey = (options: Options<PostsData>) => createQueryKey('posts', options);
+
+/**
+ * 어드민 주차별 인증 글 목록
+ *
+ * 작성 시각·ID 오름차순으로 20건씩 조회한다. 같은 모임과 주차의 nextCursor를 사용한다.
+ */
+export const postsOptions = (options: Options<PostsData>) =>
+  queryOptions<PostsResponse, PostsError, PostsResponse, ReturnType<typeof postsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await posts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: postsQueryKey(options),
+  });
+
+export const postsInfiniteQueryKey = (options: Options<PostsData>): QueryKey<Options<PostsData>> =>
+  createQueryKey('posts', options, true);
+
+/**
+ * 어드민 주차별 인증 글 목록
+ *
+ * 작성 시각·ID 오름차순으로 20건씩 조회한다. 같은 모임과 주차의 nextCursor를 사용한다.
+ */
+export const postsInfiniteOptions = (options: Options<PostsData>) => {
+  const opts = infiniteQueryOptions<
+    PostsResponse,
+    PostsError,
+    InfiniteData<PostsResponse>,
+    QueryKey<Options<PostsData>>,
+    string | Pick<QueryKey<Options<PostsData>>[0], 'body' | 'headers' | 'path' | 'query'>
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<QueryKey<Options<PostsData>>[0], 'body' | 'headers' | 'path' | 'query'> =
+          typeof pageParam === 'object'
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await posts({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: postsInfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, 'initialData'>;
+};
 
 export const groupsQueryKey = (options: Options<GroupsData>) => createQueryKey('groups', options);
 

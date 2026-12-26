@@ -74,6 +74,8 @@ export default defineConfig({
           allCount: mockCount,
           regularCount: mockCount,
           teamCount: mockCount,
+          week: { fakerPath: ['number', 'int'], defaultArgs: { min: 1, max: 14 } },
+          weekNumber: { fakerPath: ['number', 'int'], defaultArgs: { min: 1, max: 14 } },
           generationNumber: { fakerPath: ['number', 'int'], defaultArgs: { min: 1, max: 100 } },
           displayOrder: { fakerPath: ['number', 'int'], defaultArgs: { min: 0, max: 10 } },
           scoreDelta: { fakerPath: ['number', 'int'], defaultArgs: { min: -10, max: 0 } },

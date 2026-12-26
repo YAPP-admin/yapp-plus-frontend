@@ -58,6 +58,7 @@ import type {
   Delete2Responses,
   Delete3Responses,
   Delete4Responses,
+  Delete5Responses,
   DeleteResponses,
   Detail1Responses,
   Detail2Responses,
@@ -72,6 +73,7 @@ import type {
   Edit2Responses,
   EditData,
   EditResponses,
+  EndResponses,
   Find10Responses,
   Find11Responses,
   Find1Responses,
@@ -110,6 +112,7 @@ import type {
   LoginData,
   LoginResponses,
   LogoutResponses,
+  MembersResponses,
   MineResponses,
   MinimumResponses,
   OverrideData,
@@ -118,6 +121,7 @@ import type {
   ParticipantsResponses,
   PaymentData,
   PaymentResponses,
+  PostsResponses,
   Presign1Data,
   Presign1Responses,
   Presign2Data,
@@ -144,6 +148,7 @@ import type {
   ReissueResponses,
   RejectData,
   RejectResponses,
+  RemoveMemberResponses,
   RemoveResponses,
   RenewData,
   RenewResponses,
@@ -177,6 +182,8 @@ import type {
   Update3Responses,
   Update4Data,
   Update4Responses,
+  Update5Data,
+  Update5Responses,
   UpdateData,
   UpdateResponses,
   VerifyData,
@@ -1174,6 +1181,146 @@ export function handleCorrect(
       const body = response?.body;
       if (body !== undefined) {
         return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleDelete3Response = {
+  body: Delete3Responses[204];
+  status?: 204;
+};
+
+/**
+ * Handler for the `DELETE /api/admin/gatherings/{gatheringId}` operation.
+ */
+export function handleDelete3(
+  response?:
+    | HandleDelete3Response
+    | HttpResponseResolver<
+        {
+          gatheringId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.delete<
+    {
+      gatheringId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings/:gatheringId`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return new HttpResponse(body, { status: response?.status ?? 204 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleUpdate3Response = {
+  body: Update3Responses[204];
+  status?: 204;
+};
+
+/**
+ * Handler for the `PUT /api/admin/gatherings/{gatheringId}` operation.
+ */
+export function handleUpdate3(
+  response?:
+    | HandleUpdate3Response
+    | HttpResponseResolver<
+        {
+          gatheringId: string;
+        },
+        Update3Data['body']
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.put<
+    {
+      gatheringId: string;
+    },
+    Update3Data['body']
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings/:gatheringId`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return new HttpResponse(body, { status: response?.status ?? 204 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandleRemoveMemberResponse = {
+  body: RemoveMemberResponses[204];
+  status?: 204;
+};
+
+/**
+ * Handler for the `DELETE /api/admin/gatherings/{gatheringId}/members/{userId}` operation.
+ */
+export function handleRemoveMember(
+  response?:
+    | HandleRemoveMemberResponse
+    | HttpResponseResolver<
+        {
+          gatheringId: string;
+          userId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.delete<
+    {
+      gatheringId: string;
+      userId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings/:gatheringId/members/:userId`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return new HttpResponse(body, { status: response?.status ?? 204 });
       }
       if (options?.responseFallback === 'passthrough') {
         return;
@@ -3167,6 +3314,52 @@ export function handleCreate8(
   );
 }
 
+export type HandleEndResponse = {
+  body: EndResponses[204];
+  status?: 204;
+};
+
+/**
+ * Handler for the `POST /api/admin/gatherings/{gatheringId}/end` operation.
+ */
+export function handleEnd(
+  response?:
+    | HandleEndResponse
+    | HttpResponseResolver<
+        {
+          gatheringId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.post<
+    {
+      gatheringId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings/:gatheringId/end`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return new HttpResponse(body, { status: response?.status ?? 204 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
 export type HandleLoginResponse = {
   body: LoginResponses[200];
   status?: 200;
@@ -3201,17 +3394,17 @@ export function handleLogin(
   );
 }
 
-export type HandleDelete3Response = {
-  body: Delete3Responses[204];
+export type HandleDelete4Response = {
+  body: Delete4Responses[204];
   status?: 204;
 };
 
 /**
  * Handler for the `DELETE /api/gatherings/{gatheringId}/posts/{postId}/comments/{commentId}` operation.
  */
-export function handleDelete3(
+export function handleDelete4(
   response?:
-    | HandleDelete3Response
+    | HandleDelete4Response
     | HttpResponseResolver<
         {
           gatheringId: string;
@@ -3451,17 +3644,17 @@ export function handleBadge(
   );
 }
 
-export type HandleDelete4Response = {
-  body: Delete4Responses[204];
+export type HandleDelete5Response = {
+  body: Delete5Responses[204];
   status?: 204;
 };
 
 /**
  * Handler for the `DELETE /api/admin/generations/{generationId}/posts/{postId}` operation.
  */
-export function handleDelete4(
+export function handleDelete5(
   response?:
-    | HandleDelete4Response
+    | HandleDelete5Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -3547,23 +3740,23 @@ export function handleDetail2(
   );
 }
 
-export type HandleUpdate3Response = {
-  body: Update3Responses[200];
+export type HandleUpdate4Response = {
+  body: Update4Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `PATCH /api/admin/generations/{generationId}/posts/{postId}` operation.
  */
-export function handleUpdate3(
+export function handleUpdate4(
   response?:
-    | HandleUpdate3Response
+    | HandleUpdate4Response
     | HttpResponseResolver<
         {
           generationId: string;
           postId: string;
         },
-        Update3Data['body']
+        Update4Data['body']
       >,
   options?: RequestHandlerOptions,
 ): HttpHandler {
@@ -3572,7 +3765,7 @@ export function handleUpdate3(
       generationId: string;
       postId: string;
     },
-    Update3Data['body']
+    Update4Data['body']
   >(
     `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId/posts/:postId`,
     (info) => {
@@ -3641,22 +3834,22 @@ export function handleDetail3(
   );
 }
 
-export type HandleUpdate4Response = {
-  body: Update4Responses[200];
+export type HandleUpdate5Response = {
+  body: Update5Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `PATCH /api/admin/afterparties/{afterpartyId}` operation.
  */
-export function handleUpdate4(
+export function handleUpdate5(
   response?:
-    | HandleUpdate4Response
+    | HandleUpdate5Response
     | HttpResponseResolver<
         {
           afterpartyId: string;
         },
-        Update4Data['body']
+        Update5Data['body']
       >,
   options?: RequestHandlerOptions,
 ): HttpHandler {
@@ -3664,7 +3857,7 @@ export function handleUpdate4(
     {
       afterpartyId: string;
     },
-    Update4Data['body']
+    Update5Data['body']
   >(
     `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/afterparties/:afterpartyId`,
     (info) => {
@@ -5565,6 +5758,52 @@ export function handlePreview(
   );
 }
 
+export type HandleMembersResponse = {
+  body: MembersResponses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/admin/gatherings/{gatheringId}/members` operation.
+ */
+export function handleMembers(
+  response?:
+    | HandleMembersResponse
+    | HttpResponseResolver<
+        {
+          gatheringId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<
+    {
+      gatheringId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings/:gatheringId/members`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
 export type HandleRead3Response = {
   body: Read3Responses[200];
   status?: 200;
@@ -5639,6 +5878,54 @@ export function handleDetail7(
     never
   >(
     `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings/:gatheringId/certification-status/:weekNumber`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
+export type HandlePostsResponse = {
+  body: PostsResponses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}/posts` operation.
+ */
+export function handlePosts(
+  response?:
+    | HandlePostsResponse
+    | HttpResponseResolver<
+        {
+          gatheringId: string;
+          weekNumber: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<
+    {
+      gatheringId: string;
+      weekNumber: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings/:gatheringId/certification-status/:weekNumber/posts`,
     (info) => {
       if (typeof response === 'function') {
         return response(info);
@@ -5905,6 +6192,18 @@ export type MswHandlerFactories = {
    */
   correct: typeof handleCorrect;
   /**
+   * Handler for the `DELETE /api/admin/gatherings/{gatheringId}` operation.
+   */
+  delete3: typeof handleDelete3;
+  /**
+   * Handler for the `PUT /api/admin/gatherings/{gatheringId}` operation.
+   */
+  update3: typeof handleUpdate3;
+  /**
+   * Handler for the `DELETE /api/admin/gatherings/{gatheringId}/members/{userId}` operation.
+   */
+  removeMember: typeof handleRemoveMember;
+  /**
    * Handler for the `PUT /api/admin/gatherings/{gatheringId}/members/{userId}` operation.
    */
   addMember: typeof handleAddMember;
@@ -6089,13 +6388,17 @@ export type MswHandlerFactories = {
    */
   create8: typeof handleCreate8;
   /**
+   * Handler for the `POST /api/admin/gatherings/{gatheringId}/end` operation.
+   */
+  end: typeof handleEnd;
+  /**
    * Handler for the `POST /api/admin/auth/sessions` operation.
    */
   login: typeof handleLogin;
   /**
    * Handler for the `DELETE /api/gatherings/{gatheringId}/posts/{postId}/comments/{commentId}` operation.
    */
-  delete3: typeof handleDelete3;
+  delete4: typeof handleDelete4;
   /**
    * Handler for the `PATCH /api/gatherings/{gatheringId}/posts/{postId}/comments/{commentId}` operation.
    */
@@ -6115,7 +6418,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `DELETE /api/admin/generations/{generationId}/posts/{postId}` operation.
    */
-  delete4: typeof handleDelete4;
+  delete5: typeof handleDelete5;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/posts/{postId}` operation.
    */
@@ -6123,7 +6426,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `PATCH /api/admin/generations/{generationId}/posts/{postId}` operation.
    */
-  update3: typeof handleUpdate3;
+  update4: typeof handleUpdate4;
   /**
    * Handler for the `GET /api/admin/afterparties/{afterpartyId}` operation.
    */
@@ -6131,7 +6434,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `PATCH /api/admin/afterparties/{afterpartyId}` operation.
    */
-  update4: typeof handleUpdate4;
+  update5: typeof handleUpdate5;
   /**
    * Handler for the `DELETE /api/users/me` operation.
    */
@@ -6317,6 +6620,10 @@ export type MswHandlerFactories = {
    */
   preview: typeof handlePreview;
   /**
+   * Handler for the `GET /api/admin/gatherings/{gatheringId}/members` operation.
+   */
+  members: typeof handleMembers;
+  /**
    * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status` operation.
    */
   read3: typeof handleRead3;
@@ -6324,6 +6631,10 @@ export type MswHandlerFactories = {
    * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}` operation.
    */
   detail7: typeof handleDetail7;
+  /**
+   * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}/posts` operation.
+   */
+  posts: typeof handlePosts;
   /**
    * Handler for the `GET /api/admin/afterparties/{afterpartyId}/team-responses` operation.
    */
@@ -6380,6 +6691,9 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     update2: wrap(handleUpdate2),
     detail1: wrap(handleDetail1),
     correct: wrap(handleCorrect),
+    delete3: wrap(handleDelete3),
+    update3: wrap(handleUpdate3),
+    removeMember: wrap(handleRemoveMember),
     addMember: wrap(handleAddMember),
     respond1: wrap(handleRespond1),
     register1: wrap(handleRegister1),
@@ -6426,17 +6740,18 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     create7: wrap(handleCreate7),
     list3: wrap(handleList3),
     create8: wrap(handleCreate8),
+    end: wrap(handleEnd),
     login: wrap(handleLogin),
-    delete3: wrap(handleDelete3),
+    delete4: wrap(handleDelete4),
     edit1: wrap(handleEdit1),
     get1: wrap(handleGet1),
     override: wrap(handleOverride),
     badge: wrap(handleBadge),
-    delete4: wrap(handleDelete4),
+    delete5: wrap(handleDelete5),
     detail2: wrap(handleDetail2),
-    update3: wrap(handleUpdate3),
-    detail3: wrap(handleDetail3),
     update4: wrap(handleUpdate4),
+    detail3: wrap(handleDetail3),
+    update5: wrap(handleUpdate5),
     withdraw: wrap(handleWithdraw),
     find3: wrap(handleFind3),
     find4: wrap(handleFind4),
@@ -6483,8 +6798,10 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     teamOptions: wrap(handleTeamOptions),
     list13: wrap(handleList13),
     preview: wrap(handlePreview),
+    members: wrap(handleMembers),
     read3: wrap(handleRead3),
     detail7: wrap(handleDetail7),
+    posts: wrap(handlePosts),
     groups: wrap(handleGroups),
     recipients2: wrap(handleRecipients2),
     revoke: wrap(handleRevoke),
@@ -6512,9 +6829,10 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.list10, overrides.list10),
       invoke(pick.recipients1, overrides.recipients1),
       invoke(pick.detail6, overrides.detail6),
+      invoke(pick.posts, overrides.posts),
       invoke(pick.unlike, overrides.unlike),
       invoke(pick.like, overrides.like),
-      invoke(pick.delete3, overrides.delete3),
+      invoke(pick.delete4, overrides.delete4),
       invoke(pick.edit1, overrides.edit1),
       invoke(pick.presign2, overrides.presign2),
       invoke(pick.preview, overrides.preview),
@@ -6525,10 +6843,11 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.update2, overrides.update2),
       invoke(pick.detail1, overrides.detail1),
       invoke(pick.correct, overrides.correct),
+      invoke(pick.removeMember, overrides.removeMember),
       invoke(pick.addMember, overrides.addMember),
-      invoke(pick.delete4, overrides.delete4),
+      invoke(pick.delete5, overrides.delete5),
       invoke(pick.detail2, overrides.detail2),
-      invoke(pick.update3, overrides.update3),
+      invoke(pick.update4, overrides.update4),
       invoke(pick.detail7, overrides.detail7),
       invoke(pick.payment, overrides.payment),
       invoke(pick.reservePhoto, overrides.reservePhoto),
@@ -6562,6 +6881,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.create6, overrides.create6),
       invoke(pick.list2, overrides.list2),
       invoke(pick.create7, overrides.create7),
+      invoke(pick.end, overrides.end),
       invoke(pick.find11, overrides.find11),
       invoke(pick.findCandidates, overrides.findCandidates),
       invoke(pick.candidates, overrides.candidates),
@@ -6569,6 +6889,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.list12, overrides.list12),
       invoke(pick.teamOptions, overrides.teamOptions),
       invoke(pick.list13, overrides.list13),
+      invoke(pick.members, overrides.members),
       invoke(pick.read3, overrides.read3),
       invoke(pick.groups, overrides.groups),
       invoke(pick.recipients2, overrides.recipients2),
@@ -6586,8 +6907,10 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.find7, overrides.find7),
       invoke(pick.find9, overrides.find9),
       invoke(pick.revoke, overrides.revoke),
+      invoke(pick.delete3, overrides.delete3),
+      invoke(pick.update3, overrides.update3),
       invoke(pick.detail3, overrides.detail3),
-      invoke(pick.update4, overrides.update4),
+      invoke(pick.update5, overrides.update5),
       invoke(pick.findDetail, overrides.findDetail),
       invoke(pick.acknowledge, overrides.acknowledge),
       invoke(pick.respond, overrides.respond),

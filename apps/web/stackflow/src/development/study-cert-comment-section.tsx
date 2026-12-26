@@ -1,7 +1,7 @@
 /** 인증 상세의 댓글 목록과 입력창 사이에 초안, 요청 상태와 사용자 안내를 연결합니다. */
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { delete3MutationKey, edit1MutationKey } from '@yapp-plus/api/generated';
+import { delete4MutationKey, edit1MutationKey } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import type { MoimPostComment, MoimPostCommentInputProps } from '@/features/moim-post';
 import { useSnackbarMessage } from '@/shared/ui/use-snackbar-message';
@@ -43,7 +43,7 @@ export function StudyCertCommentSection({
     return (
       isPending ||
       client.isMutating({ mutationKey: edit1MutationKey(apiOptions), exact: true }) > 0 ||
-      client.isMutating({ mutationKey: delete3MutationKey(apiOptions), exact: true }) > 0
+      client.isMutating({ mutationKey: delete4MutationKey(apiOptions), exact: true }) > 0
     );
   }
 
