@@ -113,6 +113,11 @@ export function toCertificationPost(
 ): StudyCertificationPost {
   const isMine = item.authorId === userId;
   const detail = 'photoUrls' in item ? item : undefined;
+  const urls = 'photoUrls' in item ? item.photoUrls : item.photoPreviewUrls;
+  const photos = urls.map((url, index) => ({
+    src: httpsImage.safeParse(url).data ?? '',
+    alt: `활동 인증 사진 ${index + 1}`,
+  }));
 
   return {
     id: String(item.id),
@@ -122,11 +127,9 @@ export function toCertificationPost(
     weekLabel: `${item.week}주차`,
     ...authorAndTime(item, detail?.authorProfileImageUrl),
     body: item.body ?? '',
-    photos:
-      detail?.photoUrls.map((url, index) => ({
-        src: httpsImage.safeParse(url).data ?? '',
-        alt: `활동 인증 사진 ${index + 1}`,
-      })) ?? [],
+
+    // 상세는 저장 참조와 인덱스를 맞추고, 목록은 첫 두 장을 표시할 수 없으면 사진 수만 남깁니다.
+    photos: detail || photos.slice(0, 2).every((photo) => photo.src) ? photos : [],
     photoCount: 'photoCount' in item ? item.photoCount : item.photoUrls.length,
     likeCount: item.likeCount,
     commentCount: item.commentCount,
@@ -136,6 +139,15 @@ export function toCertificationPost(
   };
 }
 
+/** 활동 중인 참여자에게만 첫 페이지의 주차 범위가 이번 주까지임을 보장합니다. */
+export function currentStudyWeek(activity: GatheringActivityResponse): number | undefined {
+  if (!activity.canWrite || !activity.weeks.length) {
+    return undefined;
+  }
+
+  return Math.max(...activity.weeks.map(({ week }) => week));
+}
+
 /** 첫 페이지의 요약과 작성 권한을 사용하고, 글은 서버 순서대로 첫 등장만 보존합니다. */
 export function toStudyActivity(
   studyId: string,
@@ -143,6 +155,7 @@ export function toStudyActivity(
   userId?: number,
 ) {
   const first = pages[0];
+  const currentWeek = first && currentStudyWeek(first);
   const seenPostIds = new Set<number>();
   const posts = pages
     .flatMap(({ items }) => items)
@@ -157,13 +170,18 @@ export function toStudyActivity(
     .map((item) => toCertificationPost(studyId, item, userId, first?.canWrite ?? false));
 
   return {
-    weeks: (first?.weeks ?? []).map(({ week, completed }): StudyActivityWeek => ({
-      id: String(week),
-      label: `${week}주`,
-      weekLabel: `${week}주차`,
-      isCurrent: false,
-      stamp: completed ? 'done' : 'none',
-    })),
+    weeks: (first?.weeks ?? []).map(({ week, completed }): StudyActivityWeek => {
+      const isCurrent = week === currentWeek;
+      const incomplete = isCurrent ? 'pending' : 'none';
+
+      return {
+        id: String(week),
+        label: `${week}주`,
+        weekLabel: `${week}주차`,
+        isCurrent,
+        stamp: completed ? 'done' : incomplete,
+      };
+    }),
     posts,
     canCreateCertification: first?.canWrite ?? false,
   };

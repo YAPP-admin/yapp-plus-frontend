@@ -70,11 +70,14 @@ export const zErrorResponse = z.object({
     'GATHERING_POST_DELETE_CLOSED',
     'GATHERING_UNAVAILABLE',
     'GATHERING_NOT_FOUND',
+    'GATHERING_DELETE_CONFLICT',
     'GATHERING_MEMBERSHIP_CLOSED',
     'GATHERING_CAPACITY_REACHED',
     'GATHERING_PARTICIPANT_INELIGIBLE',
     'GATHERING_POST_NOT_FOUND',
     'GATHERING_PHOTO_UNAVAILABLE',
+    'GATHERING_POST_CREATE_CLOSED',
+    'GATHERING_POST_CREATE_FORBIDDEN',
     'GATHERING_POST_EDIT_CLOSED',
     'GATHERING_POST_EDIT_FORBIDDEN',
     'GATHERING_POST_FUTURE_WEEK',
@@ -158,8 +161,11 @@ export const zRegisterNotificationDeviceRequest = z.object({
 });
 
 export const zGatheringPostEditRequest = z.object({
-  weekNumber: z.int().gte(1).lte(14),
-  body: z.string().nullable(),
+  weekNumber: z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+  body: z.string().nullish(),
   photoReferences: z.array(z.string().min(1)).min(1).max(10),
 });
 
@@ -444,6 +450,17 @@ export const zAdminMemberDetailResponse = z.object({
   generationId: z.int(),
 });
 
+export const zAdminGatheringUpdateRequest = z.object({
+  leaderUserId: z.int().gte(1),
+  title: z.string().max(30),
+  description: z.string().nullish(),
+  openChatUrl: z.string().nullish(),
+  thumbnailReference: z.string(),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  memberUserIds: z.array(z.int()),
+});
+
 export const zAdminAfterpartyResponseRequest = z.object({
   response: z.enum(['UNANSWERED', 'ATTENDING', 'NOT_ATTENDING']),
 });
@@ -500,6 +517,24 @@ export const zTeamPhotoUploadUrl = z.object({
   uploadUrl: z.string(),
   signedHeaders: z.record(z.string(), z.string()),
   expiresAt: z.iso.datetime(),
+});
+
+export const zGatheringActivityPostDetailResponse = z.object({
+  id: z.int(),
+  week: z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+  createdAt: z.iso.datetime(),
+  authorId: z.int().nullable(),
+  authorName: z.string(),
+  authorProfileImageUrl: z.string().nullable(),
+  body: z.string().nullable(),
+  photoUrls: z.array(z.string()),
+  photoReferences: z.array(z.string()),
+  likeCount: z.int(),
+  commentCount: z.int(),
+  likedByMe: z.boolean(),
 });
 
 export const zGatheringPhotoReservationRequest = z.object({
@@ -942,13 +977,12 @@ export const zAdminGatheringTargetRequest = z.object({
 export const zAdminGatheringCreateRequest = z.object({
   leaderUserId: z.int().gte(1),
   title: z.string().max(30),
-  subtitle: z.string(),
+  description: z.string().nullish(),
+  openChatUrl: z.string().nullish(),
   thumbnailReference: z.string(),
-  capacity: z
-    .int()
-    .gte(2)
-    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
-  recruitmentClosesAt: z.iso.datetime(),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  memberUserIds: z.array(z.int()),
   participationTarget: zAdminGatheringTargetRequest,
 });
 
@@ -1437,27 +1471,17 @@ export const zGatheringCardResponse = z.object({
   capacity: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .nullable(),
+  status: z.enum(['SCHEDULED', 'RECRUITING', 'REJECTED', 'ACTIVE', 'ENDED']),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  openChatUrl: z.string().nullable(),
 });
 
 export const zGatheringListResponse = z.object({
   items: z.array(zGatheringCardResponse),
   nextCursor: z.string().nullable(),
-});
-
-export const zGatheringActivityPostDetailResponse = z.object({
-  id: z.int(),
-  week: z.int().gte(1).lte(14),
-  createdAt: z.iso.datetime(),
-  authorId: z.int().nullable(),
-  authorName: z.string(),
-  authorProfileImageUrl: z.string().nullable(),
-  body: z.string().nullable(),
-  photoUrls: z.array(z.string()),
-  photoReferences: z.array(z.string()),
-  likeCount: z.int(),
-  commentCount: z.int(),
-  likedByMe: z.boolean(),
 });
 
 export const zGatheringCommentPageResponse = z.object({
@@ -1499,18 +1523,24 @@ export const zGatheringParticipantsResponse = z.object({
   capacity: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .nullable(),
   participants: z.array(zGatheringParticipantResponse),
+  openChatUrl: z.string().nullable(),
 });
 
 export const zGatheringActivityPostResponse = z.object({
   id: z.int(),
-  week: z.int().gte(1).lte(14),
+  week: z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
   createdAt: z.iso.datetime(),
   authorId: z.int(),
   authorName: z.string().nullable(),
   body: z.string().nullable(),
   photoPreviewReferences: z.array(z.string()),
+  photoPreviewUrls: z.array(z.url()).max(3),
   photoCount: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -1521,7 +1551,10 @@ export const zGatheringActivityPostResponse = z.object({
 });
 
 export const zGatheringActivityWeekResponse = z.object({
-  week: z.int().gte(1).lte(14),
+  week: z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
   completed: z.boolean(),
 });
 
@@ -2492,44 +2525,6 @@ export const zAfterpartyRecipientCountResponse = z.object({
     .optional(),
 });
 
-export const zAdminGatheringRowResponse = z.object({
-  id: z.int(),
-  title: z.string(),
-  leaderName: z.string().nullable(),
-  participantCount: z
-    .int()
-    .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
-  capacity: z
-    .int()
-    .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
-    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
-  status: z.enum(['RECRUITING', 'REJECTED', 'ACTIVE', 'ENDED']),
-  createdAt: z.iso.datetime(),
-  recruitmentClosesAt: z.iso.datetime(),
-});
-
-export const zAdminGatheringListResponse = z.object({
-  items: z.array(zAdminGatheringRowResponse),
-  operatingCount: z.int(),
-  endedCount: z.int(),
-  nextCursor: z.string().nullable(),
-});
-
-export const zAdminGatheringCertificationPostResponse = z.object({
-  id: z.int(),
-  authorName: z.string().nullable(),
-  createdAt: z.iso.datetime(),
-});
-
-export const zAdminGatheringCertificationWeekResponse = z.object({
-  week: z.int().gte(1).lte(14),
-  startsAt: z.iso.datetime(),
-  endsAt: z.iso.datetime(),
-  status: z.enum(['COMPLETED', 'IN_PROGRESS', 'NOT_CERTIFIED']),
-  post: zAdminGatheringCertificationPostResponse.nullable(),
-});
-
 export const zAdminGatheringTargetGenerationResponse = z.object({
   generationId: z.int(),
   generationNumber: z
@@ -2543,6 +2538,97 @@ export const zAdminGatheringParticipationTargetResponse = z.object({
   memberCategories: z.array(
     z.enum(['PLAYER', 'ACTIVE_STAFF', 'FORMER_STAFF', 'OB', 'COMPLETED_MEMBER']),
   ),
+});
+
+export const zAdminGatheringRowResponse = z.object({
+  id: z.int(),
+  title: z.string(),
+  leaderName: z.string().nullable(),
+  participantCount: z
+    .int()
+    .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+  capacity: z
+    .int()
+    .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .nullable(),
+  status: z.enum(['SCHEDULED', 'RECRUITING', 'REJECTED', 'ACTIVE', 'ENDED']),
+  createdAt: z.iso.datetime(),
+  recruitmentClosesAt: z.iso.datetime(),
+  participationTarget: zAdminGatheringParticipationTargetResponse.nullable(),
+  currentWeekStatus: z
+    .union([z.literal('COMPLETED'), z.literal('IN_PROGRESS'), z.literal('NOT_CERTIFIED')])
+    .nullable(),
+  openingGenerationId: z.int().nullable(),
+  startDate: z.iso.date().nullable(),
+  endDate: z.iso.date().nullable(),
+  description: z.string().nullable(),
+  openChatUrl: z.string().nullable(),
+  thumbnailReference: z.string().nullable(),
+});
+
+export const zAdminGatheringListResponse = z.object({
+  items: z.array(zAdminGatheringRowResponse),
+  operatingCount: z.int(),
+  endedCount: z.int(),
+  nextCursor: z.string().nullable(),
+});
+
+export const zAdminGatheringMemberResponse = z.object({
+  userId: z.int(),
+  name: z.string(),
+  role: z.enum(['LEADER', 'MEMBER']),
+  generationId: z.int().nullable(),
+  generationNumber: z
+    .int()
+    .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .nullable(),
+  membershipStatus: z
+    .union([
+      z.literal('PLAYER'),
+      z.literal('OB'),
+      z.literal('COMPLETED_MEMBER'),
+      z.literal('DEFERRED'),
+      z.literal('STAFF'),
+      z.literal('WITHDRAWN'),
+    ])
+    .nullable(),
+  position: z
+    .union([
+      z.literal('PM'),
+      z.literal('DESIGN'),
+      z.literal('ANDROID'),
+      z.literal('IOS'),
+      z.literal('WEB'),
+      z.literal('MOBILE'),
+      z.literal('SERVER'),
+      z.literal('AI_NATIVE'),
+    ])
+    .nullable(),
+});
+
+export const zAdminGatheringMembersResponse = z.object({
+  gatheringId: z.int(),
+  members: z.array(zAdminGatheringMemberResponse),
+});
+
+export const zAdminGatheringCertificationPostResponse = z.object({
+  id: z.int(),
+  authorName: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+});
+
+export const zAdminGatheringCertificationWeekResponse = z.object({
+  week: z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+  startsAt: z.iso.datetime(),
+  endsAt: z.iso.datetime(),
+  status: z.enum(['COMPLETED', 'IN_PROGRESS', 'NOT_CERTIFIED']),
+  post: zAdminGatheringCertificationPostResponse.nullable(),
 });
 
 export const zAdminGatheringCertificationResponse = z.object({
@@ -2596,6 +2682,11 @@ export const zAdminGatheringCertificationDetailResponse = z.object({
   endsAt: z.iso.datetime(),
   status: z.enum(['COMPLETED', 'IN_PROGRESS', 'NOT_CERTIFIED']),
   representativePost: zAdminGatheringCertificationRepresentativePostResponse.nullable(),
+});
+
+export const zAdminGatheringWeekPostsResponse = z.object({
+  items: z.array(zAdminGatheringCertificationRepresentativePostResponse),
+  nextCursor: z.string().nullable(),
 });
 
 export const zAfterpartyGroupResponse = z.object({
@@ -2871,6 +2962,36 @@ export const zCorrectPath = z.object({
  */
 export const zCorrectResponse = zAdminMemberDetailResponse;
 
+export const zDelete3Path = z.object({
+  gatheringId: z.int(),
+});
+
+/**
+ * 삭제 성공
+ */
+export const zDelete3Response = z.void();
+
+export const zUpdate3Body = zAdminGatheringUpdateRequest;
+
+export const zUpdate3Path = z.object({
+  gatheringId: z.int(),
+});
+
+/**
+ * 수정 성공
+ */
+export const zUpdate3Response = z.void();
+
+export const zRemoveMemberPath = z.object({
+  gatheringId: z.int(),
+  userId: z.int(),
+});
+
+/**
+ * 멤버 제외 성공
+ */
+export const zRemoveMemberResponse = z.void();
+
 export const zAddMemberPath = z.object({
   gatheringId: z.int(),
   userId: z.int(),
@@ -2934,6 +3055,17 @@ export const zPresignPath = z.object({
  */
 export const zPresignResponse = zTeamPhotoUploadUrl;
 
+export const zCreateBody = zGatheringPostEditRequest;
+
+export const zCreatePath = z.object({
+  gatheringId: z.string(),
+});
+
+/**
+ * 작성 완료
+ */
+export const zCreateResponse = zGatheringActivityPostDetailResponse;
+
 export const zReservePhotoBody = zGatheringPhotoReservationRequest;
 
 export const zReservePhotoPath = z.object({
@@ -2960,9 +3092,9 @@ export const zReadQuery = z.object({
  */
 export const zReadResponse = zGatheringCommentPageResponse;
 
-export const zCreateBody = zGatheringCommentCreateRequest;
+export const zCreate1Body = zGatheringCommentCreateRequest;
 
-export const zCreatePath = z.object({
+export const zCreate1Path = z.object({
   gatheringId: z.string(),
   postId: z.string(),
 });
@@ -2970,7 +3102,18 @@ export const zCreatePath = z.object({
 /**
  * 작성 성공
  */
-export const zCreateResponse = zGatheringCommentCreateResponse;
+export const zCreate1Response = zGatheringCommentCreateResponse;
+
+export const zReserveCreationPhotoBody = zGatheringPhotoReservationRequest;
+
+export const zReserveCreationPhotoPath = z.object({
+  gatheringId: z.string(),
+});
+
+/**
+ * 예약 완료
+ */
+export const zReserveCreationPhotoResponse = zGatheringPhotoReservationResponse;
 
 /**
  * Native refresh token. Web cookie 흐름에서는 body를 생략할 수 있다.
@@ -3060,16 +3203,16 @@ export const zListQuery = z.object({
  */
 export const zListResponse = zSettlementListResponse;
 
-export const zCreate1Body = zSettlementWriteRequest;
+export const zCreate2Body = zSettlementWriteRequest;
 
-export const zCreate1Path = z.object({
+export const zCreate2Path = z.object({
   afterpartyId: z.int(),
 });
 
 /**
  * 생성
  */
-export const zCreate1Response = zSettlementDetailResponse;
+export const zCreate2Response = zSettlementDetailResponse;
 
 export const zPresign1Body = zSettlementPresignRequest;
 
@@ -3091,16 +3234,16 @@ export const zHistoryQuery = z.object({
  */
 export const zHistoryResponse = zNotificationHistoryPageResponse;
 
-export const zCreate2Body = zCreateNotificationRequest;
+export const zCreate3Body = zCreateNotificationRequest;
 
-export const zCreate2Headers = z.object({
+export const zCreate3Headers = z.object({
   'Idempotency-Key': z.string(),
 });
 
 /**
  * Accepted
  */
-export const zCreate2Response = zCreatedNotificationResponse;
+export const zCreate3Response = zCreatedNotificationResponse;
 
 export const zCancelPath = z.object({
   notificationId: z.int(),
@@ -3142,16 +3285,16 @@ export const zFindAllPath = z.object({
  */
 export const zFindAllResponse = z.array(zTeamResponse);
 
-export const zCreate3Body = zCreateTeamRequest;
+export const zCreate4Body = zCreateTeamRequest;
 
-export const zCreate3Path = z.object({
+export const zCreate4Path = z.object({
   generationId: z.int(),
 });
 
 /**
  * 생성 성공
  */
-export const zCreate3Response = zTeamResponse;
+export const zCreate4Response = zTeamResponse;
 
 export const zFind2Path = z.object({
   generationId: z.int(),
@@ -3166,16 +3309,16 @@ export const zFind2Query = z.object({
  */
 export const zFind2Response = zSessionListResponse;
 
-export const zCreate4Body = zCreateSessionRequest;
+export const zCreate5Body = zCreateSessionRequest;
 
-export const zCreate4Path = z.object({
+export const zCreate5Path = z.object({
   generationId: z.int(),
 });
 
 /**
  * 등록 성공
  */
-export const zCreate4Response = zCreateSessionResponse;
+export const zCreate5Response = zCreateSessionResponse;
 
 export const zDecideBody = zDecideTeamPhotoRequest;
 
@@ -3255,20 +3398,20 @@ export const zList1Query = z.object({
  */
 export const zList1Response = zAdminPostListResponse;
 
-export const zCreate5Body = zCreateAdminPostRequest;
+export const zCreate6Body = zCreateAdminPostRequest;
 
-export const zCreate5Headers = z.object({
+export const zCreate6Headers = z.object({
   'Idempotency-Key': z.string(),
 });
 
-export const zCreate5Path = z.object({
+export const zCreate6Path = z.object({
   generationId: z.int(),
 });
 
 /**
  * Created
  */
-export const zCreate5Response = zCreatedPostResponse;
+export const zCreate6Response = zCreatedPostResponse;
 
 export const zPresign2Body = zPresignPostImageRequest;
 
@@ -3295,16 +3438,16 @@ export const zList2Query = z.object({
  */
 export const zList2Response = zAdminAfterpartyPageResponse;
 
-export const zCreate6Body = zAfterpartyCreateRequest;
+export const zCreate7Body = zAfterpartyCreateRequest;
 
-export const zCreate6Path = z.object({
+export const zCreate7Path = z.object({
   generationId: z.int(),
 });
 
 /**
  * 생성 성공
  */
-export const zCreate6Response = zAdminAfterpartyResponse;
+export const zCreate7Response = zAdminAfterpartyResponse;
 
 export const zList3Query = z.object({
   generationId: z.string(),
@@ -3318,12 +3461,21 @@ export const zList3Query = z.object({
  */
 export const zList3Response = zAdminGatheringListResponse;
 
-export const zCreate7Body = zAdminGatheringCreateRequest;
+export const zCreate8Body = zAdminGatheringCreateRequest;
 
 /**
  * 소모임과 참여 대상 저장 성공
  */
-export const zCreate7Response = zAdminGatheringCreatedResponse;
+export const zCreate8Response = zAdminGatheringCreatedResponse;
+
+export const zEndPath = z.object({
+  gatheringId: z.int(),
+});
+
+/**
+ * 종료 성공
+ */
+export const zEndResponse = z.void();
 
 export const zLoginBody = zStaffLoginRequest;
 
@@ -3332,7 +3484,7 @@ export const zLoginBody = zStaffLoginRequest;
  */
 export const zLoginResponse = zStaffLoginResponse;
 
-export const zDelete3Path = z.object({
+export const zDelete4Path = z.object({
   gatheringId: z.string(),
   postId: z.string(),
   commentId: z.string(),
@@ -3341,7 +3493,7 @@ export const zDelete3Path = z.object({
 /**
  * 댓글 삭제 완료
  */
-export const zDelete3Response = z.void();
+export const zDelete4Response = z.void();
 
 export const zEdit1Body = zGatheringCommentEditRequest;
 
@@ -3387,7 +3539,7 @@ export const zBadgePath = z.object({
   membershipId: z.int(),
 });
 
-export const zDelete4Path = z.object({
+export const zDelete5Path = z.object({
   generationId: z.int(),
   postId: z.int(),
 });
@@ -3395,7 +3547,7 @@ export const zDelete4Path = z.object({
 /**
  * No Content
  */
-export const zDelete4Response = z.void();
+export const zDelete5Response = z.void();
 
 export const zDetail2Path = z.object({
   generationId: z.int(),
@@ -3407,9 +3559,9 @@ export const zDetail2Path = z.object({
  */
 export const zDetail2Response = zAdminPostDetailResponse;
 
-export const zUpdate3Body = zUpdateAdminPostRequest;
+export const zUpdate4Body = zUpdateAdminPostRequest;
 
-export const zUpdate3Path = z.object({
+export const zUpdate4Path = z.object({
   generationId: z.int(),
   postId: z.int(),
 });
@@ -3417,7 +3569,7 @@ export const zUpdate3Path = z.object({
 /**
  * 공지 조회 성공
  */
-export const zUpdate3Response = zAdminPostDetailResponse;
+export const zUpdate4Response = zAdminPostDetailResponse;
 
 export const zDetail3Path = z.object({
   afterpartyId: z.int(),
@@ -3428,16 +3580,16 @@ export const zDetail3Path = z.object({
  */
 export const zDetail3Response = zAdminAfterpartyResponse;
 
-export const zUpdate4Body = zAfterpartyUpdateRequest;
+export const zUpdate5Body = zAfterpartyUpdateRequest;
 
-export const zUpdate4Path = z.object({
+export const zUpdate5Path = z.object({
   afterpartyId: z.int(),
 });
 
 /**
  * 수정 성공
  */
-export const zUpdate4Response = zAdminAfterpartyResponse;
+export const zUpdate5Response = zAdminAfterpartyResponse;
 
 /**
  * 탈퇴 완료
@@ -3872,6 +4024,15 @@ export const zPreviewQuery = z.object({
  */
 export const zPreviewResponse = zAfterpartyRecipientCountResponse;
 
+export const zMembersPath = z.object({
+  gatheringId: z.int(),
+});
+
+/**
+ * 조회 성공
+ */
+export const zMembersResponse = zAdminGatheringMembersResponse;
+
 export const zRead3Path = z.object({
   gatheringId: z.string(),
 });
@@ -3890,6 +4051,23 @@ export const zDetail7Path = z.object({
  * 주차 상태와 대표 인증 글
  */
 export const zDetail7Response = zAdminGatheringCertificationDetailResponse;
+
+export const zPostsPath = z.object({
+  gatheringId: z.int(),
+  weekNumber: z
+    .int()
+    .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
+});
+
+export const zPostsQuery = z.object({
+  cursor: z.string().optional(),
+});
+
+/**
+ * 주차별 인증 글 목록
+ */
+export const zPostsResponse = zAdminGatheringWeekPostsResponse;
 
 export const zGroupsPath = z.object({
   afterpartyId: z.int(),

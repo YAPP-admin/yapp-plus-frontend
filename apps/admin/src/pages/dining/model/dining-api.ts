@@ -1,6 +1,6 @@
 import { ApiError } from '@yapp-plus/api';
 import {
-  create6Mutation,
+  create7Mutation,
   detail3Options,
   detail3QueryKey,
   groupsOptions,
@@ -8,7 +8,7 @@ import {
   list2InfiniteQueryKey,
   previewOptions,
   recipients2InfiniteOptions,
-  update4Mutation,
+  update5Mutation,
   type AfterpartyGroupResponse,
   type AfterpartyRecipientResponse,
   type AdminAfterpartyResponse,
@@ -110,7 +110,7 @@ export function useDiningDetailQueries(afterpartyId: number, response: DiningRes
 
 export function useDiningCreateMutation() {
   const queryClient = useQueryClient();
-  const mutation = useMutation({ ...create6Mutation(), retry: false });
+  const mutation = useMutation({ ...create7Mutation(), retry: false });
 
   return {
     ...mutation,
@@ -130,7 +130,7 @@ export function useDiningCreateMutation() {
  */
 export function useDiningUpdateMutation() {
   const queryClient = useQueryClient();
-  const mutation = useMutation({ ...update4Mutation(), retry: false });
+  const mutation = useMutation({ ...update5Mutation(), retry: false });
 
   return {
     ...mutation,

@@ -1,6 +1,6 @@
 import {
   cancelMutation,
-  create2Mutation,
+  create3Mutation,
   historyInfiniteOptions,
   historyInfiniteQueryKey,
 } from '@yapp-plus/api/generated';
@@ -23,7 +23,7 @@ export function useNotificationMutations() {
     queryClient.invalidateQueries({ queryKey: historyInfiniteQueryKey() });
 
   const create = useMutation({
-    ...create2Mutation(),
+    ...create3Mutation(),
     onSuccess: async () => {
       await invalidateHistory();
     },

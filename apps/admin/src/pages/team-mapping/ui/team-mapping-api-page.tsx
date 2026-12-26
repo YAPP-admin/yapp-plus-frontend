@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   candidatesOptions,
-  create3Mutation,
+  create4Mutation,
   delete1Mutation,
   findAllOptions,
   findOptions,
@@ -174,7 +174,7 @@ export function TeamMappingApiPage({
   );
   const teamsQuery = useQuery(teamListOptions);
   const candidatesQuery = useQuery(candidateOptions);
-  const create = useMutation(create3Mutation());
+  const create = useMutation(create4Mutation());
   const update = useMutation(update1Mutation());
   const replaceMembers = useMutation(replaceMembersMutation());
   const remove = useMutation(delete1Mutation());

@@ -1,4 +1,5 @@
-/** 수정용 파일 조건과 서명 응답을 검증하며, 원본 파일과 저장소 주소는 오류에 포함하지 않습니다. */
+/** 인증 글의 파일 조건과 서명 응답을 검증하며, 원본 파일과 저장소 주소는 오류에 포함하지 않습니다. */
+import type { AttachmentInput } from '@seed-design/react';
 import {
   zGatheringPhotoReservationRequest,
   zGatheringPhotoReservationResponse,
@@ -6,16 +7,28 @@ import {
 } from '@yapp-plus/api/generated';
 import { z } from 'zod';
 
+/** 사진의 File과 식별자는 화면 초안에만 보관하며 미리보기 URL은 포함하지 않습니다. */
+export type MoimPostPhoto = NonNullable<AttachmentInput.RootProps['acceptedFileEntries']>[number];
+
 const FILE = zGatheringPhotoReservationRequest.pick({ contentType: true, sizeBytes: true });
+const FILE_ERROR =
+  '사진은 JPEG 또는 PNG 형식으로 한 장당 1바이트 이상 10MB 이하만 추가할 수 있어요.';
+
+function parseFile(file: File) {
+  return FILE.safeParse({ contentType: file.type, sizeBytes: file.size });
+}
+
+/** 선택한 사진이 예약 조건에 맞지 않을 때 작성 화면에 표시할 안내를 반환합니다. */
+export function getPhotoValidationError(file: File): string | undefined {
+  return parseFile(file).success ? undefined : FILE_ERROR;
+}
 
 /** 전체 선택을 먼저 검사해 뒤쪽 파일의 입력 오류로 앞쪽 파일만 예약되는 일을 막습니다. */
 export function validatePhoto(file: File) {
-  const result = FILE.safeParse({ contentType: file.type, sizeBytes: file.size });
+  const result = parseFile(file);
 
   if (!result.success) {
-    throw new Error(
-      '사진은 JPEG 또는 PNG 형식으로 한 장당 1바이트 이상 10MB 이하만 추가할 수 있어요.',
-    );
+    throw new Error(FILE_ERROR);
   }
 
   return result.data;

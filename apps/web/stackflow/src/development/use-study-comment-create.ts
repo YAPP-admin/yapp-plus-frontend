@@ -2,7 +2,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import {
-  createMutation,
+  create1Mutation,
   readInfiniteQueryKey,
   readPostQueryKey,
   read2InfiniteQueryKey,
@@ -52,7 +52,7 @@ export function useStudyCommentCreate(
     confirmationMutation.mutate(undefined, { onError: onConfirmationError });
   }
 
-  const createCommentOptions = createMutation({ ...apiOptions, path });
+  const createCommentOptions = create1Mutation({ ...apiOptions, path });
   const createCommentMutation = useMutation({
     ...createCommentOptions,
 
