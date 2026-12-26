@@ -59,14 +59,18 @@ function GatheringError({ error, reset }: { error: unknown; reset: () => void })
 }
 
 function GatheringDetail({ gatheringId }: { gatheringId: string }) {
-  const { data: gathering } = useSuspenseQuery(read3Options({ path: { gatheringId } }));
+  const { data: gathering, dataUpdatedAt } = useSuspenseQuery(
+    read3Options({ path: { gatheringId } }),
+  );
+
+  // API가 상태를 주지 않아, 활동 종료 시각을 응답받은 시각과 비교합니다.
+  const isEnded = Date.parse(gathering.activityEndsAt) <= dataUpdatedAt;
 
   return (
     <>
       <VStack as="header" gap="x2" align="flex-start">
-        {/* 이 API는 활동 중인 소모임만 응답하므로 상태가 항상 운영 중입니다. */}
-        <Badge variant="weak" tone="positive">
-          운영 중
+        <Badge variant="weak" tone={isEnded ? 'neutral' : 'positive'}>
+          {isEnded ? '종료' : '운영 중'}
         </Badge>
         <Text as="h1" textStyle="t8Bold" className={styles.title}>
           {gathering.title}
@@ -87,7 +91,10 @@ function GatheringDetail({ gatheringId }: { gatheringId: string }) {
           label="완료한 주차"
           value={`${gathering.completedWeekCount} / ${gathering.countedWeekCount}`}
         />
-        <SummaryItem label="이번 주" value={WEEK_STATUS[gathering.currentWeekStatus].label} />
+        <SummaryItem
+          label={isEnded ? '마지막 주' : '이번 주'}
+          value={WEEK_STATUS[gathering.currentWeekStatus].label}
+        />
         <SummaryItem label="멤버" value={`${gathering.participantCount}명`} />
       </dl>
 
@@ -95,7 +102,7 @@ function GatheringDetail({ gatheringId }: { gatheringId: string }) {
         <Text as="h2" id="gathering-weeks-title" textStyle="t4Bold">
           주차별 인증
         </Text>
-        <WeekTable weeks={gathering.weeks} />
+        <WeekTable weeks={gathering.weeks} isEnded={isEnded} />
       </VStack>
     </>
   );
@@ -122,7 +129,13 @@ function WeekStatus({ status }: { status: keyof typeof WEEK_STATUS }) {
   );
 }
 
-function WeekTable({ weeks }: { weeks: AdminGatheringCertificationResponse['weeks'] }) {
+function WeekTable({
+  weeks,
+  isEnded,
+}: {
+  weeks: AdminGatheringCertificationResponse['weeks'];
+  isEnded: boolean;
+}) {
   // 좁은 화면에서 표를 키보드로도 가로 스크롤할 수 있게 tabIndex를 둡니다.
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -140,8 +153,10 @@ function WeekTable({ weeks }: { weeks: AdminGatheringCertificationResponse['week
         <tbody>
           {weeks.map(({ week, startsAt, endsAt, status, post }, index) => (
             <tr key={week}>
-              {/* 서버가 이번 주부터 최신순으로 주므로 첫 행이 이번 주입니다. */}
-              <th scope="row">{index === 0 ? `${week}주차 (이번 주)` : `${week}주차`}</th>
+              {/* 서버가 최신순으로 주므로 활동 중에는 첫 행이 이번 주입니다. */}
+              <th scope="row">
+                {index === 0 && !isEnded ? `${week}주차 (이번 주)` : `${week}주차`}
+              </th>
               <td>{formatPeriod(startsAt, endsAt)}</td>
               <td>
                 <WeekStatus status={status} />

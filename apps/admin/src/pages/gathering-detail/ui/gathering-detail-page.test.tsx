@@ -20,7 +20,7 @@ const GATHERING: AdminGatheringCertificationResponse = {
   gatheringId: 1,
   title: '첫 번째 소모임',
   activityStartedAt: '2026-12-02T03:00:00Z',
-  activityEndsAt: '2027-02-20T15:00:00Z',
+  activityEndsAt: '2099-02-20T15:00:00Z',
   leaderName: null,
   participantCount: 6,
   completedWeekCount: 5,
@@ -85,6 +85,20 @@ it('집계와 주차 순서는 서버 값을 유지하고 기간은 한국 시�
   ]);
 });
 
+it('종료된 소모임은 종료로 표시하고 마지막 주를 이번 주로 부르지 않는다', async () => {
+  server.use(
+    http.get(ENDPOINT, () =>
+      HttpResponse.json({ ...GATHERING, activityEndsAt: '2026-12-20T15:00:00Z' }),
+    ),
+  );
+  renderPage();
+
+  expect(await screen.findByText('종료')).toBeVisible();
+  expect(screen.getByText('마지막 주')).toBeVisible();
+  expect(screen.getByRole('rowheader', { name: '3주차' })).toBeVisible();
+  expect(screen.queryByText(/이번 주|운영 중/)).not.toBeInTheDocument();
+});
+
 it('참여 대상의 기수와 회원 분류를 함께 표시한다', async () => {
   server.use(
     http.get(ENDPOINT, () =>
@@ -108,7 +122,7 @@ it('참여 대상의 기수와 회원 분류를 함께 표시한다', async () =
 it.each([
   [401, '로그인이 만료되었어요. 다시 로그인해 주세요.', '로그아웃하고 다시 로그인'],
   [404, '소모임을 찾을 수 없어요.', null],
-  [409, '활동 중인 소모임만 인증 현황을 볼 수 있어요.', null],
+  [409, '활동을 시작한 소모임만 인증 현황을 볼 수 있어요.', null],
   [503, '소모임 정보를 불러오지 못했어요.', '다시 시도'],
 ])('%i 오류를 구분하고 필요한 동작만 제공한다', async (status, message, action) => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
