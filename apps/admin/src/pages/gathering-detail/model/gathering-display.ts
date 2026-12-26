@@ -85,7 +85,7 @@ export function getGatheringError(error: unknown): {
   }
 
   if (status === 409) {
-    return { message: '활동 중인 소모임만 인증 현황을 볼 수 있어요.', action: null };
+    return { message: '활동을 시작한 소모임만 인증 현황을 볼 수 있어요.', action: null };
   }
 
   return { message: '소모임 정보를 불러오지 못했어요.', action: 'retry' };
