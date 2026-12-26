@@ -36,10 +36,18 @@ function row(id: number, change: Partial<AdminGatheringRowResponse> = {}) {
     title: `소모임 ${id}`,
     leaderName: '모임장',
     participantCount: 4,
-    capacity: 6,
+    capacity: null,
     status: 'ACTIVE',
     createdAt: '2026-12-01T00:00:00Z',
     recruitmentClosesAt: '2026-12-02T00:00:00Z',
+    participationTarget: null,
+    currentWeekStatus: null,
+    openingGenerationId: 29,
+    startDate: '2026-12-02',
+    endDate: '2027-02-20',
+    description: null,
+    openChatUrl: null,
+    thumbnailReference: null,
     ...change,
   } satisfies AdminGatheringRowResponse;
 }
@@ -98,15 +106,20 @@ it('서버 건수를 표시하고 다음 커서로 이어서 조회한다', asyn
   expect(next).toEqual({ ...initial, cursor: 'next' });
 });
 
-it('현황을 조회할 수 있는 활동 중 소모임만 상세로 연결한다', async () => {
-  server.use(http.get(ENDPOINT, () => list([row(1), row(2, { status: 'RECRUITING' })])));
+it('현황을 조회할 수 있는 활동 중·종료 소모임만 상세로 연결한다', async () => {
+  server.use(
+    http.get(ENDPOINT, () =>
+      list([row(1), row(2, { status: 'SCHEDULED' }), row(3, { status: 'ENDED' })]),
+    ),
+  );
   renderPage();
 
   expect(await screen.findByRole('link', { name: '소모임 1' })).toHaveAttribute(
     'href',
     '/gatherings/1',
   );
-  expect(screen.getByRole('row', { name: /모집 중 소모임 2/ })).toBeVisible();
+  expect(screen.getByRole('link', { name: '소모임 3' })).toBeVisible();
+  expect(screen.getByRole('row', { name: /시작 전 소모임 2/ })).toBeVisible();
   expect(screen.queryByRole('link', { name: '소모임 2' })).not.toBeInTheDocument();
 });
 
