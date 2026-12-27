@@ -28,6 +28,7 @@ import { notificationSettingsActions } from './notifications/native-registration
 import { photoActions } from './photo/native-photo-runtime';
 import { copyClipboard } from './clipboard/copy-clipboard';
 import { flushStartupTiming, logStartupStatus, reportStartupTiming } from './monitoring';
+import { localStartupRecorder } from './monitoring/local-startup';
 import { createStartupTracker } from './monitoring/startup';
 import { readStartupClock } from './monitoring/startup-clock';
 import { startupDisplay } from './monitoring/startup-display';
@@ -51,10 +52,19 @@ export const webViewStartup = createStartupTracker({
   ...readStartupClock(),
   now: () => performance.now(),
   publishDocument: publishStartupDocument,
-  reportTiming: reportStartupTiming,
-  logStartupStatus,
+  reportTiming: (timing) => {
+    localStartupRecorder.recordTiming(timing);
+    reportStartupTiming(timing);
+  },
+  logStartupStatus: (status) => {
+    localStartupRecorder.recordStatus(status);
+    logStartupStatus(status);
+  },
   onInitialDisplayReady: startupDisplay.markReady,
-  onStartupObservationEnd: flushStartupTiming,
+  onStartupObservationEnd: () => {
+    flushStartupTiming();
+    localStartupRecorder.finish();
+  },
 });
 
 function publishStartupDocument(startupDocumentId: string | null): void {

@@ -107,6 +107,27 @@ update는 거부한다. 새 네이티브 구성이 포함되면 기존 앱은 �
 이전 OTA 또는 수정 IPA로 복구한다.
 준비 항목과 운영 버전 유지 절차는 [Dev 설정 계획](../../specs/032-environment-delivery/dev-mobile-config.md)을 따른다.
 
+## 개발용 시작 계측 기록
+
+기존 시작 계측의 구간과 상태를 로컬에서 확인할 때만 Dev 개발 빌드에
+`EXPO_PUBLIC_PERF_TEST=true`를 설정한다. `APP_VARIANT=dev`, 개발 빌드의 `__DEV__`, 진단 옵션이 모두
+참일 때만 활성화하며, 일반 개발 및 운영 빌드에서는 파일을 기록하지 않는다. 환경 변수는 공개 설정이므로
+비밀번호나 토큰을 넣지 않는다. 기존 Dev API·웹 설정을 준비한 뒤 로컬 Metro를 시작할 때 다음처럼 지정한다.
+
+```sh
+mise exec -- doppler run --project yapp-plus --config dev \
+  --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID \
+  -- env APP_VARIANT=dev EXPO_PUBLIC_PERF_TEST=true \
+  pnpm --filter @yapp-plus/mobile exec expo start --dev-client --localhost
+```
+
+시작 관찰이 끝나면 앱의 캐시 디렉터리에 `yapp-startup-measurement.json`을 기록한다. 측정 구간 이름,
+경과 시간, 시도 유형, 단계와 상태만 포함하고 URL·인증 정보는 기록하지 않는다. 저장 실패는 화면 동작과
+기존 Sentry 수집에 전파하지 않는다. 이 파일은 이후 실행에서 덮어쓰지만 실행 전에 자동 삭제되지는 않는다.
+새 결과와 이전 결과를 혼동하지 않도록 테스트 전용 기기에서 앱 프로세스를 종료한 뒤 이 측정 파일 하나만
+삭제하고, 매 실행 후 새 파일이 생성되지 않으면 계측 누락으로 기록한다. 인증 정보와 웹 캐시는 삭제하지 않는다.
+실패·누락을 포함한 반복 실행과 집계는 별도 도구가 필요하다. Debug·시뮬레이터 값은 실기기 성능 기준이 아니다.
+
 ## 최초 준비
 
 EAS 계정에 로그인한 뒤, 현재 설정이 조직의 기존 Expo 프로젝트를 가리키는지 확인한다. 이미
