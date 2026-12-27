@@ -342,6 +342,20 @@ describe('관리자 라우팅', () => {
     expect(screen.queryByText('디자인 시스템 읽기 모임')).not.toBeInTheDocument();
   });
 
+  it('종료 탭에서 상세를 열고 주차 패널을 닫아도 종료 탭으로 돌아온다', async () => {
+    const user = userEvent.setup();
+    const router = await renderRoute('/gatherings?tab=ENDED');
+
+    await user.click(await screen.findByRole('link', { name: '디자인 시스템 읽기 모임' }));
+    await user.click(await screen.findByRole('button', { name: '3주차 인증 글 보기' }));
+    await user.click(await screen.findByRole('button', { name: '인증 글 닫기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('link', { name: '소모임 목록' }));
+    expect(await screen.findByRole('link', { name: '디자인 시스템 읽기 모임' })).toBeVisible();
+    expect(router.state.location.search).toEqual({ tab: 'ENDED' });
+  });
+
   it('소모임 주차 패널을 URL로 열고 뒤로가기로 닫으며 다른 주차의 글을 섞지 않는다', async () => {
     const user = userEvent.setup();
     const router = await renderRoute('/gatherings/1');
