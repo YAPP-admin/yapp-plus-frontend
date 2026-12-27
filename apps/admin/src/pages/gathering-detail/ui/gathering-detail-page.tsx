@@ -17,6 +17,7 @@ import {
   formatPostedAt,
   WEEK_STATUS,
 } from '../model/gathering-display';
+import type { GatheringDetailSearch } from '../model/gathering-search';
 import { CertificationPanel } from './certification-panel';
 import * as styles from './gathering-detail-page.css';
 import { GatheringErrorNotice } from './gathering-error';
@@ -30,17 +31,17 @@ type WeekSelection = {
 /** 소모임이 바뀌면 조회와 오류 경계를 초기화해 이전 소모임의 정보를 남기지 않습니다. */
 export function GatheringDetailPage({
   gatheringId,
-  listQuery,
+  listSearch,
   ...selection
 }: {
   gatheringId: string;
 
-  /** 목록에서 들어온 검색어입니다. 돌아갈 때 같은 결과를 다시 보여 줍니다. */
-  listQuery?: string;
+  /** 목록에서 들어온 탭과 검색어입니다. 돌아갈 때 같은 결과를 다시 보여 줍니다. */
+  listSearch?: Pick<GatheringDetailSearch, 'tab' | 'q'>;
 } & WeekSelection) {
   return (
     <main className={styles.page}>
-      <Link to="/gatherings" search={{ q: listQuery }} className={styles.backLink}>
+      <Link to="/gatherings" search={listSearch} className={styles.backLink}>
         <ChevronLeft aria-hidden="true" size={16} />
         소모임 목록
       </Link>

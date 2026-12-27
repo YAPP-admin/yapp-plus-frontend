@@ -201,7 +201,10 @@ function GatheringTable({
                   <Link
                     to="/gatherings/$gatheringId"
                     params={{ gatheringId: String(id) }}
-                    search={{ q: search.q || undefined }}
+                    search={{
+                      tab: search.tab === 'ENDED' ? 'ENDED' : undefined,
+                      q: search.q || undefined,
+                    }}
                     className={styles.rowLink}
                   >
                     {title}
