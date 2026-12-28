@@ -6,6 +6,7 @@ import { ActionButton, Badge } from '@yapp-plus/ui';
 import { ChevronRight, Plus } from 'lucide-react';
 import { overlay } from 'overlay-kit';
 import { useAdminGeneration } from '~/features/admin-generation';
+import { formatParticipationTarget, WeekStatus } from '~/features/gathering';
 import { LogoutButton } from '~/shared/ui/logout-button';
 import { PageHeader } from '~/shared/ui/page-header';
 import type { GatheringListSearch } from '../model/gathering-list-search';
@@ -181,7 +182,7 @@ function GatheringTable({
       <table className={styles.table} aria-label="소모임 목록">
         <thead>
           <tr>
-            {['상태', '소모임', '모임장', '멤버'].map((label) => (
+            {['상태', '소모임', '참여 대상', '모임장', '멤버', '이번 주 인증'].map((label) => (
               <th key={label} scope="col">
                 {label}
               </th>
@@ -189,39 +190,51 @@ function GatheringTable({
           </tr>
         </thead>
         <tbody>
-          {items.map(({ id, title, status, leaderName, participantCount }) => (
-            <tr key={id} className={STATUS[status].hasDetail ? styles.linkRow : undefined}>
-              <td>
-                <Badge variant="weak" tone={STATUS[status].tone}>
-                  {STATUS[status].label}
-                </Badge>
-              </td>
-              <th scope="row">
-                {STATUS[status].hasDetail ? (
-                  <Link
-                    to="/gatherings/$gatheringId"
-                    params={{ gatheringId: String(id) }}
-                    search={{
-                      tab: search.tab === 'ENDED' ? 'ENDED' : undefined,
-                      q: search.q || undefined,
-                    }}
-                    className={styles.rowLink}
-                  >
-                    {title}
-                  </Link>
-                ) : (
-                  title
-                )}
-              </th>
-              <td>{leaderName ?? '탈퇴 사용자'}</td>
-              <td>
-                <span className={styles.lastCell}>
-                  {participantCount}명
-                  {STATUS[status].hasDetail && <ChevronRight aria-hidden="true" size={16} />}
-                </span>
-              </td>
-            </tr>
-          ))}
+          {items.map(
+            ({
+              id,
+              title,
+              status,
+              participationTarget,
+              leaderName,
+              participantCount,
+              currentWeekStatus,
+            }) => (
+              <tr key={id} className={STATUS[status].hasDetail ? styles.linkRow : undefined}>
+                <td>
+                  <Badge variant="weak" tone={STATUS[status].tone}>
+                    {STATUS[status].label}
+                  </Badge>
+                </td>
+                <th scope="row">
+                  {STATUS[status].hasDetail ? (
+                    <Link
+                      to="/gatherings/$gatheringId"
+                      params={{ gatheringId: String(id) }}
+                      search={{
+                        tab: search.tab === 'ENDED' ? 'ENDED' : undefined,
+                        q: search.q || undefined,
+                      }}
+                      className={styles.rowLink}
+                    >
+                      {title}
+                    </Link>
+                  ) : (
+                    title
+                  )}
+                </th>
+                <td>{formatParticipationTarget(participationTarget)}</td>
+                <td>{leaderName ?? '탈퇴 사용자'}</td>
+                <td>{participantCount}명</td>
+                <td>
+                  <span className={styles.lastCell}>
+                    {currentWeekStatus === null ? '–' : <WeekStatus status={currentWeekStatus} />}
+                    {STATUS[status].hasDetail && <ChevronRight aria-hidden="true" size={16} />}
+                  </span>
+                </td>
+              </tr>
+            ),
+          )}
         </tbody>
       </table>
     </section>
