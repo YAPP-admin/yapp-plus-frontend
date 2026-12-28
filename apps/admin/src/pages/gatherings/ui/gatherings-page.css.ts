@@ -68,7 +68,7 @@ export const tableRegion = style({
 
 export const table = style({
   width: '100%',
-  minWidth: '36rem',
+  minWidth: '52rem',
   tableLayout: 'fixed',
   borderCollapse: 'collapse',
   fontSize: vars.$fontSize.t2,
@@ -85,7 +85,8 @@ globalStyle(`${table} th, ${table} td`, {
 });
 globalStyle(`${table} tbody tr:last-child > *`, { borderBottom: 0 });
 globalStyle(`${table} thead th`, { fontWeight: vars.$fontWeight.medium });
-globalStyle(`${table} thead th:nth-child(2)`, { width: '50%' });
+globalStyle(`${table} thead th:nth-child(2)`, { width: '28%' });
+globalStyle(`${table} thead th:nth-child(3)`, { width: '26%' });
 globalStyle(`${table} tbody th`, {
   color: vars.$color.fg.neutral,
   fontWeight: vars.$fontWeight.bold,

@@ -52,6 +52,13 @@ export const adminGatherings = [
     leaderName: '개발 모임장',
     participantCount: 6,
     status: 'ACTIVE',
+    participationTarget: {
+      generations: [
+        { generationId: 33, generationNumber: 33 },
+        { generationId: 32, generationNumber: 32 },
+      ],
+      memberCategories: ['PLAYER', 'ACTIVE_STAFF'],
+    },
     currentWeekStatus: 'IN_PROGRESS',
     createdAt: '2026-11-20T03:00:00Z',
     recruitmentClosesAt: '2026-11-29T15:00:00Z',
