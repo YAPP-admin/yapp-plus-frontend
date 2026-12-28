@@ -4,3 +4,4 @@ export { GATHERING_MEMBER_CATEGORY_LABELS } from './model/member-category';
 export { formatParticipationTarget } from './model/participation-target';
 export { WEEK_STATUS } from './model/week-status';
 export { WeekStatus } from './ui/week-status';
+export { GatheringCloseDialog } from './ui/gathering-close-dialog';

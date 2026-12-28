@@ -1,12 +1,13 @@
 /** 선택한 기수의 소모임을 운영 상태와 이름으로 찾아 상세로 이동하는 목록 화면입니다. */
+import { useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ApiError } from '@yapp-plus/api';
 import type { AdminGatheringRowResponse } from '@yapp-plus/api/generated';
-import { ActionButton, Badge } from '@yapp-plus/ui';
+import { ActionButton, Badge, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 import { ChevronRight, Plus } from 'lucide-react';
 import { overlay } from 'overlay-kit';
 import { useAdminGeneration } from '~/features/admin-generation';
-import { formatParticipationTarget, WeekStatus } from '~/features/gathering';
+import { formatParticipationTarget, GatheringCloseDialog, WeekStatus } from '~/features/gathering';
 import { LogoutButton } from '~/shared/ui/logout-button';
 import { PageHeader } from '~/shared/ui/page-header';
 import type { GatheringListSearch } from '../model/gathering-list-search';
@@ -20,7 +21,10 @@ const TABS = [
   { tab: 'ENDED', label: '종료', count: 'endedCount' },
 ] as const;
 
-/** 현황 API는 활동을 시작한 소모임만 응답하므로 hasDetail인 상태만 상세로 연결합니다. */
+/**
+ * 현황 API는 활동을 시작한 소모임만 응답하므로 hasDetail인 상태만 상세로 연결합니다. 종료·삭제는
+ * 상세에서 하고, 상세가 없는 상태만 목록에서 삭제합니다.
+ */
 const STATUS = {
   SCHEDULED: { label: '시작 전', tone: 'neutral', hasDetail: false },
   ACTIVE: { label: '운영 중', tone: 'positive', hasDetail: true },
@@ -43,6 +47,37 @@ export function GatheringsPage({ search, onTabChange, onSearch }: GatheringsPage
   const { currentGeneration, generations } = useAdminGeneration();
   const query = useGatheringListQuery(currentGeneration.generationId, search);
   const counts = query.data?.pages.at(-1);
+  const snackbar = useSnackbarAdapter();
+  const tabsRef = useRef<HTMLElement>(null);
+
+  function openDeleteDialog({ id, title }: AdminGatheringRowResponse) {
+    overlay.open(({ unmount }) => {
+      // 누른 버튼이 행과 함께 사라지므로 초점을 목록 위 탭으로 옮깁니다.
+      const finish = (variant: 'positive' | 'critical', message: string) => {
+        unmount();
+        snackbar.create({ render: () => <Snackbar variant={variant} message={message} /> });
+        tabsRef.current?.focus();
+      };
+
+      return (
+        <GatheringCloseDialog
+          gathering={{ id, title }}
+          initialAction="delete"
+          onClose={unmount}
+          onDone={(action) =>
+            finish(
+              'positive',
+              action === 'delete' ? '소모임을 삭제했어요.' : '소모임을 종료했어요.',
+            )
+          }
+          onMissing={() => {
+            finish('critical', '이미 삭제된 소모임이에요. 목록을 새로고침했어요.');
+            void query.refetch();
+          }}
+        />
+      );
+    });
+  }
 
   return (
     <main className={styles.page}>
@@ -68,7 +103,7 @@ export function GatheringsPage({ search, onTabChange, onSearch }: GatheringsPage
         </ActionButton>
       </PageHeader>
       <div className={styles.toolbar}>
-        <nav className={styles.tabs} aria-label="소모임 상태">
+        <nav ref={tabsRef} tabIndex={-1} className={styles.tabs} aria-label="소모임 상태">
           {TABS.map(({ tab, label, count }) => (
             <button
               key={tab}
@@ -83,7 +118,7 @@ export function GatheringsPage({ search, onTabChange, onSearch }: GatheringsPage
         </nav>
         <GatheringSearchField query={search.q} onSearch={onSearch} />
       </div>
-      <GatheringList query={query} search={search} />
+      <GatheringList query={query} search={search} onDelete={openDeleteDialog} />
     </main>
   );
 }
@@ -91,9 +126,11 @@ export function GatheringsPage({ search, onTabChange, onSearch }: GatheringsPage
 function GatheringList({
   query,
   search,
+  onDelete,
 }: {
   query: ReturnType<typeof useGatheringListQuery>;
   search: GatheringListSearch;
+  onDelete: (gathering: AdminGatheringRowResponse) => void;
 }) {
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -104,7 +141,7 @@ function GatheringList({
 
   return (
     <>
-      {items.length > 0 && <GatheringTable items={items} search={search} />}
+      {items.length > 0 && <GatheringTable items={items} search={search} onDelete={onDelete} />}
       {items.length === 0 && !query.isError && (
         <p className={styles.message}>{getEmptyMessage(search)}</p>
       )}
@@ -171,9 +208,11 @@ function ListError({
 function GatheringTable({
   items,
   search,
+  onDelete,
 }: {
   items: readonly AdminGatheringRowResponse[];
   search: GatheringListSearch;
+  onDelete: (gathering: AdminGatheringRowResponse) => void;
 }) {
   // 좁은 화면에서 표를 키보드로도 가로 스크롤할 수 있게 tabIndex를 둡니다.
   return (
@@ -187,11 +226,14 @@ function GatheringTable({
                 {label}
               </th>
             ))}
+            <th scope="col">
+              <span className={styles.visuallyHidden}>관리</span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {items.map(
-            ({
+          {items.map((gathering) => {
+            const {
               id,
               title,
               status,
@@ -199,7 +241,9 @@ function GatheringTable({
               leaderName,
               participantCount,
               currentWeekStatus,
-            }) => (
+            } = gathering;
+
+            return (
               <tr key={id} className={STATUS[status].hasDetail ? styles.linkRow : undefined}>
                 <td>
                   <Badge variant="weak" tone={STATUS[status].tone}>
@@ -227,14 +271,26 @@ function GatheringTable({
                 <td>{leaderName ?? '탈퇴 사용자'}</td>
                 <td>{participantCount}명</td>
                 <td>
-                  <span className={styles.lastCell}>
-                    {currentWeekStatus === null ? '–' : <WeekStatus status={currentWeekStatus} />}
-                    {STATUS[status].hasDetail && <ChevronRight aria-hidden="true" size={16} />}
-                  </span>
+                  {currentWeekStatus === null ? '–' : <WeekStatus status={currentWeekStatus} />}
+                </td>
+                <td className={styles.lastCell}>
+                  {STATUS[status].hasDetail ? (
+                    <ChevronRight aria-hidden="true" size={16} />
+                  ) : (
+                    <ActionButton
+                      variant="neutralWeak"
+                      size="xsmall"
+                      aria-label={`${title} 삭제`}
+                      aria-haspopup="dialog"
+                      onClick={() => onDelete(gathering)}
+                    >
+                      삭제
+                    </ActionButton>
+                  )}
                 </td>
               </tr>
-            ),
-          )}
+            );
+          })}
         </tbody>
       </table>
     </section>

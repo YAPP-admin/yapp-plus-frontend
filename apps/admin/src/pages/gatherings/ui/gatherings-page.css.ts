@@ -22,7 +22,7 @@ export const toolbar = style({
   gap: vars.$dimension.x4,
 });
 
-export const tabs = style({ display: 'flex', gap: vars.$dimension.x2 });
+export const tabs = style({ display: 'flex', gap: vars.$dimension.x2, outline: 'none' });
 
 export const tab = style({
   minHeight: '2.5rem',
@@ -85,7 +85,7 @@ globalStyle(`${table} th, ${table} td`, {
 });
 globalStyle(`${table} tbody tr:last-child > *`, { borderBottom: 0 });
 globalStyle(`${table} thead th`, { fontWeight: vars.$fontWeight.medium });
-globalStyle(`${table} thead th:nth-child(2)`, { width: '28%' });
+globalStyle(`${table} thead th:nth-child(2)`, { width: '26%' });
 globalStyle(`${table} thead th:nth-child(3)`, { width: '26%' });
 globalStyle(`${table} tbody th`, {
   color: vars.$color.fg.neutral,
@@ -108,8 +108,13 @@ export const rowLink = style({
   },
 });
 
-export const lastCell = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
+export const lastCell = style({ textAlign: 'right' });
+
+export const visuallyHidden = style({
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
 });
