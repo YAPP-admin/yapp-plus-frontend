@@ -664,6 +664,8 @@ export function createApiMockHandlers(
             200,
           );
         },
+        end: () => new HttpResponse(null, { status: 204 }),
+        delete3: () => new HttpResponse(null, { status: 204 }),
         read3: fixedResponse(
           fixtures.adminGatheringCertification,
           schemas.zAdminGatheringCertificationResponse,

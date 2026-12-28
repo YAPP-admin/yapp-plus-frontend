@@ -32,7 +32,14 @@ export const backLink = style({
   },
 });
 
-export const title = style({ overflowWrap: 'anywhere' });
+export const header = style({
+  display: 'flex',
+  alignItems: 'flex-start',
+  justifyContent: 'space-between',
+  gap: vars.$dimension.x4,
+});
+
+export const title = style({ overflowWrap: 'anywhere', outline: 'none' });
 
 export const summary = style({
   display: 'grid',

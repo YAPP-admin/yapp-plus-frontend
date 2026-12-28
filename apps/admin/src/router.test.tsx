@@ -356,6 +356,83 @@ describe('관리자 라우팅', () => {
     expect(router.state.location.search).toEqual({ tab: 'ENDED' });
   });
 
+  it('소모임을 종료하면 상세에 머물며 종료 상태로 바뀐다', async () => {
+    const user = userEvent.setup();
+    const router = await renderRoute('/gatherings/1');
+
+    await user.click(await screen.findByRole('button', { name: '종료' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '소모임을 종료할까요?' });
+    await user.click(within(dialog).getByRole('button', { name: '종료' }));
+
+    expect(await screen.findByText('소모임을 종료했어요.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: '종료' })).not.toBeInTheDocument();
+    expect(screen.getByText('마지막 주')).toBeVisible();
+    expect(router.state.location.pathname).toBe('/gatherings/1');
+  });
+
+  it('인증 기록이 없는 소모임을 삭제하면 보던 목록으로 돌아간다', async () => {
+    const deleted: string[] = [];
+    server.use(
+      http.get(`${apiBaseUrl}/api/admin/gatherings/:id/certification-status`, () =>
+        HttpResponse.json({
+          gatheringId: 1,
+          title: 'iOS 아키텍처 소모임',
+          activityStartedAt: '2026-11-29T15:00:00Z',
+          activityEndsAt: '2099-02-20T15:00:00Z',
+          leaderName: '개발 모임장',
+          participantCount: 6,
+          completedWeekCount: 0,
+          countedWeekCount: 0,
+          currentWeekStatus: 'IN_PROGRESS',
+          participationTarget: null,
+          weeks: [],
+        }),
+      ),
+      http.delete(`${apiBaseUrl}/api/admin/gatherings/:id`, ({ params }) => {
+        deleted.push(String(params.id));
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    const router = await renderRoute('/gatherings/1?q=iOS');
+
+    await user.click(await screen.findByRole('button', { name: '삭제' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '소모임을 삭제할까요?' });
+    await user.click(within(dialog).getByRole('button', { name: '삭제' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/gatherings'));
+    expect(router.state.location.search).toEqual({ q: 'iOS' });
+    expect(deleted).toEqual(['1']);
+  });
+
+  it('상세가 없는 시작 전 소모임은 목록에서 삭제하고 목록을 다시 조회한다', async () => {
+    let isDeleted = false;
+    server.use(
+      http.delete(`${apiBaseUrl}/api/admin/gatherings/:id`, () => {
+        isDeleted = true;
+
+        return new HttpResponse(null, { status: 204 });
+      }),
+
+      // 삭제 전에는 응답하지 않아 기본 예시 목록을 그대로 사용합니다.
+      http.get(`${apiBaseUrl}/api/admin/gatherings`, () =>
+        isDeleted
+          ? HttpResponse.json({ items: [], operatingCount: 0, endedCount: 0, nextCursor: null })
+          : undefined,
+      ),
+    );
+    const user = userEvent.setup();
+    await renderRoute('/gatherings');
+
+    await user.click(await screen.findByRole('button', { name: '주말 알고리즘 스터디 삭제' }));
+    const dialog = await screen.findByRole('alertdialog', { name: '소모임을 삭제할까요?' });
+    await user.click(within(dialog).getByRole('button', { name: '삭제' }));
+
+    expect(await screen.findByText('소모임을 삭제했어요.')).toBeVisible();
+    expect(await screen.findByText('운영 중인 소모임이 없어요.')).toBeVisible();
+  });
+
   it('소모임 주차 패널을 URL로 열고 뒤로가기로 닫으며 다른 주차의 글을 섞지 않는다', async () => {
     const user = userEvent.setup();
     const router = await renderRoute('/gatherings/1');
