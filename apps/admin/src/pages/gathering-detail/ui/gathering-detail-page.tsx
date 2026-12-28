@@ -1,16 +1,22 @@
-/** 소모임 한 곳의 기본 정보와 주차별 인증 현황을 읽기 전용으로 표시합니다. */
-import { Suspense } from 'react';
+/** 소모임 한 곳의 기본 정보와 주차별 인증 현황을 표시하고 종료·삭제를 제공합니다. */
+import { Suspense, useRef, useState } from 'react';
 import { Text, VStack } from '@seed-design/react';
-import { CatchBoundary, Link } from '@tanstack/react-router';
+import { CatchBoundary, Link, useNavigate } from '@tanstack/react-router';
 import {
   QueryErrorResetBoundary,
   useQueryErrorResetBoundary,
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { read3Options, type AdminGatheringCertificationResponse } from '@yapp-plus/api/generated';
-import { Badge } from '@yapp-plus/ui';
+import { ActionButton, Badge, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { formatParticipationTarget, WEEK_STATUS, WeekStatus } from '~/features/gathering';
+import { overlay } from 'overlay-kit';
+import {
+  formatParticipationTarget,
+  GatheringCloseDialog,
+  WEEK_STATUS,
+  WeekStatus,
+} from '~/features/gathering';
 import { formatMemberName, formatPeriod, formatPostedAt } from '../model/gathering-display';
 import type { GatheringDetailSearch } from '../model/gathering-search';
 import { CertificationPanel } from './certification-panel';
@@ -23,17 +29,17 @@ type WeekSelection = {
   onWeekChange: (week: number | undefined) => void;
 };
 
+type ListReturn = {
+  /** 목록에서 들어온 탭과 검색어입니다. 돌아갈 때 같은 결과를 다시 보여 줍니다. */
+  listSearch?: Pick<GatheringDetailSearch, 'tab' | 'q'>;
+};
+
 /** 소모임이 바뀌면 조회와 오류 경계를 초기화해 이전 소모임의 정보를 남기지 않습니다. */
 export function GatheringDetailPage({
   gatheringId,
   listSearch,
   ...selection
-}: {
-  gatheringId: string;
-
-  /** 목록에서 들어온 탭과 검색어입니다. 돌아갈 때 같은 결과를 다시 보여 줍니다. */
-  listSearch?: Pick<GatheringDetailSearch, 'tab' | 'q'>;
-} & WeekSelection) {
+}: { gatheringId: string } & ListReturn & WeekSelection) {
   return (
     <main className={styles.page}>
       <Link to="/gatherings" search={listSearch} className={styles.backLink}>
@@ -43,7 +49,7 @@ export function GatheringDetailPage({
       <QueryErrorResetBoundary key={gatheringId}>
         <CatchBoundary getResetKey={() => gatheringId} errorComponent={GatheringError}>
           <Suspense fallback={<output>소모임 정보를 불러오는 중입니다.</output>}>
-            <GatheringDetail gatheringId={gatheringId} {...selection} />
+            <GatheringDetail gatheringId={gatheringId} listSearch={listSearch} {...selection} />
           </Suspense>
         </CatchBoundary>
       </QueryErrorResetBoundary>
@@ -68,36 +74,88 @@ function GatheringError({ error, reset }: { error: unknown; reset: () => void })
 
 function GatheringDetail({
   gatheringId,
+  listSearch,
   week: selectedWeek,
   onWeekChange,
-}: { gatheringId: string } & WeekSelection) {
+}: { gatheringId: string } & ListReturn & WeekSelection) {
+  const navigate = useNavigate();
+  const snackbar = useSnackbarAdapter();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // 종료 직후에는 기기 시계가 조금만 늦어도 운영 중으로 계산되므로 종료한 사실을 따로 기억합니다.
+  const [hasEnded, setHasEnded] = useState(false);
   const { data: gathering, dataUpdatedAt } = useSuspenseQuery(
     read3Options({ path: { gatheringId } }),
   );
   const openWeek = gathering.weeks.find(({ week, post }) => week === selectedWeek && post !== null);
 
   // API가 상태를 주지 않아, 활동 종료 시각을 응답받은 시각과 비교합니다.
-  const isEnded = Date.parse(gathering.activityEndsAt) <= dataUpdatedAt;
+  const isEnded = hasEnded || Date.parse(gathering.activityEndsAt) <= dataUpdatedAt;
+  const hasCertification = gathering.weeks.some(({ post }) => post !== null);
+
+  function openCloseDialog() {
+    // 삭제된 소모임의 상세로 뒤로가기하지 않도록 현재 기록을 목록으로 바꿉니다.
+    const goToList = () => void navigate({ to: '/gatherings', search: listSearch, replace: true });
+
+    overlay.open(({ unmount }) => (
+      <GatheringCloseDialog
+        gathering={{ id: gathering.gatheringId, title: gathering.title }}
+        initialAction={hasCertification ? 'end' : 'delete'}
+        onClose={unmount}
+        onDone={(action) => {
+          unmount();
+
+          if (action === 'delete') {
+            goToList();
+
+            return;
+          }
+
+          setHasEnded(true);
+          snackbar.create({
+            render: () => <Snackbar variant="positive" message="소모임을 종료했어요." />,
+          });
+          titleRef.current?.focus();
+        }}
+        onMissing={() => {
+          unmount();
+          goToList();
+        }}
+      />
+    ));
+  }
 
   return (
     <>
-      <VStack as="header" gap="x2" align="flex-start">
-        <Badge variant="weak" tone={isEnded ? 'neutral' : 'positive'}>
-          {isEnded ? '종료' : '운영 중'}
-        </Badge>
-        <Text as="h1" textStyle="t8Bold" className={styles.title}>
-          {gathering.title}
-        </Text>
-        <Text as="p" textStyle="t2Regular" color="fg.neutralMuted">
-          {[
-            formatPeriod(gathering.activityStartedAt, gathering.activityEndsAt),
-            '주 1회 인증(월~일)',
-            `참여 대상 ${formatParticipationTarget(gathering.participationTarget)}`,
-            `모임장 ${formatMemberName(gathering.leaderName)}`,
-            `멤버 ${gathering.participantCount}명`,
-          ].join(' · ')}
-        </Text>
-      </VStack>
+      <header className={styles.header}>
+        <VStack gap="x2" align="flex-start">
+          <Badge variant="weak" tone={isEnded ? 'neutral' : 'positive'}>
+            {isEnded ? '종료' : '운영 중'}
+          </Badge>
+          <Text as="h1" ref={titleRef} tabIndex={-1} textStyle="t8Bold" className={styles.title}>
+            {gathering.title}
+          </Text>
+          <Text as="p" textStyle="t2Regular" color="fg.neutralMuted">
+            {[
+              formatPeriod(gathering.activityStartedAt, gathering.activityEndsAt),
+              '주 1회 인증(월~일)',
+              `참여 대상 ${formatParticipationTarget(gathering.participationTarget)}`,
+              `모임장 ${formatMemberName(gathering.leaderName)}`,
+              `멤버 ${gathering.participantCount}명`,
+            ].join(' · ')}
+          </Text>
+        </VStack>
+        {!isEnded && (
+          <ActionButton
+            variant="neutralWeak"
+            size="small"
+            aria-haspopup="dialog"
+            onClick={openCloseDialog}
+          >
+            {hasCertification ? '종료' : '삭제'}
+          </ActionButton>
+        )}
+      </header>
 
       <dl className={styles.summary}>
         <SummaryItem
