@@ -10,13 +10,8 @@ import {
 import { read3Options, type AdminGatheringCertificationResponse } from '@yapp-plus/api/generated';
 import { Badge } from '@yapp-plus/ui';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import {
-  formatMemberName,
-  formatParticipationTarget,
-  formatPeriod,
-  formatPostedAt,
-  WEEK_STATUS,
-} from '../model/gathering-display';
+import { formatParticipationTarget, WEEK_STATUS, WeekStatus } from '~/features/gathering';
+import { formatMemberName, formatPeriod, formatPostedAt } from '../model/gathering-display';
 import type { GatheringDetailSearch } from '../model/gathering-search';
 import { CertificationPanel } from './certification-panel';
 import * as styles from './gathering-detail-page.css';
@@ -147,18 +142,6 @@ function SummaryItem({ label, value }: { label: string; value: string }) {
       <dt className={styles.summaryLabel}>{label}</dt>
       <dd className={styles.summaryValue}>{value}</dd>
     </div>
-  );
-}
-
-function WeekStatus({ status }: { status: keyof typeof WEEK_STATUS }) {
-  const { label, tone } = WEEK_STATUS[status];
-
-  return tone === null ? (
-    label
-  ) : (
-    <Badge variant="weak" tone={tone}>
-      {label}
-    </Badge>
   );
 }
 
