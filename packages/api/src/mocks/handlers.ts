@@ -628,7 +628,7 @@ export function createApiMockHandlers(
         detail1: fixedResponse(fixtures.adminMemberDetail, schemas.zDetail1Response),
         detail2: fixedResponse(fixtures.adminPostDetails[101], schemas.zDetail2Response),
         update2: () => new HttpResponse(null, { status: 204 }),
-        update3: fakerResponse(generatedFaker.fakeUpdate3Response200, schemas.zUpdate3Response),
+        update4: fakerResponse(generatedFaker.fakeUpdate4Response200, schemas.zUpdate4Response),
         find6: fixedResponse(
           empty ? fixtures.emptyWeek : fixtures.currentWeek,
           schemas.zFind6Response,
@@ -646,6 +646,52 @@ export function createApiMockHandlers(
           generatedFaker.fakeFindCandidatesResponse200,
           schemas.zFindCandidatesResponse,
         ),
+        list3: ({ request }) => {
+          const { searchParams } = new URL(request.url);
+          const items = fixtures.adminGatherings.filter(({ title }) =>
+            title.includes(searchParams.get('query') ?? ''),
+          );
+          const ended = items.filter(({ status }) => status === 'ENDED');
+          const operating = items.filter(({ status }) => status !== 'ENDED');
+          return response(
+            {
+              items: searchParams.get('tab') === 'ENDED' ? ended : operating,
+              operatingCount: operating.length,
+              endedCount: ended.length,
+              nextCursor: null,
+            },
+            schemas.zAdminGatheringListResponse,
+            200,
+          );
+        },
+        read3: fixedResponse(
+          fixtures.adminGatheringCertification,
+          schemas.zAdminGatheringCertificationResponse,
+        ),
+        detail8: ({ params }) => {
+          const { gatheringId, title, weeks } = fixtures.adminGatheringCertification;
+          const week = weeks.find((item) => String(item.week) === params.weekNumber);
+          if (week === undefined) {
+            return HttpResponse.json(
+              { code: 'INVALID_GATHERING_REQUEST', message: '잘못된 주차입니다.' },
+              { status: 400 },
+            );
+          }
+          const { post, week: weekNumber, startsAt, endsAt, status } = week;
+          return response(
+            {
+              gatheringId,
+              title,
+              weekNumber,
+              startsAt,
+              endsAt,
+              status,
+              representativePost: post && { ...post, ...fixtures.adminGatheringPostContent },
+            },
+            schemas.zAdminGatheringCertificationDetailResponse,
+            200,
+          );
+        },
         list8: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
         candidates: fakerResponse(
           generatedFaker.fakeCandidatesResponse200,

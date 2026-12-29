@@ -57,6 +57,19 @@ it('같은 명단에서도 모집 상태와 문의 안내를 독립적으로 갱
   expect(screen.getByText('모집 중')).toBeVisible();
 });
 
+it.each([
+  { capacity: 6, heading: '참여자 4 / 6명' },
+  { capacity: null, heading: '참여자 4명' },
+])('정원이 $capacity이면 "$heading"으로 표시한다', ({ capacity, heading }) => {
+  render(
+    <StudyDetailPage
+      {...props}
+      study={{ ...study, recruitment: null, inquiry: null, participantCount: 4, capacity }}
+    />,
+  );
+  expect(screen.getByRole('heading', { name: heading })).toBeVisible();
+});
+
 it('상위가 선택을 바꾸기 전까지 참여자 탭을 유지하며 인증 본문은 첫 방문에 표시한다', async () => {
   const user = userEvent.setup();
   const onTabChange = vi.fn<StudyDetailPageProps['onTabChange']>();

@@ -11,6 +11,7 @@ type Props = {
   value: string;
   displayValue?: string;
   labelClassName?: string;
+  required?: boolean;
   disabled: boolean;
   error?: string;
 
@@ -40,6 +41,7 @@ export function SessionScheduleField({
   value,
   displayValue = value,
   labelClassName,
+  required = false,
   disabled,
   error,
   invalid,
@@ -54,12 +56,16 @@ export function SessionScheduleField({
       disabled={disabled}
       invalid={invalid ?? Boolean(error)}
     >
-      <FieldButton.Label className={labelClassName}>{label}</FieldButton.Label>
+      <FieldButton.Label className={labelClassName}>
+        {label}
+        {required && <FieldButton.RequiredIndicator />}
+      </FieldButton.Label>
       <FieldButton.Control>
         <FieldButton.Button
           type="button"
           aria-label={`${label}, ${displayValue || '선택'}`}
           aria-haspopup="dialog"
+          aria-required={required}
           onClick={() => {
             overlay.open(({ unmount }) => (
               <SchedulePickerDialog

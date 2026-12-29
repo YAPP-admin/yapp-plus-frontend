@@ -38,14 +38,14 @@ Zod resolver는 int64를 안전한 정수 `number`로 검증하고 명세의 범
 
 일반 `generated` 진입점에는 Faker·MSW·고정 응답을 export하지 않습니다.
 제품 코드는 SDK를 사용하고, 모킹 진입점은 개발 초기화나 테스트에서만 사용합니다.
-현재 관리자 기수 목록 조회 함수는 `list7`(`GET /api/admin/generations`)이고, 기수별 세션 목록 조회
+현재 관리자 기수 목록 조회 함수는 `list8`(`GET /api/admin/generations`)이고, 기수별 세션 목록 조회
 함수는 `find2`이다. 회원 팀 사진 조회는 `find1`, 팀원 조회는 `find5`, 이번 주 세션 조회는 `find6`이다.
 실제 API 경로는 생성 SDK의 주석에서 확인할 수 있다.
 
 ```ts
-import { list7Options } from '@yapp-plus/api/generated';
+import { list8Options } from '@yapp-plus/api/generated';
 
-const options = list7Options();
+const options = list8Options();
 ```
 
 ## 모의 응답 구성

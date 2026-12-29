@@ -4,6 +4,7 @@ import { Badge } from '@yapp-plus/ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { Fragment } from 'react';
 import { useAdminGeneration } from '~/features/admin-generation';
+import { isGatheringEnabled } from '~/features/gathering';
 import type { MemberSearch } from '~/pages/members';
 import {
   navigationItems,
@@ -88,7 +89,12 @@ export function AdminSidebar({ menu, memberSearch, teamMapping, onNavigate }: Ad
         </div>
         <SideNavigation.Content className={styles.navigation} asChild>
           <nav aria-label="주요 메뉴">
-            {['워크스페이스', '활동 관리', '운영 관리'].map((section) => (
+            {[
+              '워크스페이스',
+              '활동 관리',
+              ...(isGatheringEnabled() ? ['커뮤니티'] : []),
+              '운영 관리',
+            ].map((section) => (
               <SideNavigation.Group key={section}>
                 <SideNavigation.GroupLabel className={styles.groupLabel}>
                   {section}

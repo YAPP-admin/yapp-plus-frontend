@@ -140,7 +140,8 @@ function StudyParticipants({ study }: { study: StudyDetail }) {
       <VStack gap="x3">
         {study.recruitment === null && (
           <Text as="h2" textStyle="t5Bold">
-            참여자 {study.participantCount} / {study.capacity}명
+            참여자 {study.participantCount}
+            {study.capacity !== null && ` / ${study.capacity}`}명
           </Text>
         )}
         <ul className={styles.list}>

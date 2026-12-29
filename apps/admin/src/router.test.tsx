@@ -295,6 +295,141 @@ describe('관리자 라우팅', () => {
     }
   });
 
+  it('메뉴에서 소모임을 찾아 상세를 열고 검색한 목록으로 돌아온다', async () => {
+    const user = userEvent.setup();
+    const router = await renderRoute('/sessions');
+
+    await user.click(await screen.findByRole('link', { name: '소모임' }));
+    await user.type(await screen.findByRole('searchbox', { name: '소모임 이름 검색' }), 'iOS');
+    await waitFor(() => expect(router.state.location.search).toEqual({ q: 'iOS' }));
+    expect(await screen.findByRole('button', { name: '종료 0' })).toBeVisible();
+
+    await user.click(screen.getByRole('link', { name: 'iOS 아키텍처 소모임' }));
+    expect(
+      await screen.findByRole('heading', { name: 'iOS 아키텍처 소모임', level: 1 }),
+    ).toBeVisible();
+    const location = within(screen.getByRole('navigation', { name: '현재 위치' }));
+    expect(location.getByText('커뮤니티')).toBeVisible();
+    expect(location.getByText('소모임 상세')).toBeVisible();
+    const menu = screen.getByRole('navigation', { name: '주요 메뉴' });
+    const activeLinks = [...menu.querySelectorAll('[aria-current]')];
+    expect(activeLinks).toHaveLength(1);
+    expect(activeLinks[0]).toHaveTextContent('소모임');
+
+    // 주차 패널을 열고 닫아도 돌아갈 검색어를 유지합니다.
+    await user.click(screen.getByRole('button', { name: '3주차 인증 글 보기' }));
+    await user.click(await screen.findByRole('button', { name: '인증 글 닫기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('link', { name: '소모임 목록' }));
+    expect(await screen.findByRole('searchbox', { name: '소모임 이름 검색' })).toHaveValue('iOS');
+    expect(router.state.location.search).toEqual({ q: 'iOS' });
+
+    await user.click(within(menu).getByRole('link', { name: '소모임' }));
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue(''));
+  });
+
+  it('소모임 탭을 URL에 남기고 뒤로가기로 이전 탭을 복원한다', async () => {
+    const user = userEvent.setup();
+    const router = await renderRoute('/gatherings?tab=UNKNOWN');
+
+    await user.click(await screen.findByRole('button', { name: '종료 1' }));
+    expect(await screen.findByText('디자인 시스템 읽기 모임')).toBeVisible();
+    expect(router.state.location.search).toEqual({ tab: 'ENDED' });
+
+    act(() => router.history.back());
+    expect(await screen.findByText('iOS 아키텍처 소모임')).toBeVisible();
+    expect(screen.queryByText('디자인 시스템 읽기 모임')).not.toBeInTheDocument();
+  });
+
+  it('종료 탭에서 상세를 열고 주차 패널을 닫아도 종료 탭으로 돌아온다', async () => {
+    const user = userEvent.setup();
+    const router = await renderRoute('/gatherings?tab=ENDED');
+
+    await user.click(await screen.findByRole('link', { name: '디자인 시스템 읽기 모임' }));
+    await user.click(await screen.findByRole('button', { name: '3주차 인증 글 보기' }));
+    await user.click(await screen.findByRole('button', { name: '인증 글 닫기' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('link', { name: '소모임 목록' }));
+    expect(await screen.findByRole('link', { name: '디자인 시스템 읽기 모임' })).toBeVisible();
+    expect(router.state.location.search).toEqual({ tab: 'ENDED' });
+  });
+
+  it('소모임 주차 패널을 URL로 열고 뒤로가기로 닫으며 다른 주차의 글을 섞지 않는다', async () => {
+    const user = userEvent.setup();
+    const router = await renderRoute('/gatherings/1');
+
+    await user.click(await screen.findByRole('button', { name: '3주차 인증 글 보기' }));
+    expect(await screen.findByRole('dialog', { name: '3주차 인증 · 개발 회원 A' })).toBeVisible();
+    expect(router.state.location.search).toEqual({ week: 3 });
+
+    act(() => router.history.back());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(router.state.location.pathname).toBe('/gatherings/1');
+
+    await user.click(await screen.findByRole('button', { name: '2주차 인증 글 보기' }));
+    expect(screen.queryByRole('dialog', { name: /개발 회원 A/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: '2주차 인증 · 탈퇴 사용자' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: '인증 글 닫기' }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each(['1', '99', 'abc', '-1'])(
+    '인증 글을 열 수 없는 주차(%s) 주소에서는 패널 없이 현황을 표시한다',
+    async (week) => {
+      await renderRoute(`/gatherings/1?week=${week}`);
+
+      expect(await screen.findByRole('table', { name: '주차별 인증' })).toBeVisible();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['/gatherings', '/gatherings/1'])(
+    '운영 환경에서는 %s 주소로 직접 들어와도 404를 표시하고 조회하지 않는다',
+    async (path) => {
+      vi.stubEnv('DEV', false);
+      const onRequest = vi.fn<() => void>();
+      server.use(
+        http.get(`${apiBaseUrl}/api/admin/gatherings*`, () => {
+          onRequest();
+
+          return new HttpResponse(null, { status: 503 });
+        }),
+        http.get(`${apiBaseUrl}/api/admin/gatherings/:gatheringId/certification-status`, () => {
+          onRequest();
+
+          return new HttpResponse(null, { status: 503 });
+        }),
+      );
+
+      try {
+        await renderRoute(path);
+        expect(
+          await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' }),
+        ).toBeVisible();
+        expect(onRequest).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
+  it('운영 환경에서는 소모임 메뉴를 숨긴다', async () => {
+    vi.stubEnv('DEV', false);
+
+    try {
+      await renderRoute('/sessions');
+      const menu = within(await waitForAdminWorkspace());
+      expect(menu.getByRole('link', { name: '세션 관리' })).toBeVisible();
+      expect(menu.queryByText(/소모임|커뮤니티/)).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('운영 환경의 회원 목록은 생성 API 응답을 표시한다', async () => {
     vi.stubEnv('DEV', false);
 

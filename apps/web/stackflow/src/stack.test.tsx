@@ -2492,6 +2492,7 @@ const gathering = {
   thumbnailReference: 'gathering/cover',
   participantCount: 3,
   capacity: 6,
+  openChatUrl: null,
 };
 const participants = [
   { name: '김야뿌', role: 'MEMBER', position: 'WEB', generationNumber: null },
@@ -2563,6 +2564,9 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
             type: 'GATHERING',
             recruitmentStatus: 'CLOSED',
             recruitmentClosesAt: '2026-12-20T15:00:00Z',
+            status: 'ACTIVE',
+            startDate: '2026-12-21',
+            endDate: '2027-02-28',
           },
         ],
         nextCursor: null,

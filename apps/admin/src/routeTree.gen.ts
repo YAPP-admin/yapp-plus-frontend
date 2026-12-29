@@ -19,6 +19,8 @@ import { Route as DashboardAttendanceSessionIdRouteImport } from './routes/_dash
 import { Route as DashboardAttendanceScoresRouteImport } from './routes/_dashboard/attendance/scores'
 import { Route as DashboardDiningIndexRouteImport } from './routes/_dashboard/dining/index'
 import { Route as DashboardDiningNewRouteImport } from './routes/_dashboard/dining/new'
+import { Route as DashboardGatheringsIndexRouteImport } from './routes/_dashboard/gatherings/index'
+import { Route as DashboardGatheringsGatheringIdRouteImport } from './routes/_dashboard/gatherings/$gatheringId'
 import { Route as DashboardMembersIndexRouteImport } from './routes/_dashboard/members/index'
 import { Route as DashboardMembersImportRouteImport } from './routes/_dashboard/members/import'
 import { Route as DashboardMembersRosterRouteImport } from './routes/_dashboard/members/roster'
@@ -82,6 +84,18 @@ const DashboardDiningNewRoute = DashboardDiningNewRouteImport.update({
   path: '/dining/new',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardGatheringsIndexRoute =
+  DashboardGatheringsIndexRouteImport.update({
+    id: '/gatherings/',
+    path: '/gatherings/',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
+const DashboardGatheringsGatheringIdRoute =
+  DashboardGatheringsGatheringIdRouteImport.update({
+    id: '/gatherings/$gatheringId',
+    path: '/gatherings/$gatheringId',
+    getParentRoute: () => DashboardRouteRoute,
+  } as any)
 const DashboardMembersIndexRoute = DashboardMembersIndexRouteImport.update({
   id: '/members/',
   path: '/members/',
@@ -145,12 +159,14 @@ export interface FileRoutesByFullPath {
   '/attendance/$sessionId': typeof DashboardAttendanceSessionIdRoute
   '/attendance/scores': typeof DashboardAttendanceScoresRoute
   '/dining/new': typeof DashboardDiningNewRoute
+  '/gatherings/$gatheringId': typeof DashboardGatheringsGatheringIdRoute
   '/members/import': typeof DashboardMembersImportRoute
   '/members/roster': typeof DashboardMembersRosterRoute
   '/members/teams': typeof DashboardMembersTeamsRoute
   '/notices/new': typeof DashboardNoticesNewRoute
   '/attendance/': typeof DashboardAttendanceIndexRoute
   '/dining/': typeof DashboardDiningIndexRoute
+  '/gatherings/': typeof DashboardGatheringsIndexRoute
   '/members/': typeof DashboardMembersIndexRoute
   '/notices/': typeof DashboardNoticesIndexRoute
   '/dining/$diningId/edit': typeof DashboardDiningDiningIdEditRoute
@@ -166,12 +182,14 @@ export interface FileRoutesByTo {
   '/attendance/$sessionId': typeof DashboardAttendanceSessionIdRoute
   '/attendance/scores': typeof DashboardAttendanceScoresRoute
   '/dining/new': typeof DashboardDiningNewRoute
+  '/gatherings/$gatheringId': typeof DashboardGatheringsGatheringIdRoute
   '/members/import': typeof DashboardMembersImportRoute
   '/members/roster': typeof DashboardMembersRosterRoute
   '/members/teams': typeof DashboardMembersTeamsRoute
   '/notices/new': typeof DashboardNoticesNewRoute
   '/attendance': typeof DashboardAttendanceIndexRoute
   '/dining': typeof DashboardDiningIndexRoute
+  '/gatherings': typeof DashboardGatheringsIndexRoute
   '/members': typeof DashboardMembersIndexRoute
   '/notices': typeof DashboardNoticesIndexRoute
   '/dining/$diningId/edit': typeof DashboardDiningDiningIdEditRoute
@@ -189,12 +207,14 @@ export interface FileRoutesById {
   '/_dashboard/attendance/$sessionId': typeof DashboardAttendanceSessionIdRoute
   '/_dashboard/attendance/scores': typeof DashboardAttendanceScoresRoute
   '/_dashboard/dining/new': typeof DashboardDiningNewRoute
+  '/_dashboard/gatherings/$gatheringId': typeof DashboardGatheringsGatheringIdRoute
   '/_dashboard/members/import': typeof DashboardMembersImportRoute
   '/_dashboard/members/roster': typeof DashboardMembersRosterRoute
   '/_dashboard/members/teams': typeof DashboardMembersTeamsRoute
   '/_dashboard/notices/new': typeof DashboardNoticesNewRoute
   '/_dashboard/attendance/': typeof DashboardAttendanceIndexRoute
   '/_dashboard/dining/': typeof DashboardDiningIndexRoute
+  '/_dashboard/gatherings/': typeof DashboardGatheringsIndexRoute
   '/_dashboard/members/': typeof DashboardMembersIndexRoute
   '/_dashboard/notices/': typeof DashboardNoticesIndexRoute
   '/_dashboard/dining/$diningId/edit': typeof DashboardDiningDiningIdEditRoute
@@ -212,12 +232,14 @@ export interface FileRouteTypes {
     | '/attendance/$sessionId'
     | '/attendance/scores'
     | '/dining/new'
+    | '/gatherings/$gatheringId'
     | '/members/import'
     | '/members/roster'
     | '/members/teams'
     | '/notices/new'
     | '/attendance/'
     | '/dining/'
+    | '/gatherings/'
     | '/members/'
     | '/notices/'
     | '/dining/$diningId/edit'
@@ -233,12 +255,14 @@ export interface FileRouteTypes {
     | '/attendance/$sessionId'
     | '/attendance/scores'
     | '/dining/new'
+    | '/gatherings/$gatheringId'
     | '/members/import'
     | '/members/roster'
     | '/members/teams'
     | '/notices/new'
     | '/attendance'
     | '/dining'
+    | '/gatherings'
     | '/members'
     | '/notices'
     | '/dining/$diningId/edit'
@@ -255,12 +279,14 @@ export interface FileRouteTypes {
     | '/_dashboard/attendance/$sessionId'
     | '/_dashboard/attendance/scores'
     | '/_dashboard/dining/new'
+    | '/_dashboard/gatherings/$gatheringId'
     | '/_dashboard/members/import'
     | '/_dashboard/members/roster'
     | '/_dashboard/members/teams'
     | '/_dashboard/notices/new'
     | '/_dashboard/attendance/'
     | '/_dashboard/dining/'
+    | '/_dashboard/gatherings/'
     | '/_dashboard/members/'
     | '/_dashboard/notices/'
     | '/_dashboard/dining/$diningId/edit'
@@ -346,6 +372,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardDiningNewRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/_dashboard/gatherings/': {
+      id: '/_dashboard/gatherings/'
+      path: '/gatherings'
+      fullPath: '/gatherings/'
+      preLoaderRoute: typeof DashboardGatheringsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/_dashboard/gatherings/$gatheringId': {
+      id: '/_dashboard/gatherings/$gatheringId'
+      path: '/gatherings/$gatheringId'
+      fullPath: '/gatherings/$gatheringId'
+      preLoaderRoute: typeof DashboardGatheringsGatheringIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/_dashboard/members/': {
       id: '/_dashboard/members/'
       path: '/members'
@@ -426,12 +466,14 @@ interface DashboardRouteRouteChildren {
   DashboardAttendanceSessionIdRoute: typeof DashboardAttendanceSessionIdRoute
   DashboardAttendanceScoresRoute: typeof DashboardAttendanceScoresRoute
   DashboardDiningNewRoute: typeof DashboardDiningNewRoute
+  DashboardGatheringsGatheringIdRoute: typeof DashboardGatheringsGatheringIdRoute
   DashboardMembersImportRoute: typeof DashboardMembersImportRoute
   DashboardMembersRosterRoute: typeof DashboardMembersRosterRoute
   DashboardMembersTeamsRoute: typeof DashboardMembersTeamsRoute
   DashboardNoticesNewRoute: typeof DashboardNoticesNewRoute
   DashboardAttendanceIndexRoute: typeof DashboardAttendanceIndexRoute
   DashboardDiningIndexRoute: typeof DashboardDiningIndexRoute
+  DashboardGatheringsIndexRoute: typeof DashboardGatheringsIndexRoute
   DashboardMembersIndexRoute: typeof DashboardMembersIndexRoute
   DashboardNoticesIndexRoute: typeof DashboardNoticesIndexRoute
   DashboardDiningDiningIdEditRoute: typeof DashboardDiningDiningIdEditRoute
@@ -447,12 +489,14 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardAttendanceSessionIdRoute: DashboardAttendanceSessionIdRoute,
   DashboardAttendanceScoresRoute: DashboardAttendanceScoresRoute,
   DashboardDiningNewRoute: DashboardDiningNewRoute,
+  DashboardGatheringsGatheringIdRoute: DashboardGatheringsGatheringIdRoute,
   DashboardMembersImportRoute: DashboardMembersImportRoute,
   DashboardMembersRosterRoute: DashboardMembersRosterRoute,
   DashboardMembersTeamsRoute: DashboardMembersTeamsRoute,
   DashboardNoticesNewRoute: DashboardNoticesNewRoute,
   DashboardAttendanceIndexRoute: DashboardAttendanceIndexRoute,
   DashboardDiningIndexRoute: DashboardDiningIndexRoute,
+  DashboardGatheringsIndexRoute: DashboardGatheringsIndexRoute,
   DashboardMembersIndexRoute: DashboardMembersIndexRoute,
   DashboardNoticesIndexRoute: DashboardNoticesIndexRoute,
   DashboardDiningDiningIdEditRoute: DashboardDiningDiningIdEditRoute,

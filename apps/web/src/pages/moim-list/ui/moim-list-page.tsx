@@ -159,7 +159,8 @@ function MoimSummary({ item, showType }: { item: MoimListItem; showType: boolean
           {item.dateLabel} {item.time ?? '시간 추후 협의'}
         </Text>
         <Text textStyle="t2Medium" color="fg.neutralSubtle" className={styles.count}>
-          {item.participantCount} / {item.capacity}명
+          {item.participantCount}
+          {item.capacity !== null && ` / ${item.capacity}`}명
         </Text>
       </HStack>
     </VStack>
