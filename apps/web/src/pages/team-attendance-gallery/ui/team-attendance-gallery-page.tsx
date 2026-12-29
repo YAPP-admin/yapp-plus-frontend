@@ -234,7 +234,7 @@ function Archive({ generationId, FeedLink }: Props & { generationId: number }) {
           <h2>
             <FeedLink className={styles.sessionTitle} sessionId={session.sessionId}>
               {session.title}
-              <span aria-hidden="true">›</span>
+              <img src="/images/settlement/chevron-right.svg" width={18} height={18} alt="" />
             </FeedLink>
           </h2>
           <Grid columns={3} gap="x0_5">
