@@ -28,6 +28,14 @@ vi.mock('../monitoring', () => ({
   logStartupStatus: () => undefined,
   reportStartupTiming: () => undefined,
 }));
+// 알림 브리지 테스트에서는 개발 진단의 Expo 네이티브 의존성을 실행하지 않습니다.
+vi.mock('../monitoring/local-startup', () => ({
+  localStartupRecorder: {
+    recordTiming: () => undefined,
+    recordStatus: () => undefined,
+    finish: () => undefined,
+  },
+}));
 vi.mock('../location/native-location-runtime', () => ({ locationActions: {} }));
 vi.mock('../clipboard/copy-clipboard', () => ({
   copyClipboard: vi.fn<(text: string) => Promise<void>>(),
