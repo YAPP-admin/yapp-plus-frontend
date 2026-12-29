@@ -2,6 +2,7 @@ import type {
   AdminGatheringCertificationRepresentativePostResponse,
   AdminGatheringCertificationResponse,
   AdminGatheringRowResponse,
+  AdminGenerationDetailResponse,
   AdminGenerationListResponse,
   AdminMemberDetailResponse,
   AdminMemberListResponse,
@@ -32,6 +33,25 @@ export const adminGenerations = {
     { generationId: 32, generationNumber: 32, generationName: '32기' },
   ],
 } satisfies AdminGenerationListResponse;
+
+export const adminGenerationDetails = [
+  {
+    generationId: 33,
+    generationNumber: 33,
+    generationName: '33기',
+    activityStartDate: '2026-11-01',
+    activityEndDate: '2027-02-28',
+    current: true,
+  },
+  {
+    generationId: 32,
+    generationNumber: 32,
+    generationName: '32기',
+    activityStartDate: '2026-05-01',
+    activityEndDate: '2026-08-31',
+    current: false,
+  },
+] satisfies AdminGenerationDetailResponse[];
 
 const gatheringDetails = {
   capacity: null,

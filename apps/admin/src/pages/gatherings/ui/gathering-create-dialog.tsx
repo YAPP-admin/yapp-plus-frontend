@@ -1,13 +1,22 @@
-/** 소모임 만들기 입력 모달입니다. 아직 API에 연결하지 않아 입력을 검사하지만 저장하지 않습니다. */
+/** 소모임 만들기 입력 모달입니다. 입력을 검사한 뒤 대표 이미지를 올리고 소모임을 저장합니다. */
 import { useRef, useState } from 'react';
 import { Dialog, Portal } from '@seed-design/react';
-import { revalidateLogic, useForm } from '@tanstack/react-form';
+import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
 import type { AdminGenerationListItemResponse } from '@yapp-plus/api/generated';
-import { ActionButton, TextField, TextFieldInput, TextFieldTextarea } from '@yapp-plus/ui';
+import {
+  ActionButton,
+  Snackbar,
+  TextField,
+  TextFieldInput,
+  TextFieldTextarea,
+  useSnackbarAdapter,
+} from '@yapp-plus/ui';
 import { X } from 'lucide-react';
 import { GATHERING_MEMBER_CATEGORY_LABELS } from '~/features/gathering';
 import { SessionScheduleField } from '~/pages/sessions/ui/session-schedule-field';
 import { gatheringFormDefaults, gatheringFormSchema } from '../model/gathering-form';
+import { getCreateErrorMessage, useCreateGathering } from '../model/use-create-gathering';
+import { useGatheringTarget } from '../model/use-gathering-target';
 import * as styles from './gathering-create-dialog.css';
 import {
   GatheringImageField,
@@ -31,26 +40,78 @@ export function GatheringCreateDialog({
   onClose: () => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [isSaveBlocked, setIsSaveBlocked] = useState(false);
+  const [failureMessage, setFailureMessage] = useState<string>();
+  const snackbar = useSnackbarAdapter();
+  const createGathering = useCreateGathering();
   const form = useForm({
     defaultValues: gatheringFormDefaults(currentGenerationId),
     validationLogic: revalidateLogic(),
     validators: { onDynamic: gatheringFormSchema },
-    onSubmit: () => setIsSaveBlocked(true),
-    onSubmitInvalid: () => {
-      // 오류 상태가 화면에 반영된 뒤 첫 번째 잘못된 입력으로 이동합니다.
-      requestAnimationFrame(() => {
-        formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    onSubmit: async ({ value }) => {
+      if (endDateError || membersError) {
+        focusFirstError();
+
+        return;
+      }
+
+      // 참여 대상을 바꾼 직후에는 고른 멤버가 대상에 맞는지 아직 알 수 없습니다.
+      if (target.isPending || target.isError) {
+        setFailureMessage('참여 대상 회원을 확인하지 못했어요. 잠시 후 다시 저장해 주세요.');
+
+        return;
+      }
+
+      try {
+        await createGathering(gatheringFormSchema.parse(value));
+      } catch (error) {
+        setFailureMessage(getCreateErrorMessage(error));
+
+        return;
+      }
+
+      onClose();
+      snackbar.create({
+        render: () => <Snackbar variant="positive" message="소모임을 만들었어요." />,
       });
     },
+    onSubmitInvalid: focusFirstError,
   });
+  const { generationIds, memberCategories, members, endDate } = useStore(
+    form.store,
+    ({ values }) => values,
+  );
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
+  const target = useGatheringTarget(generationIds, memberCategories);
+  const endDateError =
+    target.endLimit && endDate > target.endLimit.date
+      ? `${target.endLimit.name} 활동 종료일(${target.endLimit.date})까지 고를 수 있어요.`
+      : undefined;
+  const outsiders =
+    target.isPending || target.isError
+      ? []
+      : members.filter(({ id }) => !target.members.some((member) => member.id === id));
+  const membersError =
+    outsiders.length > 0
+      ? `참여 대상이 아닌 멤버를 빼 주세요: ${outsiders.map(({ name }) => name).join(', ')}`
+      : undefined;
+  const source = { isPending: target.isPending, isError: target.isError, onRetry: target.retry };
+
+  function focusFirstError() {
+    // 오류 상태가 화면에 반영된 뒤 이동합니다. 날짜 버튼은 aria-invalid 대신 data-invalid를 씁니다.
+    requestAnimationFrame(() => {
+      formRef.current
+        ?.querySelector<HTMLElement>('[aria-invalid="true"], button[data-invalid]')
+        ?.focus();
+    });
+  }
 
   return (
     <Dialog.Root
       open
       closeOnInteractOutside={false}
+      closeOnEscape={!isSubmitting}
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && !isSubmitting) {
           onClose();
         }
       }}
@@ -61,7 +122,7 @@ export function GatheringCreateDialog({
           <Dialog.Content className={styles.dialog} aria-describedby={undefined}>
             <Dialog.Header>
               <Dialog.Title>소모임 만들기</Dialog.Title>
-              <Dialog.CloseButton aria-label="닫기">
+              <Dialog.CloseButton aria-label="닫기" disabled={isSubmitting}>
                 <X size={20} aria-hidden="true" />
               </Dialog.CloseButton>
             </Dialog.Header>
@@ -72,11 +133,11 @@ export function GatheringCreateDialog({
               noValidate
               onSubmit={(event) => {
                 event.preventDefault();
-                setIsSaveBlocked(false);
+                setFailureMessage(undefined);
                 void form.handleSubmit();
               }}
             >
-              <Dialog.Body className={styles.body}>
+              <Dialog.Body className={styles.body} inert={isSubmitting}>
                 <form.Field name="title">
                   {(field) => (
                     <TextField
@@ -112,7 +173,14 @@ export function GatheringCreateDialog({
                     </TextField>
                   )}
                 </form.Field>
-                <GatheringImageField />
+                <form.Field name="image">
+                  {(field) => (
+                    <GatheringImageField
+                      error={getErrorMessage(field.state.meta.errors)}
+                      onChange={field.handleChange}
+                    />
+                  )}
+                </form.Field>
 
                 <div className={styles.columns}>
                   <form.Field name="startDate">
@@ -137,7 +205,7 @@ export function GatheringCreateDialog({
                         required
                         disabled={false}
                         value={field.state.value}
-                        error={getErrorMessage(field.state.meta.errors)}
+                        error={getErrorMessage(field.state.meta.errors) ?? endDateError}
                         onChange={field.handleChange}
                         onBlur={field.handleBlur}
                       />
@@ -207,40 +275,43 @@ export function GatheringCreateDialog({
                   </p>
                 </fieldset>
 
-                <form.Field name="leaderIds">
+                <form.Field name="leader">
                   {(field) => (
                     <GatheringMemberField
                       label="모임장"
                       placeholder="이름으로 검색"
-                      selectedIds={field.state.value}
-                      excludedIds={[]}
+                      source={{ ...source, members: target.leaders }}
+                      selected={field.state.value}
                       error={getErrorMessage(field.state.meta.errors)}
-                      onAdd={(id) => {
+                      onAdd={(leader) => {
                         // 모임장은 한 명이므로 새로 고르면 바꾸고, 멤버로 고른 회원이면 멤버에서 뺍니다.
-                        field.handleChange([id]);
-                        form.setFieldValue('memberIds', (ids) =>
-                          ids.filter((memberId) => memberId !== id),
+                        field.handleChange([leader]);
+                        form.setFieldValue('members', (current) =>
+                          current.filter(({ id }) => id !== leader.id),
                         );
                       }}
                       onRemove={() => field.handleChange([])}
                     />
                   )}
                 </form.Field>
-                <form.Subscribe selector={(state) => state.values.leaderIds}>
-                  {(leaderIds) => (
-                    <form.Field name="memberIds">
+                <form.Subscribe selector={(state) => state.values.leader}>
+                  {(leader) => (
+                    <form.Field name="members">
                       {(field) => (
                         <GatheringMemberField
                           label="멤버"
                           indicator="모임장 포함 2명 이상"
                           placeholder="이름으로 검색해 추가"
                           description="참여 대상(기수 × 회원 분류)에 맞는 회원만 검색돼요"
-                          selectedIds={field.state.value}
-                          excludedIds={leaderIds}
-                          error={getErrorMessage(field.state.meta.errors)}
-                          onAdd={(id) => field.handleChange((ids) => [...ids, id])}
+                          source={{ ...source, members: target.members }}
+                          selected={field.state.value}
+                          excluded={leader}
+                          error={getErrorMessage(field.state.meta.errors) ?? membersError}
+                          onAdd={(member) => field.handleChange((current) => [...current, member])}
                           onRemove={(id) =>
-                            field.handleChange((ids) => ids.filter((memberId) => memberId !== id))
+                            field.handleChange((current) =>
+                              current.filter((member) => member.id !== id),
+                            )
                           }
                         />
                       )}
@@ -249,13 +320,22 @@ export function GatheringCreateDialog({
                 </form.Subscribe>
               </Dialog.Body>
               <Dialog.Footer className={styles.footer}>
-                <output className={styles.help}>
-                  {isSaveBlocked && '아직 저장할 수 없어요. API 연결을 준비하고 있어요.'}
-                </output>
-                <ActionButton type="button" variant="neutralWeak" onClick={onClose}>
+                {failureMessage && (
+                  <p className={styles.failure} role="alert">
+                    {failureMessage}
+                  </p>
+                )}
+                <ActionButton
+                  type="button"
+                  variant="neutralWeak"
+                  disabled={isSubmitting}
+                  onClick={onClose}
+                >
                   취소
                 </ActionButton>
-                <ActionButton type="submit">저장</ActionButton>
+                <ActionButton type="submit" loading={isSubmitting} disabled={isSubmitting}>
+                  저장
+                </ActionButton>
               </Dialog.Footer>
             </form>
           </Dialog.Content>

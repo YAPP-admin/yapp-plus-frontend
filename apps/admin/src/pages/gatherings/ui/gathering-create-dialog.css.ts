@@ -71,6 +71,12 @@ export const required = style({ color: vars.$color.fg.critical });
 
 export const memberField = style({ display: 'grid', gap: vars.$dimension.x2 });
 
+export const loadError = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: vars.$dimension.x2,
+});
+
 export const results = style({
   maxHeight: '12rem',
   margin: 0,
@@ -129,6 +135,15 @@ export const chipRemove = style({
   color: 'inherit',
   cursor: 'pointer',
   selectors: { '&:focus-visible': { outline: focusOutline, outlineOffset: '-2px' } },
+});
+
+export const failure = style({
+  flex: 1,
+  minWidth: '12rem',
+  margin: 0,
+  color: vars.$color.fg.critical,
+  fontSize: vars.$fontSize.t2,
+  lineHeight: vars.$lineHeight.t2,
 });
 
 export const footer = style({

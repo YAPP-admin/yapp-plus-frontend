@@ -1,35 +1,49 @@
 /** 소모임 만들기의 대표 이미지, 여러 개 고르기, 회원 검색 입력입니다. */
 import { useState } from 'react';
 import { AttachmentInput, Field, Select, type AttachmentInputFileEntry } from '@seed-design/react';
-import { TextField, TextFieldInput } from '@yapp-plus/ui';
+import { ActionButton, TextField, TextFieldInput } from '@yapp-plus/ui';
 import { Check, ChevronDown, ImagePlus, X } from 'lucide-react';
-import { EXAMPLE_MEMBERS } from '../model/gathering-form';
+import type { GatheringMember } from '../model/gathering-form';
 import * as styles from './gathering-create-dialog.css';
 
-/** 고른 이미지는 화면에서만 미리 보여 주고 업로드하지 않습니다. */
-export function GatheringImageField() {
+/** 고른 이미지는 미리 보여 주기만 하고, 업로드는 저장할 때 합니다. */
+export function GatheringImageField({
+  error,
+  onChange,
+}: {
+  error?: string;
+  onChange: (files: File[]) => void;
+}) {
   const [entries, setEntries] = useState<AttachmentInputFileEntry[]>([]);
   const [isRejected, setIsRejected] = useState(false);
+  const message = isRejected ? '10MB 이하의 JPG·PNG 이미지 한 장만 고를 수 있어요.' : error;
 
   return (
-    <Field.Root invalid={isRejected}>
+    <Field.Root required invalid={message !== undefined}>
       <Field.Header>
-        <Field.Label>대표 이미지</Field.Label>
+        <Field.Label>
+          대표 이미지
+          <Field.RequiredIndicator />
+        </Field.Label>
       </Field.Header>
       <AttachmentInput.Root
-        accept={['image/jpeg', 'image/png', 'image/webp']}
+        accept={['image/jpeg', 'image/png']}
         maxFiles={1}
         maxFileSize={10 * 1024 * 1024}
         acceptedFileEntries={entries}
         onAcceptedFileEntriesChange={(next) => {
           setEntries(next);
+          onChange(next.map(({ file }) => file));
           setIsRejected(false);
         }}
         onFileReject={() => setIsRejected(true)}
       >
         <AttachmentInput.HiddenInput />
         <AttachmentInput.Container>
-          <AttachmentInput.Trigger aria-label="대표 이미지 추가">
+          <AttachmentInput.Trigger
+            aria-label="대표 이미지 추가"
+            aria-invalid={message !== undefined || undefined}
+          >
             <ImagePlus size={24} aria-hidden="true" />
             <AttachmentInput.TriggerItemCount />
           </AttachmentInput.Trigger>
@@ -49,11 +63,7 @@ export function GatheringImageField() {
           </AttachmentInput.ItemGroup>
         </AttachmentInput.Container>
       </AttachmentInput.Root>
-      {isRejected && (
-        <Field.ErrorMessage role="alert">
-          10MB 이하의 JPG·PNG·WebP 이미지 한 장만 고를 수 있어요.
-        </Field.ErrorMessage>
-      )}
+      {message && <Field.ErrorMessage role="alert">{message}</Field.ErrorMessage>}
     </Field.Root>
   );
 }
@@ -107,7 +117,7 @@ export function GatheringMultiSelect({
 }
 
 /**
- * 이름으로 찾은 회원을 추가하고 고른 회원을 칩으로 보여 줍니다. excludedIds는 다른 역할로 이미
+ * 이름으로 찾은 회원을 추가하고 고른 회원을 칩으로 보여 줍니다. excluded는 다른 역할로 이미
  * 고른 회원이며 검색 결과에서 뺍니다.
  */
 export function GatheringMemberField({
@@ -115,8 +125,9 @@ export function GatheringMemberField({
   indicator,
   placeholder,
   description,
-  selectedIds,
-  excludedIds,
+  source,
+  selected,
+  excluded = [],
   error,
   onAdd,
   onRemove,
@@ -125,19 +136,23 @@ export function GatheringMemberField({
   indicator?: string;
   placeholder: string;
   description?: string;
-  selectedIds: readonly number[];
-  excludedIds: readonly number[];
+  source: {
+    members: readonly GatheringMember[];
+    isPending: boolean;
+    isError: boolean;
+    onRetry: () => void;
+  };
+  selected: readonly GatheringMember[];
+  excluded?: readonly GatheringMember[];
   error?: string;
-  onAdd: (id: number) => void;
+  onAdd: (member: GatheringMember) => void;
   onRemove: (id: number) => void;
 }) {
   const [query, setQuery] = useState('');
   const name = query.trim();
-  const results = EXAMPLE_MEMBERS.filter(
-    (member) =>
-      member.name.includes(name) &&
-      !selectedIds.includes(member.id) &&
-      !excludedIds.includes(member.id),
+  const hiddenIds = new Set([...selected, ...excluded].map(({ id }) => id));
+  const results = source.members.filter(
+    (member) => member.name.includes(name) && !hiddenIds.has(member.id),
   );
 
   return (
@@ -165,8 +180,18 @@ export function GatheringMemberField({
           }}
         />
       </TextField>
-      {name !== '' && results.length === 0 && (
-        <output className={styles.help}>검색 결과가 없어요.</output>
+      {source.isError && (
+        <div className={styles.loadError} role="alert">
+          <span className={styles.help}>회원 목록을 불러오지 못했어요.</span>
+          <ActionButton type="button" size="xsmall" variant="neutralWeak" onClick={source.onRetry}>
+            다시 시도
+          </ActionButton>
+        </div>
+      )}
+      {name !== '' && results.length === 0 && !source.isError && (
+        <output className={styles.help}>
+          {source.isPending ? '회원 목록을 불러오는 중이에요.' : '검색 결과가 없어요.'}
+        </output>
       )}
       {name !== '' && results.length > 0 && (
         <ul className={styles.results} aria-label={`${label} 검색 결과`}>
@@ -176,7 +201,7 @@ export function GatheringMemberField({
                 type="button"
                 className={styles.result}
                 onClick={() => {
-                  onAdd(member.id);
+                  onAdd(member);
                   setQuery('');
                 }}
               >
@@ -186,9 +211,9 @@ export function GatheringMemberField({
           ))}
         </ul>
       )}
-      {selectedIds.length > 0 && (
+      {selected.length > 0 && (
         <ul className={styles.chips} aria-label={`고른 ${label}`}>
-          {EXAMPLE_MEMBERS.filter(({ id }) => selectedIds.includes(id)).map((member) => (
+          {selected.map((member) => (
             <li key={member.id} className={styles.chip}>
               {member.name} {member.position}
               <button

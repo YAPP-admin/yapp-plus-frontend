@@ -497,6 +497,10 @@ export function createApiMockHandlers(
     http.put(`${normalizedBaseUrl}/api/admin/generations/:generationId/members/:memberId`, () =>
       response(fixtures.adminMemberDetail, schemas.zCorrectResponse, 200),
     ),
+    http.put(
+      `${normalizedBaseUrl}/mock-uploads/gathering-thumbnail`,
+      () => new HttpResponse(null, { status: 200 }),
+    ),
     http.get(`${normalizedBaseUrl}/api/admin/generations/:generationId/teams`, () =>
       response(fixtures.adminTeams, schemas.zFindAllResponse, 200),
     ),
@@ -624,6 +628,42 @@ export function createApiMockHandlers(
           201,
         ),
         presign2: fakerResponse(generatedFaker.fakePresign2Response200, schemas.zPresign2Response),
+        presignThumbnail: () =>
+          response(
+            {
+              imageKey: 'gathering/thumbnails/mock',
+              uploadUrl: `${normalizedBaseUrl}/mock-uploads/gathering-thumbnail`,
+              signedHeaders: { 'Content-Type': 'image/png' },
+              expiresAt: '2099-01-01T00:00:00Z',
+            },
+            schemas.zPresignThumbnailResponse,
+            200,
+          ),
+        create8: async ({ request }) => {
+          const body = schemas.zCreate8Body.safeParse(await request.json());
+          if (!body.success) {
+            return HttpResponse.json(
+              { code: 'INVALID_GATHERING_REQUEST', message: '잘못된 소모임 요청입니다.' },
+              { status: 400 },
+            );
+          }
+          return response(
+            { gatheringId: 4, participationTarget: body.data.participationTarget },
+            schemas.zCreate8Response,
+            201,
+          );
+        },
+        detail6: ({ params }) => {
+          const generation = fixtures.adminGenerationDetails.find(
+            ({ generationId }) => String(generationId) === params.generationId,
+          );
+          return generation === undefined
+            ? HttpResponse.json(
+                { code: 'GENERATION_NOT_FOUND', message: '기수를 찾을 수 없습니다.' },
+                { status: 404 },
+              )
+            : response(generation, schemas.zDetail6Response, 200);
+        },
         login: fixedResponse(fixtures.staffLogin, schemas.zStaffLoginResponse),
         detail1: fixedResponse(fixtures.adminMemberDetail, schemas.zDetail1Response),
         detail2: fixedResponse(fixtures.adminPostDetails[101], schemas.zDetail2Response),
