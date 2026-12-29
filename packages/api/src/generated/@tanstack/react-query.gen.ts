@@ -51,6 +51,7 @@ import {
   detail5,
   detail6,
   detail7,
+  detail8,
   edit,
   edit1,
   edit2,
@@ -104,6 +105,7 @@ import {
   presign,
   presign1,
   presign2,
+  presignThumbnail,
   preview,
   read,
   read1,
@@ -265,6 +267,9 @@ import type {
   Detail7Data,
   Detail7Error,
   Detail7Response,
+  Detail8Data,
+  Detail8Error,
+  Detail8Response,
   DetailData,
   DetailError,
   DetailResponse,
@@ -423,6 +428,9 @@ import type {
   PresignData,
   PresignError,
   PresignResponse,
+  PresignThumbnailData,
+  PresignThumbnailError,
+  PresignThumbnailResponse,
   PreviewData,
   PreviewError,
   PreviewResponse,
@@ -2712,6 +2720,39 @@ export const endMutation = (
   return mutationOptions;
 };
 
+export const presignThumbnailMutationKey = (options?: Partial<Options<PresignThumbnailData>>) =>
+  createMutationKey('presignThumbnail', options);
+
+/**
+ * 소모임 대표 이미지 업로드 URL 발급
+ *
+ * 소모임 등록 전 5분 유효한 PUT URL을 발급한다. signedHeaders와 파일을 전송한 후 imageKey를 thumbnailReference로 사용한다.
+ */
+export const presignThumbnailMutation = (
+  options?: Partial<Options<PresignThumbnailData>>,
+): UseMutationOptions<
+  PresignThumbnailResponse,
+  PresignThumbnailError,
+  Options<PresignThumbnailData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    PresignThumbnailResponse,
+    PresignThumbnailError,
+    Options<PresignThumbnailData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await presignThumbnail({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+    mutationKey: presignThumbnailMutationKey(options),
+  };
+  return mutationOptions;
+};
+
 export const loginMutationKey = (options?: Partial<Options<LoginData>>) =>
   createMutationKey('login', options);
 
@@ -4354,6 +4395,28 @@ export const list8Options = (options?: Options<List8Data>) =>
     queryKey: list8QueryKey(options),
   });
 
+export const detail6QueryKey = (options: Options<Detail6Data>) =>
+  createQueryKey('detail6', options);
+
+/**
+ * 기수 상세 조회
+ *
+ * 선택한 기수의 활동 기간과 한국 날짜 기준 현재 활동 여부를 반환한다.
+ */
+export const detail6Options = (options: Options<Detail6Data>) =>
+  queryOptions<Detail6Response, Detail6Error, Detail6Response, ReturnType<typeof detail6QueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await detail6({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: detail6QueryKey(options),
+  });
+
 export const candidatesQueryKey = (options: Options<CandidatesData>) =>
   createQueryKey('candidates', options);
 
@@ -4606,18 +4669,18 @@ export const recipients1InfiniteOptions = (options: Options<Recipients1Data>) =>
   return opts as Omit<typeof opts, 'initialData'>;
 };
 
-export const detail6QueryKey = (options: Options<Detail6Data>) =>
-  createQueryKey('detail6', options);
+export const detail7QueryKey = (options: Options<Detail7Data>) =>
+  createQueryKey('detail7', options);
 
 /**
  * 회원별 확정 감점 사건 조회
  *
  * 한 기수 소속의 현재 확정 총점과 마감 세션별 지각·조퇴·결석 감점을 사건 단위로 조회한다.
  */
-export const detail6Options = (options: Options<Detail6Data>) =>
-  queryOptions<Detail6Response, Detail6Error, Detail6Response, ReturnType<typeof detail6QueryKey>>({
+export const detail7Options = (options: Options<Detail7Data>) =>
+  queryOptions<Detail7Response, Detail7Error, Detail7Response, ReturnType<typeof detail7QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await detail6({
+      const { data } = await detail7({
         ...options,
         ...queryKey[0],
         signal,
@@ -4625,7 +4688,7 @@ export const detail6Options = (options: Options<Detail6Data>) =>
       });
       return data;
     },
-    queryKey: detail6QueryKey(options),
+    queryKey: detail7QueryKey(options),
   });
 
 export const list12QueryKey = (options: Options<List12Data>) => createQueryKey('list12', options);
@@ -4806,18 +4869,18 @@ export const read3Options = (options: Options<Read3Data>) =>
     queryKey: read3QueryKey(options),
   });
 
-export const detail7QueryKey = (options: Options<Detail7Data>) =>
-  createQueryKey('detail7', options);
+export const detail8QueryKey = (options: Options<Detail8Data>) =>
+  createQueryKey('detail8', options);
 
 /**
  * 진행 중이거나 종료된 소모임의 지정 주차 인증 상세 조회
  *
  * 모든 백오피스 Staff가 선택 기수와 관계없이 이번 주 또는 종료된 모임의 마지막 활동 주까지 조회한다.
  */
-export const detail7Options = (options: Options<Detail7Data>) =>
-  queryOptions<Detail7Response, Detail7Error, Detail7Response, ReturnType<typeof detail7QueryKey>>({
+export const detail8Options = (options: Options<Detail8Data>) =>
+  queryOptions<Detail8Response, Detail8Error, Detail8Response, ReturnType<typeof detail8QueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await detail7({
+      const { data } = await detail8({
         ...options,
         ...queryKey[0],
         signal,
@@ -4825,7 +4888,7 @@ export const detail7Options = (options: Options<Detail7Data>) =>
       });
       return data;
     },
-    queryKey: detail7QueryKey(options),
+    queryKey: detail8QueryKey(options),
   });
 
 export const postsQueryKey = (options: Options<PostsData>) => createQueryKey('posts', options);

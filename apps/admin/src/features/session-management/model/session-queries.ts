@@ -15,7 +15,7 @@ import {
   list13Options,
   badge,
   decide,
-  detail6Options,
+  detail7Options,
   override,
   reissue,
   start,
@@ -149,7 +149,7 @@ export function toMemberScoreDetailViewModel(
 }
 
 export const memberScoreDetailQueryOptions = (generationId: number, membershipId: string) => {
-  const options = detail6Options({
+  const options = detail7Options({
     path: { generationId, membershipId: toNumberId(membershipId, '회원 ID') },
   });
 

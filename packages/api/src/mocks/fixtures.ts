@@ -41,6 +41,7 @@ const gatheringDetails = {
   description: null,
   openChatUrl: null,
   thumbnailReference: null,
+  thumbnailUrl: null,
 };
 
 export const adminGatherings = [
@@ -505,6 +506,8 @@ export const adminTeamMemberCandidates = candidateNames.map((name, index) => {
     position,
     assigned: teamId !== null,
     currentTeam: team === undefined || teamId === null ? null : { teamId, name: team.name },
+    userId: 1000 + membershipId,
+    memberCategory: 'PLAYER',
   } satisfies TeamMemberCandidateResponse;
 });
 

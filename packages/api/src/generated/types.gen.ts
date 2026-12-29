@@ -1142,6 +1142,28 @@ export type AdminGatheringCreatedTarget = {
   memberCategories: Array<'PLAYER' | 'ACTIVE_STAFF' | 'FORMER_STAFF' | 'OB' | 'COMPLETED_MEMBER'>;
 };
 
+export type PresignGatheringThumbnailRequest = {
+  filename: string;
+  contentType: 'image/jpeg' | 'image/png';
+  sizeBytes: number;
+  /**
+   * 파일의 SHA-256 체크섬을 Base64로 인코딩한 값
+   */
+  checksumSha256: string;
+};
+
+export type PresignGatheringThumbnailResponse = {
+  /**
+   * 업로드 성공 후 thumbnailReference에 전달할 객체 키
+   */
+  imageKey: string;
+  uploadUrl: string;
+  signedHeaders: {
+    [key: string]: string;
+  };
+  expiresAt: string;
+};
+
 export type StaffLoginRequest = {
   loginId: string;
   password: string;
@@ -2206,6 +2228,24 @@ export type AdminGenerationListResponse = {
   generations: Array<AdminGenerationListItemResponse>;
 };
 
+export type AdminGenerationDetailResponse = {
+  generationId: number;
+  generationNumber: number;
+  generationName: string;
+  /**
+   * 기수 활동 시작일 (KST, 포함)
+   */
+  activityStartDate: string;
+  /**
+   * 기수 활동 종료일 (KST, 포함)
+   */
+  activityEndDate: string;
+  /**
+   * 한국 날짜 기준 활동 중인 기수인지 여부
+   */
+  current: boolean;
+};
+
 export type CurrentTeamResponse = {
   teamId: number;
   name: string;
@@ -2217,6 +2257,8 @@ export type TeamMemberCandidateResponse = {
   position: 'PM' | 'DESIGN' | 'ANDROID' | 'IOS' | 'WEB' | 'MOBILE' | 'SERVER' | 'AI_NATIVE' | null;
   assigned: boolean;
   currentTeam: CurrentTeamResponse | null;
+  userId: number;
+  memberCategory: 'PLAYER' | 'ACTIVE_STAFF' | 'FORMER_STAFF' | 'OB' | 'COMPLETED_MEMBER' | null;
 };
 
 export type AdminSessionResponse = {
@@ -2685,7 +2727,14 @@ export type AdminGatheringRowResponse = {
   endDate: string | null;
   description: string | null;
   openChatUrl: string | null;
+  /**
+   * 수정 요청에 재사용할 원본 대표 이미지 참조
+   */
   thumbnailReference: string | null;
+  /**
+   * 표시용 HTTPS URL. 비공개 이미지는 5분간 유효하며 조회할 수 없으면 null
+   */
+  thumbnailUrl: string | null;
 };
 
 export type AdminGatheringTargetGenerationResponse = {
@@ -5777,7 +5826,7 @@ export type List3Data = {
      */
     tab?: 'OPERATING' | 'ENDED';
     /**
-     * 이름의 부분 문자열. 앞뒤 공백과 대소문자를 무시한다.
+     * 소모임 이름 또는 모임장 이름의 부분 문자열. 앞뒤 공백과 대소문자를 무시한다.
      */
     query?: string;
     /**
@@ -5893,6 +5942,39 @@ export type EndResponses = {
 };
 
 export type EndResponse = EndResponses[keyof EndResponses];
+
+export type PresignThumbnailData = {
+  body: PresignGatheringThumbnailRequest;
+  path?: never;
+  query?: never;
+  url: '/api/admin/gatherings/thumbnail-images/presign';
+};
+
+export type PresignThumbnailErrors = {
+  /**
+   * INVALID_GATHERING_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * STAFF_AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * GATHERING_PHOTO_UNAVAILABLE
+   */
+  503: ErrorResponse;
+};
+
+export type PresignThumbnailError = PresignThumbnailErrors[keyof PresignThumbnailErrors];
+
+export type PresignThumbnailResponses = {
+  /**
+   * 업로드 URL 발급 성공
+   */
+  200: PresignGatheringThumbnailResponse;
+};
+
+export type PresignThumbnailResponse = PresignThumbnailResponses[keyof PresignThumbnailResponses];
 
 export type LoginData = {
   body: StaffLoginRequest;
@@ -7792,6 +7874,45 @@ export type List8Responses = {
 
 export type List8Response = List8Responses[keyof List8Responses];
 
+export type Detail6Data = {
+  body?: never;
+  path: {
+    generationId: number;
+  };
+  query?: never;
+  url: '/api/admin/generations/{generationId}';
+};
+
+export type Detail6Errors = {
+  /**
+   * INVALID_REQUEST
+   */
+  400: ErrorResponse;
+  /**
+   * STAFF_AUTHENTICATION_FAILED
+   */
+  401: ErrorResponse;
+  /**
+   * GENERATION_NOT_FOUND
+   */
+  404: ErrorResponse;
+  /**
+   * GENERATION_QUERY_FAILED
+   */
+  500: ErrorResponse;
+};
+
+export type Detail6Error = Detail6Errors[keyof Detail6Errors];
+
+export type Detail6Responses = {
+  /**
+   * 기수 상세 조회 성공
+   */
+  200: AdminGenerationDetailResponse;
+};
+
+export type Detail6Response = Detail6Responses[keyof Detail6Responses];
+
 export type CandidatesData = {
   body?: never;
   path: {
@@ -7995,7 +8116,7 @@ export type Recipients1Responses = {
 
 export type Recipients1Response = Recipients1Responses[keyof Recipients1Responses];
 
-export type Detail6Data = {
+export type Detail7Data = {
   body?: never;
   path: {
     generationId: number;
@@ -8005,7 +8126,7 @@ export type Detail6Data = {
   url: '/api/admin/generations/{generationId}/memberships/{membershipId}/attendance-statistics';
 };
 
-export type Detail6Errors = {
+export type Detail7Errors = {
   /**
    * STAFF_AUTHENTICATION_FAILED
    */
@@ -8024,16 +8145,16 @@ export type Detail6Errors = {
   503: ErrorResponse;
 };
 
-export type Detail6Error = Detail6Errors[keyof Detail6Errors];
+export type Detail7Error = Detail7Errors[keyof Detail7Errors];
 
-export type Detail6Responses = {
+export type Detail7Responses = {
   /**
    * 조회 성공
    */
   200: AdminAttendanceStatisticsDetailResponse;
 };
 
-export type Detail6Response = Detail6Responses[keyof Detail6Responses];
+export type Detail7Response = Detail7Responses[keyof Detail7Responses];
 
 export type List12Data = {
   body?: never;
@@ -8292,7 +8413,7 @@ export type Read3Responses = {
 
 export type Read3Response = Read3Responses[keyof Read3Responses];
 
-export type Detail7Data = {
+export type Detail8Data = {
   body?: never;
   path: {
     /**
@@ -8308,7 +8429,7 @@ export type Detail7Data = {
   url: '/api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}';
 };
 
-export type Detail7Errors = {
+export type Detail8Errors = {
   /**
    * INVALID_GATHERING_REQUEST (잘못된 ID, 주차 또는 미래 주차)
    */
@@ -8331,16 +8452,16 @@ export type Detail7Errors = {
   503: ErrorResponse;
 };
 
-export type Detail7Error = Detail7Errors[keyof Detail7Errors];
+export type Detail8Error = Detail8Errors[keyof Detail8Errors];
 
-export type Detail7Responses = {
+export type Detail8Responses = {
   /**
    * 주차 상태와 대표 인증 글
    */
   200: AdminGatheringCertificationDetailResponse;
 };
 
-export type Detail7Response = Detail7Responses[keyof Detail7Responses];
+export type Detail8Response = Detail8Responses[keyof Detail8Responses];
 
 export type PostsData = {
   body?: never;
