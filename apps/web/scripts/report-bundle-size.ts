@@ -4,6 +4,7 @@ import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
+import { version as viteVersion } from 'vite';
 import { z } from 'zod';
 
 const ACTIVITIES = 'src/activities/activities.tsx';
@@ -24,6 +25,12 @@ const REPORT = z.object({
   version: z.literal(1),
   commit: z.string().regex(/^[a-f0-9]{40}$/),
   profile: z.string().regex(/^[a-zA-Z0-9._-]+$/),
+  tools: z
+    .object({
+      node: z.string().regex(/^[a-zA-Z0-9.+-]+$/),
+      vite: z.string().regex(/^[a-zA-Z0-9.+-]+$/),
+    })
+    .optional(),
   staticEntry: SIZE,
   total: SIZE,
   entryGzipBytes: COUNT,
@@ -162,6 +169,7 @@ export function measureBundle(dist: string, commit: string, profile: string): Bu
     version: 1,
     commit,
     profile,
+    tools: { node: process.versions.node, vite: viteVersion },
     staticEntry: size(initial),
     total: size(new Set(files.keys())),
     entryGzipBytes: files.get(entry.file),
@@ -253,9 +261,9 @@ export function renderSummary(current: BundleReport, baseline?: unknown, expecte
   } else if (!result.success) {
     note = '기준 기록이 손상되었거나 버전이 다릅니다.';
   } else if (!base) {
-    note = '빌드 설정이 달라 비교를 생략했습니다.';
+    note = '빌드 구분이 달라 비교를 생략했습니다.';
   } else if (expectedCommit && base.commit !== expectedCommit) {
-    note = '동일 설정의 최근 main 기록을 대체 기준으로 사용했습니다.';
+    note = '같은 빌드 구분의 최근 main 기록을 대체 기준으로 사용했습니다.';
   }
   const header = ['| 측정 항목 | 기준 | 현재 | 증감 | 증감률 |', '|---|---:|---:|---:|---:|'];
 
@@ -263,6 +271,7 @@ export function renderSummary(current: BundleReport, baseline?: unknown, expecte
     '## 회원 웹 번들 크기',
     '',
     `현재 \`${current.commit}\` · 기준 \`${base?.commit ?? '—'}\` · \`${current.profile}\` · gzip`,
+    `Node 현재 ${current.tools?.node ?? '—'} / 기준 ${base?.tools?.node ?? '—'} · Vite 현재 ${current.tools?.vite ?? '—'} / 기준 ${base?.tools?.vite ?? '—'}`,
     note,
     '',
     ...header,

@@ -90,6 +90,33 @@ mise exec -- pnpm --filter @yapp-plus/web test
 응답 타입·생성 handler 사용 예시는 [API 패키지 README](../../packages/api/README.md)를 참고합니다.
 모킹 자체를 위한 별도 테스트는 추가하지 않습니다.
 
+## 번들 크기 측정
+
+CI Verify 빌드의 manifest로 정적 진입 JS와 전체 JS의 개별 gzip 크기 합계와 파일 수를
+Actions Summary에 기록합니다. 동적 진입점은 정적 진입 파일을 이미 받은 상태에서 필요한 JS를
+각각 표시합니다. 서로 다른 진입점이 공유 파일을 포함하므로 행을 합산하지 않습니다.
+Entry와 기존 공통 Activities 단일 파일 크기도 별도로 표시합니다.
+
+main의 정상 측정값을 Actions 캐시에 저장합니다. PR은 base commit, main push는 이전 commit을
+우선 비교하고 기록이 없으면 최근 main 기록을 사용합니다. 캐시가 없으면 현재 값만 표시합니다.
+내부 빌드는 Doppler 개발 설정에서 모임 미리보기와 Sentry를 끄고, 외부 fork는 공개 API 설정을
+사용합니다. 두 빌드의 기준은 구분하며 외부 fork에는 별도 기준이 없으면 현재 값만 표시합니다.
+환경 변수의 변경 여부를 자동으로 확인하지 않으므로 설정이 바뀐 경우 비교 결과를 해석할 때
+고려합니다. Node·Vite 버전은 측정 결과에 표시합니다.
+캐시 만료, 측정 오류와 크기 증가는 CI를 차단하지 않습니다.
+
+로컬에서는 회원 웹을 측정 플래그로 빌드하고 스크립트를 실행합니다.
+
+```sh
+WEB_BUNDLE_REPORT=true VITE_ENABLE_MOIM_PREVIEW=false VITE_SENTRY_ENABLED=false \
+  mise exec -- pnpm --filter @yapp-plus/web build
+mise exec -- node apps/web/scripts/report-bundle-size.ts --output /tmp/web-bundle.json
+mise exec -- node apps/web/scripts/report-bundle-size.ts --baseline /tmp/web-bundle.json
+```
+
+같은 설정의 빌드만 비교합니다. 정적 진입 파일과 동적 청크의 의존성은 빌드 결과에서 계산한
+값이며, 실제 화면별 요청과 전송량은 인증 상태·탐색 경로·브라우저 캐시에 따라 달라집니다.
+
 ## Sentry 실행 환경 구분
 
 회원 웹의 오류 이벤트 태그와 성능 span 속성 `client_type`은 앱 WebView에서 `webview`,
