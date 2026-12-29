@@ -50,6 +50,7 @@ function row(id: number, change: Partial<AdminGatheringRowResponse> = {}) {
     description: null,
     openChatUrl: null,
     thumbnailReference: null,
+    thumbnailUrl: null,
     ...change,
   } satisfies AdminGatheringRowResponse;
 }

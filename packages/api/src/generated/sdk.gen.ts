@@ -130,6 +130,9 @@ import type {
   Detail7Data,
   Detail7Errors,
   Detail7Responses,
+  Detail8Data,
+  Detail8Errors,
+  Detail8Responses,
   DetailData,
   DetailErrors,
   DetailResponses,
@@ -289,6 +292,9 @@ import type {
   PresignData,
   PresignErrors,
   PresignResponses,
+  PresignThumbnailData,
+  PresignThumbnailErrors,
+  PresignThumbnailResponses,
   PreviewData,
   PreviewErrors,
   PreviewResponses,
@@ -449,6 +455,7 @@ import {
   zDetail5Response,
   zDetail6Response,
   zDetail7Response,
+  zDetail8Response,
   zDetailResponse,
   zEdit1Response,
   zEdit2Response,
@@ -501,6 +508,7 @@ import {
   zPresign1Response,
   zPresign2Response,
   zPresignResponse,
+  zPresignThumbnailResponse,
   zPreviewResponse,
   zRead1Response,
   zRead2Response,
@@ -2153,6 +2161,31 @@ export const end = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 소모임 대표 이미지 업로드 URL 발급
+ *
+ * 소모임 등록 전 5분 유효한 PUT URL을 발급한다. signedHeaders와 파일을 전송한 후 imageKey를 thumbnailReference로 사용한다.
+ */
+export const presignThumbnail = <ThrowOnError extends boolean = false>(
+  options: Options<PresignThumbnailData, ThrowOnError>,
+): RequestResult<PresignThumbnailResponses, PresignThumbnailErrors, ThrowOnError> =>
+  (options.client ?? client).post<PresignThumbnailResponses, PresignThumbnailErrors, ThrowOnError>({
+    responseValidator: async (data) => await zPresignThumbnailResponse.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/gatherings/thumbnail-images/presign',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Staff 로그인
  *
  * DBA가 발급한 로그인 아이디와 비밀번호로 Staff 전용 access token을 발급한다.
@@ -3099,6 +3132,27 @@ export const list8 = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 기수 상세 조회
+ *
+ * 선택한 기수의 활동 기간과 한국 날짜 기준 현재 활동 여부를 반환한다.
+ */
+export const detail6 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail6Data, ThrowOnError>,
+): RequestResult<Detail6Responses, Detail6Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail6Responses, Detail6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail6Response.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/generations/{generationId}',
+    ...options,
+  });
+
+/**
  * Team member 후보 조회
  *
  * 해당 기수의 탈퇴하지 않은 Membership을 현재 소속 여부로 필터링한다.
@@ -3208,11 +3262,11 @@ export const recipients1 = <ThrowOnError extends boolean = false>(
  *
  * 한 기수 소속의 현재 확정 총점과 마감 세션별 지각·조퇴·결석 감점을 사건 단위로 조회한다.
  */
-export const detail6 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail6Data, ThrowOnError>,
-): RequestResult<Detail6Responses, Detail6Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail6Responses, Detail6Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail6Response.parseAsync(data),
+export const detail7 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail7Data, ThrowOnError>,
+): RequestResult<Detail7Responses, Detail7Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail7Responses, Detail7Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail7Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3355,11 +3409,11 @@ export const read3 = <ThrowOnError extends boolean = false>(
  *
  * 모든 백오피스 Staff가 선택 기수와 관계없이 이번 주 또는 종료된 모임의 마지막 활동 주까지 조회한다.
  */
-export const detail7 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail7Data, ThrowOnError>,
-): RequestResult<Detail7Responses, Detail7Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail7Responses, Detail7Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail7Response.parseAsync(data),
+export const detail8 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail8Data, ThrowOnError>,
+): RequestResult<Detail8Responses, Detail8Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail8Responses, Detail8Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail8Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',

@@ -67,6 +67,7 @@ import type {
   Detail5Responses,
   Detail6Responses,
   Detail7Responses,
+  Detail8Responses,
   DetailResponses,
   Edit1Data,
   Edit1Responses,
@@ -128,6 +129,8 @@ import type {
   Presign2Responses,
   PresignData,
   PresignResponses,
+  PresignThumbnailData,
+  PresignThumbnailResponses,
   PreviewResponses,
   Read1Responses,
   Read2Responses,
@@ -3360,6 +3363,42 @@ export function handleEnd(
   );
 }
 
+export type HandlePresignThumbnailResponse = {
+  body: PresignThumbnailResponses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `POST /api/admin/gatherings/thumbnail-images/presign` operation.
+ */
+export function handlePresignThumbnail(
+  response?:
+    | HandlePresignThumbnailResponse
+    | HttpResponseResolver<never, PresignThumbnailData['body']>,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.post<never, PresignThumbnailData['body']>(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/gatherings/thumbnail-images/presign`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
 export type HandleLoginResponse = {
   body: LoginResponses[200];
   status?: 200;
@@ -5290,6 +5329,52 @@ export function handleList8(
   );
 }
 
+export type HandleDetail6Response = {
+  body: Detail6Responses[200];
+  status?: 200;
+};
+
+/**
+ * Handler for the `GET /api/admin/generations/{generationId}` operation.
+ */
+export function handleDetail6(
+  response?:
+    | HandleDetail6Response
+    | HttpResponseResolver<
+        {
+          generationId: string;
+        },
+        never
+      >,
+  options?: RequestHandlerOptions,
+): HttpHandler {
+  return http.get<
+    {
+      generationId: string;
+    },
+    never
+  >(
+    `${options?.baseUrl ?? 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com'}/api/admin/generations/:generationId`,
+    (info) => {
+      if (typeof response === 'function') {
+        return response(info);
+      }
+      const body = response?.body;
+      if (body !== undefined) {
+        return HttpResponse.json(body, { status: response?.status ?? 200 });
+      }
+      if (options?.responseFallback === 'passthrough') {
+        return;
+      }
+      return new Response('Not Implemented', {
+        status: 501,
+        statusText: 'Not Implemented',
+      });
+    },
+    options,
+  );
+}
+
 export type HandleCandidatesResponse = {
   body: CandidatesResponses[200];
   status?: 200;
@@ -5526,17 +5611,17 @@ export function handleRecipients1(
   );
 }
 
-export type HandleDetail6Response = {
-  body: Detail6Responses[200];
+export type HandleDetail7Response = {
+  body: Detail7Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/generations/{generationId}/memberships/{membershipId}/attendance-statistics` operation.
  */
-export function handleDetail6(
+export function handleDetail7(
   response?:
-    | HandleDetail6Response
+    | HandleDetail7Response
     | HttpResponseResolver<
         {
           generationId: string;
@@ -5850,17 +5935,17 @@ export function handleRead3(
   );
 }
 
-export type HandleDetail7Response = {
-  body: Detail7Responses[200];
+export type HandleDetail8Response = {
+  body: Detail8Responses[200];
   status?: 200;
 };
 
 /**
  * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}` operation.
  */
-export function handleDetail7(
+export function handleDetail8(
   response?:
-    | HandleDetail7Response
+    | HandleDetail8Response
     | HttpResponseResolver<
         {
           gatheringId: string;
@@ -6392,6 +6477,10 @@ export type MswHandlerFactories = {
    */
   end: typeof handleEnd;
   /**
+   * Handler for the `POST /api/admin/gatherings/thumbnail-images/presign` operation.
+   */
+  presignThumbnail: typeof handlePresignThumbnail;
+  /**
    * Handler for the `POST /api/admin/auth/sessions` operation.
    */
   login: typeof handleLogin;
@@ -6580,6 +6669,10 @@ export type MswHandlerFactories = {
    */
   list8: typeof handleList8;
   /**
+   * Handler for the `GET /api/admin/generations/{generationId}` operation.
+   */
+  detail6: typeof handleDetail6;
+  /**
    * Handler for the `GET /api/admin/generations/{generationId}/team-member-candidates` operation.
    */
   candidates: typeof handleCandidates;
@@ -6602,7 +6695,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/memberships/{membershipId}/attendance-statistics` operation.
    */
-  detail6: typeof handleDetail6;
+  detail7: typeof handleDetail7;
   /**
    * Handler for the `GET /api/admin/generations/{generationId}/members` operation.
    */
@@ -6630,7 +6723,7 @@ export type MswHandlerFactories = {
   /**
    * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}` operation.
    */
-  detail7: typeof handleDetail7;
+  detail8: typeof handleDetail8;
   /**
    * Handler for the `GET /api/admin/gatherings/{gatheringId}/certification-status/{weekNumber}/posts` operation.
    */
@@ -6741,6 +6834,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     list3: wrap(handleList3),
     create8: wrap(handleCreate8),
     end: wrap(handleEnd),
+    presignThumbnail: wrap(handlePresignThumbnail),
     login: wrap(handleLogin),
     delete4: wrap(handleDelete4),
     edit1: wrap(handleEdit1),
@@ -6788,19 +6882,20 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
     findDetail: wrap(handleFindDetail),
     findCandidates: wrap(handleFindCandidates),
     list8: wrap(handleList8),
+    detail6: wrap(handleDetail6),
     candidates: wrap(handleCandidates),
     list9: wrap(handleList9),
     list10: wrap(handleList10),
     list11: wrap(handleList11),
     recipients1: wrap(handleRecipients1),
-    detail6: wrap(handleDetail6),
+    detail7: wrap(handleDetail7),
     list12: wrap(handleList12),
     teamOptions: wrap(handleTeamOptions),
     list13: wrap(handleList13),
     preview: wrap(handlePreview),
     members: wrap(handleMembers),
     read3: wrap(handleRead3),
-    detail7: wrap(handleDetail7),
+    detail8: wrap(handleDetail8),
     posts: wrap(handlePosts),
     groups: wrap(handleGroups),
     recipients2: wrap(handleRecipients2),
@@ -6828,7 +6923,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.list9, overrides.list9),
       invoke(pick.list10, overrides.list10),
       invoke(pick.recipients1, overrides.recipients1),
-      invoke(pick.detail6, overrides.detail6),
+      invoke(pick.detail7, overrides.detail7),
       invoke(pick.posts, overrides.posts),
       invoke(pick.unlike, overrides.unlike),
       invoke(pick.like, overrides.like),
@@ -6848,7 +6943,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.delete5, overrides.delete5),
       invoke(pick.detail2, overrides.detail2),
       invoke(pick.update4, overrides.update4),
-      invoke(pick.detail7, overrides.detail7),
+      invoke(pick.detail8, overrides.detail8),
       invoke(pick.payment, overrides.payment),
       invoke(pick.reservePhoto, overrides.reservePhoto),
       invoke(pick.read, overrides.read),
@@ -6861,6 +6956,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.receive, overrides.receive),
       invoke(pick.authenticateApple, overrides.authenticateApple),
       invoke(pick.completeAppleAuthorization, overrides.completeAppleAuthorization),
+      invoke(pick.presignThumbnail, overrides.presignThumbnail),
       invoke(pick.completeKakaoAuthorization, overrides.completeKakaoAuthorization),
       invoke(pick.startKakaoAuthorization, overrides.startKakaoAuthorization),
       invoke(pick.completeGoogleAuthorization, overrides.completeGoogleAuthorization),
@@ -6912,6 +7008,7 @@ export function createMswHandlers(config: RequestHandlerOptions = {}): CreateMsw
       invoke(pick.detail3, overrides.detail3),
       invoke(pick.update5, overrides.update5),
       invoke(pick.findDetail, overrides.findDetail),
+      invoke(pick.detail6, overrides.detail6),
       invoke(pick.acknowledge, overrides.acknowledge),
       invoke(pick.respond, overrides.respond),
       invoke(pick.find1, overrides.find1),

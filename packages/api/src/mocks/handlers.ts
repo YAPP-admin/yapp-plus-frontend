@@ -668,7 +668,7 @@ export function createApiMockHandlers(
           fixtures.adminGatheringCertification,
           schemas.zAdminGatheringCertificationResponse,
         ),
-        detail7: ({ params }) => {
+        detail8: ({ params }) => {
           const { gatheringId, title, weeks } = fixtures.adminGatheringCertification;
           const week = weeks.find((item) => String(item.week) === params.weekNumber);
           if (week === undefined) {
