@@ -116,7 +116,7 @@ jobs:
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_DEV }}
           TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: doppler run -- env VITE_ENABLE_MOIM_PREVIEW=false VITE_SENTRY_ENABLED=false node --run build
+        run: doppler run -- env VITE_ENABLE_MOIM_PREVIEW=false VITE_SENTRY_ENABLED=false WEB_BUNDLE_REPORT=true node --run build
 
       # 외부 fork에는 secret 없이 공개 개발 API 설정으로 빌드를 검증합니다.
       - name: Build fork
@@ -124,7 +124,83 @@ jobs:
         env:
           VITE_API_BASE_URL: https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com
           VITE_ENABLE_MOIM_PREVIEW: 'false'
+          WEB_BUNDLE_REPORT: 'true'
         run: node --run build
+
+      - name: Prepare web bundle comparison
+        id: bundle-profile
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BUNDLE_SCOPE: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'fork' || 'internal' }}
+        run: |
+          prefix="web-bundle-${RUNNER_OS}-${BUNDLE_SCOPE}-main-"
+          {
+            echo "profile=$BUNDLE_SCOPE"
+            echo "prefix=$prefix"
+            echo "key=${prefix}${BASE_SHA:-none}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Restore web bundle baseline
+        if: steps.bundle-profile.outputs.profile != ''
+        id: bundle-restore
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/web-bundle-cache
+          key: ${{ steps.bundle-profile.outputs.key }}
+          restore-keys: ${{ steps.bundle-profile.outputs.prefix }}
+
+      - name: Report web bundle sizes
+        if: steps.bundle-profile.outputs.profile != ''
+        id: bundle-report
+        continue-on-error: true
+        env:
+          PROFILE: ${{ steps.bundle-profile.outputs.profile }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          args=(--profile "$PROFILE" --output "$RUNNER_TEMP/web-bundle-current/report.json")
+          if [[ "$PROFILE" == internal ]]; then
+            echo 'Verify 내부 빌드: 모임 미리보기 및 Sentry 비활성화, Doppler 개발 설정 사용' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '외부 fork 빌드: 모임 미리보기 비활성화, 공개 개발 API 설정 사용' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if test -f "$RUNNER_TEMP/web-bundle-cache/report.json"; then
+            args+=(--baseline "$RUNNER_TEMP/web-bundle-cache/report.json")
+            if test -n "$BASE_SHA"; then
+              args+=(--base-commit "$BASE_SHA")
+            else
+              echo '같은 빌드 구분의 최근 main 기록을 기준으로 사용합니다.' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          mkdir -p "$RUNNER_TEMP/web-bundle-current"
+          if node apps/web/scripts/report-bundle-size.ts "${args[@]}" >> "$GITHUB_STEP_SUMMARY"; then
+            echo 'measured=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::웹 번들 측정 실패"
+            echo '웹 번들 측정에 실패했습니다.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Prepare web bundle baseline
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.bundle-report.outputs.measured == 'true'
+        id: bundle-save
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/web-bundle-cache"
+          cp "$RUNNER_TEMP/web-bundle-current/report.json" "$RUNNER_TEMP/web-bundle-cache/report.json"
+
+      - name: Save web bundle baseline
+        if: steps.bundle-save.outcome == 'success'
+        id: bundle-cache-save
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/web-bundle-cache
+          key: ${{ steps.bundle-profile.outputs.prefix }}${{ github.sha }}
+
+      - name: Report web bundle errors
+        if: steps.bundle-profile.outcome == 'failure' || steps.bundle-report.outcome == 'failure' || steps.bundle-restore.outcome == 'failure' || steps.bundle-save.outcome == 'failure' || steps.bundle-cache-save.outcome == 'failure'
+        run: echo '번들 측정 또는 기준 캐시 처리 중 오류가 발생했습니다.' >> "$GITHUB_STEP_SUMMARY"
 
       # 판정 job 실패·출력 누락도 모바일 검사 실행 대상으로 처리합니다.
       - name: Run Expo Doctor

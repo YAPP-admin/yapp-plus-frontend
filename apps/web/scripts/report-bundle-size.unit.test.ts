@@ -147,7 +147,7 @@ it('손상된 기준이나 다른 프로필은 비교하지 않고 현재 값은
     expect(renderSummary(report, { ...report, ...invalid })).toContain('손상');
   }
   const summary = renderSummary(report, { ...report, profile: 'fork' });
-  expect(summary).toContain('빌드 설정이 달라');
+  expect(summary).toContain('빌드 구분이 달라');
   expect(summary).toContain('| 전체 JS 파일 수 | — | 1 |');
 });
 
@@ -160,4 +160,14 @@ it('대체 기준과 증감 부호를 표시하고 반올림 전 byte로 증감�
   expect(summary).toContain('+0.10 kB | +9.89%');
   expect(summary).toContain('-0.50 kB | -25.00%');
   expect(renderSummary(after, { ...before, entryGzipBytes: 0 })).toContain('+1.10 kB | — |');
+});
+
+it('빌드 도구 버전이 달라도 비교하고 현재와 기준 버전을 함께 표시한다', () => {
+  const report = measure({ 'index.html': ENTRY });
+  const before = { ...report, tools: { node: '24.0.0', vite: '8.0.0' } };
+  const summary = renderSummary(report, before);
+
+  expect(summary).toContain(`Node 현재 ${report.tools?.node} / 기준 24.0.0`);
+  expect(summary).toContain(`Vite 현재 ${report.tools?.vite} / 기준 8.0.0`);
+  expect(summary).toContain('0.00 kB | 0.00%');
 });
