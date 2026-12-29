@@ -18,6 +18,7 @@ import {
   type NoticeFormValues,
   type NoticeFormContent,
 } from '~/features/notice-management';
+import { uploadImage } from '~/shared/lib/upload-image';
 import * as styles from './notice-editor-page.css';
 import { getAudience } from './notice-editor-audience';
 
@@ -100,18 +101,6 @@ function getDraftSnapshot(values: NoticeFormValues, body: string, entries: Notic
   });
 }
 
-async function getSha256Base64(file: File) {
-  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-  const bytes = new Uint8Array(digest);
-  let binary = '';
-
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-
-  return btoa(binary);
-}
-
 /** 파일별 presign과 S3 PUT을 최대 5개까지 병렬 처리한다. */
 async function uploadImages(
   entries: NoticeEditorEntry[],
@@ -136,32 +125,18 @@ async function uploadImages(
         continue;
       }
 
-      const result = await getSha256Base64(entry.file).then((checksumSha256) =>
+      const imageKey = await uploadImage(entry.file, (metadata) =>
         presign.mutateAsync({
           path: { generationId },
-          body: {
-            filename: entry.file.name,
-            contentType: entry.file.type,
-            sizeBytes: entry.file.size,
-            checksumSha256,
-          },
+          body: { ...metadata, contentType: entry.file.type },
         }),
       );
-      const upload = await fetch(result.uploadUrl, {
-        method: 'PUT',
-        headers: result.signedHeaders,
-        body: entry.file,
-      });
 
-      if (!upload.ok) {
-        throw new Error(`이미지 업로드 실패 (${upload.status})`);
-      }
-
-      keys[index] = result.imageKey;
+      keys[index] = imageKey;
       setEntries((current) =>
         current.map((currentEntry) =>
           currentEntry.id === entry.id
-            ? { ...currentEntry, imageKey: result.imageKey, status: 'success' }
+            ? { ...currentEntry, imageKey, status: 'success' }
             : currentEntry,
         ),
       );
