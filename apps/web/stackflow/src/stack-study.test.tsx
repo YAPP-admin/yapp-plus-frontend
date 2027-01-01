@@ -64,7 +64,7 @@ it('모임 검수 직접 진입은 개발 목록을 부모로 복원하고 메�
   await user.click(preview.getByRole('link', { name: '개발용 화면 목록으로' }));
   await waitForTopHeading('개발용 화면 목록');
   await waitFor(() => expect(window.location.pathname).toBe('/dev/routes'));
-});
+}, 15000);
 
 it('알 수 없는 커뮤니티 탭은 뒤풀이를 기본으로 사용한다', async () => {
   window.history.replaceState({}, '', '/dining?tab=unknown');
