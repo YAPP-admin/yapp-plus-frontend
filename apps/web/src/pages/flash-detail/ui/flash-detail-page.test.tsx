@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { assert, expect, it, vi } from 'vitest';
 import { FlashDetailPage, type FlashDetailPageProps } from './flash-detail-page';
 
-function example(): FlashDetailPageProps {
+function example() {
   return {
     flash: {
       id: 'dinner',
@@ -34,7 +34,7 @@ function example(): FlashDetailPageProps {
     onOpenManagement: vi.fn<() => void>(),
     onOpenMemories: vi.fn<() => void>(),
     onBack: vi.fn<() => void>(),
-  };
+  } satisfies FlashDetailPageProps;
 }
 
 it('명단과 방장·나 표시를 유지하고 날짜와 미정 시간을 함께 읽을 수 있다', async () => {

@@ -14,10 +14,7 @@ type CreatedFlash = {
   coverUrl: string;
 };
 
-function toDetail(
-  { id, draft: { basic, schedule }, coverUrl }: CreatedFlash,
-  viewerId: string,
-): FlashDetail {
+function toDetail({ id, draft: { basic, schedule }, coverUrl }: CreatedFlash, viewerId: string) {
   return {
     id,
     title: basic.title,
@@ -31,10 +28,10 @@ function toDetail(
     participants: [
       { id: viewerId, name: '가상 회원', teamName: null, position: null, isHost: true, isMe: true },
     ],
-  };
+  } satisfies FlashDetail;
 }
 
-function toListItem(flash: FlashDetail): MoimListItem {
+function toListItem(flash: ReturnType<typeof toDetail>): MoimListItem {
   return {
     type: 'flash',
     id: flash.id,

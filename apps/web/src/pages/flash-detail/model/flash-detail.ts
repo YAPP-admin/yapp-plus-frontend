@@ -4,24 +4,25 @@ import type { POSITION_LABELS } from '@/shared/lib/position-label';
 /** 방장과 본인 표시는 같은 멤버에 함께 적용할 수 있습니다. */
 export type FlashParticipant = {
   readonly id: string;
-  readonly name: string;
+  readonly name?: string;
   readonly teamName: string | null;
   readonly position: keyof typeof POSITION_LABELS | null;
   readonly isHost: boolean;
   readonly isMe: boolean;
 };
 
-/** 날짜는 요일을 포함한 표시값이며 명단에는 방장이 한 번 포함됩니다. */
+/** 날짜는 요일을 포함합니다. 서버가 제공하지 않은 상세 정보는 생략할 수 있습니다. */
 export type FlashDetail = {
   readonly id: string;
-  readonly title: string;
-  readonly description: string;
+  readonly title?: string;
+  readonly description?: string;
   readonly coverUrl?: string;
-  readonly dateLabel: string;
+  readonly dateLabel?: string;
   readonly time: string | null;
-  readonly deadlineLabel: string;
+  readonly deadlineLabel?: string;
   readonly manuallyClosedAtLabel?: string;
-  readonly capacity: number;
+  readonly capacity?: number;
+  readonly participantCount?: number;
   readonly openChatUrl?: string;
-  readonly participants: readonly FlashParticipant[];
+  readonly participants?: readonly FlashParticipant[];
 };

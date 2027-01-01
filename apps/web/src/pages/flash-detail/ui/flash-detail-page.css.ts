@@ -34,6 +34,7 @@ export const info = style({
   margin: 0,
   borderTop: `1px solid ${vars.$color.stroke.neutralSubtle}`,
   paddingTop: vars.$dimension.x4,
+  ':empty': { display: 'none' },
 });
 export const value = style({ margin: 0 });
 export const chat = style({ border: `1px solid ${vars.$color.stroke.neutralWeak}` });
