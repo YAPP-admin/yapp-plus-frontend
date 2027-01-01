@@ -864,7 +864,7 @@ function isStackflowInitialContext(context: unknown): context is StackflowInitia
 }
 
 export function createStackflowApp(
-  options: { reducedMotion?: boolean; queryClient?: QueryClient } = {},
+  options: { reducedMotion?: boolean; queryClient?: QueryClient | 'initial-context' } = {},
 ) {
   const config = options.reducedMotion
     ? { ...stackflowConfig, transitionDuration: 0 }
