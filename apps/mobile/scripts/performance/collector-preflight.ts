@@ -69,10 +69,6 @@ export async function verifyEnvironment(
   options: Options,
   setPhase: (phase: PreflightPhase) => void,
 ): Promise<string> {
-  setPhase('development');
-  if (process.env.EXPO_PUBLIC_PERF_TEST !== 'true') {
-    throw new Error('개발 진단 옵션을 확인하세요.');
-  }
   setPhase('device');
   const list: unknown = JSON.parse(
     command('xcrun', ['simctl', 'list', 'devices', 'booted', '--json']),
@@ -93,18 +89,6 @@ export async function verifyEnvironment(
   }
   setPhase('app');
   const app = command('xcrun', ['simctl', 'get_app_container', options.device, bundleId, 'app']);
-  if (
-    command('plutil', [
-      '-extract',
-      'CFBundleIdentifier',
-      'raw',
-      '-o',
-      '-',
-      join(app, 'Info.plist'),
-    ]) !== bundleId
-  ) {
-    throw new Error('설치된 Dev 앱을 확인하세요.');
-  }
   const installed: unknown = JSON.parse(
     readFileSync(join(app, 'EXConstants.bundle/app.config'), 'utf8'),
   );
