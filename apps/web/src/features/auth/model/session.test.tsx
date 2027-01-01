@@ -49,6 +49,30 @@ const observe = () => {
   return vi.advanceTimersByTimeAsync(0);
 };
 
+function CompleteSignIn({
+  queryClient,
+  signedIn,
+}: {
+  queryClient: QueryClient;
+  signedIn: Extract<AuthResult, { status: 'SIGNED_IN' }>;
+}) {
+  const { phase } = useNativeAuthSession();
+  useLayoutEffect(() => {
+    if (phase === 'AUTH_REQUIRED') {
+      // 화면 반영과 Provider의 캐시 정리 사이에 도착한 새 로그인 결과를 재현합니다.
+      applyAuthResult(
+        queryClient,
+        beginAuthOperation(queryClient, 'authenticate'),
+        'authenticate',
+        signedIn,
+      );
+      queryClient.setQueryData(['private-notice'], 'new-account');
+    }
+  }, [phase, queryClient, signedIn]);
+
+  return <p>{phase}</p>;
+}
+
 it.each(['undefined', 'timeout'])(
   '%s 뒤에는 자동 재조회하지 않고 수동 재시도만 실행한다',
   async (failure) => {
@@ -123,29 +147,11 @@ it('인증 실패 화면 반영 중 새 로그인이 완료되면 새 계정의 
     },
   } satisfies AuthResult;
 
-  function CompleteSignIn() {
-    const { phase } = useNativeAuthSession();
-    useLayoutEffect(() => {
-      if (phase === 'AUTH_REQUIRED') {
-        // 화면 반영과 Provider의 캐시 정리 사이에 도착한 새 로그인 결과를 재현합니다.
-        applyAuthResult(
-          client,
-          beginAuthOperation(client, 'authenticate'),
-          'authenticate',
-          signedIn,
-        );
-        client.setQueryData(['private-notice'], 'new-account');
-      }
-    }, [phase]);
-
-    return <p>{phase}</p>;
-  }
-
   render(
     <QueryClientProvider client={client}>
       <Suspense fallback="로딩 중">
         <NativeAuthSessionProvider>
-          <CompleteSignIn />
+          <CompleteSignIn queryClient={client} signedIn={signedIn} />
         </NativeAuthSessionProvider>
       </Suspense>
     </QueryClientProvider>,
