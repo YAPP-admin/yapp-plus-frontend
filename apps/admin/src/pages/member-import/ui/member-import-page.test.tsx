@@ -52,14 +52,10 @@ it('명단 파일을 선택하면 읽기 상태와 6b 집계를 표시한다', a
 it('명단 파일 드롭도 파일 선택과 같은 파싱 경로를 사용한다', async () => {
   renderPage();
   const file = csvFile('dropped.csv', '드롭 회원');
-  const dropzone = screen.getByText(
-    'CSV·XLS·XLSX 파일을 여기에 놓거나 파일을 선택하세요.',
-  ).parentElement;
+  const hint = screen.getByText('CSV·XLS·XLSX 파일을 여기에 놓거나 파일을 선택하세요.');
 
-  if (dropzone === null) {
-    throw new Error('CSV 드롭 영역을 찾을 수 없습니다.');
-  }
-  fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+  // 파일 드롭은 안내 문구에서 드롭 영역으로 전파합니다.
+  fireEvent.drop(hint, { dataTransfer: { files: [file] } });
 
   await waitFor(() =>
     expect(screen.getByRole('status')).toHaveTextContent('dropped.csv 파일을 읽었어요.'),

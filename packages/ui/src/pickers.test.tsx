@@ -82,10 +82,10 @@ it('제어되는 시간 선택기가 키보드 변경을 콜백으로 전달하�
   const onChange = vi.fn<(value: { hour: number; minute: number }) => void>();
   render(<TimeHarness onChange={onChange} />);
   const minute = screen.getByRole('spinbutton', { name: '분' });
-  expect(minute).toHaveAttribute('aria-valuenow', '58');
+  expect(minute).toHaveValue(58);
 
   minute.focus();
   await user.keyboard('{ArrowDown}');
-  await waitFor(() => expect(minute).toHaveAttribute('aria-valuenow', '59'));
+  await waitFor(() => expect(minute).toHaveValue(59));
   expect(onChange).toHaveBeenCalledWith({ hour: 23, minute: 59 });
 });

@@ -177,6 +177,9 @@ React 19를 사용하는 새 로컬 컴포넌트는 `ref`를 일반 prop으로 �
 - DOM 테스트에서는 역할이나 대체 텍스트로 요소를 찾고 `toHaveFocus`, `toBeChecked`,
   `toHaveAttribute` 등 Jest DOM matcher로 상태를 검증합니다. 같은 mock의 호출 횟수 한 번과
   인자를 함께 검증할 때는 `toHaveBeenCalledExactlyOnceWith`를 사용합니다.
+- 웹의 권한별 폼 테스트에서 활성 여부를 매개변수로 받으면 `expectControlEnabled`를 씁니다.
+  요소의 필수 여부를 확인할 때는 `toBeRequired()`가 지원하는 역할인지 확인합니다.
+  날짜 선택 버튼처럼 속성 자체가 검증 대상이면 `toHaveAttribute`를 유지합니다.
 - `testing-library/prefer-presence-queries`가 부모 `getBy*` 뒤의 자식 DOM 검사까지 부재
   조회로 오인하면 자동 수정을 사용하지 않습니다. 부모 조회를 별도 변수로 분리해 부모의 존재
   전제와 자식 검사 범위를 유지합니다.

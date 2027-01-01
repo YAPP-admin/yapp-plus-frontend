@@ -131,13 +131,13 @@ it('최초 조회 동안 로딩을 안내하고 헤더를 유지한 뒤 정산 �
     expect(screen.getByRole('status')).toHaveTextContent('정산을 불러오고 있어요.');
     expect(screen.getByRole('heading', { name: '뒤풀이 정산' })).toBeVisible();
     expect(screen.getByRole('button', { name: '뒤로가기' })).toBeVisible();
-    expect(screen.queryByRole('region', { name: '송금 요약' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '송금했어요' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '송금 요약' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '송금했어요' })).not.toBeInTheDocument();
   } finally {
     finishLoading();
   }
   expect(await screen.findByRole('region', { name: '송금 요약' })).toBeVisible();
-  expect(screen.queryByText('정산을 불러오고 있어요.')).toBeNull();
+  expect(screen.queryByText('정산을 불러오고 있어요.')).not.toBeInTheDocument();
   expect(screen.getByText('50,000원')).toBeVisible();
   expect(events).toEqual([
     { name: 'settlement_list_viewed', properties: { pending_count: 2, pending_amount: 50000 } },
@@ -286,7 +286,7 @@ it('분석 전송이 실패해도 복사와 송금, 되돌리기를 완료한다
   const dialog = within(await screen.findByRole('alertdialog'));
   await user.click(dialog.getByRole('button', { name: '되돌리기' }));
   expect(await card.findByText('미송금')).toBeVisible();
-  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });
 
 it('되돌리기 실패 시 확인창과 완료 상태를 유지하고 재시도 성공 후 닫는다', async () => {
@@ -331,7 +331,7 @@ it('다음 페이지가 남아 있으면 부분 합계임을 표시하고 더 �
   expect(await screen.findByText('불러온 정산의 남은 금액')).toBeVisible();
   await user.click(screen.getByRole('button', { name: '정산 더 보기' }));
   expect(await screen.findByText('보낼 정산이 없어요.')).toBeVisible();
-  expect(screen.queryByText('불러온 정산의 남은 금액')).toBeNull();
+  expect(screen.queryByText('불러온 정산의 남은 금액')).not.toBeInTheDocument();
   expect(events).toEqual([{ name: 'settlement_list_viewed', properties: {} }]);
   setActive(false);
   setActive(true);
@@ -362,7 +362,7 @@ it('공용 복사 함수가 완료된 뒤 성공을 알리고 대기 중에는 �
   await user.click(first.getByRole('button', { name: '복사' }));
   expect(copyClipboard).toHaveBeenCalledWith('1000-1234-5678');
   expect(first.getByRole('button', { name: /복사/ })).toBeDisabled();
-  expect(screen.queryByText('계좌번호를 복사했어요')).toBeNull();
+  expect(screen.queryByText('계좌번호를 복사했어요')).not.toBeInTheDocument();
   expect(events.at(-1)?.name).toBe('settlement_account_copied');
   finishCopy();
   expect(await screen.findByText('계좌번호를 복사했어요')).toBeVisible();
@@ -377,7 +377,7 @@ it('미지원 앱에서는 업데이트 안내를 표시하고 복사에 성공�
   await user.click(first.getByRole('button', { name: '복사' }));
   expect(await screen.findByText('복사하려면 앱을 업데이트해 주세요.')).toBeVisible();
   expect(events.at(-1)?.name).toBe('settlement_account_copied');
-  expect(screen.queryByText('계좌번호를 복사했어요')).toBeNull();
+  expect(screen.queryByText('계좌번호를 복사했어요')).not.toBeInTheDocument();
   expect(browserCopy).not.toHaveBeenCalled();
 });
 

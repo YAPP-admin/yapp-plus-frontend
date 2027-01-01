@@ -6,6 +6,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { findOpenOption } from '~/shared/testing/find-open-option';
 import type {
   AdminAfterpartyResponse,
   AdminPostDetailResponse,
@@ -781,12 +782,7 @@ describe('관리자 라우팅', () => {
     await screen.findByRole('heading', { name: '미배정 회원 10명' });
 
     await user.click(screen.getByRole('combobox', { name: '이도윤 대상 팀' }));
-    const orbitOptions = await screen.findAllByRole('option', { name: 'Orbit으로 배정' });
-    const orbitOption = orbitOptions.find((option) => option.closest('[data-hidden]') === null);
-
-    if (orbitOption === undefined) {
-      throw new Error('Orbit 배정 옵션을 찾을 수 없습니다.');
-    }
+    const orbitOption = await findOpenOption('Orbit으로 배정');
     await user.click(orbitOption);
 
     await user.click(screen.getByRole('radio', { name: '전체 팀 · 9' }));

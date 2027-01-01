@@ -43,7 +43,7 @@ it('로드 실패도 접근 가능한 썸네일로 남기고 전체보기 닫기
     'https://image.yapp.test/proof.jpg',
   );
   await user.click(screen.getByRole('button', { name: '전체보기 뒤로가기' }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(trigger).toHaveFocus();
 });
 
@@ -53,6 +53,6 @@ it('열린 사진이 재조회에서 모두 삭제되면 뷰어 이력을 닫는
   await user.click(screen.getByRole('button', { name: '증빙 사진 1 크게 보기' }));
   await screen.findByRole('dialog');
   view.rerender(<Photos empty />);
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(screen.queryByRole('button', { name: /증빙 사진/ })).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(screen.queryByRole('button', { name: /증빙 사진/ })).not.toBeInTheDocument();
 });

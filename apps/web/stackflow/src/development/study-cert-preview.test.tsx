@@ -58,7 +58,7 @@ it('이번 주 등록 사진은 작성 종료 후에도 열리며 초기화하�
   expect(activity().getByText('이번 주 새 글')).toBeVisible();
   await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
   expect(revoke).toHaveBeenCalledWith(src);
-  expect(activity().queryByText('이번 주 새 글')).toBeNull();
+  expect(activity().queryByText('이번 주 새 글')).not.toBeInTheDocument();
 });
 
 it('지난 주와 빈 주차에 등록해도 주차 순서를 유지하고 예시를 바꾸면 초기화한다', async () => {
@@ -80,7 +80,7 @@ it('지난 주와 빈 주차에 등록해도 주차 순서를 유지하고 예�
   expect(articles[1]).toHaveTextContent('5주차 새 글');
   expect(articles[3]).toHaveTextContent('4주차 새 글');
   await user.click(screen.getByRole('radio', { name: '소모임 인증 · 작성 불가' }));
-  expect(activity().queryByRole('button', { name: '인증하기' })).toBeNull();
+  expect(activity().queryByRole('button', { name: '인증하기' })).not.toBeInTheDocument();
   expect(activity().getAllByRole('article')).toHaveLength(2);
 }, 15_000);
 
@@ -111,19 +111,19 @@ it.each(['목록', '상세'])(
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(activity().getByText(body)).toBeVisible();
     expect(activity().getAllByRole('article')).toHaveLength(detail ? 1 : 2);
-    expect(screen.queryByText('인증 게시물을 삭제했어요')).toBeNull();
+    expect(screen.queryByText('인증 게시물을 삭제했어요')).not.toBeInTheDocument();
 
     await user.click((await confirm()).getByRole('button', { name: '삭제' }));
     expect(await screen.findByText('인증 게시물을 삭제했어요')).toBeVisible();
     expect(activity().getByRole('region', { name: '소모임 활동 인증' })).toHaveFocus();
-    expect(activity().queryByText(body)).toBeNull();
-    expect(activity().queryByRole('heading', { name: '5주차' })).toBeNull();
+    expect(activity().queryByText(body)).not.toBeInTheDocument();
+    expect(activity().queryByRole('heading', { name: '5주차' })).not.toBeInTheDocument();
     expect(activity().getAllByRole('listitem')[4]).toHaveTextContent('5주 활동 인증 완료');
     expect(activity().getByRole('article')).toHaveAccessibleName('최야뿌님의 활동 인증');
     await user.click(activity().getByRole('button', { name: /최야뿌님의 활동 인증 상세 보기/ }));
-    expect(activity().queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull();
+    expect(activity().queryByRole('button', { name: '내 활동 인증 관리' })).not.toBeInTheDocument();
     await user.click(activity().getByRole('button', { name: '뒤로가기' }));
-    expect(activity().queryByText(body)).toBeNull();
+    expect(activity().queryByText(body)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
     expect(activity().getByText(body)).toBeVisible();
   },
@@ -135,7 +135,9 @@ it('같은 주차의 등록 글 중 선택한 글의 사진만 해제하고 검�
   const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
   const { user, start, submit } = setup();
   function findPost(body: string) {
-    const article = activity().getByText(body).closest('article');
+    const article = activity()
+      .getAllByRole('article')
+      .find((post) => within(post).queryByText(body));
 
     if (!article) {
       throw new Error('등록한 게시물을 찾을 수 없습니다.');
@@ -175,7 +177,7 @@ it('같은 주차의 등록 글 중 선택한 글의 사진만 해제하고 검�
   expect(revoke).not.toHaveBeenCalledWith(first);
   await user.click((await openDialog()).getByRole('button', { name: '삭제' }));
   expect(activity().getByText('나중에 쓴 글')).toBeVisible();
-  expect(activity().queryByText('먼저 쓴 글')).toBeNull();
+  expect(activity().queryByText('먼저 쓴 글')).not.toBeInTheDocument();
   expect(activity().getAllByRole('listitem')[5]).toHaveTextContent('6주차 활동 인증 대기');
   expect(revoke).toHaveBeenCalledWith(first);
   expect(revoke).not.toHaveBeenCalledWith(second);
@@ -197,7 +199,7 @@ it('마지막 게시물을 삭제하면 주차 목록 대신 빈 상태를 한 �
   const dialog = within(await screen.findByRole('alertdialog'));
   await user.click(dialog.getByRole('button', { name: '삭제' }));
   expect(activity().getByText('아직 등록된 활동 인증이 없어요.')).toBeVisible();
-  expect(activity().queryByRole('heading', { level: 3 })).toBeNull();
+  expect(activity().queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
   expect(activity().getByRole('button', { name: '인증하기' })).toBeEnabled();
 });
 
@@ -231,8 +233,8 @@ it('목록에서 수정 취소 후 상세에서 주차를 옮기면 원본 대�
   expect(article).toHaveTextContent('댓글 2');
   await user.click(activity().getByRole('button', { name: '뒤로가기' }));
   expect(activity().getAllByRole('article')).toHaveLength(2);
-  expect(activity().queryByText(original.body)).toBeNull();
-  expect(activity().queryByText('5주차')).toBeNull();
+  expect(activity().queryByText(original.body)).not.toBeInTheDocument();
+  expect(activity().queryByText('5주차')).not.toBeInTheDocument();
   expect(activity().getByText('수정한 인증')).toBeVisible();
 });
 
@@ -251,7 +253,7 @@ it.each([
 it('수정과 삭제가 모두 불가능한 내 인증에서는 메뉴를 숨긴다', () => {
   const post = { ...studyActivityPostsFixture[1], canEdit: false, canDelete: false };
   render(<StudyCertPreview study={DEFAULT_MOIM_SCENARIO.data} initialPosts={[post]} />);
-  expect(activity().queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull();
+  expect(activity().queryByRole('button', { name: '내 활동 인증 관리' })).not.toBeInTheDocument();
 });
 
 const image = (n: number) => new File(['a'], `${n}.png`, { type: 'image/png' });

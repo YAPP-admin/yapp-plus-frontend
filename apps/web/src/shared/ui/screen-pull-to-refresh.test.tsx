@@ -59,18 +59,18 @@ it('스크롤 잠금이 풀리면 다시 당길 수 있고 갱신 실패 후에�
     .fn<() => Promise<void>>()
     .mockReturnValueOnce(pending)
     .mockResolvedValue(undefined);
-  const { container } = render(
-    <ScreenPullToRefresh onRefresh={refresh}>
-      <p>본문</p>
-    </ScreenPullToRefresh>,
+  const view = (locked: boolean) => (
+    <div {...(locked ? PullToRefresh.preventPull : {})}>
+      <ScreenPullToRefresh onRefresh={refresh}>
+        <p>본문</p>
+      </ScreenPullToRefresh>
+    </div>
   );
+  const { rerender } = render(view(true));
   const target = screen.getByText('본문');
-  const [preventPull] = Object.keys(PullToRefresh.preventPull);
-  assert(preventPull);
-  container.setAttribute(preventPull, '');
   pullToRefresh(target);
   expect(refresh).not.toHaveBeenCalled();
-  container.removeAttribute(preventPull);
+  rerender(view(false));
   pullToRefresh(target);
   expect(refresh).toHaveBeenCalledOnce();
   await act(async () => {

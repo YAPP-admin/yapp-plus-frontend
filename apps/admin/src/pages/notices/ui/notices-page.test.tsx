@@ -51,7 +51,7 @@ it('생성 SDK 목록 응답을 종류·읽음 집계·상세 링크로 표시�
   const card = await screen.findByRole('article', { name: '세션 공지' });
   expect(within(card).getByText('세션')).toBeVisible();
   expect(within(card).getByText('1 / 4명')).toBeVisible();
-  expect(within(card).getByRole('progressbar')).toHaveAttribute('value', '25');
+  expect(within(card).getByRole('progressbar')).toHaveValue(25);
   expect(within(card).getByRole('link', { name: '세션 공지' })).toHaveAttribute(
     'href',
     '/notices/101',

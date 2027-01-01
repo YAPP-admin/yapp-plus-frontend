@@ -67,7 +67,7 @@ function renderPage(native = false, name?: string) {
     } satisfies AuthResult;
     client.setQueryData(nativeSessionQueryOptions(true).queryKey, result);
   }
-  render(
+  const { container } = render(
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
         <MyPage />
@@ -75,7 +75,7 @@ function renderPage(native = false, name?: string) {
     </QueryClientProvider>,
   );
 
-  return { client, capture };
+  return { client, capture, container };
 }
 
 describe('MyPage', () => {
@@ -360,7 +360,7 @@ describe('MyPage', () => {
   });
 
   it('출석 현황 카드의 ? 버튼을 누르면 SEED 출석 규칙 다이얼로그가 열리고 확인 버튼으로 닫힌다', async () => {
-    renderPage();
+    const { container } = renderPage();
     const questionBtn = await screen.findByRole('button', { name: '출석 규칙 안내' });
     expect(screen.queryByRole('heading', { name: '출석 규칙' })).not.toBeInTheDocument();
 
@@ -372,7 +372,7 @@ describe('MyPage', () => {
     const dialog = screen.getByRole('dialog', { name: '출석 규칙' });
 
     // 페이지 레이아웃에 가려지지 않도록 페이지 밖에 렌더링합니다.
-    expect(dialog.closest('main')).toBeNull();
+    expect(container).not.toContainElement(dialog);
     expect(within(dialog).getByText('1시간 지각/조퇴')).toBeInTheDocument();
     expect(within(dialog).getByText('-4점')).toBeInTheDocument();
     expect(within(dialog).getByText('결석')).toBeInTheDocument();

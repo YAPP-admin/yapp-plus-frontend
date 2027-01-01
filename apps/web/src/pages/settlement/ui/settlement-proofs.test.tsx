@@ -154,7 +154,7 @@ it('SEED가 거절한 파일의 사유를 안내하고 유효한 파일은 추�
   select([
     new File([new Uint8Array(MAX_SETTLEMENT_PROOF_BYTES)], 'limit.png', { type: 'image/png' }),
   ]);
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getAllByRole('button', { name: /크게 보기/ })).toHaveLength(3);
   select(Array.from({ length: 3 }, (_, i) => photo(`${i}.png`)));
   expect(screen.getByRole('alert')).toHaveTextContent('최대 5장');

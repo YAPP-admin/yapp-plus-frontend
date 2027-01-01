@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { expectControlEnabled } from '@/shared/testing/expect-control-enabled';
 import { useState } from 'react';
 import type { CommunityTab } from '@/app/navigation/tab';
 import { http, HttpResponse } from 'msw';
@@ -187,7 +188,7 @@ it('목록 조회 실패 중에도 커뮤니티 헤더를 유지하고 재시도
   server.use(http.get(path, () => HttpResponse.json({ items: [item], nextCursor: null })));
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('heading', { name: '서버 회식' })).toBeVisible();
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
 it('목록 다음 페이지와 상태 필터를 서버에 전달한다', async () => {
@@ -487,7 +488,7 @@ it.each([503, 409])(
           : '저장하지 못했어요. 선택을 확인하고 다시 제출해 주세요.',
       ),
     ).toBeVisible();
-    expect(submit).toHaveProperty('disabled', status === 409);
+    expectControlEnabled(submit, status !== 409);
     expect(screen.getByRole('radio', { name: '참석' })).toBeChecked();
     expect(save).toHaveBeenCalledTimes(1);
   },

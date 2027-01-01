@@ -61,7 +61,7 @@ describe('공지 에디터', () => {
     const paragraph = within(textbox).getByRole('paragraph');
     expect(paragraph).toHaveAttribute('data-placeholder', '공지 내용을 입력하세요');
     expect(paragraph).toHaveClass('is-editor-empty');
-    expect(textbox.textContent).toBe('');
+    expect(textbox).toHaveTextContent(/^$/, { normalizeWhitespace: false });
     expect(onChange).not.toHaveBeenCalled();
     paragraph.textContent = '직접 작성';
     await waitFor(() => expect(onChange).toHaveBeenCalled());

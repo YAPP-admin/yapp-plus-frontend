@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { findOpenOption } from '~/shared/testing/find-open-option';
 import { clearAdminAccessToken, saveAdminAccessToken } from '~/features/login';
 import { Providers } from '~/providers';
 import { getRouter } from '~/router';
@@ -35,17 +36,6 @@ async function renderShell() {
   return { router, ...view };
 }
 
-async function findVisibleOption(name: string) {
-  const options = await screen.findAllByRole('option', { name });
-  const option = options.find((candidate) => candidate.closest('[data-hidden]') === null);
-
-  if (option === undefined) {
-    throw new Error(`${name} 옵션을 찾을 수 없습니다.`);
-  }
-
-  return option;
-}
-
 beforeEach(() => {
   viewport.narrow = true;
   localStorage.clear();
@@ -63,7 +53,7 @@ describe('좁은 화면 관리자 메뉴', () => {
     const generationSelect = await screen.findByRole('combobox', { name: '기수 선택' });
 
     await user.click(generationSelect);
-    await user.click(await findVisibleOption('32기 · ID 32'));
+    await user.click(await findOpenOption('32기 · ID 32'));
 
     expect(screen.getByText('32기 운영 워크스페이스')).toBeVisible();
 
@@ -78,11 +68,8 @@ describe('좁은 화면 관리자 메뉴', () => {
     await renderShell();
     await user.click(await screen.findByRole('button', { name: '메뉴' }));
     const dialog = await screen.findByRole('dialog', { name: '관리자 메뉴' });
-    const hiddenSelect = dialog.querySelector('select');
-
-    if (hiddenSelect === null) {
-      throw new Error('기수 선택의 native fallback을 찾을 수 없습니다.');
-    }
+    const hiddenSelect = within(dialog).getByRole('combobox', { hidden: true, name: '' });
+    expect(hiddenSelect).toHaveAttribute('aria-hidden', 'true');
 
     // SidePanel 안의 portal Select는 happy-dom에서 목록을 열지 못하므로 native fallback을 사용합니다.
     await user.selectOptions(hiddenSelect, '32');

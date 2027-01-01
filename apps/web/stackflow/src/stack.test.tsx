@@ -240,7 +240,7 @@ it('현황에서 금액과 증빙을 수정하면 같은 현황에 새 집계와
   await waitForTopHeading('정산 현황');
   expect(await status.findByText('72,000원 남았어요')).toBeVisible();
   await waitFor(() =>
-    expect(status.queryByRole('button', { name: '증빙 사진 1 크게 보기' })).toBeNull(),
+    expect(status.queryByRole('button', { name: '증빙 사진 1 크게 보기' })).not.toBeInTheDocument(),
   );
   await waitFor(() => expect(window.location.pathname).toBe('/my/settlements/4/7'));
 });
@@ -294,7 +294,7 @@ it('운영 정산 목록은 로그인 안내를 제공하고 예시 금액을 �
   window.history.replaceState({}, '', '/my/settlements');
   renderStack();
   expect(await screen.findByText('YAPP+ 앱에 로그인한 후 정산을 확인할 수 있어요.')).toBeVisible();
-  expect(screen.queryByText('남은 금액 50,000원')).toBeNull();
+  expect(screen.queryByText('남은 금액 50,000원')).not.toBeInTheDocument();
 });
 const addWindowListener = window.addEventListener.bind(window);
 const addInterval = globalThis.setInterval.bind(globalThis);
@@ -620,7 +620,9 @@ describe('Stackflow FSD 화면 연결', () => {
       const selected = navigation.getByRole('tab', { selected: true });
       expect(selected).toHaveTextContent(label);
       expect(selected).toHaveFocus();
-      expect(document.getElementById(selected.getAttribute('aria-controls') ?? '')).toBeVisible();
+      const panel = screen.getByRole('tabpanel', { name: label });
+      expect(panel).toBeVisible();
+      expect(selected).toHaveAttribute('aria-controls', panel.id);
     }
 
     expect(window.location.search).toBe('?category=ASSIGNMENT');
@@ -1957,7 +1959,7 @@ it('변경한 정산 명단에서도 browser back으로 확인 없이 상세로 
   await user.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
   act(() => window.history.back());
   await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
-  expect(screen.queryByRole('dialog', { name: '정산 작성을 그만둘까요?' })).toBeNull();
+  expect(screen.queryByRole('dialog', { name: '정산 작성을 그만둘까요?' })).not.toBeInTheDocument();
   expect(capture).toHaveBeenCalledWith({
     name: 'settlement_create_abandoned',
     properties: { dining_id: '3', is_edit: false, step: 'roster' },
@@ -2102,7 +2104,7 @@ it.each([
     ).length,
   ).toBeGreaterThan(0);
   await waitForTopHeading(title);
-  expect(screen.queryByRole('button', { name: '송금했어요' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '송금했어요' })).not.toBeInTheDocument();
 });
 
 it.each([
@@ -2380,16 +2382,16 @@ it('받을 돈 증빙은 선택한 사진부터 열고 전환·뒤로가기 후 
   expect(window.history.length).toBe(before + 1);
   expect(window.location.href).not.toContain('image.yapp.test');
   window.history.back();
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(window.location.pathname).toBe('/my/settlements/4/5');
   expect(page.getByRole('tab', { name: '송금 완료 19' })).toHaveAttribute('aria-selected', 'true');
   await user.click(page.getByRole('button', { name: '증빙 사진 5 크게 보기' }));
   expect(await screen.findByText('이미지를 표시하지 못했어요.')).toBeVisible();
   await user.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   await user.click(page.getByRole('button', { name: '증빙 사진 1 크게 보기' }));
   await user.click(await screen.findByRole('button', { name: '전체보기 뒤로가기' }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(page.getByRole('tab', { name: '송금 완료 19' })).toHaveAttribute('aria-selected', 'true');
 });
 
@@ -2592,7 +2594,7 @@ it('소모임 필터에서 참여자 명단을 열고 활동 탭을 거쳐 원�
   expect(window.location.pathname).toBe('/gatherings/7');
   expect(loadParticipants).toHaveBeenCalledTimes(1);
   expect(detail.getByText('참여자 3 / 6명')).toBeVisible();
-  expect(detail.queryByText(/모집|문의/)).toBeNull();
+  expect(detail.queryByText(/모집|문의/)).not.toBeInTheDocument();
   const rows = detail.getAllByRole('listitem');
   expect(rows.map((row) => row.textContent)).toEqual(['김야뿌Web', '김야뿌29기모임장', '이야뿌']);
   expect(loadActivity).not.toHaveBeenCalled();
@@ -2671,7 +2673,7 @@ it('활동 순서와 첫 페이지 요약을 보존하고 재조회 후 완료 �
   ).toEqual(first.photoPreviewUrls.slice(0, 2));
   expect(within(post).getByText('+3')).toBeVisible();
   expect(within(post).getByText('12.21 (월) 00:30')).toBeVisible();
-  expect(within(post).queryByRole('paragraph')).toBeNull();
+  expect(within(post).queryByRole('paragraph')).not.toBeInTheDocument();
   expect(post.querySelector('[src^="photo/"]')).toBeNull();
   expect(within(post).getByRole('button', { name: /상세 보기/ })).toBeEnabled();
   await user.click(screen.getByRole('button', { name: '활동 인증 더 보기' }));
@@ -2690,20 +2692,20 @@ it('활동 순서와 첫 페이지 요약을 보존하고 재조회 후 완료 �
       .map((item) => item.getAttribute('aria-label')),
   ).toEqual(['탈퇴 사용자님의 활동 인증', '김야뿌님의 활동 인증', '이야뿌님의 활동 인증']);
   expect(activityWeekLabels()).toEqual(['1주 활동 인증 완료', '2주 활동 인증 완료']);
-  expect(screen.queryByRole('button', { name: '인증하기' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '인증하기' })).not.toBeInTheDocument();
   refreshed = true;
   pullToRefresh(screen.getByRole('heading', { name: gathering.title }));
   await waitFor(() =>
     expect(activityWeekLabels()).toEqual(['1주 활동 인증 완료', '2주 활동 인증 없음']),
   );
-  expect(screen.queryByRole('heading', { name: '2주차' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: '2주차' })).not.toBeInTheDocument();
   expect(requests).toEqual([null, 'page-2', 'page-2', null]);
   denied = true;
   await act(() =>
     queryClient.refetchQueries({ queryKey: read2InfiniteQueryKey({ path: { gatheringId: '7' } }) }),
   );
   expect(await screen.findByText('활동 기록을 볼 권한이 없어요')).toBeVisible();
-  expect(screen.queryByText('이전 주 기록')).toBeNull();
+  expect(screen.queryByText('이전 주 기록')).not.toBeInTheDocument();
 }, 15000);
 
 it('여러 글의 미리보기 실패를 한 번에 갱신하고 재실패한 글만 사진 수로 대체한다', async () => {
@@ -2794,7 +2796,7 @@ it('실제 상세에 직접 진입하면 빈 명단도 표시하고 헤더로 �
   renderStack({ native: true, reducedMotion: true });
   const detail = within(await waitForTopHeading(gathering.title));
   expect(detail.getByText('참여자 0 / 6명')).toBeVisible();
-  expect(detail.queryByRole('listitem')).toBeNull();
+  expect(detail.queryByRole('listitem')).not.toBeInTheDocument();
   await user.click(detail.getByRole('button', { name: '뒤로가기' }));
   expect(await screen.findByText('아직 모임이 없어요.')).toBeVisible();
   expect(window.location.pathname + window.location.search).toBe('/dining?tab=moim');
@@ -2858,7 +2860,7 @@ it('기존 명단의 일시적인 조회 실패는 유지하고 삭제가 확인
   status = 404;
   await act(refresh);
   expect(await screen.findByText('소모임을 찾을 수 없어요')).toBeVisible();
-  expect(screen.queryByText('모임장')).toBeNull();
+  expect(screen.queryByText('모임장')).not.toBeInTheDocument();
 });
 
 const postPath = '/gatherings/7/posts/3';
@@ -2977,7 +2979,7 @@ it.each([20, 21])(
     expect(rows).toHaveLength(count);
     expect(rows[0]).toHaveTextContent('댓글 본문 21');
     expect(rows[19]).toHaveTextContent('댓글 본문 2');
-    expect(screen.queryByRole('button', { name: '이전 댓글 더 보기' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '이전 댓글 더 보기' })).not.toBeInTheDocument();
     expect(cursors).toEqual(count === 20 ? [null] : [null, 'older']);
   },
   15000,
@@ -3016,13 +3018,13 @@ it('인증 글 조회 중 뒤로가기를 제공하고 댓글을 기다리는 �
     ).toBeVisible();
     expect(loading).not.toBeInTheDocument();
     expect(screen.getByText('인증 본문')).toBeVisible();
-    expect(screen.queryByText('아직 댓글이 없어요.')).toBeNull();
+    expect(screen.queryByText('아직 댓글이 없어요.')).not.toBeInTheDocument();
   } finally {
     post.release();
     comments.release();
   }
   expect(await screen.findByText('인증 댓글')).toBeVisible();
-  expect(screen.queryByRole('region', { name: '댓글을 불러오고 있어요' })).toBeNull();
+  expect(screen.queryByRole('region', { name: '댓글을 불러오고 있어요' })).not.toBeInTheDocument();
 }, 15000);
 
 it('댓글 최초 실패 시 본문과 사진을 유지하고 재시도 성공 후에만 빈 상태를 표시한다', async () => {
@@ -3036,7 +3038,7 @@ it('댓글 최초 실패 시 본문과 사진을 유지하고 재시도 성공 �
   await screen.findByText('댓글을 불러오지 못했어요');
   expect(screen.getByText('인증 본문')).toBeVisible();
   expect(screen.getByRole('button', { name: /1번째 사진 크게 보기/ })).toBeVisible();
-  expect(screen.queryByText('아직 댓글이 없어요.')).toBeNull();
+  expect(screen.queryByText('아직 댓글이 없어요.')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByText('아직 댓글이 없어요.')).toBeVisible();
 });
@@ -3092,7 +3094,7 @@ it('글을 바꾸면 이전 댓글과 권한을 지우고 새 글의 댓글만 �
     actions.replace('StudyCertDetail', { gatheringId: '7', postId: '4' }, { animate: false }),
   );
   expect(await screen.findByText('다른 글의 댓글')).toBeVisible();
-  expect(screen.queryByText('인증 댓글')).toBeNull();
+  expect(screen.queryByText('인증 댓글')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /댓글 수정/ })).toBeDisabled();
   expect(screen.getByRole('button', { name: /댓글 삭제/ })).toBeDisabled();
 });
@@ -3114,7 +3116,7 @@ it.each([403, 404])(
       status === 403 ? '댓글을 볼 권한이 없어요' : '인증 글을 찾을 수 없어요',
     );
     expect(screen.queryByText('인증 본문') !== null).toBe(status === 403);
-    expect(screen.queryByText('인증 댓글')).toBeNull();
+    expect(screen.queryByText('인증 댓글')).not.toBeInTheDocument();
   },
 );
 
@@ -3135,7 +3137,7 @@ it('작성할 수 없는 활동 목록에서도 인증 상세를 열고 돌아�
   expect(await screen.findByText('인증 댓글')).toBeVisible();
   expect(window.location.pathname).toBe(postPath);
   expect(screen.getByRole('button', { name: '좋아요 4', pressed: true })).toBeEnabled();
-  expect(screen.queryByRole('button', { name: /내 활동 인증 관리/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /내 활동 인증 관리/ })).not.toBeInTheDocument();
   act(() => window.history.back());
   await waitFor(() =>
     expect(window.location.pathname + window.location.search).toBe('/gatherings/7?tab=activity'),
@@ -3194,9 +3196,9 @@ it('비멤버의 연속 탭을 막고 좋아요 추가·취소 결과를 목록�
   expect(button).toHaveAttribute('aria-pressed', 'true');
   expect(add).toHaveBeenCalledTimes(1);
   act(() => window.history.back());
-  await waitFor(() =>
-    expect(screen.getByText('목록 본문').closest('article')).toHaveTextContent(/좋아요\s*8/),
-  );
+  const post = await screen.findByRole('article', { name: '김야뿌님의 활동 인증' });
+  expect(within(post).getByText('목록 본문')).toBeInTheDocument();
+  await waitFor(() => expect(post).toHaveTextContent(/좋아요\s*8/));
   expect(activity).toHaveBeenCalled();
   await open();
   await user.click(await screen.findByRole('button', { name: '좋아요 8', pressed: true }));
@@ -3242,12 +3244,14 @@ it('상세를 닫은 뒤 받은 좋아요 결과도 활동 목록의 해당 페�
   await user.click(await screen.findByRole('button', { name: /김야뿌님의 활동 인증 상세 보기/ }));
   await user.click(await screen.findByRole('button', { name: '좋아요 4' }));
   act(() => window.history.back());
-  await waitFor(() => expect(screen.queryByText('인증 본문')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('인증 본문')).not.toBeInTheDocument());
   release?.();
-  await waitFor(() =>
-    expect(screen.getByText('대상 글').closest('article')).toHaveTextContent(/좋아요\s*9/),
-  );
-  expect(screen.getByText('다른 글').closest('article')).toHaveTextContent(/좋아요\s*2/);
+  const target = screen.getByRole('article', { name: '김야뿌님의 활동 인증' });
+  const other = screen.getByRole('article', { name: '이야뿌님의 활동 인증' });
+  expect(within(target).getByText('대상 글')).toBeInTheDocument();
+  await waitFor(() => expect(target).toHaveTextContent(/좋아요\s*9/));
+  expect(within(other).getByText('다른 글')).toBeInTheDocument();
+  expect(other).toHaveTextContent(/좋아요\s*2/);
   expect(read).toHaveBeenCalledOnce();
 });
 
@@ -3283,7 +3287,7 @@ it.each([403, 404])('좋아요 %i이면 권한을 다시 확인하거나 삭제�
       status === 403 ? '활동 인증을 볼 권한이 없어요' : '인증 글을 찾을 수 없어요',
     ),
   ).toBeVisible();
-  expect(screen.queryByText('인증 본문')).toBeNull();
+  expect(screen.queryByText('인증 본문')).not.toBeInTheDocument();
   expect(read).toHaveBeenCalledTimes(status === 403 ? 1 : 0);
 
   if (status === 404) {
@@ -3447,8 +3451,8 @@ it.each([403, 404])('인증 글 재조회가 %i이면 이전 본문과 사진을
       status === 403 ? '활동 인증을 볼 권한이 없어요' : '인증 글을 찾을 수 없어요',
     ),
   ).toBeVisible();
-  expect(screen.queryByText('인증 본문')).toBeNull();
-  expect(screen.queryByRole('button', { name: /사진 크게 보기/ })).toBeNull();
+  expect(screen.queryByText('인증 본문')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /사진 크게 보기/ })).not.toBeInTheDocument();
 });
 
 it('요청한 글 ID와 응답이 다르면 활동 목록으로 안내한다', async () => {
@@ -3533,7 +3537,7 @@ it('목록에서 인증 삭제를 취소하면 요청하지 않고 마지막 글
   await user.dblClick(confirm);
   expect(await screen.findByText('인증 게시물을 삭제했어요')).toBeVisible();
   await waitFor(() => expect(activityWeekLabels()).toEqual(['이번 주 2주차 활동 인증 대기']));
-  expect(screen.queryByText('내 인증')).toBeNull();
+  expect(screen.queryByText('내 인증')).not.toBeInTheDocument();
   expect(remove).toHaveBeenCalledOnce();
   expect(remove.mock.calls[0]?.[0].body).toBeNull();
   expect(location.pathname + location.search).toBe('/gatherings/7?tab=activity');
@@ -3551,10 +3555,10 @@ it('인증 상세에서 삭제하면 상세와 댓글을 비우고 다른 글이
   await waitFor(() =>
     expect(location.pathname + location.search).toBe('/gatherings/7?tab=activity'),
   );
-  await waitFor(() => expect(screen.queryByText('인증 본문')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('인증 본문')).not.toBeInTheDocument());
   expect(await screen.findByText('다른 인증')).toBeVisible();
-  expect(screen.queryByText('내 인증')).toBeNull();
-  expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull();
+  expect(screen.queryByText('내 인증')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).not.toBeInTheDocument();
   expect(activityWeekLabels()).toEqual(['이번 주 2주차 활동 인증 완료']);
   expect(queryClient.getQueryData(readPostQueryKey({ path }))).toBeUndefined();
   expect(read).toHaveBeenCalledOnce();
@@ -3562,7 +3566,7 @@ it('인증 상세에서 삭제하면 상세와 댓글을 비우고 다른 글이
   expect(queryClient.getQueryData(other)).toBeDefined();
   act(() => window.history.back());
   await waitFor(() => expect(location.pathname).toBe('/dining'));
-  expect(screen.queryByText('인증 본문')).toBeNull();
+  expect(screen.queryByText('인증 본문')).not.toBeInTheDocument();
 }, 15000);
 
 it.each([403, 409])('인증 삭제가 %i이면 권한을 갱신하고 글은 유지한다', async (status) => {
@@ -3571,7 +3575,7 @@ it.each([403, 409])('인증 삭제가 %i이면 권한을 갱신하고 글은 유
   await user.click(within(await openDeleteDialog()).getByRole('button', { name: '삭제' }));
   await waitFor(() => expect(activity).toHaveBeenCalledTimes(2));
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull(),
+    expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).not.toBeInTheDocument(),
   );
   expect(screen.getByText('내 인증')).toBeVisible();
   expect(remove).toHaveBeenCalledOnce();
@@ -3612,7 +3616,7 @@ it('인증 삭제 후 활동 재조회만 실패해도 삭제된 글을 숨기�
   await user.click(dialog.getByRole('button', { name: '삭제' }));
   expect(await screen.findByText('활동 기록을 불러오지 못했어요')).toBeVisible();
   const retry = screen.getByRole('button', { name: '다시 시도' });
-  expect(screen.queryByText('내 인증')).toBeNull();
+  expect(screen.queryByText('내 인증')).not.toBeInTheDocument();
   await user.click(retry);
   await waitFor(() => expect(activityWeekLabels()).toEqual(['이번 주 2주차 활동 인증 대기']));
   expect(remove).toHaveBeenCalledOnce();
@@ -3653,7 +3657,7 @@ it('본인 글의 활동 권한 조회가 실패해도 본문은 보여주고 �
   window.history.replaceState({}, '', postPath);
   renderStack({ native: true, reducedMotion: true });
   expect(await screen.findByText('인증 본문', {}, { timeout: 10000 })).toBeVisible();
-  expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).not.toBeInTheDocument();
 });
 
 it('본인 글의 활동 권한 재조회에 실패하면 캐시된 쓰기 권한으로 삭제 메뉴를 열지 않는다', async () => {
@@ -3666,7 +3670,7 @@ it('본인 글의 활동 권한 재조회에 실패하면 캐시된 쓰기 권�
     queryClient.refetchQueries({ queryKey: read2InfiniteQueryKey({ path: { gatheringId: '7' } }) }),
   );
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull(),
+    expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).not.toBeInTheDocument(),
   );
   expect(screen.getByText('인증 본문')).toBeVisible();
 });
@@ -3830,7 +3834,7 @@ it('댓글 등록 도중 계정이 바뀌면 이전 요청 성공을 새 계정 
   });
   release?.();
   await waitFor(() => expect(screen.getByRole('textbox', { name: '댓글 작성' })).toHaveValue(''));
-  expect(screen.queryByText('이전 계정의 댓글')).toBeNull();
+  expect(screen.queryByText('이전 계정의 댓글')).not.toBeInTheDocument();
   expect(await screen.findByRole('heading', { name: '댓글 1' })).toBeVisible();
 }, 15000);
 
@@ -3913,7 +3917,7 @@ it('좋아요 요청 중 상세를 닫으면 롤백하고 이전 화면에 오�
   expect(screen.getByText('목록 본문')).toBeVisible();
   expect(
     screen.queryByText('좋아요 요청 중 문제가 발생했어요. 현재 상태를 확인해 주세요.'),
-  ).toBeNull();
+  ).not.toBeInTheDocument();
 }, 15000);
 
 it('댓글 전송 중 사진 재조회가 끝나도 초안과 전송 상태를 유지하고 성공 시 비운다', async () => {
@@ -3977,7 +3981,7 @@ it('댓글 등록 중 글을 찾을 수 없으면 안내를 표시하고 화면�
   expect(screen.getByText('인증 본문')).toBeVisible();
   expect(input).toHaveValue('남겨둔 댓글');
   expect(screen.getByRole('heading', { name: '댓글 1' })).toBeVisible();
-  expect(screen.queryByRole('button', { name: '활동 목록으로' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '활동 목록으로' })).not.toBeInTheDocument();
   expect(request).toHaveBeenCalledOnce();
 }, 15000);
 
@@ -4109,7 +4113,7 @@ it.each([404, 409, '통신'])('댓글 삭제 %s 오류를 안내하고 댓글을
   openPostWithComments();
   await confirmCommentDelete();
   expect(await screen.findByText('댓글을 삭제하지 못했어요')).toBeVisible();
-  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(screen.getByText('인증 댓글')).toBeVisible();
   expect(screen.getByRole('button', { name: /인증 댓글 댓글 삭제$/ })).toBeEnabled();
 });
@@ -4182,7 +4186,7 @@ it.each(['/gatherings/7?tab=activity', postPath])(
     await user.click(form.getByRole('button', { name: '뒤로가기' }));
     await waitFor(() => expect(location.pathname + location.search).toBe(path));
     expect(save).not.toHaveBeenCalled();
-    expect(screen.queryByDisplayValue('새 초안')).toBeNull();
+    expect(screen.queryByDisplayValue('새 초안')).not.toBeInTheDocument();
   },
   15000,
 );
@@ -4218,7 +4222,7 @@ it.each([400, 404, 409, 503])(
     expect(
       within(screen.getByRole('form', { name: '인증 수정' })).getByRole('textbox'),
     ).toHaveValue('작성 중');
-    expect(screen.queryByText('수정할 인증 글을 불러오지 못했어요')).toBeNull();
+    expect(screen.queryByText('수정할 인증 글을 불러오지 못했어요')).not.toBeInTheDocument();
   },
   15000,
 );
@@ -4364,8 +4368,13 @@ it('인증 목록에서 사진을 찾아 상세 뷰어를 닫은 뒤 목록으�
     expect(window.location.pathname).toBe('/team-attendance/proofs/701');
     expect(new URLSearchParams(window.location.search).get('photoId')).toBe('101');
   });
-  const openPhoto = await screen.findByRole('button', { name: /웹 1팀.*(사진|전체)/ });
-  await waitFor(() => expect(scroll.mock.contexts).toContain(openPhoto.closest('article')));
+  const photoQuery = { name: /웹 1팀.*(사진|전체)/ };
+  const openPhoto = await screen.findByRole('button', photoQuery);
+  const card = screen
+    .getAllByRole('article')
+    .find((article) => within(article).queryByRole('button', photoQuery) === openPhoto);
+  expect(card).toBeInTheDocument();
+  await waitFor(() => expect(scroll.mock.contexts).toContain(card));
   await user.click(openPhoto);
   expect(await screen.findByRole('dialog', { name: '이미지 전체보기' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: '전체보기 뒤로가기' }));
@@ -4619,7 +4628,7 @@ it('인증 등록 · 활동 탭에서 완료된 지난 주차에 추가하고 �
   await user.click(
     within(await screen.findByRole('alertdialog')).getByRole('button', { name: '취소' }),
   );
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
   expect(reserve).not.toHaveBeenCalled();
   await confirmCertification(user);
 
@@ -4673,7 +4682,7 @@ it('인증 등록 · 작성 권한이 없으면 직접 진입해도 입력과 �
   expect(
     await screen.findByText('지금은 활동 인증을 등록할 수 없어요', {}, { timeout: 10000 }),
   ).toBeVisible();
-  expect(screen.queryByLabelText('사진 선택')).toBeNull();
+  expect(screen.queryByLabelText('사진 선택')).not.toBeInTheDocument();
   expect(reserve).not.toHaveBeenCalled();
 });
 

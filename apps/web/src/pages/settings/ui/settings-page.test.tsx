@@ -79,7 +79,7 @@ describe('SettingsPage', () => {
     expect(screen.getByText('회원 탈퇴')).toBeInTheDocument();
     const logoutButton = screen.getByRole('button', { name: '로그아웃' });
     expect(logoutButton).toBeInTheDocument();
-    expect(logoutButton.closest('main')).toBeNull();
+    expect(screen.getByRole('main')).not.toContainElement(logoutButton);
   });
 
   it('브라우저에서는 공개 약관 문서를 새 탭으로 연다', () => {
@@ -144,16 +144,8 @@ describe('SettingsPage', () => {
     const logoutTrigger = screen.getByRole('button', { name: '로그아웃' });
     await user.click(logoutTrigger);
 
-    expect(screen.getByRole('alertdialog', { name: '로그아웃 할까요?' })).toBeInTheDocument();
-
-    // 다이얼로그 내부의 로그아웃 확인 버튼
-    const dialogConfirmBtns = screen.getAllByRole('button', { name: '로그아웃' });
-    const confirmBtn = dialogConfirmBtns[dialogConfirmBtns.length - 1];
-    expect(confirmBtn).toBeDefined();
-
-    if (confirmBtn) {
-      await user.click(confirmBtn);
-    }
+    const dialog = screen.getByRole('alertdialog', { name: '로그아웃 할까요?' });
+    await user.click(within(dialog).getByRole('button', { name: '로그아웃' }));
 
     expect(navigation.push).toHaveBeenCalledWith('Login', {});
     expect(events).toEqual([]);

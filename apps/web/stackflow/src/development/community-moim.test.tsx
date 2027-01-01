@@ -176,7 +176,7 @@ it('당기면 선택된 서버 필터만 갱신하고 번개에는 요청하지 
     </QueryClientProvider>,
   );
   expect(screen.getByRole('region', { name: '모임을 불러오고 있어요', busy: true })).toBeVisible();
-  expect(screen.queryByText('아직 모임이 없어요.')).toBeNull();
+  expect(screen.queryByText('아직 모임이 없어요.')).not.toBeInTheDocument();
   expect(await screen.findByText('전체 모임')).toBeVisible();
   expect(screen.getByText(/12\.21/)).toBeVisible();
   expect(screen.queryByText(/undefined기/)).not.toBeInTheDocument();
@@ -188,7 +188,7 @@ it('당기면 선택된 서버 필터만 갱신하고 번개에는 요청하지 
   expect(screen.getByRole('radio', { name: '소모임' })).toBeChecked();
   await user.click(screen.getByRole('radio', { name: '번개' }));
   expect(screen.getByText('번개는 아직 준비 중이에요.')).toBeVisible();
-  expect(screen.queryByRole('region', { busy: true })).toBeNull();
+  expect(screen.queryByRole('region', { busy: true })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '번개 만들기' }));
   expect(await screen.findByText('번개 만들기는 아직 준비 중이에요')).toBeVisible();
   expect(requests).toHaveLength(3);
@@ -242,14 +242,14 @@ it('새 필터를 불러올 때 기존 결과 대신 로딩을 보이고 캐시�
   await user.click(screen.getByRole('radio', { name: '소모임' }));
   expect(screen.getByRole('region', { name: '모임을 불러오고 있어요', busy: true })).toBeVisible();
   expect(screen.getByRole('radio', { name: '소모임' })).toBeChecked();
-  expect(screen.queryByText('모임을 불러오고 있어요.')).toBeNull();
+  expect(screen.queryByText('모임을 불러오고 있어요.')).not.toBeInTheDocument();
   expect(screen.queryByText('전체 결과')).not.toBeVisible();
   release?.();
   expect(await screen.findByText('소모임 결과')).toBeVisible();
   expect(screen.getByText('1명')).toBeVisible();
   await user.click(screen.getByRole('radio', { name: '전체' }));
   expect(screen.getByText('전체 결과')).toBeVisible();
-  expect(screen.queryByRole('region', { busy: true })).toBeNull();
+  expect(screen.queryByRole('region', { busy: true })).not.toBeInTheDocument();
 });
 
 it('첫 페이지 실패 후 같은 필터를 유지하며 다시 조회한다', async () => {
