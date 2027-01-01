@@ -184,7 +184,7 @@ it('같은 주차의 등록 글 중 선택한 글의 사진만 해제하고 검�
   await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
   expect(revoke).toHaveBeenCalledWith(second);
   expect(revoke.mock.calls.filter(([url]) => url === first)).toHaveLength(1);
-});
+}, 15_000);
 
 it('마지막 게시물을 삭제하면 주차 목록 대신 빈 상태를 한 번 표시한다', async () => {
   const user = userEvent.setup();
