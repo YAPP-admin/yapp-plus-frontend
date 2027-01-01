@@ -18,14 +18,14 @@
 | R2  | [인증 공개](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2041019428)                                                                             | 소모임 비참여자를 포함한 YAPP 회원이 활동 인증을 열람한다.                                                                       |
 | R3  | [주차·활동 기록](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2040988341)                                                                        | 소모임 시작 기준 주차, 소모임 단위 도장, 지난 주 인증 허용.                                                                      |
 | R4  | [방장](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2041010470)                                                                                  | 생성자 자동 참여·인원 포함, 방장 참여 취소 불가.                                                                                 |
-| R5  | [번개 입력](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2041015162)                                                                             | 오픈카톡 제외 필수. 이름 길이·인원 상한 확정으로 해석하지 않는다.                                                                |
+| R5  | [번개 입력](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2041015162)                                                                             | 오픈카톡 제외 필수. 이름 최대 30자는 공용 정책 COM-04에서 확인했다.                                                              |
 | R6  | [시간 미정](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2041020383)·[지난 번개](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2041003387)   | 날짜 유지, 지정 일시 이후/시간 미정 다음 날 00시 구분. Asia/Seoul은 사용자 합의의 검수 기준.                                     |
 | R7  | [모집 마감](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2040997824)                                                                             | 12/11 07:22 UTC 답변: 정원 자동 마감 없음, 시작 시각 경과 마감, 방장 사전 수동 마감. 앞선 정원 자동 마감 제안은 사용하지 않는다. |
 | R8  | [참여 취소·마감 입력](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2041003653)                                                                   | 마감 전까지 참여 취소. 별도 모집 마감일시 입력 화면 포함.                                                                        |
 | R9  | [신규 배지](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2040945842)·[뒤풀이 문구](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2040527388) | 신규/읽음 추적 제외, 상단 탭은 뒤풀이. 기존 운영 배지 동작 변경은 범위 밖.                                                       |
 | R10 | [YAP-113 사용자 합의](https://linear.app/yappplus/issue/YAP-113)·[운영 모임 계약](../029-dining-settlement-ui/contracts/ui.md)                        | 개발 전용·로컬 상호작용·새로고침 초기화, 운영 준비 안내 유지, 최신 추가 화면 포함.                                               |
 | R11 | [번개 기록 논의](https://www.figma.com/file/LUFGoDnVmwJT43QhecBI8x#2041695342)                                                                        | 작성 시작·횟수·최종 기한이 미정이므로 지난 번개 여부와 작성 허용을 분리한다.                                                     |
-| R12 | [입력·권한 범위 합의](https://linear.app/yappplus/issue/YAP-113)·[번개 기록 작성](https://linear.app/yappplus/issue/YAP-135)                          | 사진 10장·본문 500자, 번개 내용 300자·대표 사진 1장. 번개 기록 본문은 선택. 아래 미확정 정책은 검수 입력으로 대체한다.           |
+| R12 | [입력·권한 범위 합의](https://linear.app/yappplus/issue/YAP-113)·[번개 기록 작성](https://linear.app/yappplus/issue/YAP-135)                          | 사진 10장·본문 500자, 번개 이름 30자·내용 300자·대표 사진 1장. 번개 기록 본문은 선택. 아래 미확정 정책은 검수 입력으로 대체한다. |
 
 ## 화면 불일치 재확인
 
@@ -46,7 +46,7 @@
 | 정원 도달 후 참여, 재모집 시점·인원, 수정 시 인원 축소                      | 참여/추가 모집/수정 허용, 해당 입력의 업무 오류    | 인원으로 자동 마감·재개하거나 참여자 자동 제외        |
 | 기록 작성 시작·횟수·기한, 기록 열람 범위                                    | 기록 열람/작성 허용을 개별 지정                    | 지난 번개면 작성 가능, 인증 열람이면 기록도 열람 가능 |
 | 비참여자 반응·댓글, 관리 가능 조건                                          | 반응·작성·편집·삭제별 허용                         | 열람/참여/방장 상태만으로 모든 권한 허용              |
-| 이름·댓글 길이, 인원 최소/최대, 인증 사진·본문 필수, 기록 최소 사진 수      | 검수 조건과 필드 오류; 미지정 제한은 적용하지 않음 | 임의 최대 길이·최소 인원을 제품 상수로 고정           |
+| 댓글 길이, 인원 최소/최대, 인증 사진·본문 필수, 기록 최소 사진 수           | 검수 조건과 필드 오류; 미지정 제한은 적용하지 않음 | 임의 최대 길이·최소 인원을 제품 상수로 고정           |
 | 정렬·지난 모임 포함, 인증 삭제 후 도장, 번개 삭제 후 참여/기록 처리         | 표시 순서·대상 목록·도장·삭제 후 예시 결과         | 임의 정렬·도장 재계산·서버 cascade                    |
 
 ## 구조 결정과 대안
