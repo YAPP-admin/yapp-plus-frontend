@@ -167,7 +167,7 @@ it('개발 목록에서 필터와 선택 결과를 확인하고 초기화·예�
   await user.click(screen.getByRole('button', { name: /한강 러닝/ }));
   expect(screen.getByText('선택한 모임: flash · running')).toBeVisible();
   await user.click(screen.getByRole('button', { name: '번개 만들기' }));
-  expect(screen.getByText('번개 만들기 선택')).toBeVisible();
+  expect(screen.getByRole('form', { name: '번개 만들기' })).toBeVisible();
   await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
   expect(screen.getByRole('radio', { name: '전체' })).toBeChecked();
   expect(screen.getByLabelText('목록 동작 결과')).toBeEmptyDOMElement();

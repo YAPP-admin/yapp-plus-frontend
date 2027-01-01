@@ -13,14 +13,10 @@ import {
   Text,
   TimePicker,
 } from '@yapp-plus/ui';
-import { koreanDateString, koreanTimestamp } from '@/shared/lib/korean-date-time';
+import { formatKoreanDate, koreanDateString } from '@/shared/lib/korean-date-time';
 import { flashTimeSchema, isValidFlashDate } from '../model/schedule';
 import * as styles from './schedule-fields.css';
 
-const KOREAN_WEEKDAY_FORMATTER = new Intl.DateTimeFormat('ko-KR', {
-  weekday: 'short',
-  timeZone: 'Asia/Seoul',
-});
 const formatTwoDigits = (value: number) => String(value).padStart(2, '0');
 
 function parsePickerDate(value: string) {
@@ -31,14 +27,8 @@ function parsePickerDate(value: string) {
   };
 }
 
-function formatPickerDate(value: string) {
-  const weekday = KOREAN_WEEKDAY_FORMATTER.format(koreanTimestamp(value));
-
-  return `${value.replaceAll('-', '.')} (${weekday})`;
-}
-
-function DatePickerEditor({ value, onChange }: PickerEditorProps) {
-  const [today] = useState(() => parsePickerDate(koreanDateString(Date.now())));
+function DatePickerEditor({ value, onChange, referenceTime }: PickerEditorProps) {
+  const [today] = useState(() => parsePickerDate(koreanDateString(referenceTime ?? Date.now())));
 
   return (
     <DatePicker
@@ -67,10 +57,15 @@ function TimePickerEditor({ value, onChange }: PickerEditorProps) {
   );
 }
 
-type PickerEditorProps = { value: string; onChange: (value: string) => void };
+type PickerEditorProps = {
+  referenceTime?: number;
+  value: string;
+  onChange: (value: string) => void;
+};
 
 type PickerFieldProps = {
   kind: 'date' | 'time';
+  referenceTime?: number;
   label: string;
   confirmedSelection: string;
   onConfirm: (selection: string) => void;
@@ -80,7 +75,8 @@ type PickerFieldProps = {
 
 /** 확인한 값만 상위에 전달하며 날짜·시각별 오류 설명을 해당 버튼에 연결합니다. */
 export function PickerField(props: PickerFieldProps) {
-  const { kind, label, confirmedSelection, onConfirm, errorMessage, disabled } = props;
+  const { kind, referenceTime, label, confirmedSelection, onConfirm, errorMessage, disabled } =
+    props;
   const errorId = useId();
 
   // null은 시트가 닫혀 편집 중인 선택값이 없다는 뜻입니다.
@@ -94,7 +90,7 @@ export function PickerField(props: PickerFieldProps) {
       : flashTimeSchema.safeParse(confirmedSelection).success);
   const formattedSelection =
     hasDisplayableSelection && isDatePicker
-      ? formatPickerDate(confirmedSelection)
+      ? formatKoreanDate(confirmedSelection)
       : confirmedSelection;
   const placeholder = isDatePicker ? '날짜 선택' : '시간 선택';
   const unselectedLabel = disabled ? '미정' : '미선택';
@@ -102,7 +98,9 @@ export function PickerField(props: PickerFieldProps) {
 
   function handlePickerOpenChange(open: boolean) {
     if (open) {
-      const initialSelection = isDatePicker ? koreanDateString(Date.now()) : '00:00';
+      const initialSelection = isDatePicker
+        ? koreanDateString(referenceTime ?? Date.now())
+        : '00:00';
       setDraftSelection(hasDisplayableSelection ? confirmedSelection : initialSelection);
     } else {
       setDraftSelection(null);
@@ -143,7 +141,13 @@ export function PickerField(props: PickerFieldProps) {
         <Portal>
           <BottomSheetContent title={`${label} 선택`}>
             <BottomSheetBody>
-              {isPickerOpen && <PickerEditor value={draftSelection} onChange={setDraftSelection} />}
+              {isPickerOpen && (
+                <PickerEditor
+                  referenceTime={referenceTime}
+                  value={draftSelection}
+                  onChange={setDraftSelection}
+                />
+              )}
             </BottomSheetBody>
             <BottomSheetFooter>
               <ActionButton

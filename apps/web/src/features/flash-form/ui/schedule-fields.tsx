@@ -11,6 +11,8 @@ import type {
 import { PickerField } from './picker-field';
 
 type FieldsProps<Draft, Errors> = {
+  /** 검수 시 폼 검증과 날짜 선택기의 오늘을 같은 기준으로 고정합니다. */
+  referenceTime?: number;
   value: Draft;
   onChange: (draft: Draft) => void;
   errors?: Errors;
@@ -31,6 +33,7 @@ export function FlashRecruitmentFields(
         <Grid columns={DATE_TIME_COLUMNS} gap="x2">
           <PickerField
             kind="date"
+            referenceTime={props.referenceTime}
             label="모집 마감 날짜"
             confirmedSelection={value.recruitmentDeadlineDate}
             errorMessage={errors.recruitmentDeadlineDate}
@@ -72,6 +75,7 @@ export function FlashScheduleFields(props: FieldsProps<FlashScheduleDraft, Flash
         <Grid columns={DATE_TIME_COLUMNS} gap="x2">
           <PickerField
             kind="date"
+            referenceTime={props.referenceTime}
             label="번개 날짜"
             confirmedSelection={value.startsDate}
             errorMessage={errors.startsDate}
@@ -104,6 +108,7 @@ export function FlashScheduleFields(props: FieldsProps<FlashScheduleDraft, Flash
         </Checkbox.Root>
       </VStack>
       <FlashRecruitmentFields
+        referenceTime={props.referenceTime}
         value={value}
         errors={errors}
         onChange={(recruitmentDraft) => onChange({ ...value, ...recruitmentDraft })}

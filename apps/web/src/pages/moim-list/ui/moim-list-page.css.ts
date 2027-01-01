@@ -72,7 +72,9 @@ export const createButton = style({
       position: 'fixed',
       right: `max(${vars.$dimension.x4}, env(safe-area-inset-right, 0px))`,
       bottom: `calc(${vars.$dimension.x4} + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`,
-      zIndex: 1,
+
+      // 독립 검수 화면은 포털 버튼이 Stackflow의 화면 레이어보다 위에 있어야 합니다.
+      zIndex: 100,
       paddingInline: vars.$dimension.x4,
       gap: vars.$dimension.x1,
       background: vars.$color.bg.neutralSolid,
@@ -85,6 +87,7 @@ export const createButton = style({
 export const createButtonWithNavigation = style({
   selectors: {
     '&&': {
+      zIndex: 1,
       bottom: `calc(86px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`,
     },
   },
