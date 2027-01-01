@@ -1,5 +1,5 @@
 /** 공통 폼의 대상 선택·조건부 필드·정규화 결과를 사용자 입력으로 검증한다. */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type { NoticeFormContent } from '../model/notice-form';
@@ -68,6 +68,23 @@ it.each(['전체 사용자', '활동회원', '정회원', '수료회원'])(
     });
   },
 );
+
+it('제출 Promise가 끝나기 전에는 다시 제출하지 않는다', async () => {
+  const pending = Promise.withResolvers<void>();
+  const onSubmit = vi.fn<(content: NoticeFormContent) => Promise<void>>(() => pending.promise);
+  const user = userEvent.setup();
+  render(<NoticeForm onSubmit={onSubmit} />);
+  await user.type(screen.getByLabelText('제목'), '테스트 공지');
+  const submit = screen.getByRole('button', { name: '입력 확인' });
+
+  await user.click(submit);
+  expect(submit).toBeDisabled();
+  await user.click(submit);
+  expect(onSubmit).toHaveBeenCalledOnce();
+
+  pending.resolve();
+  await waitFor(() => expect(submit).toBeEnabled());
+});
 
 it('공백과 61자 제목을 거절하고 60자는 허용한다', async () => {
   const { user, onSubmit } = await setup();

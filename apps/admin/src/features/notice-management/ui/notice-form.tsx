@@ -66,10 +66,13 @@ type Props = {
   submitDisabled?: boolean;
   isPending?: boolean;
   error?: string;
-  onSubmit?: (content: NoticeFormContent) => void;
+  onSubmit?: (content: NoticeFormContent) => void | Promise<void>;
 };
 
-/** 제출 동작이 연결되면 검증하고, 이후 입력 변경 시 오류를 갱신한다. */
+/**
+ * 제출 시 검증하고 이후 입력이 바뀌면 오류를 갱신합니다.
+ * 제출 콜백이 Promise를 반환하면 완료될 때까지 제출 상태를 유지합니다.
+ */
 export function NoticeForm({
   initialValues = emptyNoticeForm,
   onSubmit,

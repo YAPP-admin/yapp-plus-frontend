@@ -1,6 +1,12 @@
 /** 개발·테스트 공용 API 응답을 구성하고 등록되지 않은 API 요청을 차단합니다. */
 import { base, en, Faker } from '@faker-js/faker';
-import { http, HttpResponse, type JsonBodyType, onUnhandledRequest } from 'msw';
+import {
+  http,
+  HttpResponse,
+  type JsonBodyType,
+  onUnhandledRequest,
+  type UnhandledRequestCallback,
+} from 'msw';
 import type { ZodType } from 'zod';
 import type {
   AdminAfterpartyResponse,
@@ -761,9 +767,12 @@ function getMockRecipientCount(role: MockInvitationRole) {
   return 0;
 }
 
-export function onUnhandledApiRequest(baseUrl: string) {
+/** 등록되지 않은 같은 API 요청을 차단하는 MSW 초기화 콜백을 반환합니다. */
+export function onUnhandledApiRequest(baseUrl: string): UnhandledRequestCallback {
   const baseUrlObject = new URL(normalizeBaseUrl(baseUrl));
   const apiPath = `${baseUrlObject.pathname.replace(/\/+$/, '')}/api`;
+
+  // oxlint-disable-next-line typescript/no-misused-promises -- MSW 2.15는 여기에 void를 선언하지만 실제 Node·브라우저 요청 처리에서는 Promise를 기다립니다. 콜백 타입이 Promise를 허용하면 제거합니다.
   return async (request: Request) => {
     const url = new URL(request.url);
     if (

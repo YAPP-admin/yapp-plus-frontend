@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type SubmitEventHandler } from 'react';
 import { Dialog, Field, Portal, Select, TextField } from '@seed-design/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { AdminAfterpartyResponse } from '@yapp-plus/api/generated';
@@ -207,7 +207,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
     );
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     setSubmitAttempted(true);
 
@@ -220,10 +220,13 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
 
       return;
     }
+    void submitCreate(generationId);
+  };
 
+  async function submitCreate(targetGenerationId: number) {
     try {
       await create1Mutation.mutateAsync({
-        path: { generationId },
+        path: { generationId: targetGenerationId },
         body: {
           title: title.trim(),
           content: content.trim(),
@@ -232,7 +235,7 @@ export function DiningForm({ afterparty }: { afterparty?: AdminAfterpartyRespons
           invitationRoles: normalizedRoles,
         },
       });
-      await create1Mutation.invalidateList(generationId);
+      await create1Mutation.invalidateList(targetGenerationId);
       snackbar.create({
         render: () => <Snackbar variant="positive" message="뒤풀이가 생성되었어요." />,
       });
