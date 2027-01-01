@@ -7,7 +7,7 @@ import type { AuthFieldError } from '@yapp-plus/app-bridge';
 import { ActionButton, Text, TextField, TextFieldInput } from '@yapp-plus/ui';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
 import { useFlow } from '@stackflow/react';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type SubmitEventHandler } from 'react';
 import {
   useCompleteSignupName,
   useNativeAuthSession,
@@ -87,7 +87,7 @@ export function SignupPage({
     },
   });
 
-  function handleSubmit(event: FormEvent) {
+  const handleSubmit: SubmitEventHandler = (event) => {
     event.preventDefault();
 
     if (signupMutation.isPending) {
@@ -96,7 +96,7 @@ export function SignupPage({
 
     setErrorMessage('');
     void signupForm.handleSubmit();
-  }
+  };
 
   return (
     <VStack as="main" className={screen}>

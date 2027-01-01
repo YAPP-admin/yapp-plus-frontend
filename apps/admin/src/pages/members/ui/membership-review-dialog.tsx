@@ -1,5 +1,5 @@
 /** 가입 신청의 명단 매칭·신규 등록·거절 흐름을 Dialog로 처리합니다. */
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type SubmitEventHandler } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, Field, Portal, TextField } from '@seed-design/react';
 import type {
@@ -630,7 +630,7 @@ function RejectionDialog({
   const isValid = reason.length >= 1 && reason.length <= rejectionReasonMaxLength;
   const validationMessage = getRejectionValidationMessage(reason);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     setAttempted(true);
 
@@ -638,7 +638,7 @@ function RejectionDialog({
       return;
     }
     onSubmit(reason);
-  }
+  };
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>

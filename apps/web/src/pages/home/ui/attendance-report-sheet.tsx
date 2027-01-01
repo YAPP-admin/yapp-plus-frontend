@@ -12,7 +12,7 @@ import {
   TextFieldTextarea,
   type BottomSheetRootProps,
 } from '@yapp-plus/ui';
-import { Suspense, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useId, useRef, useState, type ReactNode, type SubmitEventHandler } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 import { useNativeAuthSession } from '@/features/auth';
 import { staticContentEnabled } from '@/features/static-content';
@@ -283,14 +283,14 @@ function AttendanceReportContent({
     }
   }
 
-  function handleSubmit(event: FormEvent) {
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
 
     if (!report.pending) {
       setSubmissionMessage('');
       void form.handleSubmit();
     }
-  }
+  };
 
   const content = reviewing ? (
     <AttendanceReportSummary

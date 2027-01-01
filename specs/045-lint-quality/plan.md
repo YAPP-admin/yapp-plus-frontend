@@ -47,6 +47,11 @@ TanStack Query ESLint 규칙을 Oxlint로 실행한다. 기존 진단을 규칙�
 - 연속 제출의 배치, 새로고침의 비동기 처리, 실패 시 구독 정리 순서를 보존한다. 스크롤·장식 요소처럼 DOM 자체가 검증 대상인 경우를 따로 분류한다.
 - 정상·위반·범위 밖 예제와 변경한 테스트, 타입 검사 및 전체 린트로 검증한다.
 
+## Deprecated API 검사
+
+- 폼 제출 경계의 deprecated 이벤트 타입은 `SubmitEventHandler`로 이관한다.
+- `typescript/no-deprecated`는 기존 진단이 없는 제출 관련 파일부터 오류로 검사하고, TanStack Query와 모바일 등 다른 API의 대체 동작을 확인한 뒤 적용 범위를 넓힌다.
+
 ## Vitest와 Jest DOM 검사
 
 - Vitest 추천 규칙은 Oxlint 내장 구현을 사용한다. Jest DOM 전용 matcher는 공통 setup이 등록된 DOM 테스트에만 적용한다.

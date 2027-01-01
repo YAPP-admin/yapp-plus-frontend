@@ -1,7 +1,7 @@
 /** 오류 안내의 표시 계약과 복구 액션을 Provider 없이 검증한다. */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { FormEvent } from 'react';
+import type { SubmitEventHandler } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorState } from './error-state';
 
@@ -44,7 +44,9 @@ describe('ErrorState', () => {
     async (variant) => {
       const user = userEvent.setup();
       const onRetry = vi.fn<() => void>();
-      const onSubmit = vi.fn<(event: FormEvent) => void>((event) => event.preventDefault());
+      const onSubmit = vi.fn<SubmitEventHandler<HTMLFormElement>>((event) =>
+        event.preventDefault(),
+      );
       render(
         <form onSubmit={onSubmit}>
           <ErrorState variant={variant} onRetry={onRetry} />
