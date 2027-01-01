@@ -63,23 +63,35 @@ function setup(mismatch = '') {
   const cache = join(root, 'Library', 'Caches');
   mkdirSync(cache, { recursive: true });
   mkdirSync(join(root, 'EXConstants.bundle'));
-  const extra = { appVariant: 'dev', apiBaseUrl: api, mobileWebUrl: web };
+  const extra = {
+    appVariant: 'dev',
+    apiBaseUrl:
+      mismatch === 'production'
+        ? 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com'
+        : api,
+    mobileWebUrl: web,
+  };
   writeFileSync(join(root, 'EXConstants.bundle/app.config'), JSON.stringify({ extra }));
 
-  vi.stubEnv('EXPO_PUBLIC_PERF_TEST', mismatch === 'disabled' ? 'false' : 'true');
   command.mockImplementation((name, argv) => {
     if (name === 'xcrun' && argv[1] === 'list') {
       const device = { udid: options.device, state: mismatch === 'device' ? 'Shutdown' : 'Booted' };
       return JSON.stringify({ devices: { ios: [device] } });
     }
     if (name === 'xcrun' && argv[1] === 'get_app_container') {
+      if (mismatch === 'app') {
+        throw new Error('앱이 설치되지 않았습니다.');
+      }
       return root;
     }
-    if (name === 'plutil') {
-      return mismatch === 'app' ? 'other' : bundleId;
-    }
     if (name === 'doppler') {
-      return JSON.stringify({ api: mismatch === 'api' ? 'https://other.example.test' : api, web });
+      let value = api;
+      if (mismatch === 'api') {
+        value = 'https://other.example.test';
+      } else if (mismatch === 'production') {
+        value = 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com';
+      }
+      return JSON.stringify({ api: value, web });
     }
     if (name === 'maestro' && argv[0] === '--version') {
       return '2.14.0';
@@ -113,6 +125,8 @@ afterEach(() => {
 describe('단일 실행 사전 검증', () => {
   it('모든 조건을 확인한 경우 전용 캐시 경로를 반환한다', async () => {
     const { cache, phase, request } = setup();
+    // 수집기 셸 변수는 이미 실행 중인 Metro 설정을 증명하지 않습니다.
+    vi.stubEnv('EXPO_PUBLIC_PERF_TEST', 'false');
     await expect(verifyEnvironment(options, phase)).resolves.toBe(cache);
     expect(phase).toHaveBeenLastCalledWith('cache');
     expect(request).toHaveBeenCalledWith(
@@ -122,10 +136,10 @@ describe('단일 실행 사전 검증', () => {
   });
 
   it.each([
-    ['disabled', 'development', '개발 진단 옵션'],
     ['device', 'device', '실행 중인 테스트 Simulator'],
-    ['app', 'app', '설치된 Dev 앱'],
+    ['app', 'app', '앱이 설치되지 않았습니다'],
     ['api', 'development', '설치된 앱과 개발 환경'],
+    ['production', 'development', '설치된 앱과 개발 환경'],
     ['project', 'metro', '현재 작업 공간의 Dev Metro'],
     ['asset', 'metro', 'Metro 번들 출처'],
     ['metroApi', 'metroConfig', 'Metro의 개발 설정'],
