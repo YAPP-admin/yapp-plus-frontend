@@ -54,19 +54,21 @@ function validateOptionLabels(columns: readonly WheelPickerColumn[]) {
  *
  * @see https://seed-design.io/react/components/wheel-picker
  */
-export const WheelPicker = React.forwardRef<HTMLDivElement, WheelPickerProps>(
-  ({ columns, ...rootProps }, ref) => {
-    validateOptionLabels(columns);
+export const WheelPicker = ({
+  ref,
+  columns,
+  ...rootProps
+}: React.PropsWithoutRef<WheelPickerProps> & React.RefAttributes<HTMLDivElement>) => {
+  validateOptionLabels(columns);
 
-    return (
-      <SeedWheelPicker.Root ref={ref} {...rootProps}>
-        {columns.map(({ id, options, ...columnProps }) => (
-          <SeedWheelPicker.Column key={id} options={options} {...columnProps} />
-        ))}
-      </SeedWheelPicker.Root>
-    );
-  },
-);
+  return (
+    <SeedWheelPicker.Root ref={ref} {...rootProps}>
+      {columns.map(({ id, options, ...columnProps }) => (
+        <SeedWheelPicker.Column key={id} options={options} {...columnProps} />
+      ))}
+    </SeedWheelPicker.Root>
+  );
+};
 WheelPicker.displayName = 'WheelPicker';
 
 /**

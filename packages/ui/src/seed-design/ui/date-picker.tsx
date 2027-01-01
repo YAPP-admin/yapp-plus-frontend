@@ -58,41 +58,55 @@ function renderWheelPicker({
   return <WheelPicker {...rootProps} columns={wheelPickerColumns} />;
 }
 
-const DatePickerImplementation = React.forwardRef<HTMLDivElement, DatePickerImplementationProps>(
-  ({ visibleRange, ...props }, ref) => (
-    <SeedDatePicker.Root ref={ref} {...props} visibleRange={visibleRange}>
-      <SeedDatePicker.Header
-        leftIcon={<IconChevronLeftLine />}
-        rightIcon={<IconChevronRightLine />}
-        headerIcon={<IconChevronDownSmallLine />}
-      />
-      <SeedDatePicker.Wheel>{renderWheelPicker}</SeedDatePicker.Wheel>
-      <SeedDatePicker.Calendar
-        leftIcon={<IconChevronLeftLine />}
-        rightIcon={<IconChevronRightLine />}
-      />
-    </SeedDatePicker.Root>
-  ),
+const DatePickerImplementation = ({
+  ref,
+  visibleRange,
+  ...props
+}: React.PropsWithoutRef<DatePickerImplementationProps> & React.RefAttributes<HTMLDivElement>) => (
+  <SeedDatePicker.Root ref={ref} {...props} visibleRange={visibleRange}>
+    <SeedDatePicker.Header
+      leftIcon={<IconChevronLeftLine />}
+      rightIcon={<IconChevronRightLine />}
+      headerIcon={<IconChevronDownSmallLine />}
+    />
+    <SeedDatePicker.Wheel>{renderWheelPicker}</SeedDatePicker.Wheel>
+    <SeedDatePicker.Calendar
+      leftIcon={<IconChevronLeftLine />}
+      rightIcon={<IconChevronRightLine />}
+    />
+  </SeedDatePicker.Root>
 );
 DatePickerImplementation.displayName = 'DatePickerImplementation';
 
-export const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>((props, ref) => (
+export const DatePicker = ({
+  ref,
+  ...props
+}: React.PropsWithoutRef<DatePickerProps> & React.RefAttributes<HTMLDivElement>) => (
   <DatePickerImplementation ref={ref} {...props} visibleRange="month" />
-));
+);
 DatePicker.displayName = 'DatePicker';
 
-export const TwoMonthDatePicker = React.forwardRef<HTMLDivElement, TwoMonthDatePickerProps>(
-  (props, ref) => <DatePickerImplementation ref={ref} {...props} visibleRange="twoMonths" />,
+export const TwoMonthDatePicker = ({
+  ref,
+  ...props
+}: React.PropsWithoutRef<TwoMonthDatePickerProps> & React.RefAttributes<HTMLDivElement>) => (
+  <DatePickerImplementation ref={ref} {...props} visibleRange="twoMonths" />
 );
 TwoMonthDatePicker.displayName = 'TwoMonthDatePicker';
 
-export const WeekDatePicker = React.forwardRef<HTMLDivElement, WeekDatePickerProps>(
-  (props, ref) => <DatePickerImplementation ref={ref} {...props} visibleRange="week" />,
+export const WeekDatePicker = ({
+  ref,
+  ...props
+}: React.PropsWithoutRef<WeekDatePickerProps> & React.RefAttributes<HTMLDivElement>) => (
+  <DatePickerImplementation ref={ref} {...props} visibleRange="week" />
 );
 WeekDatePicker.displayName = 'WeekDatePicker';
 
-export const ContinuousDatePicker = React.forwardRef<HTMLDivElement, ContinuousDatePickerProps>(
-  (props, ref) => <DatePickerImplementation ref={ref} {...props} visibleRange="continuous" />,
+export const ContinuousDatePicker = ({
+  ref,
+  ...props
+}: React.PropsWithoutRef<ContinuousDatePickerProps> & React.RefAttributes<HTMLDivElement>) => (
+  <DatePickerImplementation ref={ref} {...props} visibleRange="continuous" />
 );
 ContinuousDatePicker.displayName = 'ContinuousDatePicker';
 
