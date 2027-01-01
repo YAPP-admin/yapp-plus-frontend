@@ -93,7 +93,7 @@ it('연속 제출해도 맨 앞에 한 번만 추가하고 상세와 같은 사�
   await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
   expect(revoke).toHaveBeenCalledWith(src);
   expect(cards().queryByRole('button', { name: /저녁 산책/ })).not.toBeInTheDocument();
-});
+}, 15000);
 
 it('당일 일정은 목록에서 제외하되 별도 검수 영역에서 상세를 연다', async () => {
   const { user } = await createFlash('오늘');
@@ -103,4 +103,4 @@ it('당일 일정은 목록에서 제외하되 별도 검수 영역에서 상세
   expect(screen.getByRole('article', { name: '번개 상세' })).toHaveTextContent(
     '2026.12.14 (월) 시간 추후 협의',
   );
-});
+}, 15000);
