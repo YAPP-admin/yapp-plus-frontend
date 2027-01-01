@@ -51,7 +51,7 @@ it('명단과 방장·나 표시를 유지하고 날짜와 미정 시간을 함�
     'href',
     props.flash.openChatUrl,
   );
-  expect(screen.queryByRole('button', { name: '번개 관리' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '번개 관리' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '참여 취소하기' }));
   await user.click(screen.getByRole('button', { name: '뒤로가기' }));
   expect(props.onCancelParticipation).toHaveBeenCalledOnce();
@@ -67,8 +67,8 @@ it.each([4, 3, 2])(
       <FlashDetailPage {...props} flash={{ ...props.flash, capacity }} isParticipating={false} />,
     );
     expect(screen.getByText('모집 중')).toBeVisible();
-    expect(screen.queryByText(/오픈카톡|open.kakao.com/)).toBeNull();
-    expect(screen.queryByRole('link', { hidden: true })).toBeNull();
+    expect(screen.queryByText(/오픈카톡|open.kakao.com/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { hidden: true })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '참여하기' }));
     expect(props.onJoin).toHaveBeenCalledOnce();
   },
@@ -78,11 +78,11 @@ it('방장은 참여 취소 없이 관리로 진입하고 마감 후에도 링�
   const user = userEvent.setup();
   const props = example();
   const { rerender } = render(<FlashDetailPage {...props} isHost />);
-  expect(screen.queryByRole('button', { name: /참여/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /참여/ })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '번개 관리' }));
   expect(props.onOpenManagement).toHaveBeenCalledOnce();
   rerender(<FlashDetailPage {...props} isHost recruitment="closed" canOpenManagement={false} />);
-  expect(screen.queryByRole('button', { name: '번개 관리' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '번개 관리' })).not.toBeInTheDocument();
   expect(screen.getByRole('link')).toBeVisible();
 });
 
@@ -92,11 +92,11 @@ it('수동 마감 시 실제 시각을 표시하고 참여·취소를 모두 차
   const { rerender } = render(<FlashDetailPage {...props} flash={flash} recruitment="closed" />);
   expect(screen.getByText('마감')).toBeVisible();
   expect(screen.getByText(flash.manuallyClosedAtLabel)).toBeVisible();
-  expect(screen.queryByText(flash.deadlineLabel)).toBeNull();
-  expect(screen.queryByRole('button', { name: /참여/ })).toBeNull();
+  expect(screen.queryByText(flash.deadlineLabel)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /참여/ })).not.toBeInTheDocument();
   rerender(<FlashDetailPage {...props} recruitment="closed" isParticipating={false} />);
-  expect(screen.queryByRole('button', { name: /참여/ })).toBeNull();
-  expect(screen.queryByRole('link')).toBeNull();
+  expect(screen.queryByRole('button', { name: /참여/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
 });
 
 it('지난 여부와 별개로 허용된 기록만 노출하고 참여·취소 비허용을 지킨다', async () => {
@@ -106,12 +106,12 @@ it('지난 여부와 별개로 허용된 기록만 노출하고 참여·취소 �
     <FlashDetailPage {...props} canOpenMemories canCancelParticipation={false} />,
   );
   expect(screen.getByText('우리의 기록')).toBeVisible();
-  expect(screen.queryByRole('button', { name: /참여/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /참여/ })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '번개 기록 보기' }));
   expect(props.onOpenMemories).toHaveBeenCalledOnce();
   rerender(<FlashDetailPage {...props} isPast isParticipating={false} canJoin={false} />);
-  expect(screen.queryByText(/기록/)).toBeNull();
-  expect(screen.queryByRole('button', { name: /참여/ })).toBeNull();
+  expect(screen.queryByText(/기록/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /참여/ })).not.toBeInTheDocument();
 });
 
 it.each([undefined, 'bad', 'https://open.kakao.com.example.org/o/test'])(
@@ -119,8 +119,8 @@ it.each([undefined, 'bad', 'https://open.kakao.com.example.org/o/test'])(
   (openChatUrl) => {
     const props = example();
     render(<FlashDetailPage {...props} flash={{ ...props.flash, openChatUrl }} />);
-    expect(screen.queryByText('오픈카톡방')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByText('오픈카톡방')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   },
 );
 
