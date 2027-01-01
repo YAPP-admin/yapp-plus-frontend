@@ -38,14 +38,14 @@ Zod resolver는 int64를 안전한 정수 `number`로 검증하고 명세의 범
 
 일반 `generated` 진입점에는 Faker·MSW·고정 응답을 export하지 않습니다.
 제품 코드는 SDK를 사용하고, 모킹 진입점은 개발 초기화나 테스트에서만 사용합니다.
-현재 관리자 기수 목록 조회 함수는 `list8`(`GET /api/admin/generations`)이고, 기수별 세션 목록 조회
+현재 관리자 기수 목록 조회 함수는 `list9`(`GET /api/admin/generations`)이고, 기수별 세션 목록 조회
 함수는 `find2`이다. 회원 팀 사진 조회는 `find1`, 팀원 조회는 `find5`, 이번 주 세션 조회는 `find6`이다.
 실제 API 경로는 생성 SDK의 주석에서 확인할 수 있다.
 
 ```ts
-import { list8Options } from '@yapp-plus/api/generated';
+import { list9Options } from '@yapp-plus/api/generated';
 
-const options = list8Options();
+const options = list9Options();
 ```
 
 ## 모의 응답 구성
@@ -149,3 +149,5 @@ setup이 제거되지 않는다. 추후 sideEffects를 제한하면 ./src/setup.
 2026-12-21 개발 서버 명세 스냅샷(SHA-256 `0aaa17985ded367dd7b8e368046b4d14cfd15695b49c102556370b866d748cae`)으로 재생성했다. 소모임 회원 API 13개와 어드민 API 2개가 추가되어 기존 일부 생성 함수 이름이 바뀌었다. 신규 소모임 성공 mock은 각 연동 작업에서 추가한다.
 
 2026-12-22 개발 명세 스냅샷(SHA-256 `0b5ea282e50c810a09e17e82125d273d9671ae53bcc39a3620b6a55d2536b6c8`)으로 재생성했다. 팀 세션 사진 조회 3개와 어드민 소모임 3개 계약을 포함하며, 기존 생성 함수 15개의 호출부를 경로 기준으로 맞췄다. [YAP-235](https://linear.app/yappplus/issue/YAP-235)
+
+2027-01-01 개발 명세 스냅샷(SHA-256 `d50cb6f10c830a40f4b2fb295860330298c6a9d2541c420a8644da6650d9fd83`)으로 재생성했다. 번개 회원 API 14개와 어드민 API 4개가 추가됐고 기존 138개 경로·메서드 중 37개의 생성 함수명이 바뀌었다. 모임 목록은 `AppGatheringCard`의 `type`으로 두 카드 유형을 구분한다. 알림의 `impromptuId`는 번개 일정과 무관한 경우에도 null로 제공해야 하므로 운영 배포 전 서버 호환성을 확인한다.

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import {
-  detail2QueryKey,
+  detail3QueryKey,
   list1InfiniteQueryKey,
   recipients1InfiniteQueryKey,
 } from '@yapp-plus/api/generated';
@@ -85,12 +85,12 @@ describe('공지 변경 후 캐시 처리', () => {
     const { client, wrapper } = setup();
     const changed = [
       list1InfiniteQueryKey({ path: { generationId: 33 }, query: { type: 'SESSION' } }),
-      detail2QueryKey({ path: { generationId: 33, postId: 7 } }),
+      detail3QueryKey({ path: { generationId: 33, postId: 7 } }),
       recipients1InfiniteQueryKey({ path: { generationId: 33, postId: 7 } }),
     ];
     const unchanged = [
       list1InfiniteQueryKey({ path: { generationId: 34 } }),
-      detail2QueryKey({ path: { generationId: 33, postId: 8 } }),
+      detail3QueryKey({ path: { generationId: 33, postId: 8 } }),
       recipients1InfiniteQueryKey({ path: { generationId: 33, postId: 8 } }),
     ];
 

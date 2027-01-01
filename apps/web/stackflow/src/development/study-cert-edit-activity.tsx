@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import {
-  edit,
+  edit1,
   readPost,
   readPostOptions,
   readPostQueryKey,
@@ -203,7 +203,7 @@ function EditContent({ gatheringId, postId, onBack }: Props) {
       const body = result.data;
 
       try {
-        await edit({
+        await edit1({
           ...apiOptions,
           path: { gatheringId, postId },
           body,

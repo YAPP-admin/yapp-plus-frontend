@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
-import { detailQueryKey, list5QueryKey } from '@yapp-plus/api/generated';
+import { detail1QueryKey, list5QueryKey } from '@yapp-plus/api/generated';
 import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
@@ -127,7 +127,7 @@ it('재조회 후에도 최초 원본과 금액·명단을 비교하고 기존 �
   const { user, onSaved, events } = mount('7', vi.fn<() => void>(), client);
   const total = await screen.findByLabelText('총 금액');
   client.setQueryData(
-    detailQueryKey({ path: { afterpartyId: 4, settlementId: 7 } }),
+    detail1QueryKey({ path: { afterpartyId: 4, settlementId: 7 } }),
     (detail) => detail && { ...detail, accountHolder: '재조회', totalAmount: 84000, revision: 2 },
   );
   await user.clear(total);
@@ -373,7 +373,7 @@ it('상세 캐시가 있으면 재조회 없이 편집하고 이전 revision의 
     }),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(detailQueryKey({ path: { afterpartyId: 4, settlementId: 7 } }), {
+  client.setQueryData(detail1QueryKey({ path: { afterpartyId: 4, settlementId: 7 } }), {
     isMe: true,
     myAmount: 0,
     paymentStatus: null,

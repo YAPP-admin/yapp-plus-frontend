@@ -17,6 +17,7 @@ export const memberNotificationFixture = [
     afterpartyId: null,
     title: null,
     settlementKind: null,
+    impromptuId: null,
   },
   {
     id: 2,
@@ -31,6 +32,7 @@ export const memberNotificationFixture = [
     afterpartyId: null,
     title: null,
     settlementKind: null,
+    impromptuId: null,
   },
   {
     id: 1,
@@ -45,6 +47,7 @@ export const memberNotificationFixture = [
     afterpartyId: null,
     title: null,
     settlementKind: null,
+    impromptuId: null,
   },
 ] satisfies UserNotificationListItemResponse[];
 

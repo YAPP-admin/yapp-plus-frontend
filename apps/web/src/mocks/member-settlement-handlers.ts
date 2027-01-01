@@ -52,7 +52,7 @@ export function createMemberSettlementHandlers(baseUrl: string) {
   });
 
   return [
-    factory.pick.presign1(async ({ request }) => {
+    factory.pick.presign2(async ({ request }) => {
       const input = z
         .object({ contentType: z.string(), checksumSha256: z.string() })
         .parse(await request.json());
@@ -80,7 +80,7 @@ export function createMemberSettlementHandlers(baseUrl: string) {
         ? new HttpResponse(image, { headers: { 'Content-Type': image.type } })
         : new HttpResponse(null, { status: 404 });
     }),
-    factory.pick.create2(async ({ request, params }) => {
+    factory.pick.create3(async ({ request, params }) => {
       const parsed = REQUEST.safeParse(await request.json());
 
       if (!parsed.success) {
@@ -105,7 +105,7 @@ export function createMemberSettlementHandlers(baseUrl: string) {
         { status: 201 },
       );
     }),
-    factory.pick.detail(({ params }) => {
+    factory.pick.detail1(({ params }) => {
       const settlement = findSettlement(params.afterpartyId, params.settlementId);
 
       return settlement ? HttpResponse.json(detailResponse(settlement)) : undefined;

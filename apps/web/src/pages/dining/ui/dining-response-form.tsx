@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import {
   attendeesInfiniteQueryKey,
-  detail5QueryKey,
+  detail6QueryKey,
   list7QueryKey,
   respondMutation,
   type AfterpartyVoteRequest,
@@ -89,7 +89,7 @@ export function DiningResponseForm({
       }
 
       // 저장 결과와 갱신 결과를 묶지 않아 재조회 실패 때 응답을 다시 전송하지 않습니다.
-      void queryClient.invalidateQueries({ queryKey: detail5QueryKey(options) });
+      void queryClient.invalidateQueries({ queryKey: detail6QueryKey(options) });
 
       // 공통 키로 홈의 OPEN 첫 페이지와 커뮤니티의 무한 목록을 함께 갱신합니다.
       void queryClient.invalidateQueries({ queryKey: list7QueryKey(apiOptions) });

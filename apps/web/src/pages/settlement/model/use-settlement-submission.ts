@@ -13,12 +13,12 @@ import { calculateFileChecksum, useFileUpload } from '@/shared/lib/use-file-uplo
 import { z } from 'zod';
 import { ApiError } from '@yapp-plus/api';
 import {
-  create2Mutation,
+  create3Mutation,
   updateMutation,
-  detailQueryKey,
+  detail1QueryKey,
   summaryQueryKey,
   recipientsInfiniteQueryKey,
-  presign1Mutation,
+  presign2Mutation,
   listQueryKey,
   list7InfiniteQueryKey,
   listInfiniteQueryKey,
@@ -78,11 +78,11 @@ export function useSettlementSubmission(
   const [error, setError] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const presign = useMutation({
-    ...presign1Mutation(apiOptions),
+    ...presign2Mutation(apiOptions),
     networkMode: 'always',
   });
   const create = useMutation({
-    ...create2Mutation(apiOptions),
+    ...create3Mutation(apiOptions),
     networkMode: 'always',
   });
 
@@ -194,7 +194,7 @@ export function useSettlementSubmission(
         setUncertain(true);
         setError('정산 정보나 송금 상태가 변경됐어요. 현황으로 돌아가 다시 수정해 주세요.');
         void queryClient.invalidateQueries({
-          queryKey: detailQueryKey({
+          queryKey: detail1QueryKey({
             ...apiOptions,
             path: { afterpartyId, settlementId: editing.settlementId },
           }),
@@ -231,7 +231,7 @@ export function useSettlementSubmission(
       listInfiniteQueryKey(options),
       ...(detailOptions
         ? [
-            detailQueryKey(detailOptions),
+            detail1QueryKey(detailOptions),
             summaryQueryKey(detailOptions),
             recipientsInfiniteQueryKey({ ...detailOptions, query: { paymentStatus: 'PAID' } }),
             recipientsInfiniteQueryKey({ ...detailOptions, query: { paymentStatus: 'UNPAID' } }),

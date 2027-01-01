@@ -96,6 +96,29 @@ it('일반 알림을 표시하고 POST 알림만 공지 상세 링크로 연결�
   expect(screen.queryByRole('link', { name: /정기 세션/ })).not.toBeInTheDocument();
 });
 
+it('번개 일정 알림을 표시하되 공지 상세로 연결하지 않는다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/users/me/notifications`, () =>
+      HttpResponse.json({
+        items: [
+          {
+            ...memberNotificationFixture[0],
+            type: 'IMPROMPTU_SCHEDULE',
+            navigationTarget: 'IMPROMPTU_DETAIL',
+            postId: null,
+            impromptuId: 7,
+            content: '저녁 번개 일정이 바뀌었어요.',
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+  );
+  renderPage();
+  expect(await screen.findByText('저녁 번개 일정이 바뀌었어요.')).toBeVisible();
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+});
+
 it('일반 알림과 공지 ID가 없는 알림을 눌러도 기록하지 않는다', async () => {
   const user = userEvent.setup();
   server.use(
@@ -185,6 +208,7 @@ it('다음 페이지 일반 오류는 기존 알림을 유지하고 수동 재�
               afterpartyId: null,
               title: null,
               settlementKind: null,
+              impromptuId: null,
             },
           ],
           nextCursor: 'next',
@@ -210,6 +234,7 @@ it('다음 페이지 일반 오류는 기존 알림을 유지하고 수동 재�
             afterpartyId: null,
             title: null,
             settlementKind: null,
+            impromptuId: null,
           },
         ],
         nextCursor: null,

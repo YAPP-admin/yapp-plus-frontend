@@ -6,7 +6,7 @@ import { VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import { z } from 'zod';
 import {
-  detailOptions,
+  detail1Options,
   zSettlementDetailResponse,
   zSettlementPhotoResponse,
 } from '@yapp-plus/api/generated';
@@ -61,7 +61,7 @@ export function SettlementEditForm({
 }) {
   const { apiOptions } = useNativeAuthSession();
   const { data } = useSuspenseQuery({
-    ...detailOptions({ ...apiOptions, path: { afterpartyId: diningId, settlementId } }),
+    ...detail1Options({ ...apiOptions, path: { afterpartyId: diningId, settlementId } }),
     select: (response: unknown) => EDIT_DETAIL.parse(response),
     refetchOnMount: false,
   });

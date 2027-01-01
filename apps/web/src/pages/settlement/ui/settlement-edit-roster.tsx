@@ -4,7 +4,7 @@ import { ApiError } from '@yapp-plus/api';
 import { VStack } from '@seed-design/react';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import { ErrorState } from '@/shared/ui/error-state';
-import { find3Options, list5Options, participants1Options } from '@yapp-plus/api/generated';
+import { find3Options, list5Options, participants2Options } from '@yapp-plus/api/generated';
 import { useNativeAuthSession } from '@/features/auth';
 import { useSettlementRecipientOptions } from '../model/use-settlement-status';
 import {
@@ -37,7 +37,7 @@ export function SettlementEditRoster({
   const [candidates, profile, generationList] = useSuspenseQueries({
     queries: [
       {
-        ...participants1Options({
+        ...participants2Options({
           ...apiOptions,
           path: { afterpartyId: diningId },
           query: { settlementId },

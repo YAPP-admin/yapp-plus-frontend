@@ -39,12 +39,18 @@ import type {
   Cancel1Responses,
   CancelData,
   CancelErrors,
+  CancelParticipationData,
+  CancelParticipationErrors,
+  CancelParticipationResponses,
   CancelResponses,
   CandidatesData,
   CandidatesErrors,
   CandidatesResponses,
   CloseData,
   CloseErrors,
+  CloseRecruitmentData,
+  CloseRecruitmentErrors,
+  CloseRecruitmentResponses,
   CloseResponses,
   CompleteAppleAuthorizationData,
   CompleteAppleAuthorizationErrors,
@@ -82,8 +88,14 @@ import type {
   Create8Data,
   Create8Errors,
   Create8Responses,
+  Create9Data,
+  Create9Errors,
+  Create9Responses,
   CreateData,
   CreateErrors,
+  CreateRecordData,
+  CreateRecordErrors,
+  CreateRecordResponses,
   CreateResponses,
   CurrentWeekData,
   CurrentWeekErrors,
@@ -106,9 +118,15 @@ import type {
   Delete5Data,
   Delete5Errors,
   Delete5Responses,
+  Delete6Data,
+  Delete6Errors,
+  Delete6Responses,
   DeleteData,
   DeleteErrors,
   DeleteResponses,
+  Detail10Data,
+  Detail10Errors,
+  Detail10Responses,
   Detail1Data,
   Detail1Errors,
   Detail1Responses,
@@ -133,6 +151,9 @@ import type {
   Detail8Data,
   Detail8Errors,
   Detail8Responses,
+  Detail9Data,
+  Detail9Errors,
+  Detail9Responses,
   DetailData,
   DetailErrors,
   DetailResponses,
@@ -142,6 +163,9 @@ import type {
   Edit2Data,
   Edit2Errors,
   Edit2Responses,
+  Edit3Data,
+  Edit3Errors,
+  Edit3Responses,
   EditData,
   EditErrors,
   EditResponses,
@@ -205,9 +229,15 @@ import type {
   GroupsData,
   GroupsErrors,
   GroupsResponses,
+  HideData,
+  HideErrors,
+  HideResponses,
   HistoryData,
   HistoryErrors,
   HistoryResponses,
+  JoinData,
+  JoinErrors,
+  JoinResponses,
   LikeData,
   LikeErrors,
   LikeResponses,
@@ -223,6 +253,9 @@ import type {
   List13Data,
   List13Errors,
   List13Responses,
+  List14Data,
+  List14Errors,
+  List14Responses,
   List1Data,
   List1Errors,
   List1Responses,
@@ -274,6 +307,9 @@ import type {
   Participants1Data,
   Participants1Errors,
   Participants1Responses,
+  Participants2Data,
+  Participants2Errors,
+  Participants2Responses,
   ParticipantsData,
   ParticipantsErrors,
   ParticipantsResponses,
@@ -289,8 +325,14 @@ import type {
   Presign2Data,
   Presign2Errors,
   Presign2Responses,
+  Presign3Data,
+  Presign3Errors,
+  Presign3Responses,
   PresignData,
   PresignErrors,
+  PresignRecordPhotoData,
+  PresignRecordPhotoErrors,
+  PresignRecordPhotoResponses,
   PresignResponses,
   PresignThumbnailData,
   PresignThumbnailErrors,
@@ -325,6 +367,9 @@ import type {
   RecipientsData,
   RecipientsErrors,
   RecipientsResponses,
+  RecordsData,
+  RecordsErrors,
+  RecordsResponses,
   Register1Data,
   Register1Errors,
   Register1Responses,
@@ -349,6 +394,9 @@ import type {
   RenewData,
   RenewErrors,
   RenewResponses,
+  ReopenRecruitmentData,
+  ReopenRecruitmentErrors,
+  ReopenRecruitmentResponses,
   ReplaceData,
   ReplaceErrors,
   ReplaceMembersData,
@@ -391,6 +439,12 @@ import type {
   TeamOptionsData,
   TeamOptionsErrors,
   TeamOptionsResponses,
+  ThumbnailData,
+  ThumbnailErrors,
+  ThumbnailResponses,
+  UnhideData,
+  UnhideErrors,
+  UnhideResponses,
   UnlikeData,
   UnlikeErrors,
   UnlikeResponses,
@@ -427,8 +481,10 @@ import {
   zAuthenticateAppleResponse,
   zAuthenticateGoogleResponse,
   zAuthenticateKakaoResponse,
+  zCancelParticipationResponse,
   zCancelResponse,
   zCandidatesResponse,
+  zCloseRecruitmentResponse,
   zConsumeHandoffResponse,
   zCorrectResponse,
   zCreate1Response,
@@ -439,6 +495,8 @@ import {
   zCreate6Response,
   zCreate7Response,
   zCreate8Response,
+  zCreate9Response,
+  zCreateRecordResponse,
   zCreateResponse,
   zCurrentWeekResponse,
   zDecideResponse,
@@ -447,7 +505,9 @@ import {
   zDelete3Response,
   zDelete4Response,
   zDelete5Response,
+  zDelete6Response,
   zDeleteResponse,
+  zDetail10Response,
   zDetail1Response,
   zDetail2Response,
   zDetail3Response,
@@ -456,9 +516,11 @@ import {
   zDetail6Response,
   zDetail7Response,
   zDetail8Response,
+  zDetail9Response,
   zDetailResponse,
   zEdit1Response,
   zEdit2Response,
+  zEdit3Response,
   zEditResponse,
   zEndResponse,
   zFind10Response,
@@ -480,12 +542,15 @@ import {
   zGet1Response,
   zGetResponse,
   zGroupsResponse,
+  zHideResponse,
   zHistoryResponse,
+  zJoinResponse,
   zLikeResponse,
   zList10Response,
   zList11Response,
   zList12Response,
   zList13Response,
+  zList14Response,
   zList1Response,
   zList2Response,
   zList3Response,
@@ -502,11 +567,14 @@ import {
   zMineResponse,
   zMinimumResponse,
   zParticipants1Response,
+  zParticipants2Response,
   zParticipantsResponse,
   zPaymentResponse,
   zPostsResponse,
   zPresign1Response,
   zPresign2Response,
+  zPresign3Response,
+  zPresignRecordPhotoResponse,
   zPresignResponse,
   zPresignThumbnailResponse,
   zPreviewResponse,
@@ -518,6 +586,7 @@ import {
   zRecipients1Response,
   zRecipients2Response,
   zRecipientsResponse,
+  zRecordsResponse,
   zRegister1Response,
   zRegister2Response,
   zRegisterResponse,
@@ -526,6 +595,7 @@ import {
   zRemoveMemberResponse,
   zRemoveResponse,
   zRenewResponse,
+  zReopenRecruitmentResponse,
   zReplaceMembersResponse,
   zReplaceResponse,
   zReserveCreationPhotoResponse,
@@ -538,6 +608,8 @@ import {
   zSubmitResponse,
   zSummaryResponse,
   zTeamOptionsResponse,
+  zThumbnailResponse,
+  zUnhideResponse,
   zUnlikeResponse,
   zUpdate1Response,
   zUpdate2Response,
@@ -635,15 +707,130 @@ export const acknowledge = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * 소모임 활동 인증 글 삭제
+ * 방장의 번개 삭제
  *
- * COM-03·MEM-05. 활동 중인 소모임의 현재 참가자가 본인이 작성한 인증 글을 삭제한다. 그 주차의 마지막 글을 삭제하면 미인증으로 돌아간다.
+ * COM-04·MEM-05. 모집 중·마감·지난 번개를 삭제할 수 있다. 같은 방장이 재요청하면 최초 삭제 시각을 유지하고 204를 반환한다.
  */
 export const delete_ = <ThrowOnError extends boolean = false>(
   options: Options<DeleteData, ThrowOnError>,
 ): RequestResult<DeleteResponses, DeleteErrors, ThrowOnError> =>
   (options.client ?? client).delete<DeleteResponses, DeleteErrors, ThrowOnError>({
     responseValidator: async (data) => await zDeleteResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{impromptuId}',
+    ...options,
+  });
+
+/**
+ * 앱 번개 상세 조회
+ *
+ * 날짜와 관계없이 공개 번개를 조회한다.
+ */
+export const detail = <ThrowOnError extends boolean = false>(
+  options: Options<DetailData, ThrowOnError>,
+): RequestResult<DetailResponses, DetailErrors, ThrowOnError> =>
+  (options.client ?? client).get<DetailResponses, DetailErrors, ThrowOnError>({
+    responseValidator: async (data) => await zDetailResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{impromptuId}',
+    ...options,
+  });
+
+/**
+ * 방장의 번개 수정
+ *
+ * COM-04·MEM-05·NOTI-02. 요청의 최종 값으로 저장한다. startsTime·openChatUrl에 null을 전달하면 지운다. 모집 마감 후 시작 전에는 이름·내용·대표 사진·오픈카톡 링크만 바꿀 수 있다.
+ */
+export const edit = <ThrowOnError extends boolean = false>(
+  options: Options<EditData, ThrowOnError>,
+): RequestResult<EditResponses, EditErrors, ThrowOnError> =>
+  (options.client ?? client).put<EditResponses, EditErrors, ThrowOnError>({
+    responseValidator: async (data) => await zEditResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{impromptuId}',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * 방장의 번개 추가 모집
+ *
+ * COM-04·MEM-05. 마감된 공개 번개를 시작 전에 다시 연다. 마감은 한국 시간 기준 미래이며, 시작 시각 이하 또는 시작 시간이 미정이면 개최일 다음 날 00:00 미만이다.
+ */
+export const reopenRecruitment = <ThrowOnError extends boolean = false>(
+  options: Options<ReopenRecruitmentData, ThrowOnError>,
+): RequestResult<ReopenRecruitmentResponses, ReopenRecruitmentErrors, ThrowOnError> =>
+  (options.client ?? client).put<ReopenRecruitmentResponses, ReopenRecruitmentErrors, ThrowOnError>(
+    {
+      responseValidator: async (data) => await zReopenRecruitmentResponse.parseAsync(data),
+      security: [
+        {
+          key: 'userBearerAuth',
+          scheme: 'bearer',
+          type: 'http',
+        },
+      ],
+      url: '/api/impromptus/{impromptuId}/recruitment/reopen',
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    },
+  );
+
+/**
+ * 방장의 번개 수동 모집 마감
+ *
+ * COM-04·MEM-05. 예정 마감 전 수동 마감한다. 예정 마감 전 재요청은 최초 수동 마감 시각을 유지한다.
+ */
+export const closeRecruitment = <ThrowOnError extends boolean = false>(
+  options: Options<CloseRecruitmentData, ThrowOnError>,
+): RequestResult<CloseRecruitmentResponses, CloseRecruitmentErrors, ThrowOnError> =>
+  (options.client ?? client).put<CloseRecruitmentResponses, CloseRecruitmentErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCloseRecruitmentResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{impromptuId}/recruitment/close',
+    ...options,
+  });
+
+/**
+ * 소모임 활동 인증 글 삭제
+ *
+ * COM-03·MEM-05. 활동 중인 소모임의 현재 참가자가 본인이 작성한 인증 글을 삭제한다. 그 주차의 마지막 글을 삭제하면 미인증으로 돌아간다.
+ */
+export const delete1 = <ThrowOnError extends boolean = false>(
+  options: Options<Delete1Data, ThrowOnError>,
+): RequestResult<Delete1Responses, Delete1Errors, ThrowOnError> =>
+  (options.client ?? client).delete<Delete1Responses, Delete1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDelete1Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -681,11 +868,11 @@ export const readPost = <ThrowOnError extends boolean = false>(
  *
  * COM-03·MEM-05. 활동 중인 소모임에 현재 참여하는 작성자가 글의 주차·본문·사진 순서를 수정한다.
  */
-export const edit = <ThrowOnError extends boolean = false>(
-  options: Options<EditData, ThrowOnError>,
-): RequestResult<EditResponses, EditErrors, ThrowOnError> =>
-  (options.client ?? client).put<EditResponses, EditErrors, ThrowOnError>({
-    responseValidator: async (data) => await zEditResponse.parseAsync(data),
+export const edit1 = <ThrowOnError extends boolean = false>(
+  options: Options<Edit1Data, ThrowOnError>,
+): RequestResult<Edit1Responses, Edit1Errors, ThrowOnError> =>
+  (options.client ?? client).put<Edit1Responses, Edit1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zEdit1Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -773,11 +960,11 @@ export const replace = <ThrowOnError extends boolean = false>(
  *
  * 정산자와 유효한 송금 대상자는 송금 상태에 관계없이 계좌와 증빙 사진을 조회한다. 사진은 저장된 첨부 순서로 반환하며 없으면 photos는 빈 배열이다. 조회할 때마다 UTC 기준 6개월의 보관 기한 안에서 최대 5분 유효한 readUrl을 발급한다. 보관 기한이 지났거나 남은 시간이 1초 미만이면 readUrl과 expiresAt은 null이다. 탈퇴, 대상 제거 또는 정산자 비활성으로 권한이 없으면 404다.
  */
-export const detail = <ThrowOnError extends boolean = false>(
-  options: Options<DetailData, ThrowOnError>,
-): RequestResult<DetailResponses, DetailErrors, ThrowOnError> =>
-  (options.client ?? client).get<DetailResponses, DetailErrors, ThrowOnError>({
-    responseValidator: async (data) => await zDetailResponse.parseAsync(data),
+export const detail1 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail1Data, ThrowOnError>,
+): RequestResult<Detail1Responses, Detail1Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail1Responses, Detail1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail1Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -865,15 +1052,61 @@ export const respond = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * 번개 숨김 해제
+ *
+ * 어드민 숨김 시각과 사유를 지운다. 앱의 다른 공개 조건은 계속 적용된다.
+ */
+export const unhide = <ThrowOnError extends boolean = false>(
+  options: Options<UnhideData, ThrowOnError>,
+): RequestResult<UnhideResponses, UnhideErrors, ThrowOnError> =>
+  (options.client ?? client).delete<UnhideResponses, UnhideErrors, ThrowOnError>({
+    responseValidator: async (data) => await zUnhideResponse.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/impromptus/{impromptuId}/hide',
+    ...options,
+  });
+
+/**
+ * 번개 숨김
+ *
+ * 앱에서 번개를 숨기고 사유를 저장한다. 재요청은 최초 숨김 기록을 보존한다.
+ */
+export const hide = <ThrowOnError extends boolean = false>(
+  options: Options<HideData, ThrowOnError>,
+): RequestResult<HideResponses, HideErrors, ThrowOnError> =>
+  (options.client ?? client).put<HideResponses, HideErrors, ThrowOnError>({
+    responseValidator: async (data) => await zHideResponse.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/impromptus/{impromptuId}/hide',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
  * Team 삭제
  *
  * version 없이 Team을 soft delete한다. 탈퇴하지 않은 팀원은 미배정으로 만들고 탈퇴 회원의 연결 이력은 보존한다.
  */
-export const delete1 = <ThrowOnError extends boolean = false>(
-  options: Options<Delete1Data, ThrowOnError>,
-): RequestResult<Delete1Responses, Delete1Errors, ThrowOnError> =>
-  (options.client ?? client).delete<Delete1Responses, Delete1Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDelete1Response.parseAsync(data),
+export const delete2 = <ThrowOnError extends boolean = false>(
+  options: Options<Delete2Data, ThrowOnError>,
+): RequestResult<Delete2Responses, Delete2Errors, ThrowOnError> =>
+  (options.client ?? client).delete<Delete2Responses, Delete2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDelete2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -957,11 +1190,11 @@ export const replaceMembers = <ThrowOnError extends boolean = false>(
  *
  * 출석 코드·출석 레코드·현행 사전보고가 없는 세션 한 건을 soft delete한다. 현행 사전보고만 있어도 SESSION_DELETE_CONFLICT다.
  */
-export const delete2 = <ThrowOnError extends boolean = false>(
-  options: Options<Delete2Data, ThrowOnError>,
-): RequestResult<Delete2Responses, Delete2Errors, ThrowOnError> =>
-  (options.client ?? client).delete<Delete2Responses, Delete2Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDelete2Response.parseAsync(data),
+export const delete3 = <ThrowOnError extends boolean = false>(
+  options: Options<Delete3Data, ThrowOnError>,
+): RequestResult<Delete3Responses, Delete3Errors, ThrowOnError> =>
+  (options.client ?? client).delete<Delete3Responses, Delete3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDelete3Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1003,11 +1236,11 @@ export const update2 = <ThrowOnError extends boolean = false>(
  *
  * 목록 정보, 전화번호, 수정 revision과 필드별 정정 이력을 조회한다.
  */
-export const detail1 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail1Data, ThrowOnError>,
-): RequestResult<Detail1Responses, Detail1Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail1Responses, Detail1Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail1Response.parseAsync(data),
+export const detail2 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail2Data, ThrowOnError>,
+): RequestResult<Detail2Responses, Detail2Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail2Responses, Detail2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail2Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1049,11 +1282,11 @@ export const correct = <ThrowOnError extends boolean = false>(
  *
  * COM-03·ADM-01. 인증 글 작성 이력이 없는 소모임만 삭제한다. 삭제한 인증 글도 작성 이력에 포함한다.
  */
-export const delete3 = <ThrowOnError extends boolean = false>(
-  options: Options<Delete3Data, ThrowOnError>,
-): RequestResult<Delete3Responses, Delete3Errors, ThrowOnError> =>
-  (options.client ?? client).delete<Delete3Responses, Delete3Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDelete3Response.parseAsync(data),
+export const delete4 = <ThrowOnError extends boolean = false>(
+  options: Options<Delete4Data, ThrowOnError>,
+): RequestResult<Delete4Responses, Delete4Errors, ThrowOnError> =>
+  (options.client ?? client).delete<Delete4Responses, Delete4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDelete4Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1247,15 +1480,182 @@ export const presign = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * 소모임 활동 인증 글 작성
+ * 번개 생성
  *
- * COM-03·MEM-05. 활동 중인 소모임의 현재 참여자가 현재 또는 지난 주차에 인증 글을 올린다.
+ * COM-04·MEM-05. 마감은 미래여야 하며 시작 시각까지 허용한다. 시작 시간이 없으면 번개 날짜의 다음 날 00:00 전까지 허용한다. 모든 입력 시각은 한국 시간이다.
  */
 export const create = <ThrowOnError extends boolean = false>(
   options: Options<CreateData, ThrowOnError>,
 ): RequestResult<CreateResponses, CreateErrors, ThrowOnError> =>
   (options.client ?? client).post<CreateResponses, CreateErrors, ThrowOnError>({
     responseValidator: async (data) => await zCreateResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * 앱 번개 기록 목록 조회
+ *
+ * COM-04·MEM-05. 공개 번개의 전체 기록을 작성 시각과 기록 ID 오름차순으로 조회한다.
+ */
+export const records = <ThrowOnError extends boolean = false>(
+  options: Options<RecordsData, ThrowOnError>,
+): RequestResult<RecordsResponses, RecordsErrors, ThrowOnError> =>
+  (options.client ?? client).get<RecordsResponses, RecordsErrors, ThrowOnError>({
+    responseValidator: async (data) => await zRecordsResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{impromptuId}/records',
+    ...options,
+  });
+
+/**
+ * 번개 기록 등록
+ *
+ * COM-04·MEM-05. 방장을 포함한 현재 참여자가 일정과 관계없이 사진 1~10장과 선택 본문을 등록한다. 사진은 요청 배열 순서로 저장한다.
+ */
+export const createRecord = <ThrowOnError extends boolean = false>(
+  options: Options<CreateRecordData, ThrowOnError>,
+): RequestResult<CreateRecordResponses, CreateRecordErrors, ThrowOnError> =>
+  (options.client ?? client).post<CreateRecordResponses, CreateRecordErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCreateRecordResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{impromptuId}/records',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * 번개 기록 사진 업로드 예약
+ *
+ * 현재 참여자가 사진마다 호출한다. PUT URL은 5분, 사용자와 번개에 귀속되는 예약은 1시간 유효하다.
+ */
+export const presignRecordPhoto = <ThrowOnError extends boolean = false>(
+  options: Options<PresignRecordPhotoData, ThrowOnError>,
+): RequestResult<PresignRecordPhotoResponses, PresignRecordPhotoErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    PresignRecordPhotoResponses,
+    PresignRecordPhotoErrors,
+    ThrowOnError
+  >({
+    responseValidator: async (data) => await zPresignRecordPhotoResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{impromptuId}/record-photos/presign',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * 앱 번개 참여 멤버 조회
+ *
+ * 공개 번개의 참여 멤버를 방장, 참여 시각, 사용자 ID 순서로 조회한다.
+ */
+export const participants = <ThrowOnError extends boolean = false>(
+  options: Options<ParticipantsData, ThrowOnError>,
+): RequestResult<ParticipantsResponses, ParticipantsErrors, ThrowOnError> =>
+  (options.client ?? client).get<ParticipantsResponses, ParticipantsErrors, ThrowOnError>({
+    responseValidator: async (data) => await zParticipantsResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{id}/participants',
+    ...options,
+  });
+
+/**
+ * 번개 참여
+ *
+ * COM-04·MEM-05. 가입 승인된 미탈퇴 회원이 본인을 등록한다. 정원은 참고용이며, 모집 마감 시각부터 참여할 수 없다.
+ */
+export const join = <ThrowOnError extends boolean = false>(
+  options: Options<JoinData, ThrowOnError>,
+): RequestResult<JoinResponses, JoinErrors, ThrowOnError> =>
+  (options.client ?? client).post<JoinResponses, JoinErrors, ThrowOnError>({
+    responseValidator: async (data) => await zJoinResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{id}/participants',
+    ...options,
+  });
+
+/**
+ * 번개 대표 사진 업로드 예약
+ *
+ * 서명 헤더를 포함해 PUT한 뒤, 생성 요청에 reference를 전달한다. PUT URL은 5분, 예약은 1시간 유효하다.
+ */
+export const presign1 = <ThrowOnError extends boolean = false>(
+  options: Options<Presign1Data, ThrowOnError>,
+): RequestResult<Presign1Responses, Presign1Errors, ThrowOnError> =>
+  (options.client ?? client).post<Presign1Responses, Presign1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zPresign1Response.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/thumbnail-images/presign',
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+
+/**
+ * 소모임 활동 인증 글 작성
+ *
+ * COM-03·MEM-05. 활동 중인 소모임의 현재 참여자가 현재 또는 지난 주차에 인증 글을 올린다.
+ */
+export const create1 = <ThrowOnError extends boolean = false>(
+  options: Options<Create1Data, ThrowOnError>,
+): RequestResult<Create1Responses, Create1Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create1Responses, Create1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate1Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1322,11 +1722,11 @@ export const read = <ThrowOnError extends boolean = false>(
  *
  * COM-03·MEM-05. 승인·미탈퇴 사용자는 소모임 소속 여부와 관계없이 활동 중이거나 종료된 소모임의 열람 가능한 글에 댓글을 쓸 수 있다. 같은 작성자가 같은 본문으로 여러 댓글을 쓸 수 있다.
  */
-export const create1 = <ThrowOnError extends boolean = false>(
-  options: Options<Create1Data, ThrowOnError>,
-): RequestResult<Create1Responses, Create1Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create1Responses, Create1Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate1Response.parseAsync(data),
+export const create2 = <ThrowOnError extends boolean = false>(
+  options: Options<Create2Data, ThrowOnError>,
+): RequestResult<Create2Responses, Create2Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create2Responses, Create2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate2Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1582,11 +1982,11 @@ export const list = <ThrowOnError extends boolean = false>(
  *
  * 뒤풀이에 초대된 승인·미탈퇴 회원은 참석 응답과 관계없이 투표 마감 시각부터 증빙 사진을 첨부해 정산을 생성할 수 있다. 마감 전 생성 요청은 409 SETTLEMENT_VOTING_OPEN. 뒤풀이 시작 전에도 가능하며 기존 참석 응답을 유지한다. 본인 제외 승인 회원 대상. recipientUserIds 또는 기존 recipientIds 중 하나 필수. totalAmount/perPersonAmount 독립원문저장·일치검증/분할없음. 생성알림+24h미납리마인드.
  */
-export const create2 = <ThrowOnError extends boolean = false>(
-  options: Options<Create2Data, ThrowOnError>,
-): RequestResult<Create2Responses, Create2Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create2Responses, Create2Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate2Response.parseAsync(data),
+export const create3 = <ThrowOnError extends boolean = false>(
+  options: Options<Create3Data, ThrowOnError>,
+): RequestResult<Create3Responses, Create3Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create3Responses, Create3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate3Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1607,11 +2007,11 @@ export const create2 = <ThrowOnError extends boolean = false>(
  *
  * 신규 정산용 사진 URL은 뒤풀이에 초대된 승인·미탈퇴 회원에게 참석 응답과 관계없이 투표 마감 시각부터 발급한다. 마감 전 신규 정산용 예약은 409 SETTLEMENT_VOTING_OPEN. settlementId를 지정하면 기존 정산의 작성자만 발급받을 수 있다. JPEG/PNG 10MB, SHA-256 체크섬, 5분 PUT URL. 최대 5개 첨부는 정산 저장 시 검증한다.
  */
-export const presign1 = <ThrowOnError extends boolean = false>(
-  options: Options<Presign1Data, ThrowOnError>,
-): RequestResult<Presign1Responses, Presign1Errors, ThrowOnError> =>
-  (options.client ?? client).post<Presign1Responses, Presign1Errors, ThrowOnError>({
-    responseValidator: async (data) => await zPresign1Response.parseAsync(data),
+export const presign2 = <ThrowOnError extends boolean = false>(
+  options: Options<Presign2Data, ThrowOnError>,
+): RequestResult<Presign2Responses, Presign2Errors, ThrowOnError> =>
+  (options.client ?? client).post<Presign2Responses, Presign2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zPresign2Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -1653,11 +2053,11 @@ export const history_ = <ThrowOnError extends boolean = false>(
  *
  * Idempotency-Key가 필수다. 발송 기능이 비활성화된 환경에서는 503을 반환한다. position은 모든 targetRole에서 ALL 또는 개별 직군 8개를 받는 필수 non-null 문자열 enum이다. 숫자 ordinal 및 문자열 외 타입은 허용하지 않는다.
  */
-export const create3 = <ThrowOnError extends boolean = false>(
-  options: Options<Create3Data, ThrowOnError>,
-): RequestResult<Create3Responses, Create3Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create3Responses, Create3Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate3Response.parseAsync(data),
+export const create4 = <ThrowOnError extends boolean = false>(
+  options: Options<Create4Data, ThrowOnError>,
+): RequestResult<Create4Responses, Create4Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create4Responses, Create4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate4Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1766,11 +2166,11 @@ export const findAll = <ThrowOnError extends boolean = false>(
  *
  * 같은 기수의 탈퇴하지 않은 Membership 하나 이상으로 Team을 생성한다.
  */
-export const create4 = <ThrowOnError extends boolean = false>(
-  options: Options<Create4Data, ThrowOnError>,
-): RequestResult<Create4Responses, Create4Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create4Responses, Create4Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate4Response.parseAsync(data),
+export const create5 = <ThrowOnError extends boolean = false>(
+  options: Options<Create5Data, ThrowOnError>,
+): RequestResult<Create5Responses, Create5Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create5Responses, Create5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate5Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -1812,11 +2212,11 @@ export const find2 = <ThrowOnError extends boolean = false>(
  *
  * KST startDate와 endDate를 함께 받는다. 기존 date만 보내면 같은 날짜로 처리한다. 종료 일시는 시작 일시보다 늦어야 한다.
  */
-export const create5 = <ThrowOnError extends boolean = false>(
-  options: Options<Create5Data, ThrowOnError>,
-): RequestResult<Create5Responses, Create5Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create5Responses, Create5Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate5Response.parseAsync(data),
+export const create6 = <ThrowOnError extends boolean = false>(
+  options: Options<Create6Data, ThrowOnError>,
+): RequestResult<Create6Responses, Create6Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create6Responses, Create6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate6Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2002,11 +2402,11 @@ export const list1 = <ThrowOnError extends boolean = false>(
  *
  * Idempotency-Key로 즉시 게시하고 발행 당시 열람자의 공지 앱 푸시 작업을 원자적으로 저장한다. 일반 공지의 PLAYER 대상과 과제 공지에는 같은 기수의 승인된 앱 STAFF도 포함한다. 201은 FCM 수락·단말 표시를 뜻하지 않는다. 푸시 data의 postId로 사용자 상세로 이동하며 일반 알림 목록에는 포함되지 않는다.
  */
-export const create6 = <ThrowOnError extends boolean = false>(
-  options: Options<Create6Data, ThrowOnError>,
-): RequestResult<Create6Responses, Create6Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create6Responses, Create6Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate6Response.parseAsync(data),
+export const create7 = <ThrowOnError extends boolean = false>(
+  options: Options<Create7Data, ThrowOnError>,
+): RequestResult<Create7Responses, Create7Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create7Responses, Create7Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate7Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2027,11 +2427,11 @@ export const create6 = <ThrowOnError extends boolean = false>(
  *
  * 5분 동안 유효한 AWS S3 presigned PUT URL을 발급한다.
  */
-export const presign2 = <ThrowOnError extends boolean = false>(
-  options: Options<Presign2Data, ThrowOnError>,
-): RequestResult<Presign2Responses, Presign2Errors, ThrowOnError> =>
-  (options.client ?? client).post<Presign2Responses, Presign2Errors, ThrowOnError>({
-    responseValidator: async (data) => await zPresign2Response.parseAsync(data),
+export const presign3 = <ThrowOnError extends boolean = false>(
+  options: Options<Presign3Data, ThrowOnError>,
+): RequestResult<Presign3Responses, Presign3Errors, ThrowOnError> =>
+  (options.client ?? client).post<Presign3Responses, Presign3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zPresign3Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2073,11 +2473,11 @@ export const list2 = <ThrowOnError extends boolean = false>(
  *
  * 초대 대상·팀명·역할을 생성 시 확정한다. title/content trim, 미래 deadline < startsAt. 날짜 입력은 offset 포함 ISO8601, display는 KST다.
  */
-export const create7 = <ThrowOnError extends boolean = false>(
-  options: Options<Create7Data, ThrowOnError>,
-): RequestResult<Create7Responses, Create7Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create7Responses, Create7Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate7Response.parseAsync(data),
+export const create8 = <ThrowOnError extends boolean = false>(
+  options: Options<Create8Data, ThrowOnError>,
+): RequestResult<Create8Responses, Create8Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create8Responses, Create8Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate8Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2119,11 +2519,11 @@ export const list3 = <ThrowOnError extends boolean = false>(
  *
  * COM-03·MEM-05. 모임장과 최초 멤버를 함께 등록한다. 현재 기수가 참여 대상이면 종료일은 기수 종료일 이하여야 한다.
  */
-export const create8 = <ThrowOnError extends boolean = false>(
-  options: Options<Create8Data, ThrowOnError>,
-): RequestResult<Create8Responses, Create8Errors, ThrowOnError> =>
-  (options.client ?? client).post<Create8Responses, Create8Errors, ThrowOnError>({
-    responseValidator: async (data) => await zCreate8Response.parseAsync(data),
+export const create9 = <ThrowOnError extends boolean = false>(
+  options: Options<Create9Data, ThrowOnError>,
+): RequestResult<Create9Responses, Create9Errors, ThrowOnError> =>
+  (options.client ?? client).post<Create9Responses, Create9Errors, ThrowOnError>({
+    responseValidator: async (data) => await zCreate9Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2208,11 +2608,11 @@ export const login = <ThrowOnError extends boolean = false>(
  *
  * COM-03·MEM-05. 활동 중이거나 종료된 소모임에서 승인·미탈퇴한 작성자가 본인 댓글을 삭제한다. 같은 권한과 상태에서 이미 삭제한 댓글을 다시 요청해도 204를 반환한다.
  */
-export const delete4 = <ThrowOnError extends boolean = false>(
-  options: Options<Delete4Data, ThrowOnError>,
-): RequestResult<Delete4Responses, Delete4Errors, ThrowOnError> =>
-  (options.client ?? client).delete<Delete4Responses, Delete4Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDelete4Response.parseAsync(data),
+export const delete5 = <ThrowOnError extends boolean = false>(
+  options: Options<Delete5Data, ThrowOnError>,
+): RequestResult<Delete5Responses, Delete5Errors, ThrowOnError> =>
+  (options.client ?? client).delete<Delete5Responses, Delete5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDelete5Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2229,11 +2629,11 @@ export const delete4 = <ThrowOnError extends boolean = false>(
  *
  * COM-03·MEM-05. 활동 중인 소모임에서 승인·미탈퇴한 댓글 작성자가 본문을 수정한다. 최초 작성 시각과 목록 순서는 유지한다.
  */
-export const edit1 = <ThrowOnError extends boolean = false>(
-  options: Options<Edit1Data, ThrowOnError>,
-): RequestResult<Edit1Responses, Edit1Errors, ThrowOnError> =>
-  (options.client ?? client).patch<Edit1Responses, Edit1Errors, ThrowOnError>({
-    responseValidator: async (data) => await zEdit1Response.parseAsync(data),
+export const edit2 = <ThrowOnError extends boolean = false>(
+  options: Options<Edit2Data, ThrowOnError>,
+): RequestResult<Edit2Responses, Edit2Errors, ThrowOnError> =>
+  (options.client ?? client).patch<Edit2Responses, Edit2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zEdit2Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2318,11 +2718,11 @@ export const badge = <ThrowOnError extends boolean = false>(
  *
  * 공지 열람과 아직 시작하지 않은 앱 푸시·실패 재시도를 중단한다. 이미 수락된 푸시는 유지하며 외부 호출과 삭제가 경합하면 삭제 후 수락될 수 있다. 204는 논리 삭제 완료를 뜻하며 S3 버전 정리는 재시도될 수 있다.
  */
-export const delete5 = <ThrowOnError extends boolean = false>(
-  options: Options<Delete5Data, ThrowOnError>,
-): RequestResult<Delete5Responses, Delete5Errors, ThrowOnError> =>
-  (options.client ?? client).delete<Delete5Responses, Delete5Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDelete5Response.parseAsync(data),
+export const delete6 = <ThrowOnError extends boolean = false>(
+  options: Options<Delete6Data, ThrowOnError>,
+): RequestResult<Delete6Responses, Delete6Errors, ThrowOnError> =>
+  (options.client ?? client).delete<Delete6Responses, Delete6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDelete6Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2339,11 +2739,11 @@ export const delete5 = <ThrowOnError extends boolean = false>(
  *
  * 수신자·읽음 수는 현재 열람 가능한 회원 기준이다.
  */
-export const detail2 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail2Data, ThrowOnError>,
-): RequestResult<Detail2Responses, Detail2Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail2Responses, Detail2Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail2Response.parseAsync(data),
+export const detail3 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail3Data, ThrowOnError>,
+): RequestResult<Detail3Responses, Detail3Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail3Responses, Detail3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail3Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2385,11 +2785,11 @@ export const update4 = <ThrowOnError extends boolean = false>(
  *
  * 내용·기수·초대 역할·상태와 대상/응답/참석/불참/미응답 수를 반환한다. 탈퇴 대상은 집계에서 제외한다.
  */
-export const detail3 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail3Data, ThrowOnError>,
-): RequestResult<Detail3Responses, Detail3Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail3Responses, Detail3Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail3Response.parseAsync(data),
+export const detail4 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail4Data, ThrowOnError>,
+): RequestResult<Detail4Responses, Detail4Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail4Responses, Detail4Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail4Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -2471,7 +2871,7 @@ export const find3 = <ThrowOnError extends boolean = false>(
 /**
  * 본인 알림 목록 조회
  *
- * 일반 알림·새 공지 발행·세션 자동 알림의 본인 수신 기록을 생성 시각·ID 역순으로 20건 조회한다. 날짜는 Asia/Seoul 기준이다. POST는 postId로 기존 공지 상세에 이동한다. SESSION_REMINDER는 sessionId와 reminderKind를 포함한다. 신규 전날 안내는 SESSION_SCHEDULE, 신규 출석 요청은 HOME이며 과거 스냅샷 없는 기록은 SESSION_SCHEDULE이다. 신규 GENERAL은 NOTIFICATION_LIST, 신규 POST는 POST_DETAIL이다. 기존 content는 유지한다. 삭제한 공지 알림은 목록에 남고 상세는 404다. 기기·푸시 결과와 무관하게 표시한다. SETTLEMENT는 settlementId/afterpartyId와 navigationTarget=SETTLEMENT를 제공한다. 정산자 탈퇴 시 복사된 이름 문구를 비식별화하고 상세는404다.
+ * 일반 알림·새 공지 발행·세션 자동 알림의 본인 수신 기록을 생성 시각·ID 역순으로 20건 조회한다. 날짜는 Asia/Seoul 기준이다. POST는 postId로 기존 공지 상세에 이동한다. SESSION_REMINDER는 sessionId와 reminderKind를 포함한다. 신규 전날 안내는 SESSION_SCHEDULE, 신규 출석 요청은 HOME이며 과거 스냅샷 없는 기록은 SESSION_SCHEDULE이다. 신규 GENERAL은 NOTIFICATION_LIST, 신규 POST는 POST_DETAIL이다. 기존 content는 유지한다. 삭제한 공지 알림은 목록에 남고 상세는 404다. 기기·푸시 결과와 무관하게 표시한다. SETTLEMENT는 settlementId/afterpartyId와 navigationTarget=SETTLEMENT를 제공한다. 정산자 탈퇴 시 복사된 이름 문구를 비식별화하고 상세는404다. IMPROMPTU_SCHEDULE은 impromptuId와 IMPROMPTU_DETAIL을 포함한다.
  */
 export const find4 = <ThrowOnError extends boolean = false>(
   options?: Options<Find4Data, ThrowOnError>,
@@ -2599,11 +2999,11 @@ export const list4 = <ThrowOnError extends boolean = false>(
  *
  * 현재 열람 권한을 확인해 본문·과제 제출 정보·첨부 이미지를 반환한다. 조회는 읽음 상태를 변경하지 않는다. 이미 발급된 이미지 URL은 탈퇴 후에도 남은 유효 시간 동안 사용할 수 있다.
  */
-export const detail4 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail4Data, ThrowOnError>,
-): RequestResult<Detail4Responses, Detail4Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail4Responses, Detail4Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail4Response.parseAsync(data),
+export const detail5 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail5Data, ThrowOnError>,
+): RequestResult<Detail5Responses, Detail5Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail5Responses, Detail5Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail5Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2612,6 +3012,27 @@ export const detail4 = <ThrowOnError extends boolean = false>(
       },
     ],
     url: '/api/posts/{postId}',
+    ...options,
+  });
+
+/**
+ * 번개 대표 사진 조회 URL 재발급
+ *
+ * 날짜와 관계없이 공개 번개에 최대 5분 유효한 읽기 URL을 발급한다.
+ */
+export const thumbnail = <ThrowOnError extends boolean = false>(
+  options: Options<ThumbnailData, ThrowOnError>,
+): RequestResult<ThumbnailResponses, ThumbnailErrors, ThrowOnError> =>
+  (options.client ?? client).get<ThumbnailResponses, ThumbnailErrors, ThrowOnError>({
+    responseValidator: async (data) => await zThumbnailResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{id}/thumbnail-image',
     ...options,
   });
 
@@ -2681,7 +3102,7 @@ export const find9 = <ThrowOnError extends boolean = false>(
 /**
  * 앱 모임 목록 조회
  *
- * 비멤버를 포함한 승인·미탈퇴 사용자가 조회한다. 첫 출시에는 소모임을 최대 20건 반환한다. 소모임(GATHERING) 필터에도 시작 전·진행 중·종료된 신규 소모임을 모두 포함한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다.
+ * 승인·미탈퇴 사용자가 조회한다. ALL은 소모임과 아직 시작하지 않은 공개 번개를 합쳐 최대 20건 반환한다. ALL은 KST 기준 소모임 활동 시작일·번개 개최일 내림차순이며, 같은 날짜는 소모임 우선, 유형 안에서는 ID 오름차순이다. 변경 전 발급된 ALL 커서는 기존 소모임 목록을 이어 조회한다. 소모임(GATHERING) 필터에도 시작 전·진행 중·종료된 신규 소모임을 모두 포함한다. 모집 중 우선, 각 모집 상태에서 마감 시각·유형·ID 오름차순이다. 상태 필터와 모집 표시는 첫 페이지의 기준 시각을 사용한다. IMPROMPTU는 아직 시작하지 않은 공개 번개를 생성 최신순으로 반환한다. 두 필터에서 시작 시간 미정 번개는 개최일 다음 날 00:00(KST)부터 제외한다.
  */
 export const list6 = <ThrowOnError extends boolean = false>(
   options?: Options<List6Data, ThrowOnError>,
@@ -2704,11 +3125,11 @@ export const list6 = <ThrowOnError extends boolean = false>(
  *
  * 승인·미탈퇴 사용자가 참여자 전원을 조회한다. 모임장 우선, 합류 시각과 사용자 ID 오름차순이다.
  */
-export const participants = <ThrowOnError extends boolean = false>(
-  options: Options<ParticipantsData, ThrowOnError>,
-): RequestResult<ParticipantsResponses, ParticipantsErrors, ThrowOnError> =>
-  (options.client ?? client).get<ParticipantsResponses, ParticipantsErrors, ThrowOnError>({
-    responseValidator: async (data) => await zParticipantsResponse.parseAsync(data),
+export const participants1 = <ThrowOnError extends boolean = false>(
+  options: Options<Participants1Data, ThrowOnError>,
+): RequestResult<Participants1Responses, Participants1Errors, ThrowOnError> =>
+  (options.client ?? client).get<Participants1Responses, Participants1Errors, ThrowOnError>({
+    responseValidator: async (data) => await zParticipants1Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2907,11 +3328,11 @@ export const list7 = <ThrowOnError extends boolean = false>(
  *
  * 상태·본인 응답 포함. 응답 전 attendingCount=null, 참석/불참 응답 후 실제 참석 수 공개. 참석자 명단은 별도 /attendees 커서 API로 조회한다.
  */
-export const detail5 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail5Data, ThrowOnError>,
-): RequestResult<Detail5Responses, Detail5Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail5Responses, Detail5Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail5Response.parseAsync(data),
+export const detail6 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail6Data, ThrowOnError>,
+): RequestResult<Detail6Responses, Detail6Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail6Responses, Detail6Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail6Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2970,11 +3391,11 @@ export const recipients = <ThrowOnError extends boolean = false>(
  *
  * creator전용 원래금액/계좌/대상/사진/revision. 유효대상만ID반환,사진이만료삭제됐으면새로고침후현재사진목록으로PUT.
  */
-export const edit2 = <ThrowOnError extends boolean = false>(
-  options: Options<Edit2Data, ThrowOnError>,
-): RequestResult<Edit2Responses, Edit2Errors, ThrowOnError> =>
-  (options.client ?? client).get<Edit2Responses, Edit2Errors, ThrowOnError>({
-    responseValidator: async (data) => await zEdit2Response.parseAsync(data),
+export const edit3 = <ThrowOnError extends boolean = false>(
+  options: Options<Edit3Data, ThrowOnError>,
+): RequestResult<Edit3Responses, Edit3Errors, ThrowOnError> =>
+  (options.client ?? client).get<Edit3Responses, Edit3Errors, ThrowOnError>({
+    responseValidator: async (data) => await zEdit3Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -2991,11 +3412,11 @@ export const edit2 = <ThrowOnError extends boolean = false>(
  *
  * 신규 정산 후보는 뒤풀이에 초대된 승인·미탈퇴 회원이 참석 응답과 관계없이 투표 마감 시각부터 조회할 수 있다. 마감 전 신규 후보 조회는 409 SETTLEMENT_VOTING_OPEN. 본인을 제외한 전체 승인 회원 후보를 userId 오름차순으로 반환한다. generationIds에는 탈퇴하지 않은 전체 소속 기수 ID를 담는다. 기존 cursor를 보내면 레거시 초대 대상 페이지 조회를 이어간다. 기존 정산자는 settlementId로 관리 권한을 사용한다.
  */
-export const participants1 = <ThrowOnError extends boolean = false>(
-  options: Options<Participants1Data, ThrowOnError>,
-): RequestResult<Participants1Responses, Participants1Errors, ThrowOnError> =>
-  (options.client ?? client).get<Participants1Responses, Participants1Errors, ThrowOnError>({
-    responseValidator: async (data) => await zParticipants1Response.parseAsync(data),
+export const participants2 = <ThrowOnError extends boolean = false>(
+  options: Options<Participants2Data, ThrowOnError>,
+): RequestResult<Participants2Responses, Participants2Errors, ThrowOnError> =>
+  (options.client ?? client).get<Participants2Responses, Participants2Errors, ThrowOnError>({
+    responseValidator: async (data) => await zParticipants2Response.parseAsync(data),
     security: [
       {
         key: 'userBearerAuth',
@@ -3111,15 +3532,57 @@ export const findCandidates = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * 관리 가능한 전체 기수 목록 조회
+ * 어드민 번개 목록 조회
  *
- * STAFF는 별도 기수 소속 제한 없이 과거·현재·미래 전체 기수를 조회한다. 기수 번호·ID 내림차순이며 생성일 및 활동 여부로 제한하지 않는다. 페이지네이션 없이 반환하고, 등록된 기수가 없으면 빈 배열을 반환한다. 클라이언트는 첫 항목을 기본 기수로 선택할 수 있다.
+ * 전 기수 번개를 진행 중·지난 번개·숨김 탭으로 조회한다. 시작 시각부터 지난 번개이며 시각 미정이면 한국 시간 기준 다음 날 00:00부터 지난 번개다. 날짜·시각·ID 내림차순이며 같은 날짜의 시각 미정 번개는 뒤에 표시한다.
  */
 export const list8 = <ThrowOnError extends boolean = false>(
   options?: Options<List8Data, ThrowOnError>,
 ): RequestResult<List8Responses, List8Errors, ThrowOnError> =>
   (options?.client ?? client).get<List8Responses, List8Errors, ThrowOnError>({
     responseValidator: async (data) => await zList8Response.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/impromptus',
+    ...options,
+  });
+
+/**
+ * 어드민 번개 상세 조회
+ *
+ * 기수 선택 없이 번개와 현재 참여자 명단을 조회한다. 앱에서 숨긴 번개도 조회할 수 있다.
+ */
+export const detail7 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail7Data, ThrowOnError>,
+): RequestResult<Detail7Responses, Detail7Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail7Responses, Detail7Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail7Response.parseAsync(data),
+    security: [
+      {
+        key: 'staffBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/admin/impromptus/{impromptuId}',
+    ...options,
+  });
+
+/**
+ * 관리 가능한 전체 기수 목록 조회
+ *
+ * STAFF는 별도 기수 소속 제한 없이 과거·현재·미래 전체 기수를 조회한다. 기수 번호·ID 내림차순이며 생성일 및 활동 여부로 제한하지 않는다. 페이지네이션 없이 반환하고, 등록된 기수가 없으면 빈 배열을 반환한다. 클라이언트는 첫 항목을 기본 기수로 선택할 수 있다.
+ */
+export const list9 = <ThrowOnError extends boolean = false>(
+  options?: Options<List9Data, ThrowOnError>,
+): RequestResult<List9Responses, List9Errors, ThrowOnError> =>
+  (options?.client ?? client).get<List9Responses, List9Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList9Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3136,11 +3599,11 @@ export const list8 = <ThrowOnError extends boolean = false>(
  *
  * 선택한 기수의 활동 기간과 한국 날짜 기준 현재 활동 여부를 반환한다.
  */
-export const detail6 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail6Data, ThrowOnError>,
-): RequestResult<Detail6Responses, Detail6Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail6Responses, Detail6Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail6Response.parseAsync(data),
+export const detail8 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail8Data, ThrowOnError>,
+): RequestResult<Detail8Responses, Detail8Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail8Responses, Detail8Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail8Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3178,11 +3641,11 @@ export const candidates = <ThrowOnError extends boolean = false>(
  *
  * 모든 Staff가 기수·세션의 전체 사진과 제출 당시 팀원·최신 종류별 보고를 조회한다. 사진은 제출 시각·ID 내림차순, 팀원은 membershipId 오름차순이다. 사진이 없으면 items는 빈 배열이며 6개월이 지난 사진의 readUrl은 null이다.
  */
-export const list9 = <ThrowOnError extends boolean = false>(
-  options: Options<List9Data, ThrowOnError>,
-): RequestResult<List9Responses, List9Errors, ThrowOnError> =>
-  (options.client ?? client).get<List9Responses, List9Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList9Response.parseAsync(data),
+export const list10 = <ThrowOnError extends boolean = false>(
+  options: Options<List10Data, ThrowOnError>,
+): RequestResult<List10Responses, List10Errors, ThrowOnError> =>
+  (options.client ?? client).get<List10Responses, List10Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList10Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3199,11 +3662,11 @@ export const list9 = <ThrowOnError extends boolean = false>(
  *
  * 새 운영진 정정의 selectedStatuses는 최종 저장 선택, effectiveStatus는 점수 적용 상태, correctedAt은 운영진 정정 기록 시각이다. attendanceRegistered는 출결 행 존재 여부이며, status는 기존 형식과 호환된다. scoreDelta는 마감 전 예상 감점, 마감 후 확정 감점이다.
  */
-export const list10 = <ThrowOnError extends boolean = false>(
-  options: Options<List10Data, ThrowOnError>,
-): RequestResult<List10Responses, List10Errors, ThrowOnError> =>
-  (options.client ?? client).get<List10Responses, List10Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList10Response.parseAsync(data),
+export const list11 = <ThrowOnError extends boolean = false>(
+  options: Options<List11Data, ThrowOnError>,
+): RequestResult<List11Responses, List11Errors, ThrowOnError> =>
+  (options.client ?? client).get<List11Responses, List11Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList11Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3220,11 +3683,11 @@ export const list10 = <ThrowOnError extends boolean = false>(
  *
  * 지정 기수의 AVAILABLE 명단만 원래 등록 시각 내림차순으로 20건씩 조회한다. MATCHED·CANCELLED와 개인정보 비식별화 행은 반환하지 않는다. 기존 명단의 직군·역할은 null일 수 있다.
  */
-export const list11 = <ThrowOnError extends boolean = false>(
-  options: Options<List11Data, ThrowOnError>,
-): RequestResult<List11Responses, List11Errors, ThrowOnError> =>
-  (options.client ?? client).get<List11Responses, List11Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList11Response.parseAsync(data),
+export const list12 = <ThrowOnError extends boolean = false>(
+  options: Options<List12Data, ThrowOnError>,
+): RequestResult<List12Responses, List12Errors, ThrowOnError> =>
+  (options.client ?? client).get<List12Responses, List12Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList12Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3262,11 +3725,11 @@ export const recipients1 = <ThrowOnError extends boolean = false>(
  *
  * 한 기수 소속의 현재 확정 총점과 마감 세션별 지각·조퇴·결석 감점을 사건 단위로 조회한다.
  */
-export const detail7 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail7Data, ThrowOnError>,
-): RequestResult<Detail7Responses, Detail7Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail7Responses, Detail7Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail7Response.parseAsync(data),
+export const detail9 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail9Data, ThrowOnError>,
+): RequestResult<Detail9Responses, Detail9Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail9Responses, Detail9Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail9Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3283,11 +3746,11 @@ export const detail7 = <ThrowOnError extends boolean = false>(
  *
  * 승인되고 탈퇴하지 않은 회원. 이름은 완전 일치, 필터는 AND. 가입 시각·회원 ID 역순, 20개 커서 페이지. 출석 점수는 해당 기수 PLAYER 이력이 없으면 null.
  */
-export const list12 = <ThrowOnError extends boolean = false>(
-  options: Options<List12Data, ThrowOnError>,
-): RequestResult<List12Responses, List12Errors, ThrowOnError> =>
-  (options.client ?? client).get<List12Responses, List12Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList12Response.parseAsync(data),
+export const list13 = <ThrowOnError extends boolean = false>(
+  options: Options<List13Data, ThrowOnError>,
+): RequestResult<List13Responses, List13Errors, ThrowOnError> =>
+  (options.client ?? client).get<List13Responses, List13Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList13Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3325,11 +3788,11 @@ export const teamOptions = <ThrowOnError extends boolean = false>(
  *
  * 승인된 비탈퇴 회원 전체 또는 일치 Position을 페이지 없이 조회한다. 현재 저장된 마감 감점만 반영한다.
  */
-export const list13 = <ThrowOnError extends boolean = false>(
-  options: Options<List13Data, ThrowOnError>,
-): RequestResult<List13Responses, List13Errors, ThrowOnError> =>
-  (options.client ?? client).get<List13Responses, List13Errors, ThrowOnError>({
-    responseValidator: async (data) => await zList13Response.parseAsync(data),
+export const list14 = <ThrowOnError extends boolean = false>(
+  options: Options<List14Data, ThrowOnError>,
+): RequestResult<List14Responses, List14Errors, ThrowOnError> =>
+  (options.client ?? client).get<List14Responses, List14Errors, ThrowOnError>({
+    responseValidator: async (data) => await zList14Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3409,11 +3872,11 @@ export const read3 = <ThrowOnError extends boolean = false>(
  *
  * 모든 백오피스 Staff가 선택 기수와 관계없이 이번 주 또는 종료된 모임의 마지막 활동 주까지 조회한다.
  */
-export const detail8 = <ThrowOnError extends boolean = false>(
-  options: Options<Detail8Data, ThrowOnError>,
-): RequestResult<Detail8Responses, Detail8Errors, ThrowOnError> =>
-  (options.client ?? client).get<Detail8Responses, Detail8Errors, ThrowOnError>({
-    responseValidator: async (data) => await zDetail8Response.parseAsync(data),
+export const detail10 = <ThrowOnError extends boolean = false>(
+  options: Options<Detail10Data, ThrowOnError>,
+): RequestResult<Detail10Responses, Detail10Errors, ThrowOnError> =>
+  (options.client ?? client).get<Detail10Responses, Detail10Errors, ThrowOnError>({
+    responseValidator: async (data) => await zDetail10Response.parseAsync(data),
     security: [
       {
         key: 'staffBearerAuth',
@@ -3485,6 +3948,31 @@ export const recipients2 = <ThrowOnError extends boolean = false>(
       },
     ],
     url: '/api/admin/afterparties/{afterpartyId}/recipients',
+    ...options,
+  });
+
+/**
+ * 내 번개 참여 취소
+ *
+ * COM-04·MEM-05. 방장이 아닌 현재 참여자가 모집 마감 및 시작 전에 자신의 참여를 취소한다. 취소 시 해당 번개에 작성한 본인의 기록을 삭제한다.
+ */
+export const cancelParticipation = <ThrowOnError extends boolean = false>(
+  options: Options<CancelParticipationData, ThrowOnError>,
+): RequestResult<CancelParticipationResponses, CancelParticipationErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    CancelParticipationResponses,
+    CancelParticipationErrors,
+    ThrowOnError
+  >({
+    responseValidator: async (data) => await zCancelParticipationResponse.parseAsync(data),
+    security: [
+      {
+        key: 'userBearerAuth',
+        scheme: 'bearer',
+        type: 'http',
+      },
+    ],
+    url: '/api/impromptus/{impromptuId}/participants/me',
     ...options,
   });
 

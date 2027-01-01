@@ -1,12 +1,12 @@
 /** Suspense 조회와 저장 성공 이후 캐시 갱신을 연결한다. */
 import {
-  create6Mutation,
-  delete5Mutation,
-  detail2Options,
-  detail2QueryKey,
+  create7Mutation,
+  delete6Mutation,
+  detail3Options,
+  detail3QueryKey,
   list1InfiniteOptions,
   list1InfiniteQueryKey,
-  presign2Mutation,
+  presign3Mutation,
   recipients1InfiniteOptions,
   recipients1InfiniteQueryKey,
   update4Mutation,
@@ -60,7 +60,7 @@ export function useAdminNoticeListQuery(generationId: number, category: NoticeLi
 
 /** 상세 공지는 생성 SDK의 응답을 가공하지 않고 사용한다. */
 export function useAdminNoticeQuery(generationId: number, noticeId: string) {
-  return useSuspenseQuery(detail2Options({ path: { generationId, postId: Number(noticeId) } }));
+  return useSuspenseQuery(detail3Options({ path: { generationId, postId: Number(noticeId) } }));
 }
 
 export function adminNoticeRecipientsQueryOptions(generationId: number, noticeId: string) {
@@ -103,7 +103,7 @@ function invalidateGeneratedNoticeQueries(
 
   if (postId !== undefined) {
     const path = { generationId, postId };
-    void client.invalidateQueries({ queryKey: detail2QueryKey({ path }) });
+    void client.invalidateQueries({ queryKey: detail3QueryKey({ path }) });
     void client.invalidateQueries({ queryKey: recipients1InfiniteQueryKey({ path }) });
   }
 }
@@ -113,7 +113,7 @@ export function useAdminNoticeMutations(generationId: number) {
   const client = useQueryClient();
 
   const create = useMutation({
-    ...create6Mutation(),
+    ...create7Mutation(),
     retry: false,
     onSuccess: (_, { path }) => invalidateGeneratedNoticeQueries(client, path.generationId),
   });
@@ -124,12 +124,12 @@ export function useAdminNoticeMutations(generationId: number) {
       invalidateGeneratedNoticeQueries(client, path.generationId, path.postId),
   });
   const remove = useMutation({
-    ...delete5Mutation(),
+    ...delete6Mutation(),
     retry: false,
     onSuccess: (_, { path }) =>
       invalidateGeneratedNoticeQueries(client, path.generationId, path.postId),
   });
-  const presign = useMutation({ ...presign2Mutation(), retry: false });
+  const presign = useMutation({ ...presign3Mutation(), retry: false });
 
   return { create, update, remove, presign, generationId };
 }

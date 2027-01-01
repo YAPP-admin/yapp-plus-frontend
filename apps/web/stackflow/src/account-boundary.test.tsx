@@ -605,6 +605,7 @@ it('다음 페이지 최종 401도 목록을 유지하지 않고 로그인으로
               afterpartyId: null,
               title: null,
               settlementKind: null,
+              impromptuId: null,
             },
           ],
           nextCursor: 'next',

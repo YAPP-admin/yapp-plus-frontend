@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Portal, SidePanel, Text, VStack } from '@seed-design/react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  detail8Options,
+  detail10Options,
   type AdminGatheringCertificationRepresentativePostResponse,
 } from '@yapp-plus/api/generated';
 import { ActionButton } from '@yapp-plus/ui';
@@ -25,7 +25,7 @@ export function CertificationPanel({
   onClose: () => void;
 }) {
   const { data, error, isFetching, refetch } = useQuery(
-    detail8Options({ path: { gatheringId, weekNumber: String(week) } }),
+    detail10Options({ path: { gatheringId, weekNumber: String(week) } }),
   );
   const post = data?.representativePost;
   const author = post ? ` · ${formatMemberName(post.authorName)}` : '';

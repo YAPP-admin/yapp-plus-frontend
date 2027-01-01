@@ -1,5 +1,5 @@
 import {
-  participantsQueryKey,
+  participants1QueryKey,
   find8QueryKey,
   find7QueryKey,
   read1QueryKey,
@@ -2851,7 +2851,7 @@ it('기존 명단의 일시적인 조회 실패는 유지하고 삭제가 확인
   const { queryClient } = renderStack({ native: true, reducedMotion: true });
   await screen.findByText('모임장');
   const refresh = () =>
-    queryClient.refetchQueries({ queryKey: participantsQueryKey({ path: { gatheringId: '7' } }) });
+    queryClient.refetchQueries({ queryKey: participants1QueryKey({ path: { gatheringId: '7' } }) });
   status = 503;
   await act(refresh);
   expect(screen.getByText('모임장')).toBeVisible();

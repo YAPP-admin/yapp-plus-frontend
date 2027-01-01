@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { list11InfiniteOptions } from '@yapp-plus/api/generated';
+import { list12InfiniteOptions } from '@yapp-plus/api/generated';
 
 type UseMemberImportRosterQueryOptions = {
   generationId: number;
@@ -13,7 +13,7 @@ export function useMemberImportRosterQuery({
   enabled,
 }: UseMemberImportRosterQueryOptions) {
   const query = useInfiniteQuery({
-    ...list11InfiniteOptions({ path: { generationId } }),
+    ...list12InfiniteOptions({ path: { generationId } }),
     enabled,
     initialPageParam: { path: { generationId } },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,

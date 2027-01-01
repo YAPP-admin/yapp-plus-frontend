@@ -164,7 +164,7 @@ export function createMemberNoticeHandlers(
 
       return HttpResponse.json(response);
     }),
-    pick.detail4(({ params }) => {
+    pick.detail5(({ params }) => {
       if (noticeState === 'detail-error' || noticeState === 'detail-unavailable') {
         return HttpResponse.json(
           {

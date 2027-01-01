@@ -1,6 +1,6 @@
 import {
-  detail4,
-  detail4Options,
+  detail5,
+  detail5Options,
   find6,
   find9,
   find6Options,
@@ -104,7 +104,7 @@ it('공지 상세 GET도 401 갱신 후 새 토큰으로 한 번 재시도한다
   });
 
   await expect(
-    detail4({
+    detail5({
       ...nativeAuthClientOptions(session),
       path: { postId: 2 },
       signal: controller.signal,
@@ -249,7 +249,7 @@ it('캐시가 있는 조회에서 브리지 갱신 결과가 없으면 전역에
   vi.mocked(refreshNativeSession).mockResolvedValue(undefined);
   const request = vi.fn<() => Response>(() => HttpResponse.json({ status: 401 }, { status: 401 }));
   server.use(http.get(`${apiBaseUrl}/api/posts/2`, request));
-  const options = detail4Options({
+  const options = detail5Options({
     ...nativeAuthClientOptions(session, client),
     path: { postId: 2 },
   });
@@ -324,9 +324,9 @@ const sessionQueries = [
   {
     name: '공지 상세',
     options: (config: Parameters<typeof find6Options>[0]) =>
-      detail4Options({ ...config, path: { postId: 2 } }),
+      detail5Options({ ...config, path: { postId: 2 } }),
     fetch: (client: QueryClient, auth: AuthSession) =>
-      client.fetchQuery(detail4Options({ ...nativeAuthClientOptions(auth), path: { postId: 2 } })),
+      client.fetchQuery(detail5Options({ ...nativeAuthClientOptions(auth), path: { postId: 2 } })),
   },
 ];
 
@@ -432,14 +432,14 @@ it('병렬 성공 응답이 끼어도 갱신은 한 번이고 최종 401은 로�
       }
 
       if (++calls === 2) {
-        await detail4({ ...options, path: { postId: 3 }, throwOnError: true });
+        await detail5({ ...options, path: { postId: 3 }, throwOnError: true });
       }
 
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );
   await expect(
-    client.fetchQuery(detail4Options({ ...options, path: { postId: 2 } })),
+    client.fetchQuery(detail5Options({ ...options, path: { postId: 2 } })),
   ).rejects.toMatchObject({ status: 401 });
   expect(calls).toBe(2);
   expect(refreshNativeSession).toHaveBeenCalledTimes(1);

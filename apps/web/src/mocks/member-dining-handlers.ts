@@ -67,7 +67,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
     ),
 
     // 현재 기수 전체를 단일 응답으로 받는 변경 예정 계약을 개발 환경에서 제공합니다.
-    factory.pick.participants1(({ params }) =>
+    factory.pick.participants2(({ params }) =>
       HttpResponse.json({
         afterpartyId: Number(params.afterpartyId),
         settlementId: null,
@@ -134,7 +134,7 @@ export function createMemberDiningHandlers(baseUrl: string) {
         })),
       });
     }),
-    factory.pick.detail5(({ params }) => {
+    factory.pick.detail6(({ params }) => {
       const dining = dinings.find((item) => String(item.afterpartyId) === params.afterpartyId);
 
       return dining ? HttpResponse.json(dining) : new HttpResponse(null, { status: 404 });

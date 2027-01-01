@@ -1,8 +1,8 @@
 import { ApiError } from '@yapp-plus/api';
 import {
-  create7Mutation,
-  detail3Options,
-  detail3QueryKey,
+  create8Mutation,
+  detail4Options,
+  detail4QueryKey,
   groupsOptions,
   list2InfiniteOptions,
   list2InfiniteQueryKey,
@@ -45,7 +45,7 @@ export function diningListQueryOptions(generationId: number, period: DiningPerio
 
 export function diningDetailQueryOptions(afterpartyId: number) {
   return {
-    ...detail3Options({ path: { afterpartyId } }),
+    ...detail4Options({ path: { afterpartyId } }),
     retry: false,
     staleTime,
   };
@@ -110,7 +110,7 @@ export function useDiningDetailQueries(afterpartyId: number, response: DiningRes
 
 export function useDiningCreateMutation() {
   const queryClient = useQueryClient();
-  const mutation = useMutation({ ...create7Mutation(), retry: false });
+  const mutation = useMutation({ ...create8Mutation(), retry: false });
 
   return {
     ...mutation,
@@ -137,7 +137,7 @@ export function useDiningUpdateMutation() {
     invalidateAfterparty: (afterpartyId: number, generationId: number) =>
       Promise.all([
         queryClient.invalidateQueries({
-          queryKey: detail3QueryKey({ path: { afterpartyId } }),
+          queryKey: detail4QueryKey({ path: { afterpartyId } }),
         }),
         queryClient.invalidateQueries({
           queryKey: list2InfiniteQueryKey({ path: { generationId } }),

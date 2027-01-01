@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import { useActivity, useActivityParams, useFlow, useStepFlow } from '@stackflow/react';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
-import { participantsOptions, type GatheringParticipantsResponse } from '@yapp-plus/api/generated';
+import { participants1Options, type GatheringParticipantsResponse } from '@yapp-plus/api/generated';
 import { Text } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
 import {
@@ -127,7 +127,7 @@ function StudyContent({ gatheringId, onBack }: StudyProps) {
   const steps = useStepFlow('StudyDetail');
   const selected = activity.steps.at(-1)?.params.tab ?? tab;
   const client = useQueryClient();
-  const options = participantsOptions({ ...apiOptions, path: { gatheringId } });
+  const options = participants1Options({ ...apiOptions, path: { gatheringId } });
   const query = useSuspenseQuery({ ...options, select: toStudyDetail });
   useThrowQueryError(query);
 

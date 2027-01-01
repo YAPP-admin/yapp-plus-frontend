@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import {
-  create,
+  create1,
   zErrorResponse,
   zGatheringPostEditRequest,
   type GatheringActivityResponse,
@@ -240,7 +240,7 @@ function ComposeForm({
       }
 
       try {
-        const result = await create({
+        const result = await create1({
           ...apiOptions,
           path: { gatheringId },
           body: body.data,

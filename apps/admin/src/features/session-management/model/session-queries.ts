@@ -10,12 +10,12 @@ import { ApiError } from '@yapp-plus/api';
 import {
   get,
   find2Options,
-  list10InfiniteOptions,
-  list9,
-  list13Options,
+  list11InfiniteOptions,
+  list10,
+  list14Options,
   badge,
   decide,
-  detail7Options,
+  detail9Options,
   override,
   reissue,
   start,
@@ -105,7 +105,7 @@ export const sessionsQueryOptions = (generationId: number) => {
 };
 
 export const memberScoresQueryOptions = (generationId: number) => {
-  const options = list13Options({ path: { generationId } });
+  const options = list14Options({ path: { generationId } });
 
   return queryOptions({
     ...options,
@@ -149,7 +149,7 @@ export function toMemberScoreDetailViewModel(
 }
 
 export const memberScoreDetailQueryOptions = (generationId: number, membershipId: string) => {
-  const options = detail7Options({
+  const options = detail9Options({
     path: { generationId, membershipId: toNumberId(membershipId, '회원 ID') },
   });
 
@@ -444,7 +444,7 @@ function toMemberViewModel(
 
 export const sessionAttendanceQueryOptions = (generationId: number, sessionId: string) => {
   const path = { generationId, sessionId: Number(sessionId) };
-  const generated = list10InfiniteOptions({ path, query: { size: '50' } });
+  const generated = list11InfiniteOptions({ path, query: { size: '50' } });
 
   return {
     ...generated,
@@ -777,7 +777,7 @@ export const teamReviewsApiQueryOptions = (generationId: number, sessionId: stri
     queryKey: ['admin', 'generations', String(generationId), 'sessions', sessionId, 'team-reviews'],
     retry: false,
     queryFn: async ({ signal }) => {
-      const response = await list9({
+      const response = await list10({
         path: { generationId, sessionId: Number(sessionId) },
         signal,
         throwOnError: true,

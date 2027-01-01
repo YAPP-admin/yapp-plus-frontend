@@ -3,7 +3,7 @@ import { getStaticNotice, staticContentEnabled } from '@/features/static-content
 
 /** 생성 상세 API 응답을 화면이 안전하게 소비하는 공지 상세 모델로 검증·변환한다. */
 import {
-  detail4Options,
+  detail5Options,
   zUserPostDetailResponse,
   zUserPostImageResponse,
 } from '@yapp-plus/api/generated';
@@ -40,9 +40,9 @@ export const noticeDetailSchema = zUserPostDetailResponse.extend({
 /** 인증 옵션과 검증기를 생성 detail query에 결합한다. */
 export function memberNoticeDetailQueryOptions(
   postId: number,
-  options?: Omit<Parameters<typeof detail4Options>[0], 'path'>,
+  options?: Omit<Parameters<typeof detail5Options>[0], 'path'>,
 ) {
-  const generated = detail4Options({
+  const generated = detail5Options({
     ...options,
     path: { postId },
     responseTransformer: (data: unknown) => noticeDetailSchema.parseAsync(data),

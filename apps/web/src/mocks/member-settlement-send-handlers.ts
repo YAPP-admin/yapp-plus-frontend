@@ -39,7 +39,7 @@ export function createMemberSettlementSendHandlers(baseUrl: string) {
 
       return HttpResponse.json({ items: entries, nextCursor: null });
     }),
-    factory.pick.detail(({ params }) => {
+    factory.pick.detail1(({ params }) => {
       if (Number(params.afterpartyId) !== 1) {
         return undefined;
       }

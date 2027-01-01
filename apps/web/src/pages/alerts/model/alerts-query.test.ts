@@ -21,6 +21,7 @@ const item = {
   afterpartyId: null,
   title: null,
   settlementKind: null,
+  impromptuId: null,
 } as const;
 const page = (id = 1, nextCursor: string | null = null): UserNotificationListResponse => ({
   items: [{ ...item, id }],

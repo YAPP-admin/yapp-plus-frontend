@@ -2,10 +2,10 @@
 import { expect, it } from 'vitest';
 import {
   zAdminGenerationListResponse,
-  zDetail1Response,
   zDetail2Response,
-  zList10Response,
-  zPresign2Response,
+  zDetail3Response,
+  zList11Response,
+  zPresign3Response,
   zSubmit1Response,
 } from '@yapp-plus/api/generated';
 import { apiBaseUrl } from './server';
@@ -13,10 +13,10 @@ import { apiBaseUrl } from './server';
 it.each([
   ['POST', '/api/attendance-reports', zSubmit1Response],
   ['GET', '/api/admin/generations', zAdminGenerationListResponse],
-  ['POST', '/api/admin/generations/1/post-images/presign', zPresign2Response],
-  ['GET', '/api/admin/generations/1/sessions/1/attendance', zList10Response],
-  ['GET', '/api/admin/generations/1/posts/1', zDetail2Response],
-  ['GET', '/api/admin/generations/1/members/1', zDetail1Response],
+  ['POST', '/api/admin/generations/1/post-images/presign', zPresign3Response],
+  ['GET', '/api/admin/generations/1/sessions/1/attendance', zList11Response],
+  ['GET', '/api/admin/generations/1/posts/1', zDetail3Response],
+  ['GET', '/api/admin/generations/1/members/1', zDetail2Response],
 ])('기존 %s %s 모킹을 같은 응답 계약으로 유지한다', async (method, path, schema) => {
   const response = await fetch(`${apiBaseUrl}${path}`, { method });
   expect(response.status).toBe(200);
