@@ -39,10 +39,10 @@ const week = {
 const onComplete = vi.fn<() => void>();
 
 function SheetFlow({
-  onOpenChange = vi.fn<(open: boolean) => void>(),
+  onOpenChange,
   initialStep = 'type',
 }: {
-  onOpenChange?: (open: boolean) => void;
+  onOpenChange: (open: boolean) => void;
   initialStep?: AttendanceReportStep;
 }) {
   const [step, setStep] = useState<AttendanceReportStep>(initialStep);
@@ -71,7 +71,10 @@ function setup({
   const view = render(
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
-        <SheetFlow onOpenChange={onOpenChange} initialStep={initialStep} />
+        <SheetFlow
+          onOpenChange={onOpenChange ?? vi.fn<(open: boolean) => void>()}
+          initialStep={initialStep}
+        />
       </NativeAuthSessionProvider>
     </QueryClientProvider>,
   );

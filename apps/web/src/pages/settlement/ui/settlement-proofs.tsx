@@ -29,12 +29,14 @@ import {
 } from '../model/settlement-proofs';
 import * as styles from './settlement-proofs.css';
 
+const EMPTY_SAVED_PROOFS: SettlementSubmission['savedProofs'] = [];
+
 /** 파일 목록은 상위 폼이 소유합니다. 유효한 파일은 추가하고 거절된 파일의 사유를 안내합니다. */
 export function SettlementProofs({
   value,
   onChange,
   photo,
-  savedProofs = [],
+  savedProofs = EMPTY_SAVED_PROOFS,
   onSavedProofsChange,
 }: {
   savedProofs?: SettlementSubmission['savedProofs'];

@@ -6,7 +6,7 @@ import { IconCalendarFill } from '@karrotmarket/react-monochrome-icon';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { ActionButton, Badge, Text } from '@yapp-plus/ui';
 import { PullToRefresh, HStack, Tabs } from '@seed-design/react';
-import { useContext, useState, type ReactNode } from 'react';
+import { use, useState, type ReactNode } from 'react';
 import type { CommunityTab } from '@/app/navigation/tab';
 import { getDiningDeadline } from '../model/dining-model';
 import {
@@ -63,7 +63,7 @@ export function DiningListPage({
   /** 개발 검수 본문이 없으면 기존 준비 안내를 표시합니다. */
   moimContent?: ReactNode;
 }) {
-  const screenActive = useContext(ScreenActiveContext);
+  const screenActive = use(ScreenActiveContext);
 
   return (
     <Tabs.Root

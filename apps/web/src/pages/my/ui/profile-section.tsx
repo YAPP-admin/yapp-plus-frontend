@@ -15,6 +15,14 @@ import { activeChip, name, subDivider, subText } from './my-page.css';
 
 // Compiler가 추가한 Hook은 React가 컴포넌트를 렌더링할 때만 실행합니다.
 const renderProfileError = (props: FallbackProps) => <ProfileError {...props} />;
+const EMPTY_PROFILE: ReturnType<typeof toProfileDisplay> = {
+  name: '—',
+  membershipStatus: '—',
+  generation: '—',
+  teamName: null,
+  position: '—',
+  profileImageSrc: '/images/my/user-profile.svg',
+};
 
 /** 인증된 조회와 개발 MSW 조회만 프로필 요청을 허용합니다. */
 export function ProfileSection({ canQuery }: { canQuery: boolean }) {
@@ -50,14 +58,7 @@ function ProfileError({ resetErrorBoundary }: FallbackProps) {
 }
 
 function ProfileSummary({
-  profile = {
-    name: '—',
-    membershipStatus: '—',
-    generation: '—',
-    teamName: null,
-    position: '—',
-    profileImageSrc: '/images/my/user-profile.svg',
-  },
+  profile = EMPTY_PROFILE,
   notice,
 }: {
   profile?: ReturnType<typeof toProfileDisplay>;

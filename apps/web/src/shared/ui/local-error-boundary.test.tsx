@@ -22,7 +22,7 @@ describe('LocalErrorBoundary', () => {
     const user = userEvent.setup();
     const onReset = vi.fn<() => void>();
     function Subject() {
-      const [error, setError] = useState<Error | null>(new Error('조회 실패'));
+      const [error, setError] = useState<Error | null>(() => new Error('조회 실패'));
 
       return (
         <>

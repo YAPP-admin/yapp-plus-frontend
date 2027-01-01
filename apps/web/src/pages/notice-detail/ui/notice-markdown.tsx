@@ -4,7 +4,7 @@ import {
   Children,
   createContext,
   isValidElement,
-  useContext,
+  use,
   useState,
   type ComponentProps,
   type ReactNode,
@@ -47,26 +47,32 @@ export function NoticeMarkdown({
   viewer,
   idPrefix = 'notice-body:',
 }: NoticeMarkdownProps) {
+  const contextValue = { viewer, idPrefix };
+
   return (
     <div className={content}>
-      <ImageContext.Provider value={{ viewer, idPrefix }}>
+      <ImageContext value={contextValue}>
         <ReactMarkdown skipHtml components={markdownComponents}>
           {markdown}
         </ReactMarkdown>
-      </ImageContext.Provider>
+      </ImageContext>
     </div>
   );
 }
 
 function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & ExtraProps) {
-  const context = useContext(ImageContext);
+  const context = use(ImageContext);
   const hasImage = node?.children.some(
     (child) => child.type === 'element' && child.tagName === 'img',
   );
+  const linkedContext =
+    hasImage && context.viewer
+      ? { ...context, href: isSafeHttpUrl(href) ? href : undefined }
+      : context;
 
   if (hasImage && context.viewer) {
     return (
-      <ImageContext.Provider value={{ ...context, href: isSafeHttpUrl(href) ? href : undefined }}>
+      <ImageContext value={linkedContext}>
         {Children.map(children, (child: ReactNode) => {
           if (isValidElement(child) && child.type === NoticeMarkdownImage) {
             return child;
@@ -82,7 +88,7 @@ function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & Extr
 
           return <span>{child}</span>;
         })}
-      </ImageContext.Provider>
+      </ImageContext>
     );
   }
 
@@ -98,8 +104,8 @@ function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & Extr
 }
 
 function NoticeMarkdownImage({ src, alt, node }: ComponentProps<'img'> & ExtraProps) {
-  const [failed, setFailed] = useState(!isSafeHttpUrl(src));
-  const { viewer, idPrefix, href } = useContext(ImageContext);
+  const [failed, setFailed] = useState(() => !isSafeHttpUrl(src));
+  const { viewer, idPrefix, href } = use(ImageContext);
   const reducedMotion = useReducedMotion();
   const id = `${idPrefix}${node?.position?.start.offset ?? 0}`;
   const imageName = alt?.trim() ? alt : '이미지';
