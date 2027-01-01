@@ -8,7 +8,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { z } from 'zod';
-import { koreanDateString } from '@/shared/lib/korean-date-time';
+import { formatKoreanDateTime } from '@/shared/lib/korean-date-time';
 import {
   find3Options,
   listOptions,
@@ -23,13 +23,6 @@ import { useNativeAuthSession } from '@/features/auth';
 import { shouldThrowQueryError, useThrowQueryError } from '@/shared/lib/query-error-policy';
 import type { SettlementListEntry, SettlementListSelection } from './settlement-list';
 
-const WEEKDAY = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'short' });
-const TIME = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 const ID = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const AMOUNT = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const PARTIES = diningPageResponseSchema.extend({
@@ -76,9 +69,7 @@ export function useSettlementList(tab: SettlementListSelection['tab']) {
   }));
   const groups = useSuspenseQueries({ queries: groupOptions });
   const rows = parties.data.flatMap((party, index) => {
-    const startsAt = new Date(party.startsAt);
-    const date = koreanDateString(startsAt.getTime()).replaceAll('-', '.');
-    const dateLabel = `${date} (${WEEKDAY.format(startsAt)}) ${TIME.format(startsAt)}`;
+    const dateLabel = formatKoreanDateTime(Date.parse(party.startsAt));
 
     return (groups[index]?.data ?? [])
       .filter((item) => item.isMe || item.paymentStatus !== null)
