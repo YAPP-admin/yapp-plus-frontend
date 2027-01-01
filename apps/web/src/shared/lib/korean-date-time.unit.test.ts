@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest';
 import {
   formatKoreanTime,
+  InvalidKoreanDateTimeError,
   koreanDateString,
   koreanTimestamp,
   nextKoreanMidnight,
+  parseKoreanTimestamp,
 } from './korean-date-time';
 
 it.each([
@@ -16,13 +18,15 @@ it.each([
 });
 
 it.each(['24:00', '12:60', '1:30', '12:00:60'])('잘못된 시간 %s를 거부한다', (time) => {
-  expect(() => koreanTimestamp('2026-11-07', time)).toThrow('올바르지 않은');
+  expect(parseKoreanTimestamp('2026-11-07', time)).toBeUndefined();
+  expect(() => koreanTimestamp('2026-11-07', time)).toThrow(InvalidKoreanDateTimeError);
 });
 
 it.each(['2026-02-29', '2026-04-31', '2026-13-01', '2026-1-01'])(
   '잘못된 날짜 %s를 거부한다',
   (date) => {
-    expect(() => koreanTimestamp(date)).toThrow('올바르지 않은');
+    expect(parseKoreanTimestamp(date)).toBeUndefined();
+    expect(() => koreanTimestamp(date)).toThrow(InvalidKoreanDateTimeError);
   },
 );
 
