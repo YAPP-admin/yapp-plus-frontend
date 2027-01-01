@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type ReactNode, type SubmitEventHandler } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, Field, HStack, Portal, Text, TextField, VStack } from '@seed-design/react';
 import type {
@@ -171,7 +171,7 @@ function ApiMemberEditContent({
   const isWithdrawn = detail.status === 'WITHDRAWN';
   const statusOptions = isWithdrawn ? (['WITHDRAWN'] as const) : memberStatusOptions;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     setSubmitError(undefined);
 
@@ -201,7 +201,7 @@ function ApiMemberEditContent({
       path: { generationId, memberId: detail.memberId },
       body,
     });
-  }
+  };
 
   return (
     <Dialog.Body className={dialogStyles.body}>

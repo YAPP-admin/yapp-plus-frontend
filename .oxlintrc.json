@@ -180,6 +180,22 @@
       }
     },
     {
+      // 기존 deprecated 사용을 정리한 파일부터 적용하고 나머지 범위는 API별 이관 후 넓힙니다.
+      "files": [
+        "apps/admin/src/pages/member-import/ui/import-preview.tsx",
+        "apps/admin/src/pages/members/ui/api-member-edit-dialog.tsx",
+        "apps/admin/src/pages/members/ui/membership-review-dialog.tsx",
+        "apps/admin/src/pages/notifications/ui/notification-send-dialog.tsx",
+        "apps/admin/src/pages/sessions/ui/session-form-dialog.tsx",
+        "apps/web/src/pages/home/ui/attendance-report-sheet.tsx",
+        "apps/web/src/pages/signup/ui/signup-page.tsx",
+        "apps/web/src/shared/ui/error-state.test.tsx"
+      ],
+      "rules": {
+        "typescript/no-deprecated": "error"
+      }
+    },
+    {
       "files": [
         "apps/web/**/*.{spec,test}.{js,jsx,ts,tsx}",
         "apps/admin/**/*.{spec,test}.{js,jsx,ts,tsx}",
