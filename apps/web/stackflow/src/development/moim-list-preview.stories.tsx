@@ -27,6 +27,11 @@ export const Empty: Story = {
   args: { scenario: { ...DEFAULT_MOIM_SCENARIO, data: { kind: 'empty' } } },
 };
 
+export const CreateFlash: Story = {
+  name: '빈 목록에서 번개 생성과 상세 확인',
+  args: { ...Empty.args, initialFilter: 'flash' },
+};
+
 const ACTIONS = { onFilterChange: () => {}, onSelect: () => {}, onCreateFlash: () => {} };
 
 export const InitialLoading: Story = {

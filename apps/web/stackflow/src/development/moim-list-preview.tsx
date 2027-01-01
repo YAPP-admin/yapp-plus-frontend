@@ -1,6 +1,11 @@
-/** 검수 예시별 목록과 콜백 결과를 조합합니다. 소모임 선택은 상위 탐색에 전달합니다. */
-import { useState } from 'react';
+/** 검수 예시별 목록에서 번개 생성과 상세를 연결하고 소모임 선택은 상위 탐색에 전달합니다. */
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Box, Tabs, Text, VStack } from '@seed-design/react';
+import { ActionButton, SnackbarProvider } from '@yapp-plus/ui';
+import { FlashCreatePage } from '@/pages/flash-create';
+import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
+import { useSnackbarMessage } from '@/shared/ui/use-snackbar-message';
+import { CreatedFlashDetail, useCreatedFlashes } from './created-flashes';
 import { MoimListPage, type MoimFilter, type MoimListItem } from '@/pages/moim-list';
 import {
   FLASH_EXAMPLES,
@@ -101,20 +106,42 @@ export function getPreviewItems(
   ];
 }
 
-/** 상위의 예시 키가 바뀌면 필터와 마지막 선택을 함께 초기화합니다. */
-export function MoimListPreview({
-  scenario,
-  initialFilter = 'all',
-  onSelectStudy,
-}: {
+type Props = {
   scenario: MoimPreviewScenario;
   initialFilter?: MoimFilter;
   onSelectStudy?: (studyId: string) => void;
-}) {
+};
+type Screen = { kind: 'list' } | { kind: 'create' } | { kind: 'detail'; id: string };
+
+/** 예시 전환과 초기화 시 상위 키로 필터, 생성 결과와 알림을 함께 폐기합니다. */
+export function MoimListPreview(props: Props) {
+  return (
+    <SnackbarProvider regionStyle={SNACKBAR_REGION_STYLE}>
+      <ListFlow {...props} />
+    </SnackbarProvider>
+  );
+}
+
+function ListFlow({ scenario, initialFilter = 'all', onSelectStudy }: Props) {
   const [filter, setFilter] = useState(initialFilter);
   const [result, setResult] = useState('');
+  const [screen, setScreen] = useState<Screen>({ kind: 'list' });
+  const flashes = useCreatedFlashes(scenario);
+  const notify = useSnackbarMessage();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const previousScreenRef = useRef(screen);
+  useLayoutEffect(() => {
+    if (previousScreenRef.current !== screen) {
+      previousScreenRef.current = screen;
+      panelRef.current?.focus({ preventScroll: true });
+      panelRef.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [screen]);
 
-  return (
+  const showList = () => setScreen({ kind: 'list' });
+  const onOpenCreated = (id: string) => setScreen({ kind: 'detail', id });
+  const detail = screen.kind === 'detail' && flashes.details.get(screen.id);
+  let content = (
     <VStack className={styles.preview} bg="bg.layerDefault">
       <Tabs.Root value="moim" size="medium" className={styles.tabs}>
         <header className={styles.header}>
@@ -134,13 +161,19 @@ export function MoimListPreview({
         <Tabs.Content value="dining" />
         <Tabs.Content value="moim" className={styles.panel}>
           <MoimListPage
-            items={getPreviewItems(scenario.data)}
+            items={[...flashes.items, ...getPreviewItems(scenario.data)]}
             filter={filter}
             onFilterChange={(next) => {
               setFilter(next);
               setResult('');
             }}
             onSelect={({ type, id }) => {
+              if (type === 'flash' && flashes.items.some((item) => item.id === id)) {
+                onOpenCreated(id);
+
+                return;
+              }
+
               if (type === 'study' && onSelectStudy) {
                 onSelectStudy(id);
 
@@ -148,13 +181,58 @@ export function MoimListPreview({
               }
               setResult(`선택한 모임: ${type} · ${id}`);
             }}
-            onCreateFlash={() => setResult('번개 만들기 선택')}
+            onCreateFlash={() => {
+              setResult('');
+              setScreen({ kind: 'create' });
+            }}
           />
         </Tabs.Content>
       </Tabs.Root>
       <Box as="output" aria-label="목록 동작 결과" px="x5" className={styles.feedback}>
         {result}
       </Box>
+      {filter === 'flash' && flashes.sameDay.length > 0 && (
+        <VStack as="section" aria-label="당일 번개 검수" px="x4" pb="88px" gap="x2">
+          <Text as="h3" textStyle="t5Bold">
+            당일 번개 검수
+          </Text>
+          <Text as="p" textStyle="t4Regular">
+            오늘 열리는 번개는 목록에 표시되지 않아요.
+          </Text>
+          {flashes.sameDay.map(({ id, title }) => (
+            <ActionButton
+              key={id}
+              type="button"
+              variant="neutralWeak"
+              onClick={() => onOpenCreated(id)}
+            >
+              {title} 상세 보기
+            </ActionButton>
+          ))}
+        </VStack>
+      )}
     </VStack>
+  );
+
+  if (screen.kind === 'create') {
+    content = (
+      <FlashCreatePage
+        referenceTime={flashes.now}
+        onCancel={showList}
+        onSubmit={(draft) => {
+          flashes.create(draft);
+          showList();
+          notify('번개를 만들었어요');
+        }}
+      />
+    );
+  } else if (detail) {
+    content = <CreatedFlashDetail flash={detail} onBack={showList} />;
+  }
+
+  return (
+    <div ref={panelRef} tabIndex={-1}>
+      {content}
+    </div>
   );
 }
