@@ -1,9 +1,8 @@
-/** 인증 글의 파일 조건과 서명 응답을 검증하며, 원본 파일과 저장소 주소는 오류에 포함하지 않습니다. */
+/** 모임 사진의 파일 조건과 서명 응답을 검증하며, 원본 파일과 저장소 주소는 오류에 포함하지 않습니다. */
 import type { AttachmentInput } from '@seed-design/react';
 import {
   zGatheringPhotoReservationRequest,
   zGatheringPhotoReservationResponse,
-  type GatheringPhotoReservationResponse,
 } from '@yapp-plus/api/generated';
 import { z } from 'zod';
 
@@ -11,6 +10,11 @@ import { z } from 'zod';
 export type MoimPostPhoto = NonNullable<AttachmentInput.RootProps['acceptedFileEntries']>[number];
 
 const FILE = zGatheringPhotoReservationRequest.pick({ contentType: true, sizeBytes: true });
+
+// 번개와 소모임의 예약 응답에서 파일 전송과 재시도에 사용하는 필드는 같습니다.
+const RESERVATION = zGatheringPhotoReservationResponse.extend({
+  reference: z.string().refine((value) => Boolean(value.trim())),
+});
 const FILE_ERROR =
   '사진은 JPEG 또는 PNG 형식으로 한 장당 1바이트 이상 10MB 이하만 추가할 수 있어요.';
 
@@ -35,13 +39,10 @@ export function validatePhoto(file: File) {
 }
 
 /** 서버가 발급한 HTTPS 주소와 브라우저에서 전송 가능한 서명 헤더를 검증합니다. */
-export function uploadDestination(reservation: GatheringPhotoReservationResponse) {
-  const schema = zGatheringPhotoReservationResponse.extend({
-    reference: z.string().trim().min(1),
-    uploadUrl: z.url({ protocol: /^https$/ }),
-  });
-  const { uploadUrl, uploadHeaders, uploadExpiresAt, reservationExpiresAt } =
-    schema.parse(reservation);
+export function parsePhotoReservation(reservation: unknown) {
+  const { reference, uploadUrl, uploadHeaders, uploadExpiresAt, reservationExpiresAt } =
+    RESERVATION.parse(reservation);
+  const expiresAt = Date.parse(reservationExpiresAt);
   const url = new URL(uploadUrl);
   const now = Date.now();
 
@@ -51,7 +52,7 @@ export function uploadDestination(reservation: GatheringPhotoReservationResponse
     url.password ||
     url.hash ||
     Date.parse(uploadExpiresAt) <= now ||
-    Date.parse(reservationExpiresAt) <= now
+    expiresAt <= now
   ) {
     throw new Error('사진 업로드 예약을 다시 확인해 주세요.');
   }
@@ -67,5 +68,9 @@ export function uploadDestination(reservation: GatheringPhotoReservationResponse
     throw new Error('사진 업로드 요청을 확인할 수 없어요.');
   }
 
-  return { uploadUrl, signedHeaders: Object.fromEntries(headers) };
+  return {
+    reference,
+    expiresAt,
+    destination: { uploadUrl, signedHeaders: Object.fromEntries(headers) },
+  };
 }

@@ -15,12 +15,16 @@ export function useStudyCertPhotoUpload({ gatheringId, post, canWrite }: Target)
   const postId = String(post.id);
 
   return useMoimPhotoUpload({
-    gatheringId,
-    postId,
+    target: `${gatheringId}/${postId}`,
+    reservationStatus: 201,
     session: phase === 'SIGNED_IN' ? session : undefined,
     sessionQueryKey: nativeSessionQueryKey,
     canWrite:
-      canWrite && session?.userId === post.authorId && Number.isSafeInteger(post.id) && post.id > 0,
+      canWrite &&
+      /^[1-9]\d*$/.test(gatheringId) &&
+      session?.userId === post.authorId &&
+      Number.isSafeInteger(post.id) &&
+      post.id > 0,
     reserve: (body, signal) =>
       reservePhoto({
         ...apiOptions,
