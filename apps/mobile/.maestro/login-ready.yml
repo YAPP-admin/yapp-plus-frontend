@@ -3,6 +3,9 @@ appId: org.yapp.yappplus.dev
 # 지정한 개발 서버로 비로그인 화면을 열어 판정한다.
 - stopApp
 - openLink: '${METRO_LAUNCH_URL}'
+- tapOn:
+    text: '열기'
+    optional: true
 - extendedWaitUntil:
     visible: '구글로 계속하기'
     timeout: 30000
