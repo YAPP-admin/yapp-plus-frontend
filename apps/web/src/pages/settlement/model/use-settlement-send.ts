@@ -10,8 +10,8 @@ import {
 } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
-  detailOptions,
-  detailQueryKey,
+  detail1Options,
+  detail1QueryKey,
   listInfiniteOptions,
   listInfiniteQueryKey,
   listQueryKey,
@@ -76,7 +76,7 @@ export function useSettlementSend(afterpartyId: number) {
   const payableSettlementItems = settlementListQuery.data;
   const settlementDetailQueries = useSuspenseQueries({
     queries: payableSettlementItems.map(({ settlementId }) => ({
-      ...detailOptions({ ...apiOptions, path: { afterpartyId, settlementId } }),
+      ...detail1Options({ ...apiOptions, path: { afterpartyId, settlementId } }),
       select: (data: unknown) => PAYABLE_SETTLEMENT_DETAIL_SCHEMA.parse(data),
     })),
   });
@@ -85,7 +85,7 @@ export function useSettlementSend(afterpartyId: number) {
     await Promise.all(
       (refreshed.data ?? []).map(({ settlementId }) =>
         client.invalidateQueries({
-          queryKey: detailQueryKey({ ...apiOptions, path: { afterpartyId, settlementId } }),
+          queryKey: detail1QueryKey({ ...apiOptions, path: { afterpartyId, settlementId } }),
           exact: true,
         }),
       ),
@@ -121,7 +121,7 @@ export function useSettlementPayment(afterpartyId: number, settlementId: number)
     onSuccess: () => {
       const listOptions = { ...apiOptions, path: { afterpartyId } };
       [
-        detailQueryKey(options),
+        detail1QueryKey(options),
         listQueryKey(listOptions),
         listInfiniteQueryKey(listOptions),
         summaryQueryKey(options),

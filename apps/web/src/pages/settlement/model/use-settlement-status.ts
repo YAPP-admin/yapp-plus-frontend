@@ -3,8 +3,8 @@ import { infiniteQueryOptions, useQueryClient, useSuspenseQuery } from '@tanstac
 import { z } from 'zod';
 import {
   summaryOptions,
-  detailOptions,
-  detail5Options,
+  detail1Options,
+  detail6Options,
   zSettlementDetailResponse,
   zAppAfterpartyDetailResponse,
   recipientsInfiniteOptions,
@@ -54,11 +54,11 @@ export function useSettlementStatus(afterpartyId: number, settlementId: number) 
     select: (data: unknown) => SUMMARY_SCHEMA.parse(data),
   });
   const diningQuery = useSuspenseQuery({
-    ...detail5Options({ ...apiOptions, path: { afterpartyId } }),
+    ...detail6Options({ ...apiOptions, path: { afterpartyId } }),
     select: (data: unknown) => DINING_SCHEMA.parse(data),
   });
   const detailQuery = useSuspenseQuery({
-    ...detailOptions({ ...apiOptions, path: { afterpartyId, settlementId } }),
+    ...detail1Options({ ...apiOptions, path: { afterpartyId, settlementId } }),
     select: (data: unknown) => DETAIL_SCHEMA.parse(data),
   });
   useThrowQueryError([summaryQuery, diningQuery, detailQuery]);
@@ -66,8 +66,8 @@ export function useSettlementStatus(afterpartyId: number, settlementId: number) 
     const options = { ...apiOptions, path: { afterpartyId, settlementId } };
     const keys = [
       summaryOptions(options).queryKey,
-      detail5Options({ ...apiOptions, path: { afterpartyId } }).queryKey,
-      detailOptions(options).queryKey,
+      detail6Options({ ...apiOptions, path: { afterpartyId } }).queryKey,
+      detail1Options(options).queryKey,
       recipientsInfiniteOptions({ ...options, query: { paymentStatus } }).queryKey,
     ];
     await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey, exact: true })));

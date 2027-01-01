@@ -1,7 +1,7 @@
 /** 인증 댓글 삭제와 관련 조회 갱신을 담당합니다. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  delete4Mutation,
+  delete5Mutation,
   readInfiniteQueryKey,
   readPostQueryKey,
   read2InfiniteQueryKey,
@@ -14,7 +14,7 @@ export function useStudyCommentDelete(gatheringId: string, postId: string) {
   const { apiOptions } = useNativeAuthSession();
 
   return useMutation({
-    ...delete4Mutation(apiOptions),
+    ...delete5Mutation(apiOptions),
     networkMode: 'always',
     onSuccess: () => {
       const path = { gatheringId, postId };

@@ -9,7 +9,7 @@ import {
   useSuspenseInfiniteQuery,
 } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
-import { list6InfiniteOptions, type GatheringCardResponse } from '@yapp-plus/api/generated';
+import { list6InfiniteOptions, type AppGatheringCard } from '@yapp-plus/api/generated';
 import { ActionButton, Snackbar, SnackbarProvider, Text, useSnackbarAdapter } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
 import {
@@ -19,6 +19,11 @@ import {
   type MoimFilter,
   type MoimListItem,
 } from '@/pages/moim-list';
+import {
+  koreanDateString,
+  koreanTimestamp,
+  nextKoreanMidnight,
+} from '@/shared/lib/korean-date-time';
 import { useScreenActiveContext } from '@/shared/lib/screen-activity';
 import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
@@ -128,28 +133,31 @@ function renderMoimError(
   );
 }
 
-function toMoimItem(card: GatheringCardResponse): MoimListItem {
-  const date = new Date(card.recruitmentClosesAt);
-  const parts = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    month: '2-digit',
-    day: '2-digit',
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
+const cardDate = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  month: '2-digit',
+  day: '2-digit',
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function toMoimItem(card: AppGatheringCard): MoimListItem {
+  const flash = card.type === 'IMPROMPTU';
+  const date = flash ? koreanTimestamp(card.startsDate) : Date.parse(card.recruitmentClosesAt);
+  const parts = cardDate.formatToParts(date);
   const value = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? '';
 
   return {
-    type: 'study',
+    type: flash ? 'flash' : 'study',
     id: String(card.id),
     title: card.title,
-    description: card.subtitle,
-    imageUrl: moimThumbnailUrl(card.thumbnailReference),
+    description: flash ? card.body : card.subtitle,
+    imageUrl: moimThumbnailUrl(flash ? (card.thumbnailUrl ?? '') : card.thumbnailReference),
     dateLabel: `${value('month')}.${value('day')} (${value('weekday')})`,
-    time: `${value('hour')}:${value('minute')}`,
+    time: flash ? card.startsTime : `${value('hour')}:${value('minute')}`,
     recruitment: card.recruitmentStatus === 'RECRUITING' ? 'open' : 'closed',
     participantCount: card.participantCount,
     capacity: card.capacity,
@@ -184,14 +192,34 @@ function CommunityMoimList(props: {
       void query.fetchNextPage({ cancelRefetch: false });
     },
   );
-  const items = query.data.pages.flatMap((page) => page.items.map(toMoimItem));
+
+  // 서버는 오늘 시작 전 번개도 반환할 수 있어 한국 자정마다 캐시된 목록에도 COM-04를 적용합니다.
+  const [today, setToday] = useState(() => koreanDateString(Date.now()));
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setToday(koreanDateString(Date.now())),
+      Math.max(0, nextKoreanMidnight(today) - Date.now()),
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [today]);
+  const items = query.data.pages.flatMap((page) =>
+    page.items
+      .filter((card) => card.type === 'GATHERING' || card.startsDate > today)
+      .map(toMoimItem),
+  );
+  const waitingForVisibleItems =
+    items.length === 0 && query.hasNextPage && !query.isFetchNextPageError;
   const list = (
     <MoimListPage
       {...props}
       items={items}
+      content={waitingForVisibleItems ? <MoimListLoading filter={props.filter} /> : undefined}
       footer={
         <>
-          {query.isFetchingNextPage && <MoimListLoading filter={props.filter} more />}
+          {query.isFetchingNextPage && items.length > 0 && (
+            <MoimListLoading filter={props.filter} more />
+          )}
           {query.isFetchNextPageError && (
             <VStack role="alert" gap="x2">
               <Text as="p" textStyle="t4Regular">

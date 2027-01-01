@@ -1,6 +1,6 @@
 /** 실제 생성 Query를 MSW에 연결해 목록 cursor·필터와 상세 응답·실패를 확인합니다. */
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
-import { detail5Options } from '@yapp-plus/api/generated';
+import { detail6Options } from '@yapp-plus/api/generated';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -161,7 +161,7 @@ it('조사 상태 재조회는 노출을 추가하지 않고 전면 복귀 시 �
   await screen.findByRole('link', { name: '수정' });
   state = 'CLOSED';
   await act(() =>
-    client.invalidateQueries({ queryKey: detail5Options({ path: { afterpartyId: 42 } }).queryKey }),
+    client.invalidateQueries({ queryKey: detail6Options({ path: { afterpartyId: 42 } }).queryKey }),
   );
   await screen.findByText(/기한이 지났어요/);
   expect(events).toHaveLength(1);

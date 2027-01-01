@@ -3,8 +3,8 @@ import { Suspense } from 'react';
 import { useMutation, useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import {
-  deleteMutation,
-  deleteMutationKey,
+  delete1Mutation,
+  delete1MutationKey,
   read2InfiniteQueryKey,
   readInfiniteQueryKey,
   readPostOptions,
@@ -40,7 +40,7 @@ export function useStudyCertDelete(gatheringId: string, onRemoved?: () => void) 
   }
 
   const mutation = useMutation({
-    ...deleteMutation(apiOptions),
+    ...delete1Mutation(apiOptions),
     onSuccess: (_, { path }) => removePost(path.postId, '인증 게시물을 삭제했어요'),
     onError: async (error, { path }) => {
       const status = error instanceof ApiError ? error.status : undefined;
@@ -80,7 +80,7 @@ export function useStudyCertDelete(gatheringId: string, onRemoved?: () => void) 
     onDeletePost: unverifiedPostId
       ? undefined
       : (postId: string) => {
-          if (client.isMutating({ mutationKey: deleteMutationKey() })) {
+          if (client.isMutating({ mutationKey: delete1MutationKey() })) {
             return;
           }
           mutation.mutate({ path: { gatheringId, postId } });

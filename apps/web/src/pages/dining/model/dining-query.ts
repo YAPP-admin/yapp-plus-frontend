@@ -1,6 +1,6 @@
 /** 생성 API의 조회·인증 경계를 연결하고 화면에 필요한 응답 필드를 검증합니다. */
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { detail5Options, zAppAfterpartyDetailResponse } from '@yapp-plus/api/generated';
+import { detail6Options, zAppAfterpartyDetailResponse } from '@yapp-plus/api/generated';
 import { diningPageResponseSchema } from '@/features/dining';
 import { useNativeAuthSession } from '@/features/auth';
 
@@ -43,7 +43,7 @@ export function useDiningDetail(diningId: string) {
   const { apiOptions } = useDiningAccess();
 
   return useSuspenseQuery({
-    ...detail5Options({ ...apiOptions, path: { afterpartyId: Number(diningId) } }),
+    ...detail6Options({ ...apiOptions, path: { afterpartyId: Number(diningId) } }),
     select: (data) => DINING_DETAIL_SCHEMA.parse(data),
   });
 }

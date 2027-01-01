@@ -105,7 +105,7 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
   };
 
   return [
-    factory.pick.detail(({ params }) => {
+    factory.pick.detail1(({ params }) => {
       const detail = details.get(key(params.afterpartyId, params.settlementId));
 
       return detail ? HttpResponse.json(detail) : undefined;

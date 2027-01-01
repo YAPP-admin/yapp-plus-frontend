@@ -3,7 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
-import { fakeGatheringCardResponse } from '@yapp-plus/api/generated/faker';
+import { list6InfiniteQueryKey, type AppGatheringCard } from '@yapp-plus/api/generated';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
@@ -13,10 +13,120 @@ import { moimThumbnailUrl } from './moim-thumbnail';
 vi.mock('@/features/auth', () => ({
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
+const push = vi.hoisted(() => vi.fn<(name: string, params: object) => void>());
 vi.mock('@stackflow/react', () => ({
   useActivity: () => ({ isActive: true }),
-  useFlow: () => ({ push: vi.fn<() => void>() }),
+  useFlow: () => ({ push }),
 }));
+
+const study = {
+  type: 'GATHERING',
+  id: 7,
+  title: '독서 모임',
+  subtitle: '설명',
+  thumbnailReference: 'gathering/cover',
+  recruitmentStatus: 'CLOSED',
+  recruitmentClosesAt: '2026-12-20T15:00:00Z',
+  participantCount: 2,
+  capacity: 5,
+  status: 'ACTIVE',
+  startDate: '2026-12-21',
+  endDate: '2027-02-28',
+  openChatUrl: null,
+} satisfies AppGatheringCard;
+
+const flash = {
+  type: 'IMPROMPTU',
+  id: 7,
+  title: '저녁 번개',
+  body: '함께 저녁 먹어요',
+  thumbnailUrl: null,
+  startsDate: '2027-01-02',
+  startsTime: null,
+  recruitmentStatus: 'CLOSED',
+  participantCount: 3,
+  capacity: 5,
+} satisfies AppGatheringCard;
+
+it('전체 목록은 한국 날짜 기준 내일부터 번개를 표시하고 같은 ID의 소모임과 구분한다', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-31T15:00:00Z'));
+
+  try {
+    server.use(
+      http.get(`${apiBaseUrl}/api/gatherings`, () =>
+        HttpResponse.json({
+          items: [
+            {
+              ...flash,
+              id: 8,
+              title: '오전 번개',
+              startsTime: '10:30',
+              recruitmentStatus: 'RECRUITING',
+              participantCount: 5,
+              thumbnailUrl: 'https://example.com/flash.jpg',
+            },
+            study,
+            flash,
+            { ...flash, id: 9, title: '오늘 번개', startsDate: '2027-01-01', startsTime: '23:59' },
+            { ...flash, id: 10, title: '지난 번개', startsDate: '2026-12-31' },
+          ],
+          nextCursor: null,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <CommunityMoim />
+      </QueryClientProvider>,
+    );
+    const evening = await screen.findByRole('button', { name: /저녁 번개/ });
+    const cards = screen.getAllByRole('listitem');
+    expect(cards).toHaveLength(3);
+    expect(cards[0]).toHaveTextContent(/모집 중.*오전 번개.*10:30.*5 \/ 5명/);
+    expect(cards[0]?.querySelector('img')).toHaveAttribute('src', 'https://example.com/flash.jpg');
+    expect(cards[1]).toHaveTextContent('독서 모임');
+    expect(cards[2]).toHaveTextContent(
+      /마감.*저녁 번개.*함께 저녁 먹어요.*01\.02.*시간 추후 협의.*3 \/ 5명/,
+    );
+    await user.click(evening);
+    expect(await screen.findByText('번개 상세는 아직 준비 중이에요')).toBeVisible();
+    expect(push).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /독서 모임/ }));
+    expect(push).toHaveBeenCalledWith('StudyDetail', { gatheringId: '7' });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('한국 자정이 지나면 캐시된 번개도 새 요청 없이 목록에서 제외한다', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2027-01-01T14:59:59Z'));
+
+  try {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    client.setQueryData(list6InfiniteQueryKey({ query: { filter: 'ALL' } }), {
+      pages: [{ items: [flash], nextCursor: null }],
+      pageParams: [{}],
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <CommunityMoim />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('저녁 번개')).toBeVisible();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByText('아직 모임이 없어요.')).toBeVisible();
+    expect(client.isFetching()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it('비활성 화면에서는 요청하지 않고 탭 복귀 시 오래된 캐시도 유지한다', async () => {
   const requests = vi.fn<() => Response>(() => HttpResponse.json({ items: [], nextCursor: null }));
@@ -54,23 +164,7 @@ it('당기면 선택된 서버 필터만 갱신하고 번개에는 요청하지 
       requests.push(filter);
 
       return HttpResponse.json({
-        items: [
-          {
-            type: 'GATHERING',
-            id: 7,
-            title: filter === 'ALL' ? '전체 모임' : '소모임 결과',
-            subtitle: '설명',
-            thumbnailReference: 'gathering/cover',
-            recruitmentStatus: 'CLOSED',
-            recruitmentClosesAt: '2026-12-20T15:00:00Z',
-            participantCount: 2,
-            capacity: 5,
-            status: 'ACTIVE',
-            startDate: '2026-12-21',
-            endDate: '2027-02-28',
-            openChatUrl: null,
-          },
-        ],
+        items: [{ ...study, title: filter === 'ALL' ? '전체 모임' : '소모임 결과' }],
         nextCursor: null,
       });
     }),
@@ -214,17 +308,7 @@ it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', 
         }
 
         return HttpResponse.json({
-          items: [
-            {
-              ...fakeGatheringCardResponse(),
-              id: next ? 2 : 1,
-              participantCount: 2,
-              capacity: 5,
-              title: next ? '두 번째 모임' : '첫 번째 모임',
-              thumbnailReference: '',
-              recruitmentClosesAt: '2026-12-20T15:00:00Z',
-            },
-          ],
+          items: [{ ...study, id: next ? 2 : 1, title: next ? '두 번째 모임' : '첫 번째 모임' }],
           nextCursor: next ? null : 'page-two',
         });
       }),

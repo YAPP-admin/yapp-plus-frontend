@@ -40,6 +40,11 @@ import type {
   AdminGenerationDetailResponse,
   AdminGenerationListItemResponse,
   AdminGenerationListResponse,
+  AdminImpromptuDetailResponse,
+  AdminImpromptuHostResponse,
+  AdminImpromptuListItem,
+  AdminImpromptuListResponse,
+  AdminImpromptuParticipantResponse,
   AdminMemberChangeResponse,
   AdminMemberDetailResponse,
   AdminMemberItemResponse,
@@ -68,6 +73,7 @@ import type {
   AppAfterpartyDetailResponse,
   AppAfterpartyListItemResponse,
   AppAfterpartyPageResponse,
+  AppGatheringCard,
   AppleBrowserCallbackRequest,
   AppleNativeAuthenticationRequest,
   AppleNotificationRequest,
@@ -98,9 +104,11 @@ import type {
   Cancel1Errors,
   Cancel1Responses,
   CancelErrors,
+  CancelParticipationErrors,
   CandidatesErrors,
   CandidatesResponses,
   CloseErrors,
+  CloseRecruitmentErrors,
   CloseResponses,
   CompleteAppleAuthorizationErrors,
   CompleteGoogleAuthorizationErrors,
@@ -125,11 +133,19 @@ import type {
   Create7Responses,
   Create8Errors,
   Create8Responses,
+  Create9Errors,
+  Create9Responses,
   CreateAdminPostRequest,
   CreatedNotificationResponse,
   CreatedPostResponse,
   CreateErrors,
+  CreateImpromptuRecordRequest,
+  CreateImpromptuRecordResponse,
+  CreateImpromptuRequest,
+  CreateImpromptuResponse,
   CreateNotificationRequest,
+  CreateRecordErrors,
+  CreateRecordResponses,
   CreateResponses,
   CreateSessionRequest,
   CreateSessionResponse,
@@ -151,7 +167,10 @@ import type {
   Delete3Errors,
   Delete4Errors,
   Delete5Errors,
+  Delete6Errors,
   DeleteErrors,
+  Detail10Errors,
+  Detail10Responses,
   Detail1Errors,
   Detail1Responses,
   Detail2Errors,
@@ -168,12 +187,15 @@ import type {
   Detail7Responses,
   Detail8Errors,
   Detail8Responses,
+  Detail9Errors,
+  Detail9Responses,
   DetailErrors,
   DetailResponses,
   Edit1Errors,
-  Edit1Responses,
   Edit2Errors,
   Edit2Responses,
+  Edit3Errors,
+  Edit3Responses,
   EditErrors,
   EndErrors,
   ErrorResponse,
@@ -244,8 +266,19 @@ import type {
   GoogleNativeAuthenticationRequest,
   GroupsErrors,
   GroupsResponses,
+  HideErrors,
+  HideImpromptuRequest,
   HistoryErrors,
   HistoryResponses,
+  ImpromptuCardResponse,
+  ImpromptuDetailResponse,
+  ImpromptuParticipantResponse,
+  ImpromptuParticipantsResponse,
+  ImpromptuRecordResponse,
+  ImpromptuThumbnailLinkResponse,
+  ImpromptuThumbnailRequest,
+  ImpromptuThumbnailResponse,
+  JoinErrors,
   KakaoNativeAuthenticationRequest,
   LegacySubmitAttendanceReportRequest,
   LikeErrors,
@@ -258,6 +291,8 @@ import type {
   List12Responses,
   List13Errors,
   List13Responses,
+  List14Errors,
+  List14Responses,
   List1Errors,
   List1Responses,
   List2Errors,
@@ -299,6 +334,8 @@ import type {
   OverrideResponses,
   Participants1Errors,
   Participants1Responses,
+  Participants2Errors,
+  Participants2Responses,
   ParticipantsErrors,
   ParticipantsResponses,
   PaymentErrors,
@@ -314,11 +351,15 @@ import type {
   Presign1Responses,
   Presign2Errors,
   Presign2Responses,
+  Presign3Errors,
+  Presign3Responses,
   PresignErrors,
   PresignGatheringThumbnailRequest,
   PresignGatheringThumbnailResponse,
   PresignPostImageRequest,
   PresignPostImageResponse,
+  PresignRecordPhotoErrors,
+  PresignRecordPhotoResponses,
   PresignResponses,
   PresignTeamPhotoRequest,
   PresignThumbnailErrors,
@@ -343,6 +384,8 @@ import type {
   Recipients2Responses,
   RecipientsErrors,
   RecipientsResponses,
+  RecordsErrors,
+  RecordsResponses,
   Register1Errors,
   Register1Responses,
   Register2Errors,
@@ -362,6 +405,8 @@ import type {
   RenewErrors,
   RenewResponses,
   RenewSessionRequest,
+  ReopenImpromptuRecruitmentRequest,
+  ReopenRecruitmentErrors,
   ReplaceErrors,
   ReplaceMembersErrors,
   ReplaceMembersResponses,
@@ -425,6 +470,9 @@ import type {
   TeamPhotoUploadUrl,
   TeamPhotoWithUrl,
   TeamResponse,
+  ThumbnailErrors,
+  ThumbnailResponses,
+  UnhideErrors,
   UnlikeErrors,
   UnlikeResponses,
   Update1Errors,
@@ -485,14 +533,6 @@ export type Options = {
 const resolveCondition = (condition: boolean | number, faker: Faker): boolean =>
   condition === true ||
   (typeof condition === 'number' && faker.datatype.boolean({ probability: condition }));
-
-export const fakeGatheringPostLikeResponse = (options?: Options): GatheringPostLikeResponse => {
-  const f = options?.faker ?? faker;
-  return {
-    likedByMe: f.datatype.boolean(),
-    likeCount: f.number.int({ min: 0 }),
-  };
-};
 
 export const fakeRegistrationFieldError = (options?: Options): RegistrationFieldError => {
   const f = options?.faker ?? faker;
@@ -561,6 +601,18 @@ export const fakeErrorResponse = (options?: Options): ErrorResponse => {
       'GATHERING_POST_DELETE_FORBIDDEN',
       'GATHERING_POST_DELETE_CLOSED',
       'GATHERING_UNAVAILABLE',
+      'INVALID_IMPROMPTU_REQUEST',
+      'INVALID_IMPROMPTU_PHOTO',
+      'IMPROMPTU_UNAVAILABLE',
+      'IMPROMPTU_NOT_FOUND',
+      'IMPROMPTU_HOST_REQUIRED',
+      'IMPROMPTU_PARTICIPANT_REQUIRED',
+      'IMPROMPTU_HOST_CANNOT_CANCEL',
+      'IMPROMPTU_CANCELLATION_CONFLICT',
+      'IMPROMPTU_EDIT_CONFLICT',
+      'IMPROMPTU_REOPEN_CONFLICT',
+      'IMPROMPTU_ALREADY_PARTICIPATING',
+      'IMPROMPTU_RECRUITMENT_CLOSED',
       'GATHERING_NOT_FOUND',
       'GATHERING_DELETE_CONFLICT',
       'GATHERING_MEMBERSHIP_CLOSED',
@@ -650,6 +702,14 @@ export const fakeErrorResponse = (options?: Options): ErrorResponse => {
   };
 };
 
+export const fakeGatheringPostLikeResponse = (options?: Options): GatheringPostLikeResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    likedByMe: f.datatype.boolean(),
+    likeCount: f.number.int({ min: 0 }),
+  };
+};
+
 export const fakeRegisterNotificationDeviceRequest = (
   options?: Options,
 ): RegisterNotificationDeviceRequest => {
@@ -657,6 +717,56 @@ export const fakeRegisterNotificationDeviceRequest = (
   return {
     platform: f.helpers.arrayElement(['ANDROID', 'IOS']),
     registrationToken: f.string.sample(),
+  };
+};
+
+export const fakeCreateImpromptuRequest = (options?: Options): CreateImpromptuRequest => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { title: f.lorem.words() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { body: f.string.alpha({ length: { min: 1, max: 300 } }) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { thumbnailReference: f.string.sample() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { startsDate: f.date.recent().toISOString().slice(0, 10) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : {
+          startsTime: f.datatype.boolean()
+            ? f.helpers.fromRegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+            : null,
+        }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { recruitmentDeadlineDate: f.date.recent().toISOString().slice(0, 10) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { recruitmentDeadlineTime: f.helpers.fromRegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$') }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { capacity: f.number.int({ min: 2, max: 30 }) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { openChatUrl: f.datatype.boolean() ? f.internet.url() : null }),
+  };
+};
+
+export const fakeReopenImpromptuRecruitmentRequest = (
+  options?: Options,
+): ReopenImpromptuRecruitmentRequest => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { recruitmentDeadlineDate: f.date.recent().toISOString().slice(0, 10) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { recruitmentDeadlineTime: f.helpers.fromRegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$') }),
+    capacity: f.number.int({ min: 2, max: 30 }),
   };
 };
 
@@ -881,6 +991,13 @@ export const fakeAfterpartyResponseResult = (options?: Options): AfterpartyRespo
       ? {}
       : { response: f.helpers.arrayElement(['UNANSWERED', 'ATTENDING', 'NOT_ATTENDING']) }),
     respondedAt: f.datatype.boolean() ? f.date.recent().toISOString() : null,
+  };
+};
+
+export const fakeHideImpromptuRequest = (options?: Options): HideImpromptuRequest => {
+  const f = options?.faker ?? faker;
+  return {
+    reason: f.string.sample(),
   };
 };
 
@@ -1182,6 +1299,82 @@ export const fakeTeamPhotoUploadUrl = (options?: Options): TeamPhotoUploadUrl =>
           additionalProp: f.string.sample(),
         },
     expiresAt: f.date.recent().toISOString(),
+  };
+};
+
+export const fakeCreateImpromptuResponse = (options?: Options): CreateImpromptuResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { id: f.number.int() }),
+  };
+};
+
+export const fakeCreateImpromptuRecordRequest = (
+  options?: Options,
+): CreateImpromptuRecordRequest => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { body: f.datatype.boolean() ? f.string.alpha({ length: { min: 0, max: 500 } }) : null }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : {
+          photoReferences: f.helpers.multiple(() => f.string.sample(), {
+            count: { min: 1, max: 10 },
+          }),
+        }),
+  };
+};
+
+export const fakeCreateImpromptuRecordResponse = (
+  options?: Options,
+): CreateImpromptuRecordResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { id: f.number.int() }),
+  };
+};
+
+export const fakeImpromptuThumbnailRequest = (options?: Options): ImpromptuThumbnailRequest => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { contentType: f.helpers.arrayElement(['image/jpeg', 'image/png']) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { sizeBytes: f.number.int({ min: 1, max: 10485760 }) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { checksumSha256: f.string.alpha({ length: { min: 44, max: 44 } }) }),
+  };
+};
+
+export const fakeImpromptuThumbnailResponse = (options?: Options): ImpromptuThumbnailResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { reference: f.string.sample() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { uploadUrl: f.internet.url() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : {
+          uploadHeaders: !resolveCondition(options?.includeOptional ?? true, f)
+            ? ({} as {})
+            : {
+                additionalProp: f.string.sample(),
+              },
+        }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { uploadExpiresAt: f.date.recent().toISOString() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { reservationExpiresAt: f.date.recent().toISOString() }),
   };
 };
 
@@ -2160,7 +2353,13 @@ export const fakeUserNotificationListItemResponse = (
     id: f.number.int(),
     content: f.string.sample(),
     sentDate: f.date.recent().toISOString().slice(0, 10),
-    type: f.helpers.arrayElement(['GENERAL', 'POST', 'SESSION_REMINDER', 'SETTLEMENT']),
+    type: f.helpers.arrayElement([
+      'GENERAL',
+      'POST',
+      'SESSION_REMINDER',
+      'SETTLEMENT',
+      'IMPROMPTU_SCHEDULE',
+    ]),
     postId: f.datatype.boolean() ? f.number.int() : null,
     sessionId: f.datatype.boolean() ? f.number.int() : null,
     reminderKind: f.helpers.arrayElement([
@@ -2176,12 +2375,14 @@ export const fakeUserNotificationListItemResponse = (
       'HOME',
       'POST_DETAIL',
       'AFTERPARTY_DETAIL',
+      'IMPROMPTU_DETAIL',
       null,
     ]) as any,
     settlementId: f.datatype.boolean() ? f.number.int() : null,
     afterpartyId: f.datatype.boolean() ? f.number.int() : null,
     title: f.datatype.boolean() ? f.lorem.words() : null,
     settlementKind: f.datatype.boolean() ? f.string.sample() : null,
+    impromptuId: f.datatype.boolean() ? f.number.int() : null,
   };
 };
 
@@ -2446,6 +2647,116 @@ export const fakeUserPostDetailResponse = (options?: Options): UserPostDetailRes
   };
 };
 
+export const fakeImpromptuDetailResponse = (options?: Options): ImpromptuDetailResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { id: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { thumbnailUrl: f.datatype.boolean() ? f.internet.url() : null }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { recruitmentStatus: f.helpers.arrayElement(['RECRUITING', 'CLOSED']) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { title: f.lorem.words() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { body: f.string.sample() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { startsDate: f.date.recent().toISOString().slice(0, 10) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { startsTime: f.datatype.boolean() ? f.string.sample() : null }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { participantCount: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { capacity: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { recruitmentDeadlineAt: f.date.recent().toISOString() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { manuallyClosedAt: f.datatype.boolean() ? f.date.recent().toISOString() : null }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { openChatUrl: f.datatype.boolean() ? f.internet.url() : null }),
+  };
+};
+
+export const fakeImpromptuThumbnailLinkResponse = (
+  options?: Options,
+): ImpromptuThumbnailLinkResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { url: f.internet.url() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { expiresAt: f.date.recent().toISOString() }),
+  };
+};
+
+export const fakeImpromptuRecordResponse = (options?: Options): ImpromptuRecordResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { recordId: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { authorUserId: f.datatype.boolean() ? f.number.int() : null }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { authorName: f.string.sample() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { createdAt: f.date.recent().toISOString() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { body: f.string.sample() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { photos: f.helpers.multiple(() => fakeImpromptuThumbnailLinkResponse(options)) }),
+  };
+};
+
+export const fakeImpromptuParticipantResponse = (
+  options?: Options,
+): ImpromptuParticipantResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { name: f.string.sample() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : {
+          position: f.helpers.arrayElement([
+            'PM',
+            'DESIGN',
+            'ANDROID',
+            'IOS',
+            'WEB',
+            'MOBILE',
+            'SERVER',
+            'AI_NATIVE',
+            null,
+          ]) as any,
+        }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { teamName: f.datatype.boolean() ? f.string.sample() : null }),
+    isMe: f.datatype.boolean(),
+    isHost: f.datatype.boolean(),
+  };
+};
+
+export const fakeImpromptuParticipantsResponse = (
+  options?: Options,
+): ImpromptuParticipantsResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { participantCount: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { capacity: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { participants: f.helpers.multiple(() => fakeImpromptuParticipantResponse(options)) }),
+  };
+};
+
 export const fakeUserGenerationListItemResponse = (
   options?: Options,
 ): UserGenerationListItemResponse => {
@@ -2540,7 +2851,7 @@ export const fakeCurrentGenerationSessionsResponse = (
 export const fakeGatheringCardResponse = (options?: Options): GatheringCardResponse => {
   const f = options?.faker ?? faker;
   return {
-    type: 'GATHERING',
+    type: f.helpers.arrayElement(['GATHERING', 'IMPROMPTU']),
     id: f.number.int(),
     title: f.lorem.words(),
     subtitle: f.string.sample(),
@@ -2556,10 +2867,34 @@ export const fakeGatheringCardResponse = (options?: Options): GatheringCardRespo
   };
 };
 
+export const fakeImpromptuCardResponse = (options?: Options): ImpromptuCardResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    type: 'IMPROMPTU',
+    id: f.number.int(),
+    thumbnailUrl: f.datatype.boolean() ? f.internet.url() : null,
+    recruitmentStatus: f.helpers.arrayElement(['RECRUITING', 'CLOSED']),
+    title: f.lorem.words(),
+    body: f.string.sample(),
+    startsDate: f.date.recent().toISOString().slice(0, 10),
+    startsTime: f.datatype.boolean() ? f.string.sample() : null,
+    participantCount: f.number.int(),
+    capacity: f.number.int(),
+  };
+};
+
+export const fakeAppGatheringCard = (options?: Options): AppGatheringCard => {
+  const f = options?.faker ?? faker;
+  return f.helpers.arrayElement([
+    fakeGatheringCardResponse(options),
+    fakeImpromptuCardResponse(options),
+  ]) as any;
+};
+
 export const fakeGatheringListResponse = (options?: Options): GatheringListResponse => {
   const f = options?.faker ?? faker;
   return {
-    items: f.helpers.multiple(() => fakeGatheringCardResponse(options)),
+    items: f.helpers.multiple(() => fakeAppGatheringCard(options)),
     nextCursor: f.datatype.boolean() ? f.string.sample() : null,
   };
 };
@@ -3132,6 +3467,115 @@ export const fakeRosterCandidateView = (options?: Options): RosterCandidateView 
       'STAFF',
       null,
     ]) as any,
+  };
+};
+
+export const fakeAdminImpromptuHostResponse = (options?: Options): AdminImpromptuHostResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { id: f.number.int() }),
+    name: f.datatype.boolean() ? f.string.sample() : null,
+    generation: f.datatype.boolean() ? f.number.int() : null,
+    position: f.helpers.arrayElement([
+      'PM',
+      'DESIGN',
+      'ANDROID',
+      'IOS',
+      'WEB',
+      'MOBILE',
+      'SERVER',
+      'AI_NATIVE',
+      null,
+    ]) as any,
+  };
+};
+
+export const fakeAdminImpromptuListItem = (options?: Options): AdminImpromptuListItem => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { id: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { title: f.lorem.words() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { status: f.helpers.arrayElement(['RECRUITING', 'CLOSED']) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { host: fakeAdminImpromptuHostResponse(options) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { startsDate: f.date.recent().toISOString().slice(0, 10) }),
+    startsTime: f.datatype.boolean() ? f.string.sample() : null,
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { participantCount: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { capacity: f.number.int() }),
+  };
+};
+
+export const fakeAdminImpromptuListResponse = (options?: Options): AdminImpromptuListResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { items: f.helpers.multiple(() => fakeAdminImpromptuListItem(options)) }),
+    nextCursor: f.datatype.boolean() ? f.string.sample() : null,
+  };
+};
+
+export const fakeAdminImpromptuParticipantResponse = (
+  options?: Options,
+): AdminImpromptuParticipantResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { name: f.datatype.boolean() ? f.string.sample() : null }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { joinedAt: f.date.recent().toISOString() }),
+    isHost: f.datatype.boolean(),
+  };
+};
+
+export const fakeAdminImpromptuDetailResponse = (
+  options?: Options,
+): AdminImpromptuDetailResponse => {
+  const f = options?.faker ?? faker;
+  return {
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { id: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { title: f.lorem.words() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { body: f.string.sample() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { status: f.helpers.arrayElement(['RECRUITING', 'CLOSED']) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { participantCount: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f) ? {} : { capacity: f.number.int() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { host: fakeAdminImpromptuHostResponse(options) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { startsDate: f.date.recent().toISOString().slice(0, 10) }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { startsTime: f.datatype.boolean() ? f.string.sample() : null }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { openChatUrl: f.internet.url() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { adminHiddenAt: f.datatype.boolean() ? f.date.recent().toISOString() : null }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { adminHiddenReason: f.datatype.boolean() ? f.string.sample() : null }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { hostIneligible: f.datatype.boolean() }),
+    ...(!resolveCondition(options?.includeOptional ?? true, f)
+      ? {}
+      : { participants: f.helpers.multiple(() => fakeAdminImpromptuParticipantResponse(options)) }),
   };
 };
 
@@ -4126,28 +4570,25 @@ export const fakeDeleteResponse403 = (options?: Options): DeleteErrors[403] =>
 export const fakeDeleteResponse404 = (options?: Options): DeleteErrors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDeleteResponse409 = (options?: Options): DeleteErrors[409] =>
-  fakeErrorResponse(options);
-
 export const fakeDeleteResponse503 = (options?: Options): DeleteErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeReadPostResponse200 = (options?: Options): ReadPostResponses[200] =>
-  fakeGatheringActivityPostDetailResponse(options);
+export const fakeDetailResponse200 = (options?: Options): DetailResponses[200] =>
+  fakeImpromptuDetailResponse(options);
 
-export const fakeReadPostResponse400 = (options?: Options): ReadPostErrors[400] =>
+export const fakeDetailResponse400 = (options?: Options): DetailErrors[400] =>
   fakeErrorResponse(options);
 
-export const fakeReadPostResponse401 = (options?: Options): ReadPostErrors[401] =>
+export const fakeDetailResponse401 = (options?: Options): DetailErrors[401] =>
   fakeErrorResponse(options);
 
-export const fakeReadPostResponse403 = (options?: Options): ReadPostErrors[403] =>
+export const fakeDetailResponse403 = (options?: Options): DetailErrors[403] =>
   fakeErrorResponse(options);
 
-export const fakeReadPostResponse404 = (options?: Options): ReadPostErrors[404] =>
+export const fakeDetailResponse404 = (options?: Options): DetailErrors[404] =>
   fakeErrorResponse(options);
 
-export const fakeReadPostResponse503 = (options?: Options): ReadPostErrors[503] =>
+export const fakeDetailResponse503 = (options?: Options): DetailErrors[503] =>
   fakeErrorResponse(options);
 
 export const fakeEditResponse400 = (options?: Options): EditErrors[400] =>
@@ -4169,6 +4610,102 @@ export const fakeEditResponse415 = (options?: Options): EditErrors[415] =>
   fakeErrorResponse(options);
 
 export const fakeEditResponse503 = (options?: Options): EditErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeReopenRecruitmentResponse400 = (options?: Options): ReopenRecruitmentErrors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeReopenRecruitmentResponse401 = (options?: Options): ReopenRecruitmentErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeReopenRecruitmentResponse403 = (options?: Options): ReopenRecruitmentErrors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeReopenRecruitmentResponse404 = (options?: Options): ReopenRecruitmentErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeReopenRecruitmentResponse409 = (options?: Options): ReopenRecruitmentErrors[409] =>
+  fakeErrorResponse(options);
+
+export const fakeReopenRecruitmentResponse415 = (options?: Options): ReopenRecruitmentErrors[415] =>
+  fakeErrorResponse(options);
+
+export const fakeReopenRecruitmentResponse503 = (options?: Options): ReopenRecruitmentErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeCloseRecruitmentResponse400 = (options?: Options): CloseRecruitmentErrors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeCloseRecruitmentResponse401 = (options?: Options): CloseRecruitmentErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeCloseRecruitmentResponse403 = (options?: Options): CloseRecruitmentErrors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeCloseRecruitmentResponse404 = (options?: Options): CloseRecruitmentErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeCloseRecruitmentResponse409 = (options?: Options): CloseRecruitmentErrors[409] =>
+  fakeErrorResponse(options);
+
+export const fakeCloseRecruitmentResponse503 = (options?: Options): CloseRecruitmentErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeDelete1Response400 = (options?: Options): Delete1Errors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeDelete1Response401 = (options?: Options): Delete1Errors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeDelete1Response403 = (options?: Options): Delete1Errors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeDelete1Response404 = (options?: Options): Delete1Errors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeDelete1Response409 = (options?: Options): Delete1Errors[409] =>
+  fakeErrorResponse(options);
+
+export const fakeDelete1Response503 = (options?: Options): Delete1Errors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeReadPostResponse200 = (options?: Options): ReadPostResponses[200] =>
+  fakeGatheringActivityPostDetailResponse(options);
+
+export const fakeReadPostResponse400 = (options?: Options): ReadPostErrors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeReadPostResponse401 = (options?: Options): ReadPostErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeReadPostResponse403 = (options?: Options): ReadPostErrors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeReadPostResponse404 = (options?: Options): ReadPostErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeReadPostResponse503 = (options?: Options): ReadPostErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeEdit1Response400 = (options?: Options): Edit1Errors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeEdit1Response401 = (options?: Options): Edit1Errors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeEdit1Response403 = (options?: Options): Edit1Errors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeEdit1Response404 = (options?: Options): Edit1Errors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeEdit1Response409 = (options?: Options): Edit1Errors[409] =>
+  fakeErrorResponse(options);
+
+export const fakeEdit1Response415 = (options?: Options): Edit1Errors[415] =>
+  fakeErrorResponse(options);
+
+export const fakeEdit1Response503 = (options?: Options): Edit1Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeUnlikeResponse200 = (options?: Options): UnlikeResponses[200] =>
@@ -4234,25 +4771,25 @@ export const fakeReplaceResponse409 = (options?: Options): ReplaceErrors[409] =>
 export const fakeReplaceResponse503 = (options?: Options): ReplaceErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeDetailResponse200 = (options?: Options): DetailResponses[200] =>
+export const fakeDetail1Response200 = (options?: Options): Detail1Responses[200] =>
   fakeSettlementDetailResponse(options);
 
-export const fakeDetailResponse400 = (options?: Options): DetailErrors[400] =>
+export const fakeDetail1Response400 = (options?: Options): Detail1Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDetailResponse401 = (options?: Options): DetailErrors[401] =>
+export const fakeDetail1Response401 = (options?: Options): Detail1Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetailResponse403 = (options?: Options): DetailErrors[403] =>
+export const fakeDetail1Response403 = (options?: Options): Detail1Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakeDetailResponse404 = (options?: Options): DetailErrors[404] =>
+export const fakeDetail1Response404 = (options?: Options): Detail1Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetailResponse409 = (options?: Options): DetailErrors[409] =>
+export const fakeDetail1Response409 = (options?: Options): Detail1Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeDetailResponse503 = (options?: Options): DetailErrors[503] =>
+export const fakeDetail1Response503 = (options?: Options): Detail1Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeUpdateResponse200 = (options?: Options): UpdateResponses[200] =>
@@ -4318,10 +4855,34 @@ export const fakeRespondResponse409 = (options?: Options): RespondErrors[409] =>
 export const fakeRespondResponse503 = (options?: Options): RespondErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeDelete1Response401 = (options?: Options): Delete1Errors[401] =>
+export const fakeUnhideResponse400 = (options?: Options): UnhideErrors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDelete1Response404 = (options?: Options): Delete1Errors[404] =>
+export const fakeUnhideResponse401 = (options?: Options): UnhideErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeUnhideResponse404 = (options?: Options): UnhideErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeUnhideResponse503 = (options?: Options): UnhideErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeHideResponse400 = (options?: Options): HideErrors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeHideResponse401 = (options?: Options): HideErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeHideResponse404 = (options?: Options): HideErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeHideResponse503 = (options?: Options): HideErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeDelete2Response401 = (options?: Options): Delete2Errors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeDelete2Response404 = (options?: Options): Delete2Errors[404] =>
   fakeErrorResponse(options);
 
 export const fakeFindResponse200 = (options?: Options): FindResponses[200] =>
@@ -4363,13 +4924,13 @@ export const fakeReplaceMembersResponse404 = (options?: Options): ReplaceMembers
 export const fakeReplaceMembersResponse409 = (options?: Options): ReplaceMembersErrors[409] =>
   fakeErrorResponse(options);
 
-export const fakeDelete2Response401 = (options?: Options): Delete2Errors[401] =>
+export const fakeDelete3Response401 = (options?: Options): Delete3Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDelete2Response404 = (options?: Options): Delete2Errors[404] =>
+export const fakeDelete3Response404 = (options?: Options): Delete3Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDelete2Response409 = (options?: Options): Delete2Errors[409] =>
+export const fakeDelete3Response409 = (options?: Options): Delete3Errors[409] =>
   fakeErrorResponse(options);
 
 export const fakeUpdate2Response400 = (options?: Options): Update2Errors[400] =>
@@ -4384,19 +4945,19 @@ export const fakeUpdate2Response404 = (options?: Options): Update2Errors[404] =>
 export const fakeUpdate2Response409 = (options?: Options): Update2Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeDetail1Response200 = (options?: Options): Detail1Responses[200] =>
+export const fakeDetail2Response200 = (options?: Options): Detail2Responses[200] =>
   fakeAdminMemberDetailResponse(options);
 
-export const fakeDetail1Response401 = (options?: Options): Detail1Errors[401] =>
+export const fakeDetail2Response401 = (options?: Options): Detail2Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetail1Response404 = (options?: Options): Detail1Errors[404] =>
+export const fakeDetail2Response404 = (options?: Options): Detail2Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail1Response500 = (options?: Options): Detail1Errors[500] =>
+export const fakeDetail2Response500 = (options?: Options): Detail2Errors[500] =>
   fakeErrorResponse(options);
 
-export const fakeDetail1Response503 = (options?: Options): Detail1Errors[503] =>
+export const fakeDetail2Response503 = (options?: Options): Detail2Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeCorrectResponse200 = (options?: Options): CorrectResponses[200] =>
@@ -4420,19 +4981,19 @@ export const fakeCorrectResponse500 = (options?: Options): CorrectErrors[500] =>
 export const fakeCorrectResponse503 = (options?: Options): CorrectErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeDelete3Response400 = (options?: Options): Delete3Errors[400] =>
+export const fakeDelete4Response400 = (options?: Options): Delete4Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDelete3Response401 = (options?: Options): Delete3Errors[401] =>
+export const fakeDelete4Response401 = (options?: Options): Delete4Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDelete3Response404 = (options?: Options): Delete3Errors[404] =>
+export const fakeDelete4Response404 = (options?: Options): Delete4Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDelete3Response409 = (options?: Options): Delete3Errors[409] =>
+export const fakeDelete4Response409 = (options?: Options): Delete4Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeDelete3Response503 = (options?: Options): Delete3Errors[503] =>
+export const fakeDelete4Response503 = (options?: Options): Delete4Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeUpdate3Response400 = (options?: Options): Update3Errors[400] =>
@@ -4580,7 +5141,7 @@ export const fakePresignResponse503 = (options?: Options): PresignErrors[503] =>
   fakeErrorResponse(options);
 
 export const fakeCreateResponse201 = (options?: Options): CreateResponses[201] =>
-  fakeGatheringActivityPostDetailResponse(options);
+  fakeCreateImpromptuResponse(options);
 
 export const fakeCreateResponse400 = (options?: Options): CreateErrors[400] =>
   fakeErrorResponse(options);
@@ -4591,16 +5152,157 @@ export const fakeCreateResponse401 = (options?: Options): CreateErrors[401] =>
 export const fakeCreateResponse403 = (options?: Options): CreateErrors[403] =>
   fakeErrorResponse(options);
 
-export const fakeCreateResponse404 = (options?: Options): CreateErrors[404] =>
-  fakeErrorResponse(options);
-
-export const fakeCreateResponse409 = (options?: Options): CreateErrors[409] =>
-  fakeErrorResponse(options);
-
 export const fakeCreateResponse415 = (options?: Options): CreateErrors[415] =>
   fakeErrorResponse(options);
 
 export const fakeCreateResponse503 = (options?: Options): CreateErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeRecordsResponse200 = (options?: Options): RecordsResponses[200] => {
+  const f = options?.faker ?? faker;
+  return f.helpers.multiple(() => fakeImpromptuRecordResponse(options));
+};
+
+export const fakeRecordsResponse400 = (options?: Options): RecordsErrors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeRecordsResponse401 = (options?: Options): RecordsErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeRecordsResponse403 = (options?: Options): RecordsErrors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeRecordsResponse404 = (options?: Options): RecordsErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeRecordsResponse503 = (options?: Options): RecordsErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeCreateRecordResponse201 = (options?: Options): CreateRecordResponses[201] =>
+  fakeCreateImpromptuRecordResponse(options);
+
+export const fakeCreateRecordResponse400 = (options?: Options): CreateRecordErrors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeCreateRecordResponse401 = (options?: Options): CreateRecordErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeCreateRecordResponse403 = (options?: Options): CreateRecordErrors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeCreateRecordResponse404 = (options?: Options): CreateRecordErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeCreateRecordResponse415 = (options?: Options): CreateRecordErrors[415] =>
+  fakeErrorResponse(options);
+
+export const fakeCreateRecordResponse503 = (options?: Options): CreateRecordErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakePresignRecordPhotoResponse200 = (
+  options?: Options,
+): PresignRecordPhotoResponses[200] => fakeImpromptuThumbnailResponse(options);
+
+export const fakePresignRecordPhotoResponse400 = (
+  options?: Options,
+): PresignRecordPhotoErrors[400] => fakeErrorResponse(options);
+
+export const fakePresignRecordPhotoResponse401 = (
+  options?: Options,
+): PresignRecordPhotoErrors[401] => fakeErrorResponse(options);
+
+export const fakePresignRecordPhotoResponse403 = (
+  options?: Options,
+): PresignRecordPhotoErrors[403] => fakeErrorResponse(options);
+
+export const fakePresignRecordPhotoResponse404 = (
+  options?: Options,
+): PresignRecordPhotoErrors[404] => fakeErrorResponse(options);
+
+export const fakePresignRecordPhotoResponse415 = (
+  options?: Options,
+): PresignRecordPhotoErrors[415] => fakeErrorResponse(options);
+
+export const fakePresignRecordPhotoResponse503 = (
+  options?: Options,
+): PresignRecordPhotoErrors[503] => fakeErrorResponse(options);
+
+export const fakeParticipantsResponse200 = (options?: Options): ParticipantsResponses[200] =>
+  fakeImpromptuParticipantsResponse(options);
+
+export const fakeParticipantsResponse400 = (options?: Options): ParticipantsErrors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeParticipantsResponse401 = (options?: Options): ParticipantsErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeParticipantsResponse403 = (options?: Options): ParticipantsErrors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeParticipantsResponse404 = (options?: Options): ParticipantsErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeParticipantsResponse503 = (options?: Options): ParticipantsErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeJoinResponse400 = (options?: Options): JoinErrors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeJoinResponse401 = (options?: Options): JoinErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeJoinResponse403 = (options?: Options): JoinErrors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeJoinResponse404 = (options?: Options): JoinErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeJoinResponse409 = (options?: Options): JoinErrors[409] =>
+  fakeErrorResponse(options);
+
+export const fakeJoinResponse503 = (options?: Options): JoinErrors[503] =>
+  fakeErrorResponse(options);
+
+export const fakePresign1Response200 = (options?: Options): Presign1Responses[200] =>
+  fakeImpromptuThumbnailResponse(options);
+
+export const fakePresign1Response400 = (options?: Options): Presign1Errors[400] =>
+  fakeErrorResponse(options);
+
+export const fakePresign1Response401 = (options?: Options): Presign1Errors[401] =>
+  fakeErrorResponse(options);
+
+export const fakePresign1Response403 = (options?: Options): Presign1Errors[403] =>
+  fakeErrorResponse(options);
+
+export const fakePresign1Response415 = (options?: Options): Presign1Errors[415] =>
+  fakeErrorResponse(options);
+
+export const fakePresign1Response503 = (options?: Options): Presign1Errors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeCreate1Response201 = (options?: Options): Create1Responses[201] =>
+  fakeGatheringActivityPostDetailResponse(options);
+
+export const fakeCreate1Response400 = (options?: Options): Create1Errors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeCreate1Response401 = (options?: Options): Create1Errors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeCreate1Response403 = (options?: Options): Create1Errors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeCreate1Response404 = (options?: Options): Create1Errors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeCreate1Response409 = (options?: Options): Create1Errors[409] =>
+  fakeErrorResponse(options);
+
+export const fakeCreate1Response415 = (options?: Options): Create1Errors[415] =>
+  fakeErrorResponse(options);
+
+export const fakeCreate1Response503 = (options?: Options): Create1Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeReservePhotoResponse201 = (options?: Options): ReservePhotoResponses[201] =>
@@ -4645,25 +5347,25 @@ export const fakeReadResponse404 = (options?: Options): ReadErrors[404] =>
 export const fakeReadResponse503 = (options?: Options): ReadErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeCreate1Response201 = (options?: Options): Create1Responses[201] =>
+export const fakeCreate2Response201 = (options?: Options): Create2Responses[201] =>
   fakeGatheringCommentCreateResponse(options);
 
-export const fakeCreate1Response400 = (options?: Options): Create1Errors[400] =>
+export const fakeCreate2Response400 = (options?: Options): Create2Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeCreate1Response401 = (options?: Options): Create1Errors[401] =>
+export const fakeCreate2Response401 = (options?: Options): Create2Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeCreate1Response403 = (options?: Options): Create1Errors[403] =>
+export const fakeCreate2Response403 = (options?: Options): Create2Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakeCreate1Response404 = (options?: Options): Create1Errors[404] =>
+export const fakeCreate2Response404 = (options?: Options): Create2Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeCreate1Response415 = (options?: Options): Create1Errors[415] =>
+export const fakeCreate2Response415 = (options?: Options): Create2Errors[415] =>
   fakeErrorResponse(options);
 
-export const fakeCreate1Response503 = (options?: Options): Create1Errors[503] =>
+export const fakeCreate2Response503 = (options?: Options): Create2Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeReserveCreationPhotoResponse201 = (
@@ -4847,46 +5549,46 @@ export const fakeListResponse409 = (options?: Options): ListErrors[409] =>
 export const fakeListResponse503 = (options?: Options): ListErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeCreate2Response201 = (options?: Options): Create2Responses[201] =>
+export const fakeCreate3Response201 = (options?: Options): Create3Responses[201] =>
   fakeSettlementDetailResponse(options);
 
-export const fakeCreate2Response400 = (options?: Options): Create2Errors[400] =>
+export const fakeCreate3Response400 = (options?: Options): Create3Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeCreate2Response401 = (options?: Options): Create2Errors[401] =>
+export const fakeCreate3Response401 = (options?: Options): Create3Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeCreate2Response403 = (options?: Options): Create2Errors[403] =>
+export const fakeCreate3Response403 = (options?: Options): Create3Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakeCreate2Response404 = (options?: Options): Create2Errors[404] =>
+export const fakeCreate3Response404 = (options?: Options): Create3Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeCreate2Response409 = (options?: Options): Create2Errors[409] =>
+export const fakeCreate3Response409 = (options?: Options): Create3Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeCreate2Response503 = (options?: Options): Create2Errors[503] =>
+export const fakeCreate3Response503 = (options?: Options): Create3Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakePresign1Response200 = (options?: Options): Presign1Responses[200] =>
+export const fakePresign2Response200 = (options?: Options): Presign2Responses[200] =>
   fakeSettlementPhotoUploadResponse(options);
 
-export const fakePresign1Response400 = (options?: Options): Presign1Errors[400] =>
+export const fakePresign2Response400 = (options?: Options): Presign2Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakePresign1Response401 = (options?: Options): Presign1Errors[401] =>
+export const fakePresign2Response401 = (options?: Options): Presign2Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakePresign1Response403 = (options?: Options): Presign1Errors[403] =>
+export const fakePresign2Response403 = (options?: Options): Presign2Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakePresign1Response404 = (options?: Options): Presign1Errors[404] =>
+export const fakePresign2Response404 = (options?: Options): Presign2Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakePresign1Response409 = (options?: Options): Presign1Errors[409] =>
+export const fakePresign2Response409 = (options?: Options): Presign2Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakePresign1Response503 = (options?: Options): Presign1Errors[503] =>
+export const fakePresign2Response503 = (options?: Options): Presign2Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeHistoryResponse200 = (options?: Options): HistoryResponses[200] =>
@@ -4901,19 +5603,19 @@ export const fakeHistoryResponse401 = (options?: Options): HistoryErrors[401] =>
 export const fakeHistoryResponse503 = (options?: Options): HistoryErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeCreate3Response202 = (options?: Options): Create3Responses[202] =>
+export const fakeCreate4Response202 = (options?: Options): Create4Responses[202] =>
   fakeCreatedNotificationResponse(options);
 
-export const fakeCreate3Response400 = (options?: Options): Create3Errors[400] =>
+export const fakeCreate4Response400 = (options?: Options): Create4Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeCreate3Response401 = (options?: Options): Create3Errors[401] =>
+export const fakeCreate4Response401 = (options?: Options): Create4Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeCreate3Response409 = (options?: Options): Create3Errors[409] =>
+export const fakeCreate4Response409 = (options?: Options): Create4Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeCreate3Response503 = (options?: Options): Create3Errors[503] =>
+export const fakeCreate4Response503 = (options?: Options): Create4Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeCancelResponse400 = (options?: Options): CancelErrors[400] =>
@@ -4972,19 +5674,19 @@ export const fakeFindAllResponse401 = (options?: Options): FindAllErrors[401] =>
 export const fakeFindAllResponse404 = (options?: Options): FindAllErrors[404] =>
   fakeErrorResponse(options);
 
-export const fakeCreate4Response201 = (options?: Options): Create4Responses[201] =>
+export const fakeCreate5Response201 = (options?: Options): Create5Responses[201] =>
   fakeTeamResponse(options);
 
-export const fakeCreate4Response400 = (options?: Options): Create4Errors[400] =>
+export const fakeCreate5Response400 = (options?: Options): Create5Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeCreate4Response401 = (options?: Options): Create4Errors[401] =>
+export const fakeCreate5Response401 = (options?: Options): Create5Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeCreate4Response404 = (options?: Options): Create4Errors[404] =>
+export const fakeCreate5Response404 = (options?: Options): Create5Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeCreate4Response409 = (options?: Options): Create4Errors[409] =>
+export const fakeCreate5Response409 = (options?: Options): Create5Errors[409] =>
   fakeErrorResponse(options);
 
 export const fakeFind2Response200 = (options?: Options): Find2Responses[200] =>
@@ -4999,19 +5701,19 @@ export const fakeFind2Response401 = (options?: Options): Find2Errors[401] =>
 export const fakeFind2Response404 = (options?: Options): Find2Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeCreate5Response201 = (options?: Options): Create5Responses[201] =>
+export const fakeCreate6Response201 = (options?: Options): Create6Responses[201] =>
   fakeCreateSessionResponse(options);
 
-export const fakeCreate5Response400 = (options?: Options): Create5Errors[400] =>
+export const fakeCreate6Response400 = (options?: Options): Create6Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeCreate5Response401 = (options?: Options): Create5Errors[401] =>
+export const fakeCreate6Response401 = (options?: Options): Create6Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeCreate5Response404 = (options?: Options): Create5Errors[404] =>
+export const fakeCreate6Response404 = (options?: Options): Create6Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeCreate5Response409 = (options?: Options): Create5Errors[409] =>
+export const fakeCreate6Response409 = (options?: Options): Create6Errors[409] =>
   fakeErrorResponse(options);
 
 export const fakeDecideResponse200 = (options?: Options): DecideResponses[200] =>
@@ -5124,37 +5826,37 @@ export const fakeList1Response500 = (options?: Options): List1Errors[500] =>
 export const fakeList1Response503 = (options?: Options): List1Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeCreate6Response201 = (options?: Options): Create6Responses[201] =>
+export const fakeCreate7Response201 = (options?: Options): Create7Responses[201] =>
   fakeCreatedPostResponse(options);
 
-export const fakeCreate6Response400 = (options?: Options): Create6Errors[400] =>
+export const fakeCreate7Response400 = (options?: Options): Create7Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeCreate6Response401 = (options?: Options): Create6Errors[401] =>
+export const fakeCreate7Response401 = (options?: Options): Create7Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeCreate6Response404 = (options?: Options): Create6Errors[404] =>
+export const fakeCreate7Response404 = (options?: Options): Create7Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeCreate6Response409 = (options?: Options): Create6Errors[409] =>
+export const fakeCreate7Response409 = (options?: Options): Create7Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeCreate6Response503 = (options?: Options): Create6Errors[503] =>
+export const fakeCreate7Response503 = (options?: Options): Create7Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakePresign2Response200 = (options?: Options): Presign2Responses[200] =>
+export const fakePresign3Response200 = (options?: Options): Presign3Responses[200] =>
   fakePresignPostImageResponse(options);
 
-export const fakePresign2Response400 = (options?: Options): Presign2Errors[400] =>
+export const fakePresign3Response400 = (options?: Options): Presign3Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakePresign2Response401 = (options?: Options): Presign2Errors[401] =>
+export const fakePresign3Response401 = (options?: Options): Presign3Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakePresign2Response404 = (options?: Options): Presign2Errors[404] =>
+export const fakePresign3Response404 = (options?: Options): Presign3Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakePresign2Response503 = (options?: Options): Presign2Errors[503] =>
+export const fakePresign3Response503 = (options?: Options): Presign3Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeList2Response200 = (options?: Options): List2Responses[200] =>
@@ -5172,19 +5874,19 @@ export const fakeList2Response404 = (options?: Options): List2Errors[404] =>
 export const fakeList2Response503 = (options?: Options): List2Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeCreate7Response201 = (options?: Options): Create7Responses[201] =>
+export const fakeCreate8Response201 = (options?: Options): Create8Responses[201] =>
   fakeAdminAfterpartyResponse(options);
 
-export const fakeCreate7Response400 = (options?: Options): Create7Errors[400] =>
+export const fakeCreate8Response400 = (options?: Options): Create8Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeCreate7Response401 = (options?: Options): Create7Errors[401] =>
+export const fakeCreate8Response401 = (options?: Options): Create8Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeCreate7Response404 = (options?: Options): Create7Errors[404] =>
+export const fakeCreate8Response404 = (options?: Options): Create8Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeCreate7Response503 = (options?: Options): Create7Errors[503] =>
+export const fakeCreate8Response503 = (options?: Options): Create8Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeList3Response200 = (options?: Options): List3Responses[200] =>
@@ -5199,19 +5901,19 @@ export const fakeList3Response401 = (options?: Options): List3Errors[401] =>
 export const fakeList3Response503 = (options?: Options): List3Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeCreate8Response201 = (options?: Options): Create8Responses[201] =>
+export const fakeCreate9Response201 = (options?: Options): Create9Responses[201] =>
   fakeAdminGatheringCreatedResponse(options);
 
-export const fakeCreate8Response400 = (options?: Options): Create8Errors[400] =>
+export const fakeCreate9Response400 = (options?: Options): Create9Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeCreate8Response401 = (options?: Options): Create8Errors[401] =>
+export const fakeCreate9Response401 = (options?: Options): Create9Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeCreate8Response422 = (options?: Options): Create8Errors[422] =>
+export const fakeCreate9Response422 = (options?: Options): Create9Errors[422] =>
   fakeErrorResponse(options);
 
-export const fakeCreate8Response503 = (options?: Options): Create8Errors[503] =>
+export const fakeCreate9Response503 = (options?: Options): Create9Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeEndResponse400 = (options?: Options): EndErrors[400] => fakeErrorResponse(options);
@@ -5246,46 +5948,46 @@ export const fakeLoginResponse400 = (options?: Options): LoginErrors[400] =>
 export const fakeLoginResponse401 = (options?: Options): LoginErrors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDelete4Response400 = (options?: Options): Delete4Errors[400] =>
+export const fakeDelete5Response400 = (options?: Options): Delete5Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDelete4Response401 = (options?: Options): Delete4Errors[401] =>
+export const fakeDelete5Response401 = (options?: Options): Delete5Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDelete4Response403 = (options?: Options): Delete4Errors[403] =>
+export const fakeDelete5Response403 = (options?: Options): Delete5Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakeDelete4Response404 = (options?: Options): Delete4Errors[404] =>
+export const fakeDelete5Response404 = (options?: Options): Delete5Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDelete4Response409 = (options?: Options): Delete4Errors[409] =>
+export const fakeDelete5Response409 = (options?: Options): Delete5Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeDelete4Response503 = (options?: Options): Delete4Errors[503] =>
+export const fakeDelete5Response503 = (options?: Options): Delete5Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeEdit1Response200 = (options?: Options): Edit1Responses[200] =>
+export const fakeEdit2Response200 = (options?: Options): Edit2Responses[200] =>
   fakeGatheringCommentEditResponse(options);
 
-export const fakeEdit1Response400 = (options?: Options): Edit1Errors[400] =>
+export const fakeEdit2Response400 = (options?: Options): Edit2Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeEdit1Response401 = (options?: Options): Edit1Errors[401] =>
+export const fakeEdit2Response401 = (options?: Options): Edit2Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeEdit1Response403 = (options?: Options): Edit1Errors[403] =>
+export const fakeEdit2Response403 = (options?: Options): Edit2Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakeEdit1Response404 = (options?: Options): Edit1Errors[404] =>
+export const fakeEdit2Response404 = (options?: Options): Edit2Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeEdit1Response409 = (options?: Options): Edit1Errors[409] =>
+export const fakeEdit2Response409 = (options?: Options): Edit2Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeEdit1Response415 = (options?: Options): Edit1Errors[415] =>
+export const fakeEdit2Response415 = (options?: Options): Edit2Errors[415] =>
   fakeErrorResponse(options);
 
-export const fakeEdit1Response503 = (options?: Options): Edit1Errors[503] =>
+export const fakeEdit2Response503 = (options?: Options): Edit2Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeGet1Response200 = (options?: Options): Get1Responses[200] =>
@@ -5331,28 +6033,28 @@ export const fakeBadgeResponse404 = (options?: Options): BadgeErrors[404] =>
 export const fakeBadgeResponse503 = (options?: Options): BadgeErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeDelete5Response400 = (options?: Options): Delete5Errors[400] =>
+export const fakeDelete6Response400 = (options?: Options): Delete6Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDelete5Response401 = (options?: Options): Delete5Errors[401] =>
+export const fakeDelete6Response401 = (options?: Options): Delete6Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDelete5Response404 = (options?: Options): Delete5Errors[404] =>
+export const fakeDelete6Response404 = (options?: Options): Delete6Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail2Response200 = (options?: Options): Detail2Responses[200] =>
+export const fakeDetail3Response200 = (options?: Options): Detail3Responses[200] =>
   fakeAdminPostDetailResponse(options);
 
-export const fakeDetail2Response401 = (options?: Options): Detail2Errors[401] =>
+export const fakeDetail3Response401 = (options?: Options): Detail3Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetail2Response404 = (options?: Options): Detail2Errors[404] =>
+export const fakeDetail3Response404 = (options?: Options): Detail3Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail2Response500 = (options?: Options): Detail2Errors[500] =>
+export const fakeDetail3Response500 = (options?: Options): Detail3Errors[500] =>
   fakeErrorResponse(options);
 
-export const fakeDetail2Response503 = (options?: Options): Detail2Errors[503] =>
+export const fakeDetail3Response503 = (options?: Options): Detail3Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeUpdate4Response200 = (options?: Options): Update4Responses[200] =>
@@ -5376,19 +6078,19 @@ export const fakeUpdate4Response500 = (options?: Options): Update4Errors[500] =>
 export const fakeUpdate4Response503 = (options?: Options): Update4Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeDetail3Response200 = (options?: Options): Detail3Responses[200] =>
+export const fakeDetail4Response200 = (options?: Options): Detail4Responses[200] =>
   fakeAdminAfterpartyResponse(options);
 
-export const fakeDetail3Response400 = (options?: Options): Detail3Errors[400] =>
+export const fakeDetail4Response400 = (options?: Options): Detail4Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDetail3Response401 = (options?: Options): Detail3Errors[401] =>
+export const fakeDetail4Response401 = (options?: Options): Detail4Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetail3Response404 = (options?: Options): Detail3Errors[404] =>
+export const fakeDetail4Response404 = (options?: Options): Detail4Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail3Response503 = (options?: Options): Detail3Errors[503] =>
+export const fakeDetail4Response503 = (options?: Options): Detail4Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeUpdate5Response200 = (options?: Options): Update5Responses[200] =>
@@ -5520,19 +6222,37 @@ export const fakeList4Response400 = (options?: Options): List4Errors[400] =>
 export const fakeList4Response401 = (options?: Options): List4Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetail4Response200 = (options?: Options): Detail4Responses[200] =>
+export const fakeDetail5Response200 = (options?: Options): Detail5Responses[200] =>
   fakeUserPostDetailResponse(options);
 
-export const fakeDetail4Response400 = (options?: Options): Detail4Errors[400] =>
+export const fakeDetail5Response400 = (options?: Options): Detail5Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDetail4Response401 = (options?: Options): Detail4Errors[401] =>
+export const fakeDetail5Response401 = (options?: Options): Detail5Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetail4Response404 = (options?: Options): Detail4Errors[404] =>
+export const fakeDetail5Response404 = (options?: Options): Detail5Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail4Response503 = (options?: Options): Detail4Errors[503] =>
+export const fakeDetail5Response503 = (options?: Options): Detail5Errors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeThumbnailResponse200 = (options?: Options): ThumbnailResponses[200] =>
+  fakeImpromptuThumbnailLinkResponse(options);
+
+export const fakeThumbnailResponse400 = (options?: Options): ThumbnailErrors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeThumbnailResponse401 = (options?: Options): ThumbnailErrors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeThumbnailResponse403 = (options?: Options): ThumbnailErrors[403] =>
+  fakeErrorResponse(options);
+
+export const fakeThumbnailResponse404 = (options?: Options): ThumbnailErrors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeThumbnailResponse503 = (options?: Options): ThumbnailErrors[503] =>
   fakeErrorResponse(options);
 
 export const fakeList5Response200 = (options?: Options): List5Responses[200] =>
@@ -5592,22 +6312,22 @@ export const fakeList6Response403 = (options?: Options): List6Errors[403] =>
 export const fakeList6Response503 = (options?: Options): List6Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeParticipantsResponse200 = (options?: Options): ParticipantsResponses[200] =>
+export const fakeParticipants1Response200 = (options?: Options): Participants1Responses[200] =>
   fakeGatheringParticipantsResponse(options);
 
-export const fakeParticipantsResponse400 = (options?: Options): ParticipantsErrors[400] =>
+export const fakeParticipants1Response400 = (options?: Options): Participants1Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeParticipantsResponse401 = (options?: Options): ParticipantsErrors[401] =>
+export const fakeParticipants1Response401 = (options?: Options): Participants1Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeParticipantsResponse403 = (options?: Options): ParticipantsErrors[403] =>
+export const fakeParticipants1Response403 = (options?: Options): Participants1Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakeParticipantsResponse404 = (options?: Options): ParticipantsErrors[404] =>
+export const fakeParticipants1Response404 = (options?: Options): Participants1Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeParticipantsResponse503 = (options?: Options): ParticipantsErrors[503] =>
+export const fakeParticipants1Response503 = (options?: Options): Participants1Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeRead2Response200 = (options?: Options): Read2Responses[200] =>
@@ -5767,22 +6487,22 @@ export const fakeList7Response404 = (options?: Options): List7Errors[404] =>
 export const fakeList7Response503 = (options?: Options): List7Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeDetail5Response200 = (options?: Options): Detail5Responses[200] =>
+export const fakeDetail6Response200 = (options?: Options): Detail6Responses[200] =>
   fakeAppAfterpartyDetailResponse(options);
 
-export const fakeDetail5Response400 = (options?: Options): Detail5Errors[400] =>
+export const fakeDetail6Response400 = (options?: Options): Detail6Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDetail5Response401 = (options?: Options): Detail5Errors[401] =>
+export const fakeDetail6Response401 = (options?: Options): Detail6Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetail5Response403 = (options?: Options): Detail5Errors[403] =>
+export const fakeDetail6Response403 = (options?: Options): Detail6Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakeDetail5Response404 = (options?: Options): Detail5Errors[404] =>
+export const fakeDetail6Response404 = (options?: Options): Detail6Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail5Response503 = (options?: Options): Detail5Errors[503] =>
+export const fakeDetail6Response503 = (options?: Options): Detail6Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeSummaryResponse200 = (options?: Options): SummaryResponses[200] =>
@@ -5827,46 +6547,46 @@ export const fakeRecipientsResponse409 = (options?: Options): RecipientsErrors[4
 export const fakeRecipientsResponse503 = (options?: Options): RecipientsErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeEdit2Response200 = (options?: Options): Edit2Responses[200] =>
+export const fakeEdit3Response200 = (options?: Options): Edit3Responses[200] =>
   fakeSettlementDetailResponse(options);
 
-export const fakeEdit2Response400 = (options?: Options): Edit2Errors[400] =>
+export const fakeEdit3Response400 = (options?: Options): Edit3Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeEdit2Response401 = (options?: Options): Edit2Errors[401] =>
+export const fakeEdit3Response401 = (options?: Options): Edit3Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeEdit2Response403 = (options?: Options): Edit2Errors[403] =>
+export const fakeEdit3Response403 = (options?: Options): Edit3Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakeEdit2Response404 = (options?: Options): Edit2Errors[404] =>
+export const fakeEdit3Response404 = (options?: Options): Edit3Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeEdit2Response409 = (options?: Options): Edit2Errors[409] =>
+export const fakeEdit3Response409 = (options?: Options): Edit3Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeEdit2Response503 = (options?: Options): Edit2Errors[503] =>
+export const fakeEdit3Response503 = (options?: Options): Edit3Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeParticipants1Response200 = (options?: Options): Participants1Responses[200] =>
+export const fakeParticipants2Response200 = (options?: Options): Participants2Responses[200] =>
   fakeSettlementCandidatesResponse(options);
 
-export const fakeParticipants1Response400 = (options?: Options): Participants1Errors[400] =>
+export const fakeParticipants2Response400 = (options?: Options): Participants2Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeParticipants1Response401 = (options?: Options): Participants1Errors[401] =>
+export const fakeParticipants2Response401 = (options?: Options): Participants2Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeParticipants1Response403 = (options?: Options): Participants1Errors[403] =>
+export const fakeParticipants2Response403 = (options?: Options): Participants2Errors[403] =>
   fakeErrorResponse(options);
 
-export const fakeParticipants1Response404 = (options?: Options): Participants1Errors[404] =>
+export const fakeParticipants2Response404 = (options?: Options): Participants2Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeParticipants1Response409 = (options?: Options): Participants1Errors[409] =>
+export const fakeParticipants2Response409 = (options?: Options): Participants2Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeParticipants1Response503 = (options?: Options): Participants1Errors[503] =>
+export const fakeParticipants2Response503 = (options?: Options): Participants2Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeAttendeesResponse200 = (options?: Options): AttendeesResponses[200] =>
@@ -5938,27 +6658,54 @@ export const fakeFindCandidatesResponse404 = (options?: Options): FindCandidates
   fakeErrorResponse(options);
 
 export const fakeList8Response200 = (options?: Options): List8Responses[200] =>
-  fakeAdminGenerationListResponse(options);
+  fakeAdminImpromptuListResponse(options);
+
+export const fakeList8Response400 = (options?: Options): List8Errors[400] =>
+  fakeErrorResponse(options);
 
 export const fakeList8Response401 = (options?: Options): List8Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeList8Response500 = (options?: Options): List8Errors[500] =>
+export const fakeList8Response503 = (options?: Options): List8Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeDetail6Response200 = (options?: Options): Detail6Responses[200] =>
+export const fakeDetail7Response200 = (options?: Options): Detail7Responses[200] =>
+  fakeAdminImpromptuDetailResponse(options);
+
+export const fakeDetail7Response400 = (options?: Options): Detail7Errors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeDetail7Response401 = (options?: Options): Detail7Errors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeDetail7Response404 = (options?: Options): Detail7Errors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeDetail7Response503 = (options?: Options): Detail7Errors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeList9Response200 = (options?: Options): List9Responses[200] =>
+  fakeAdminGenerationListResponse(options);
+
+export const fakeList9Response401 = (options?: Options): List9Errors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeList9Response500 = (options?: Options): List9Errors[500] =>
+  fakeErrorResponse(options);
+
+export const fakeDetail8Response200 = (options?: Options): Detail8Responses[200] =>
   fakeAdminGenerationDetailResponse(options);
 
-export const fakeDetail6Response400 = (options?: Options): Detail6Errors[400] =>
+export const fakeDetail8Response400 = (options?: Options): Detail8Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDetail6Response401 = (options?: Options): Detail6Errors[401] =>
+export const fakeDetail8Response401 = (options?: Options): Detail8Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetail6Response404 = (options?: Options): Detail6Errors[404] =>
+export const fakeDetail8Response404 = (options?: Options): Detail8Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail6Response500 = (options?: Options): Detail6Errors[500] =>
+export const fakeDetail8Response500 = (options?: Options): Detail8Errors[500] =>
   fakeErrorResponse(options);
 
 export const fakeCandidatesResponse200 = (options?: Options): CandidatesResponses[200] => {
@@ -5972,23 +6719,8 @@ export const fakeCandidatesResponse401 = (options?: Options): CandidatesErrors[4
 export const fakeCandidatesResponse404 = (options?: Options): CandidatesErrors[404] =>
   fakeErrorResponse(options);
 
-export const fakeList9Response200 = (options?: Options): List9Responses[200] =>
-  fakeTeamPhotoListResponse(options);
-
-export const fakeList9Response401 = (options?: Options): List9Errors[401] =>
-  fakeErrorResponse(options);
-
-export const fakeList9Response404 = (options?: Options): List9Errors[404] =>
-  fakeErrorResponse(options);
-
-export const fakeList9Response503 = (options?: Options): List9Errors[503] =>
-  fakeErrorResponse(options);
-
 export const fakeList10Response200 = (options?: Options): List10Responses[200] =>
-  fakeAdminAttendanceListResponse(options);
-
-export const fakeList10Response400 = (options?: Options): List10Errors[400] =>
-  fakeErrorResponse(options);
+  fakeTeamPhotoListResponse(options);
 
 export const fakeList10Response401 = (options?: Options): List10Errors[401] =>
   fakeErrorResponse(options);
@@ -6000,7 +6732,7 @@ export const fakeList10Response503 = (options?: Options): List10Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeList11Response200 = (options?: Options): List11Responses[200] =>
-  fakeGenerationRosterListResponse(options);
+  fakeAdminAttendanceListResponse(options);
 
 export const fakeList11Response400 = (options?: Options): List11Errors[400] =>
   fakeErrorResponse(options);
@@ -6011,7 +6743,22 @@ export const fakeList11Response401 = (options?: Options): List11Errors[401] =>
 export const fakeList11Response404 = (options?: Options): List11Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeList11Response500 = (options?: Options): List11Errors[500] =>
+export const fakeList11Response503 = (options?: Options): List11Errors[503] =>
+  fakeErrorResponse(options);
+
+export const fakeList12Response200 = (options?: Options): List12Responses[200] =>
+  fakeGenerationRosterListResponse(options);
+
+export const fakeList12Response400 = (options?: Options): List12Errors[400] =>
+  fakeErrorResponse(options);
+
+export const fakeList12Response401 = (options?: Options): List12Errors[401] =>
+  fakeErrorResponse(options);
+
+export const fakeList12Response404 = (options?: Options): List12Errors[404] =>
+  fakeErrorResponse(options);
+
+export const fakeList12Response500 = (options?: Options): List12Errors[500] =>
   fakeErrorResponse(options);
 
 export const fakeRecipients1Response200 = (options?: Options): Recipients1Responses[200] =>
@@ -6026,37 +6773,37 @@ export const fakeRecipients1Response401 = (options?: Options): Recipients1Errors
 export const fakeRecipients1Response404 = (options?: Options): Recipients1Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail7Response200 = (options?: Options): Detail7Responses[200] =>
+export const fakeDetail9Response200 = (options?: Options): Detail9Responses[200] =>
   fakeAdminAttendanceStatisticsDetailResponse(options);
 
-export const fakeDetail7Response401 = (options?: Options): Detail7Errors[401] =>
+export const fakeDetail9Response401 = (options?: Options): Detail9Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetail7Response404 = (options?: Options): Detail7Errors[404] =>
+export const fakeDetail9Response404 = (options?: Options): Detail9Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail7Response500 = (options?: Options): Detail7Errors[500] =>
+export const fakeDetail9Response500 = (options?: Options): Detail9Errors[500] =>
   fakeErrorResponse(options);
 
-export const fakeDetail7Response503 = (options?: Options): Detail7Errors[503] =>
+export const fakeDetail9Response503 = (options?: Options): Detail9Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeList12Response200 = (options?: Options): List12Responses[200] =>
+export const fakeList13Response200 = (options?: Options): List13Responses[200] =>
   fakeAdminMemberListResponse(options);
 
-export const fakeList12Response400 = (options?: Options): List12Errors[400] =>
+export const fakeList13Response400 = (options?: Options): List13Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeList12Response401 = (options?: Options): List12Errors[401] =>
+export const fakeList13Response401 = (options?: Options): List13Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeList12Response404 = (options?: Options): List12Errors[404] =>
+export const fakeList13Response404 = (options?: Options): List13Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeList12Response500 = (options?: Options): List12Errors[500] =>
+export const fakeList13Response500 = (options?: Options): List13Errors[500] =>
   fakeErrorResponse(options);
 
-export const fakeList12Response503 = (options?: Options): List12Errors[503] =>
+export const fakeList13Response503 = (options?: Options): List13Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakeTeamOptionsResponse200 = (options?: Options): TeamOptionsResponses[200] => {
@@ -6073,22 +6820,22 @@ export const fakeTeamOptionsResponse404 = (options?: Options): TeamOptionsErrors
 export const fakeTeamOptionsResponse503 = (options?: Options): TeamOptionsErrors[503] =>
   fakeErrorResponse(options);
 
-export const fakeList13Response200 = (options?: Options): List13Responses[200] =>
+export const fakeList14Response200 = (options?: Options): List14Responses[200] =>
   fakeAdminAttendanceStatisticsListResponse(options);
 
-export const fakeList13Response400 = (options?: Options): List13Errors[400] =>
+export const fakeList14Response400 = (options?: Options): List14Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeList13Response401 = (options?: Options): List13Errors[401] =>
+export const fakeList14Response401 = (options?: Options): List14Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeList13Response404 = (options?: Options): List13Errors[404] =>
+export const fakeList14Response404 = (options?: Options): List14Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeList13Response500 = (options?: Options): List13Errors[500] =>
+export const fakeList14Response500 = (options?: Options): List14Errors[500] =>
   fakeErrorResponse(options);
 
-export const fakeList13Response503 = (options?: Options): List13Errors[503] =>
+export const fakeList14Response503 = (options?: Options): List14Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakePreviewResponse200 = (options?: Options): PreviewResponses[200] =>
@@ -6139,22 +6886,22 @@ export const fakeRead3Response409 = (options?: Options): Read3Errors[409] =>
 export const fakeRead3Response503 = (options?: Options): Read3Errors[503] =>
   fakeErrorResponse(options);
 
-export const fakeDetail8Response200 = (options?: Options): Detail8Responses[200] =>
+export const fakeDetail10Response200 = (options?: Options): Detail10Responses[200] =>
   fakeAdminGatheringCertificationDetailResponse(options);
 
-export const fakeDetail8Response400 = (options?: Options): Detail8Errors[400] =>
+export const fakeDetail10Response400 = (options?: Options): Detail10Errors[400] =>
   fakeErrorResponse(options);
 
-export const fakeDetail8Response401 = (options?: Options): Detail8Errors[401] =>
+export const fakeDetail10Response401 = (options?: Options): Detail10Errors[401] =>
   fakeErrorResponse(options);
 
-export const fakeDetail8Response404 = (options?: Options): Detail8Errors[404] =>
+export const fakeDetail10Response404 = (options?: Options): Detail10Errors[404] =>
   fakeErrorResponse(options);
 
-export const fakeDetail8Response409 = (options?: Options): Detail8Errors[409] =>
+export const fakeDetail10Response409 = (options?: Options): Detail10Errors[409] =>
   fakeErrorResponse(options);
 
-export const fakeDetail8Response503 = (options?: Options): Detail8Errors[503] =>
+export const fakeDetail10Response503 = (options?: Options): Detail10Errors[503] =>
   fakeErrorResponse(options);
 
 export const fakePostsResponse200 = (options?: Options): PostsResponses[200] =>
@@ -6204,6 +6951,30 @@ export const fakeRecipients2Response404 = (options?: Options): Recipients2Errors
 
 export const fakeRecipients2Response503 = (options?: Options): Recipients2Errors[503] =>
   fakeErrorResponse(options);
+
+export const fakeCancelParticipationResponse400 = (
+  options?: Options,
+): CancelParticipationErrors[400] => fakeErrorResponse(options);
+
+export const fakeCancelParticipationResponse401 = (
+  options?: Options,
+): CancelParticipationErrors[401] => fakeErrorResponse(options);
+
+export const fakeCancelParticipationResponse403 = (
+  options?: Options,
+): CancelParticipationErrors[403] => fakeErrorResponse(options);
+
+export const fakeCancelParticipationResponse404 = (
+  options?: Options,
+): CancelParticipationErrors[404] => fakeErrorResponse(options);
+
+export const fakeCancelParticipationResponse409 = (
+  options?: Options,
+): CancelParticipationErrors[409] => fakeErrorResponse(options);
+
+export const fakeCancelParticipationResponse503 = (
+  options?: Options,
+): CancelParticipationErrors[503] => fakeErrorResponse(options);
 
 export const fakeRevokeResponse400 = (options?: Options): RevokeErrors[400] =>
   fakeErrorResponse(options);

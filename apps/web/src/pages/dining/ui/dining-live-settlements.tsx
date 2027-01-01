@@ -15,8 +15,8 @@ import {
   type SettlementListResponse,
   summaryOptions,
   summaryQueryKey,
-  detailOptions,
-  detailQueryKey,
+  detail1Options,
+  detail1QueryKey,
   zSettlementListResponse,
   zSettlementListItemResponse,
   zSettlementSummaryResponse,
@@ -99,7 +99,7 @@ export async function refreshDiningSettlements(
   const queryKey = listInfiniteQueryKey({ ...apiOptions, path });
   await Promise.all([
     client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false }),
-    ...[summaryQueryKey, detailQueryKey].map((getKey) => {
+    ...[summaryQueryKey, detail1QueryKey].map((getKey) => {
       // 생성 키에서 정산 ID만 빼고 현재 뒤풀이의 활성 금액 조회를 찾습니다.
       const [key] = getKey({ ...apiOptions, path: { ...path, settlementId: 0 } });
       const amountKey = [{ ...key, path }];
@@ -118,7 +118,7 @@ function SettlementItems({ diningId, settlementOpen }: DiningSettlementProps) {
       const options = { ...apiOptions, path: { afterpartyId, settlementId } };
 
       return {
-        ...(isMe ? summaryOptions(options) : detailOptions(options)),
+        ...(isMe ? summaryOptions(options) : detail1Options(options)),
         select: (data: unknown) => SUMMARY_SCHEMA.parse(data).perPersonAmount,
       };
     }),
