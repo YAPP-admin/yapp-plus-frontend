@@ -3,21 +3,6 @@ appId: org.yapp.yappplus.dev
 # 지정한 개발 서버로 로그인된 홈을 열어 판정한다.
 - stopApp
 - openLink: '${METRO_LAUNCH_URL}'
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow:
-    when:
-      visible: '.*(YAPP\+ Dev.*열겠습니까|Open.*YAPP\+ Dev).*'
-    commands:
-      - tapOn: '(열기|Open)'
-- extendedWaitUntil:
-    visible: '(전체 세션 확인하기|Runtime version.*)'
-    timeout: 30000
-- runFlow:
-    when:
-      visible: 'Runtime version.*'
-    commands:
-      - tapOn: '^(닫기|Close)$'
 - extendedWaitUntil:
     visible: '전체 세션 확인하기'
     timeout: 30000
