@@ -1,5 +1,5 @@
 /** 관리자 기수 Provider의 기본 선택과 응답 검증 경계를 확인한다. */
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CatchBoundary } from '@tanstack/react-router';
@@ -70,6 +70,52 @@ function GenerationConsumer() {
     </>
   );
 }
+
+function GenerationObserver({ onValue }: { onValue: (value: unknown) => void }) {
+  const value = useAdminGeneration();
+  useEffect(() => {
+    onValue(value);
+  }, [onValue, value]);
+
+  return (
+    <>
+      <output>{value.currentGeneration.generationName}</output>
+      <button type="button" onClick={() => value.selectGeneration(32)}>
+        32기 선택
+      </button>
+    </>
+  );
+}
+
+function GenerationRerenderHarness({ onValue }: { onValue: (value: unknown) => void }) {
+  const [renderCount, setRenderCount] = useState(0);
+
+  return (
+    <>
+      <button type="button" onClick={() => setRenderCount((count) => count + 1)}>
+        부모 다시 렌더링 {renderCount}
+      </button>
+      <AdminGenerationProvider>
+        <GenerationObserver onValue={onValue} />
+      </AdminGenerationProvider>
+    </>
+  );
+}
+
+it('관련 없는 부모 갱신은 Context 값을 바꾸지 않고 기수 선택은 반영한다', async () => {
+  const user = userEvent.setup();
+  const onValue = vi.fn<(value: unknown) => void>();
+  server.use(http.get(`${apiBaseUrl}/api/admin/generations`, () => HttpResponse.json(GENERATIONS)));
+  renderProvider(<GenerationRerenderHarness onValue={onValue} />);
+
+  expect(await screen.findByText('33기')).toBeVisible();
+  expect(onValue).toHaveBeenCalledOnce();
+  await user.click(screen.getByRole('button', { name: '부모 다시 렌더링 0' }));
+  expect(onValue).toHaveBeenCalledOnce();
+  await user.click(screen.getByRole('button', { name: '32기 선택' }));
+  expect(screen.getByText('32기')).toBeVisible();
+  expect(onValue).toHaveBeenCalledTimes(2);
+});
 
 it('목록 첫 기수를 기본으로 선택하고 목록에 있는 기수만 전환한다', async () => {
   const user = userEvent.setup();

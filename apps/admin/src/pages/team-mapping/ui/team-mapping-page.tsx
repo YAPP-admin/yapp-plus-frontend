@@ -128,15 +128,15 @@ export function TeamMappingPage({
   function openCreateDialog() {
     onCreateTeam?.();
     overlay.open(({ unmount }) => (
-      <TeamMappingDraftContext.Provider value={draft}>
+      <TeamMappingDraftContext value={draft}>
         <TeamCreateDialog snapshot={workingSnapshot} onClose={unmount} onCreateAsync={createTeam} />
-      </TeamMappingDraftContext.Provider>
+      </TeamMappingDraftContext>
     ));
   }
 
   function openEditDialog(team: TeamMappingTeam) {
     overlay.open(({ unmount }) => (
-      <TeamMappingDraftContext.Provider value={draft}>
+      <TeamMappingDraftContext value={draft}>
         <TeamCreateDialog
           snapshot={workingSnapshot}
           team={team}
@@ -149,7 +149,7 @@ export function TeamMappingPage({
             setLocalSnapshotSource(snapshot);
           }}
         />
-      </TeamMappingDraftContext.Provider>
+      </TeamMappingDraftContext>
     ));
   }
 
@@ -158,7 +158,7 @@ export function TeamMappingPage({
 
     if (onTeamSelect === undefined) {
       overlay.open(({ unmount }) => (
-        <TeamMappingDraftContext.Provider value={draft}>
+        <TeamMappingDraftContext value={draft}>
           <TeamDetailPanel
             snapshot={workingSnapshot}
             team={team}
@@ -170,7 +170,7 @@ export function TeamMappingPage({
             }}
             onDelete={onDeleteTeam === undefined ? undefined : () => onDeleteTeam(team)}
           />
-        </TeamMappingDraftContext.Provider>
+        </TeamMappingDraftContext>
       ));
     }
   }

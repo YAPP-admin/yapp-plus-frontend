@@ -1,4 +1,4 @@
-import { createContext, Suspense, useContext, type ReactNode } from 'react';
+import { createContext, Suspense, use, type ReactNode } from 'react';
 import { CatchBoundary, ClientOnly } from '@tanstack/react-router';
 import { QueryErrorResetBoundary, useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { ActionButton } from '@yapp-plus/ui';
@@ -21,11 +21,11 @@ export function AttendanceQueryBoundary({
   return (
     <ClientOnly fallback={fallback}>
       <QueryErrorResetBoundary>
-        <AttendanceQueryErrorMessageContext.Provider value={errorMessage}>
+        <AttendanceQueryErrorMessageContext value={errorMessage}>
           <CatchBoundary getResetKey={() => resetKey} errorComponent={AttendanceQueryError}>
             <Suspense fallback={fallback}>{children}</Suspense>
           </CatchBoundary>
-        </AttendanceQueryErrorMessageContext.Provider>
+        </AttendanceQueryErrorMessageContext>
       </QueryErrorResetBoundary>
     </ClientOnly>
   );
@@ -33,7 +33,7 @@ export function AttendanceQueryBoundary({
 
 function AttendanceQueryError({ reset }: { reset: () => void }) {
   const query = useQueryErrorResetBoundary();
-  const message = useContext(AttendanceQueryErrorMessageContext);
+  const message = use(AttendanceQueryErrorMessageContext);
 
   return (
     <div role="alert">

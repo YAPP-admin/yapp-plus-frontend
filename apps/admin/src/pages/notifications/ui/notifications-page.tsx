@@ -21,6 +21,7 @@ import { NotificationSendDialog } from './notification-send-dialog';
 import * as styles from './notifications-page.css';
 
 const historyColumns = ['내용', '대상', '발송 시각', '상태'] as const;
+const EMPTY_NOTIFICATIONS: readonly NotificationHistoryItem[] = [];
 
 export type NotificationsViewProps = {
   notifications?: readonly NotificationHistoryItem[];
@@ -155,7 +156,7 @@ export function NotificationsPage() {
 }
 
 export function NotificationsView({
-  notifications = [],
+  notifications = EMPTY_NOTIFICATIONS,
   isLoading = false,
   errorMessage,
   onRetry,
