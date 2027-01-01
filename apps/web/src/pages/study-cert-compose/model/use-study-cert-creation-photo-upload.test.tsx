@@ -69,7 +69,7 @@ it('신규 예약만 호출하고 실패·순서 변경·만료 후에도 유효
       expect(await request.json()).toEqual({
         contentType: 'image/png',
         sizeBytes: 1,
-        checksumSha256: expect.any(String),
+        checksumSha256: expect.any(String) as unknown,
       });
 
       return reservation(String(++count));

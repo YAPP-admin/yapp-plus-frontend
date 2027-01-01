@@ -248,7 +248,7 @@ function ComposeForm({
         });
 
         if (result.response.status !== 201 || !result.data) {
-          throw new Error();
+          throw new Error('소모임 인증 생성 응답이 올바르지 않습니다.');
         }
       } catch (error) {
         throw requestFailure(error, true);
