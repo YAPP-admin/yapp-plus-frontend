@@ -1,4 +1,5 @@
 /** 개발 검수의 가상 입력을 정의합니다. 제품 화면 모델이나 서버 계약이 아닙니다. */
+import type { FlashParticipant } from '@/pages/flash-detail';
 import type { MoimPostRequirements } from '@/features/moim-post-editor';
 
 /** 역할·허용값은 예시별 입력이며 실제 회원 권한을 계산하지 않습니다. */
@@ -31,7 +32,7 @@ export type MoimPreviewScenario = {
         readonly capacity: number;
         readonly showCover: boolean;
         readonly canOpenMemories: boolean;
-        readonly role: 'visitor' | 'host' | 'participant';
+        readonly participants: readonly FlashParticipant[];
         readonly recruitment: 'open' | 'closed';
         readonly canJoin: boolean;
         readonly canCancelParticipation: boolean;
@@ -50,7 +51,7 @@ export const PREVIEW_STUDY = { id: 'preview-study', title: 'iOS 아키텍처 소
 export const PREVIEW_FLASH = { id: 'preview-flash', title: '세션 끝나고 공덕 저녁' } as const;
 
 /** 목록 인원과 상세 명단에 같은 가상 멤버를 사용합니다. */
-export const FLASH_MEMBERS = [
+const FLASH_MEMBERS = [
   { id: 'host', name: '최야뿌', teamName: '1팀', position: 'PM' },
   { id: 'designer', name: '이야뿌', teamName: '2팀', position: 'DESIGN' },
   { id: 'web', name: '강야뿌', teamName: '3팀', position: 'WEB' },
@@ -58,34 +59,75 @@ export const FLASH_MEMBERS = [
   { id: 'ios', name: '윤야뿌', teamName: '4팀', position: 'IOS' },
 ] as const;
 
+/** 목록과 상세가 공유하는 한 번개의 현재 검수 데이터입니다. */
+export type FlashData = Extract<MoimPreviewScenario['data'], { kind: 'flash' }>;
+
+/** 가상 회원은 일반 참여 시 방장 다음에 표시합니다. */
+const FLASH_VIEWER: FlashParticipant = {
+  id: REVIEW_CONTEXT.viewerId,
+  name: '김야뿌',
+  teamName: '4팀',
+  position: 'DESIGN',
+  isHost: false,
+  isMe: true,
+};
+
+const participants = FLASH_MEMBERS.map((member) => ({
+  ...member,
+  isHost: member.id === 'host',
+  isMe: false,
+}));
+
+/** 검수 예시의 허용값은 참여 상태가 바뀌어도 유지하고 현재 실행할 수 있는 동작만 표시합니다. */
+export function getFlashParticipation(data: FlashData) {
+  const me = data.participants.find((member) => member.isMe);
+  const open = data.recruitment === 'open';
+
+  return {
+    isHost: me?.isHost ?? false,
+    isParticipating: Boolean(me),
+    canJoin: open && !me && data.canJoin,
+    canCancelParticipation: open && Boolean(me && !me.isHost) && data.canCancelParticipation,
+  };
+}
+
+/** 방장을 맨 앞에 두고 기존 멤버의 순서를 유지합니다. */
+export function addFlashViewer(members: readonly FlashParticipant[]) {
+  return [...members.slice(0, 1), FLASH_VIEWER, ...members.slice(1)];
+}
+
 const VISITOR_FLASH = {
   ...PREVIEW_FLASH,
   time: '18:30',
   capacity: 8,
   kind: 'flash',
-  role: 'visitor',
+  participants,
   recruitment: 'open',
   showCover: false,
   canOpenMemories: false,
   canJoin: true,
-  canCancelParticipation: false,
+  canCancelParticipation: true,
   canCloseRecruitment: false,
 } as const;
 
 /** 기록 열람과 대표 사진은 모집·시간과 독립된 검수 입력입니다. */
 export const FLASH_EXAMPLES = {
   visitor: VISITOR_FLASH,
-  participant: {
-    ...VISITOR_FLASH,
-    role: 'participant',
-    canJoin: false,
-    canCancelParticipation: true,
-  },
+  participant: { ...VISITOR_FLASH, participants: addFlashViewer(participants) },
+  full: { ...VISITOR_FLASH, capacity: participants.length },
   overCapacity: { ...VISITOR_FLASH, time: null, capacity: 4, showCover: true },
-  host: { ...VISITOR_FLASH, role: 'host', canJoin: false, canCloseRecruitment: true },
+  restricted: { ...VISITOR_FLASH, canJoin: false },
+  host: {
+    ...VISITOR_FLASH,
+    participants: participants.map((member) => ({ ...member, isMe: member.isHost })),
+    canJoin: false,
+    canCancelParticipation: false,
+    canCloseRecruitment: true,
+  },
   closed: {
     ...VISITOR_FLASH,
-    role: 'participant',
+    participants: addFlashViewer(participants),
+    canCancelParticipation: false,
     recruitment: 'closed',
     canJoin: false,
     canOpenMemories: true,
@@ -130,6 +172,20 @@ export const MOIM_PREVIEW_SCENARIOS: readonly MoimPreviewScenario[] = [
   },
   {
     ...REVIEW_CONTEXT,
+    id: 'flash-full',
+    label: '정원 도달 번개',
+    description: '정원이 차도 모집 중이면 참여할 수 있습니다.',
+    data: FLASH_EXAMPLES.full,
+  },
+  {
+    ...REVIEW_CONTEXT,
+    id: 'flash-restricted',
+    label: '참여 제한 번개',
+    description: '정원과 관계없이 참여를 허용하지 않은 검수 입력입니다.',
+    data: FLASH_EXAMPLES.restricted,
+  },
+  {
+    ...REVIEW_CONTEXT,
     id: 'flash-over-capacity',
     label: '시간 미정 · 정원 초과 번개',
     description: '시간이 미정이며 정원을 초과해도 참여할 수 있습니다.',
@@ -137,6 +193,7 @@ export const MOIM_PREVIEW_SCENARIOS: readonly MoimPreviewScenario[] = [
   },
   {
     ...REVIEW_CONTEXT,
+    viewerId: 'host',
     id: 'flash-host',
     label: '모집 중 번개 방장',
     description: '시작 전 수동 마감을 허용합니다. 방장은 참여자이며 참여 취소는 불가합니다.',

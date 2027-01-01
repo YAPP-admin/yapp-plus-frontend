@@ -1,4 +1,4 @@
-/** 예시 공급과 로컬 초안 수명을 검증하며 제품 화면의 동작은 후속 기능에서 검증합니다. */
+/** 예시 공급과 번개 참여 결과, 로컬 초안의 수명을 검증합니다. */
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -16,13 +16,18 @@ it('예시 ID가 유일하고 기본값을 포함하며 확정된 행동 제한�
     MOIM_PREVIEW_SCENARIOS.length,
   );
   expect(MOIM_PREVIEW_SCENARIOS).toContain(DEFAULT_MOIM_SCENARIO);
-  const invalid = MOIM_PREVIEW_SCENARIOS.filter(
-    ({ data }) =>
-      data.kind === 'flash' &&
-      ((data.role === 'host' && data.canCancelParticipation) ||
-        (data.recruitment === 'closed' && (data.canJoin || data.canCancelParticipation)) ||
-        (data.canCloseRecruitment && data.role !== 'host')),
-  );
+  const invalid = MOIM_PREVIEW_SCENARIOS.filter(({ data }) => {
+    if (data.kind !== 'flash') {
+      return false;
+    }
+    const isHost = data.participants.some((member) => member.isHost && member.isMe);
+
+    return (
+      (isHost && data.canCancelParticipation) ||
+      (data.recruitment === 'closed' && (data.canJoin || data.canCancelParticipation)) ||
+      (data.canCloseRecruitment && !isHost)
+    );
+  });
   expect(invalid).toEqual([]);
 });
 
@@ -76,21 +81,64 @@ it('전환·초기화는 하위 초안을 폐기하고 새 진입은 기본 예�
   expect(JSON.stringify(MOIM_PREVIEW_SCENARIOS)).toBe(initial);
 });
 
-it('번개 상세의 진입 결과는 초기화와 예시 전환 시 폐기한다', async () => {
+async function confirmParticipation(user: ReturnType<typeof userEvent.setup>, cancel = false) {
+  const page = within(screen.getByRole('article', { name: '번개 상세' }));
+  await user.click(page.getByRole('button', { name: cancel ? '참여 취소하기' : '참여하기' }));
+  const dialog = await screen.findByRole('alertdialog');
+  await user.click(within(dialog).getByRole('button', { name: cancel ? '취소하기' : '참여하기' }));
+}
+
+it('정원 도달 후 참여·취소·재참여에서 동일한 명단과 인원, 본인 표시, 입장 링크를 유지한다', async () => {
+  const user = userEvent.setup();
+  const initial = JSON.stringify(MOIM_PREVIEW_SCENARIOS);
+  render(<MoimPreviewContent />);
+  await user.click(screen.getByRole('radio', { name: '정원 도달 번개' }));
+  const detail = within(screen.getByRole('article', { name: '번개 상세' }));
+  const list = within(screen.getByRole('list', { name: '모임 목록' }));
+  const before = detail.getAllByRole('listitem').map((member) => member.textContent);
+
+  for (const cancel of [false, true, false]) {
+    await confirmParticipation(user, cancel);
+    expect(
+      await screen.findByText(cancel ? '번개 참여를 취소했어요' : '번개에 참여했어요'),
+    ).toBeVisible();
+    const count = cancel ? 5 : 6;
+    expect(list.getByRole('button', { name: /세션 끝나고 공덕 저녁/ })).toHaveTextContent(
+      `${count} / 5명`,
+    );
+    expect(detail.getAllByText(`${count}/5명`)).toHaveLength(2);
+    expect(detail.getByText('모집 중')).toBeVisible();
+    const members = detail.getAllByRole('listitem');
+    expect(members).toHaveLength(count);
+    expect(
+      members
+        .filter((member) => !member.textContent.includes('김야뿌'))
+        .map((member) => member.textContent),
+    ).toEqual(before);
+    expect(detail.queryAllByText('나')).toHaveLength(cancel ? 0 : 1);
+    expect(detail.queryAllByRole('link', { name: '오픈카톡방 입장' })).toHaveLength(cancel ? 0 : 1);
+  }
+  expect(JSON.stringify(MOIM_PREVIEW_SCENARIOS)).toBe(initial);
+});
+
+it('정원 초과 참여 결과는 초기화와 예시 전환 시 폐기한다', async () => {
   const user = userEvent.setup();
   render(<MoimPreviewContent />);
-  await user.click(screen.getByRole('radio', { name: '시간 미정 · 정원 초과 번개' }));
-  await user.click(screen.getByRole('button', { name: '참여하기' }));
-  expect(await screen.findByText('참여하기 선택')).toBeVisible();
+  const over = screen.getByRole('radio', { name: '시간 미정 · 정원 초과 번개' });
+  await user.click(over);
+  await confirmParticipation(user);
+  expect(screen.getAllByText('6/4명')).toHaveLength(2);
   await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
-  expect(screen.queryByText('참여하기 선택')).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: '참여하기' }));
-  expect(await screen.findByText('참여하기 선택')).toBeVisible();
+  expect(screen.queryByText('번개에 참여했어요')).not.toBeInTheDocument();
+  expect(screen.getAllByText('5/4명')).toHaveLength(2);
+  await confirmParticipation(user);
   await user.click(screen.getByRole('radio', { name: '모집 중 번개 참여자' }));
-  expect(screen.queryByText('참여하기 선택')).not.toBeInTheDocument();
+  expect(screen.queryByText('번개에 참여했어요')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: '참여 취소하기' })).toBeVisible();
   await user.click(screen.getByText('입장'));
   expect(await screen.findByText('오픈카톡방 입장 선택')).toBeVisible();
+  await user.click(over);
+  expect(screen.getAllByText('5/4명')).toHaveLength(2);
 });
 
 it('입력 검수 예시 전환과 초기화는 초안을 폐기하고 필수 조건을 적용한다', async () => {
