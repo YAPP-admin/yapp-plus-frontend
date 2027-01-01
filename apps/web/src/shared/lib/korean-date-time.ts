@@ -1,8 +1,21 @@
+/** 웹에서 공통으로 사용하는 한국 날짜·시간 변환과 표시 형식을 제공합니다. */
 const koreanDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Seoul',
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
+});
+
+const koreanWeekday = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  weekday: 'short',
+});
+
+const koreanClock = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 });
 
 export function koreanDateString(now: number): string {
@@ -36,6 +49,18 @@ export function koreanTimestamp(date: string, time = '00:00'): number {
   return readTimestamp(date, time, (message) => {
     throw new InvalidKoreanDateTimeError(message);
   });
+}
+
+/** YYYY-MM-DD를 한국 시간 기준 YYYY.MM.DD (요일)로 표시합니다. */
+export function formatKoreanDate(date: string): string {
+  const weekday = koreanWeekday.format(koreanTimestamp(date));
+
+  return `${date.replaceAll('-', '.')} (${weekday})`;
+}
+
+/** 밀리초 타임스탬프를 한국 시간 기준 YYYY.MM.DD (요일) HH:mm으로 표시합니다. */
+export function formatKoreanDateTime(timestamp: number): string {
+  return `${formatKoreanDate(koreanDateString(timestamp))} ${koreanClock.format(timestamp)}`;
 }
 
 export function formatKoreanTime(time: string): string {

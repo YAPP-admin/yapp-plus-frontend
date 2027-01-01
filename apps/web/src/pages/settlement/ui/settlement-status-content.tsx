@@ -3,7 +3,7 @@ import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useState } from 'react';
 import { Grid, HStack, Tabs, VStack } from '@seed-design/react';
 import { Badge, Text } from '@yapp-plus/ui';
-import { koreanDateString } from '@/shared/lib/korean-date-time';
+import { formatKoreanDateTime } from '@/shared/lib/korean-date-time';
 import { useSettlementStatusExposure } from '../model/use-settlement-exposure';
 import { useSettlementStatusPhotoViewer } from '../model/use-settlement-status-photo-viewer';
 import { SettlementStatusPhotos } from './settlement-status-photos';
@@ -11,17 +11,6 @@ import { SettlementStatusHeader } from './settlement-status-header';
 import { useSettlementStatus } from '../model/use-settlement-status';
 import { SettlementRecipientList } from './settlement-recipient-list';
 import * as statusStyles from './settlement-status-page.css';
-
-const WEEKDAY_FORMAT = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul',
-  weekday: 'short',
-});
-const TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 
 /** 서버 요약을 기준으로 잔액·완료 상태를 계산하며 필터 상태는 본문 수명 동안 유지합니다. */
 export function SettlementStatusContent({
@@ -86,9 +75,7 @@ export function SettlementStatusContent({
               회식 날짜
             </Text>
             <Text textStyle="t4Medium" color="fg.neutralMuted">
-              {koreanDateString(Date.parse(dining.startsAt)).replaceAll('-', '.')} (
-              {WEEKDAY_FORMAT.format(new Date(dining.startsAt))}){' '}
-              {TIME_FORMAT.format(new Date(dining.startsAt))}
+              {formatKoreanDateTime(Date.parse(dining.startsAt))}
             </Text>
             {photos.length > 0 && (
               <Text textStyle="t4Medium" color="fg.neutralSubtle">

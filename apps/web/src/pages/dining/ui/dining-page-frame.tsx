@@ -2,7 +2,7 @@
 import { Grid, VStack } from '@seed-design/react';
 import { Badge, Text } from '@yapp-plus/ui';
 import type { ReactNode } from 'react';
-import { koreanDateString } from '@/shared/lib/korean-date-time';
+import { formatKoreanDateTime } from '@/shared/lib/korean-date-time';
 import { getDiningDeadline } from '../model/dining-model';
 import type { useDiningDetail } from '../model/dining-query';
 import {
@@ -96,36 +96,17 @@ export function DiningPageFrame({
             뒤풀이 날짜
           </Text>
           <Text as="dd" textStyle="t4Medium" className={informationValue}>
-            {formatDiningDate(Date.parse(dining.startsAt))}
+            {formatKoreanDateTime(Date.parse(dining.startsAt))}
           </Text>
           <Text as="dt" textStyle="t4Medium" color="fg.neutralSubtle">
             {deadlineLabel}
           </Text>
           <Text as="dd" textStyle="t4Medium" className={informationValue}>
-            {formatDiningDate(Date.parse(dining.deadline))}
+            {formatKoreanDateTime(Date.parse(dining.deadline))}
           </Text>
         </Grid>
       </VStack>
       {children}
     </VStack>
   );
-}
-
-function formatDiningDate(timestamp: number) {
-  return `${koreanDateString(timestamp).replaceAll('-', '.')} (${koreanWeekday(timestamp)}) ${koreanTime(timestamp)}`;
-}
-
-function koreanWeekday(timestamp: number) {
-  return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'short' }).format(
-    timestamp,
-  );
-}
-
-function koreanTime(timestamp: number) {
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(timestamp);
 }

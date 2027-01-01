@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  formatKoreanDateTime,
   formatKoreanTime,
   InvalidKoreanDateTimeError,
   koreanDateString,
@@ -35,4 +36,11 @@ it('한국 자정과 연말 경계가 기기 시간대에 의존하지 않는다
   expect(koreanDateString(Date.parse('2026-12-31T15:00:00Z'))).toBe('2027-01-01');
   expect(nextKoreanMidnight('2026-12-31')).toBe(koreanTimestamp('2027-01-01'));
   expect(koreanTimestamp('2028-02-29')).toBe(Date.parse('2028-02-28T15:00:00Z'));
+});
+
+it.each([
+  ['2026-12-31T14:59:59Z', '2026.12.31 (목) 23:59'],
+  ['2026-12-31T15:00:00Z', '2027.01.01 (금) 00:00'],
+])('한국 자정 전후 %s의 날짜·요일·시각을 함께 표시한다', (input, expected) => {
+  expect(formatKoreanDateTime(Date.parse(input))).toBe(expected);
 });
