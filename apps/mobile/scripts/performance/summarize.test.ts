@@ -43,7 +43,7 @@ it('기록을 검증해 실패·누락과 유효 표본을 집계하고 원문�
           count: 1,
           p50: 80,
         }),
-      ]),
+      ]) as unknown,
     });
 
     writeFileSync(

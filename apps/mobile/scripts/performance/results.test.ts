@@ -140,8 +140,12 @@ describe('실행 기록 경계', () => {
   });
 
   it('시나리오 누락이나 미지원 값은 로그인으로 추정하지 않는다', () => {
-    expect(() => Reflect.apply(summarizeTrials, null, [[], undefined])).toThrow('시나리오');
-    expect(() => Reflect.apply(summarizeTrials, null, [[], 'unknown'])).toThrow('시나리오');
+    expect(() => {
+      Reflect.apply(summarizeTrials, null, [[], undefined]);
+    }).toThrow('시나리오');
+    expect(() => {
+      Reflect.apply(summarizeTrials, null, [[], 'unknown']);
+    }).toThrow('시나리오');
   });
 });
 

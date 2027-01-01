@@ -102,8 +102,16 @@ it('기존 관찰 종료 후 구간과 상태만 한 번 기록합니다', async
   expect(parsed).toEqual({
     version: 1,
     timings: [
-      { name: 'webview.start_delay', durationMs: expect.closeTo(550, 2), attempt: 'initial' },
-      { name: 'login.ready.duration', durationMs: expect.closeTo(900, 2), attempt: 'initial' },
+      {
+        name: 'webview.start_delay',
+        durationMs: expect.closeTo(550, 2) as unknown,
+        attempt: 'initial',
+      },
+      {
+        name: 'login.ready.duration',
+        durationMs: expect.closeTo(900, 2) as unknown,
+        attempt: 'initial',
+      },
     ],
     statuses: [],
   });
