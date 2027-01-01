@@ -1,6 +1,6 @@
 /** 실제 Stackflow에 브리지 상태를 공급해 푸시 탐색·중복·인증 대기를 검증합니다. */
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import type * as BridgeWeb from '@yapp-plus/app-bridge/web';
 import type * as AuthFeature from '@/features/auth';
@@ -171,13 +171,13 @@ function changePhase(phase: string) {
 
 it('처리 확인 후 일시 인증 오류가 나도 전면 복귀 시 정산 푸시의 알림함 도달을 기록한다', async () => {
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-  const { events, findByText } = renderStack();
+  const { events } = renderStack();
   publish(alerts);
   await waitFor(() => expect(native.ack).toHaveBeenCalled());
   publish(null);
   changePhase('UNAVAILABLE');
   changePhase('SIGNED_IN');
-  await findByText('내일 오후 2시, 정기 세션이 열려요.');
+  await screen.findByText('내일 오후 2시, 정기 세션이 열려요.');
   expect(events.map((e) => e.name)).toEqual(['notification_opened']);
   visibility.mockReturnValue('visible');
   act(() => {
@@ -211,7 +211,7 @@ it('처리 확인 전 인증 복구와 WebView 재생성이 이어져도 열기�
   first.unmount();
   const second = renderStack();
   await waitFor(() => expect(native.ack).toHaveBeenCalledTimes(3));
-  await second.findByText('내일 오후 2시, 정기 세션이 열려요.');
+  await screen.findByText('내일 오후 2시, 정기 세션이 열려요.');
   expect(second.events).toEqual([]);
 });
 
@@ -235,9 +235,9 @@ it('조회 실패로 화면을 표시하지 못하면 도달은 제외한다', a
       HttpResponse.json({ code: 'FAILED' }, { status: 503 }),
     ),
   );
-  const { events, findByRole } = renderStack();
+  const { events } = renderStack();
   publish(alerts);
-  await findByRole('alert');
+  await screen.findByRole('alert');
   expect(events.map((e) => e.name)).toEqual(['notification_opened']);
 });
 

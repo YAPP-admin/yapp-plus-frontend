@@ -91,13 +91,13 @@ function renderPage(native = false, active = true) {
       </NativeAuthSessionProvider>
     </QueryClientProvider>
   );
-  const rendered = render(page(active));
+  const view = render(page(active));
 
   return {
     client,
     events,
-    ...rendered,
-    setActive: (value: boolean) => rendered.rerender(page(value)),
+    ...view,
+    setActive: (value: boolean) => view.rerender(page(value)),
   };
 }
 

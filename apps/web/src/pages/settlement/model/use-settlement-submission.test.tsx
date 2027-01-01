@@ -23,13 +23,13 @@ function mount(editing?: { settlementId: number; expectedRevision: number }) {
     events.push(event);
   });
   configureAnalyticsCapture(client, capture);
-  const result = renderHook(() => useSettlementSubmission(3, { baseUrl: apiBaseUrl }, editing), {
+  const utils = renderHook(() => useSettlementSubmission(3, { baseUrl: apiBaseUrl }, editing), {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
 
-  return { ...result, client, events, capture };
+  return { ...utils, client, events, capture };
 }
 const body = () => ({ ...BODY, recipientUserIds: [...BODY.recipientUserIds] });
 

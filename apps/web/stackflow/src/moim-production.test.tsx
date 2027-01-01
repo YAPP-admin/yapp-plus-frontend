@@ -1,7 +1,7 @@
 /** 운영 환경에서 모듈을 로드하여 route 제외와 실제 네이티브 인증 경계를 함께 검증합니다. */
 import { Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { AuthResult } from '@yapp-plus/app-bridge';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
@@ -34,8 +34,6 @@ beforeEach(() => {
   });
 });
 afterEach(async () => {
-  cleanup();
-
   // Stackflow는 dispose를 제공하지 않아 이 테스트가 만든 타이머·history 구독만 정리합니다.
   for (const interval of intervals) {
     clearInterval(interval);
@@ -100,14 +98,22 @@ it.each(SESSION_RESULTS)(
           </Suspense>
         </QueryClientProvider>,
       );
-      expect(
-        await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' }, { timeout: 10000 }),
-      ).toBeVisible();
-      expect(window.location.pathname + window.location.search).toBe(path);
-      expect(screen.queryByRole('radiogroup', { name: '검수 예시' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: '구글로 계속하기' })).not.toBeInTheDocument();
-      view.unmount();
-      client.clear();
+
+      try {
+        expect(
+          await screen.findByRole(
+            'heading',
+            { name: '페이지를 찾을 수 없어요' },
+            { timeout: 10000 },
+          ),
+        ).toBeVisible();
+        expect(window.location.pathname + window.location.search).toBe(path);
+        expect(screen.queryByRole('radiogroup', { name: '검수 예시' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: '구글로 계속하기' })).not.toBeInTheDocument();
+      } finally {
+        view.unmount();
+        client.clear();
+      }
     }
   },
 );

@@ -24,13 +24,13 @@ const photo: NativePhoto = {
 function setup() {
   const client = new QueryClient();
   const prepared = vi.fn<(files: File[]) => void>();
-  const hook = renderHook(() => usePhotoPicker(prepared), {
+  const utils = renderHook(() => usePhotoPicker(prepared), {
     wrapper: ({ children }: PropsWithChildren) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
 
-  return { ...hook, prepared, client };
+  return { ...utils, prepared, client };
 }
 
 it('신규 브리지의 선택 순서를 유지하고 mutation에는 사진 바이트를 남기지 않는다', async () => {

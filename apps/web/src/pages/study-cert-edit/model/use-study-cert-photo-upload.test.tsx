@@ -61,7 +61,7 @@ function mount(target: Parameters<typeof useStudyCertPhotoUpload>[0] = TARGET) {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Safari YAPPPlusWebView');
   const client = new QueryClient();
   client.setQueryData(nativeSessionQueryKey, { status: 'SIGNED_IN', session: SESSION });
-  const hook = renderHook(useStudyCertPhotoUpload, {
+  const utils = renderHook(useStudyCertPhotoUpload, {
     initialProps: target,
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>
@@ -70,7 +70,7 @@ function mount(target: Parameters<typeof useStudyCertPhotoUpload>[0] = TARGET) {
     ),
   });
 
-  return { ...hook, client };
+  return { ...utils, client };
 }
 afterEach(() => vi.restoreAllMocks());
 

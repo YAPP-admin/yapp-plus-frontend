@@ -59,9 +59,9 @@ const setup = (active?: boolean) => {
       {isActive === undefined ? <LocationCheck /> : <DevRoutesPage isActive={isActive} />}
     </QueryClientProvider>
   );
-  const result = render(view(active));
+  const utils = render(view(active));
 
-  return { ...result, client, setActive: (isActive: boolean) => result.rerender(view(isActive)) };
+  return { ...utils, client, setActive: (isActive: boolean) => utils.rerender(view(isActive)) };
 };
 
 beforeEach(() => {

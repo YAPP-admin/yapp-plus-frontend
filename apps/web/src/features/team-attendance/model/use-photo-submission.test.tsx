@@ -44,13 +44,13 @@ function setup() {
   client.setQueryData(weekKey, currentWeekFixture);
   client.setQueryData(photoKey, { photo: null });
   client.setQueryData(otherPhotoKey, { photo: null });
-  const hook = renderHook(() => usePhotoSubmission(apiOptions), {
+  const utils = renderHook(() => usePhotoSubmission(apiOptions), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
 
-  return { ...hook, client };
+  return { ...utils, client };
 }
 
 function successfulPresignAndUpload() {

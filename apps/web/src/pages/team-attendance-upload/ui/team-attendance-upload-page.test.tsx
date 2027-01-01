@@ -92,7 +92,10 @@ beforeEach(() => {
 
 it('선택한 사진을 미리보기로 유지하고 확인 때 명단과 함께 접수한다', async () => {
   const { user } = setup();
-  expect((await screen.findByAltText('선택한 팀 인증 사진')).getAttribute('src')).toMatch(/^blob:/);
+  expect(await screen.findByAltText('선택한 팀 인증 사진')).toHaveAttribute(
+    'src',
+    expect.stringMatching(/^blob:/),
+  );
   expect(screen.getByRole('checkbox', { name: /김야뿌/ })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: /김야뿌/ })).toBeDisabled();
   await user.click(screen.getByRole('checkbox', { name: /강야뿌/ }));

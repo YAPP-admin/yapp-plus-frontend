@@ -1,5 +1,5 @@
 /** 목록에 공급한 표시 순서와 유형별 사용자 의도를 검증합니다. */
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -95,19 +95,16 @@ it('필터에 맞는 항목이 없어도 유형을 변경하거나 번개를 만
   expect(actions.onFilterChange).toHaveBeenCalledExactlyOnceWith('all');
 });
 
-it('이미지가 실패하면 자리 크기를 유지하고 이미지가 바뀌면 다시 표시한다', async () => {
+it('이미지가 실패하면 자리 크기를 유지하고 이미지가 바뀌면 다시 표시한다', () => {
   const { rerender } = setup([STUDY]);
-  const image = screen.getByRole('button', { name: /논문 읽기/ }).querySelector('img');
-  expect(image).not.toBeNull();
+  const button = screen.getByRole('button', { name: /논문 읽기/ });
+  const image = within(button).getByAltText('');
 
-  if (!image) {
-    throw new Error('이미지가 없습니다.');
-  }
-  image.dispatchEvent(new Event('error'));
-  await waitFor(() => {
-    const button = screen.getByRole('button', { name: /논문 읽기/ });
-    expect(button.querySelector('img')).toBeNull();
-  });
+  // 이미지 다운로드 실패는 userEvent로 재현할 수 없습니다.
+  fireEvent.error(image);
+  expect(button).toBeVisible();
+  expect(within(button).queryByAltText('')).not.toBeInTheDocument();
+  expect(within(button).queryByRole('img')).not.toBeInTheDocument();
   rerender(
     <MoimListPage
       items={[{ ...STUDY, imageUrl: '/new.png' }]}
@@ -117,10 +114,8 @@ it('이미지가 실패하면 자리 크기를 유지하고 이미지가 바뀌�
       onCreateFlash={() => {}}
     />,
   );
-  expect(screen.getByRole('button', { name: /논문 읽기/ }).querySelector('img')).toHaveAttribute(
-    'src',
-    '/new.png',
-  );
+  const updated = screen.getByRole('button', { name: /논문 읽기/ });
+  expect(within(updated).getByAltText('')).toHaveAttribute('src', '/new.png');
 });
 
 it('정원이 없는 모임은 현재 인원만 표시한다', () => {

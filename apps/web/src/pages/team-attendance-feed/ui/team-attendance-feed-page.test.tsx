@@ -199,12 +199,7 @@ it('이미지 로드에 실패하면 조회를 갱신하고 선택 위치를 유
   );
   setup(1);
   const button = await screen.findByRole('button', { name: '1팀 인증 사진 전체보기' });
-  const image = button.querySelector('img');
-  expect(image).not.toBeNull();
-
-  if (!image) {
-    throw new Error('사진 이미지가 없습니다');
-  }
+  const image = within(button).getByAltText('');
   fireEvent.error(image);
   await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2));
   expect(await screen.findByRole('button', { name: '1팀 인증 사진 전체보기' })).toBeVisible();

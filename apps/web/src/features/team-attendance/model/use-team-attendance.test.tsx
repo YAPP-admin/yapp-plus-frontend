@@ -45,13 +45,13 @@ function setup() {
   const client = new QueryClient();
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
-  const hook = renderHook(() => useTeamAttendance(input.target, {}, input.photo, onSubmitted), {
+  const utils = renderHook(() => useTeamAttendance(input.target, {}, input.photo, onSubmitted), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
 
-  return { ...hook, client, events };
+  return { ...utils, client, events };
 }
 function pendingReceipt() {
   let resolve: ((value: TeamAttendanceReceipt) => void) | undefined;

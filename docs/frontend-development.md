@@ -168,6 +168,15 @@ React 19를 사용하는 새 로컬 컴포넌트는 `ref`를 일반 prop으로 �
 - 순수 변환·스키마·ViewModel은 인접한 모델 테스트에서 검증합니다.
 - 입력·검증·초안·중복 제출 차단은 폼 또는 화면 테스트에서 검증합니다.
 - 사용자 상호작용은 `userEvent`를 기본으로 사용합니다.
+- 전체 화면은 `screen`으로 조회합니다. 여러 화면이나 대화상자가 함께 남아 있으면 헬퍼에서
+  대상 요소를 반환하고 호출부에서 `within(element)`으로 조회 범위를 제한합니다.
+- `render`와 `renderHook`의 반환값은 필요한 항목을 구조 분해하거나 `view`·`utils`로 받습니다.
+  요소가 사라질 때는 `waitForElementToBeRemoved` 안에서 `queryBy*`로 조회합니다.
+- 빈 `act`로 시간을 보내지 않고 화면 변화나 요청 결과를 기다립니다. 테스트 공통 설정이
+  `cleanup`을 담당하며 테스트 도중 컴포넌트를 내려야 할 때는 `unmount`를 사용합니다.
+- DOM 테스트에서는 역할이나 대체 텍스트로 요소를 찾고 `toHaveFocus`, `toBeChecked`,
+  `toHaveAttribute` 등 Jest DOM matcher로 상태를 검증합니다. 같은 mock의 호출 횟수 한 번과
+  인자를 함께 검증할 때는 `toHaveBeenCalledExactlyOnceWith`를 사용합니다.
 - `testing-library/prefer-presence-queries`가 부모 `getBy*` 뒤의 자식 DOM 검사까지 부재
   조회로 오인하면 자동 수정을 사용하지 않습니다. 부모 조회를 별도 변수로 분리해 부모의 존재
   전제와 자식 검사 범위를 유지합니다.
