@@ -3,7 +3,7 @@ import { overlay } from 'overlay-kit';
 import { TeamLeaveDialog } from './team-leave-dialog';
 
 /** 변경이 있을 때만 로컬 이탈 확인을 열고, 확인 결과에 따라 종료한다. */
-export function useTeamLeaveGuard({ dirty, onLeave }: { dirty: boolean; onLeave: () => void }) {
+export function createTeamLeaveGuard({ dirty, onLeave }: { dirty: boolean; onLeave: () => void }) {
   function requestLeave() {
     if (!dirty) {
       onLeave();

@@ -16,7 +16,7 @@ import {
 import * as styles from './team-create-dialog.css';
 import { TeamMemberSearch } from './team-member-search';
 import { useTeamMappingDraft } from './team-mapping-draft-context';
-import { useTeamLeaveGuard } from './use-team-leave-guard';
+import { createTeamLeaveGuard } from './create-team-leave-guard';
 
 /** 생성 모달의 초안 변경을 부모에 전달하는 입력 계약이다. */
 type TeamCreateDialogProps = {
@@ -154,7 +154,7 @@ export function TeamCreateDialog({
     },
   });
   const dirty = useStore(form.store, (state) => !state.isDefaultValue);
-  const { requestLeave } = useTeamLeaveGuard({
+  const { requestLeave } = createTeamLeaveGuard({
     dirty,
     onLeave: () => {
       setCreateDirty(false);
