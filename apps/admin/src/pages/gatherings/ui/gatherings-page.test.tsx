@@ -7,7 +7,7 @@ import type {
   AdminGatheringListResponse,
   AdminGatheringRowResponse,
 } from '@yapp-plus/api/generated';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '~/mocks/server';
@@ -173,16 +173,25 @@ it('현황을 조회할 수 있는 활동 중·종료 소모임만 상세로 연
   expect(screen.queryByRole('link', { name: '소모임 2' })).not.toBeInTheDocument();
 });
 
-it('검색 중에는 이전 목록을 유지하고 탭이나 기수가 바뀌면 바로 비운다', async () => {
+it('검색 중에는 이전 목록을 유지하고 탭이나 기수가 바뀌면 바로 비운다', async ({
+  onTestFinished,
+}) => {
+  const pending = Promise.withResolvers<void>();
+  onTestFinished(() => pending.resolve());
   server.use(
     http.get(ENDPOINT, async ({ request }) => {
       const { searchParams } = new URL(request.url);
 
-      if (searchParams.get('generationId') === '29' && searchParams.size === 2) {
-        return searchParams.get('tab') === 'OPERATING' ? list([row(1)]) : delay('infinite');
+      if (
+        searchParams.get('generationId') === '29' &&
+        searchParams.get('tab') === 'OPERATING' &&
+        searchParams.size === 2
+      ) {
+        return list([row(1)]);
       }
+      await pending.promise;
 
-      return delay('infinite');
+      return list([]);
     }),
   );
   const show = renderPage();

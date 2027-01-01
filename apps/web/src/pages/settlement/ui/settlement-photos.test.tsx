@@ -1,6 +1,6 @@
 /** 같은 카드의 첫 사진·다른 사진·만료 사진을 닫고 다시 여는 흐름을 검증합니다. */
 import { useState } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitForElementToBeRemoved } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MotionGlobalConfig, useReducedMotion } from 'motion/react';
 import { expect, it, vi } from 'vitest';
@@ -67,11 +67,11 @@ it('모션을 생략하지 않고 어느 사진에서 닫아도 카드의 뷰어
       await user.click(screen.getByRole('button', { name: '전체보기 뒤로가기' }));
 
       // 첫 투영 프레임 뒤에도 Portal의 이미지가 숨겨지지 않아야 복귀가 잘리지 않습니다.
-      await new Promise((resolve) => {
-        setTimeout(resolve, 50);
+      await new Promise<number>((resolve) => {
+        requestAnimationFrame(resolve);
       });
       expect(returningImage).toBeVisible();
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
       expect(screen.getByRole('button', { name: '증빙 사진 3장 보기' })).toBeVisible();
     }
   } finally {

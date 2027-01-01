@@ -13,7 +13,8 @@ import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features
 import { createAppQueryClient } from '@/app/providers';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
+import { holdResponse } from '@/shared/testing/hold-response';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { AttendanceCodeSheet } from './home-demo-sheets';
@@ -827,14 +828,15 @@ it('목업 출석 성공은 홈 완료 표시와 이미 조회한 출석 내역�
 
 it('조회 중 코드 입력을 숨기고 시트를 닫을 수 있다', async () => {
   const user = userEvent.setup();
+  const pending = holdResponse();
   server.use(
     http.get(weekUrl, async () => {
-      await delay('infinite');
+      await pending.ready;
 
       return HttpResponse.json(week);
     }),
   );
-  const { onOpenChange } = setup();
+  const { onOpenChange, unmount } = setup();
   expect(
     await screen.findByRole('region', { name: '출석 코드를 준비하고 있어요' }),
   ).toHaveAttribute('aria-busy', 'true');
@@ -843,4 +845,6 @@ it('조회 중 코드 입력을 숨기고 시트를 닫을 수 있다', async ()
   screen.getByRole('dialog').style.transform = 'none';
   await user.keyboard('{Escape}');
   expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(false);
+  unmount();
+  pending.release();
 });

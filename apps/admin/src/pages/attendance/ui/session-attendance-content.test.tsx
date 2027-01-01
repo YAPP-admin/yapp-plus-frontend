@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type * as TanStackRouter from '@tanstack/react-router';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import type * as SessionManagement from '~/features/session-management';
 import {
   cancelAttendance,
@@ -74,15 +74,19 @@ void updateTeamPhotoReview;
 void issueAttendanceCode;
 void reissueAttendanceCode;
 
-it('열린 정규 세션에서 출석 마감 요청을 보낸다', async () => {
-  const user = userEvent.setup();
-  const data = createSessionStore().getSessionAttendance('demo-regular-session');
-  vi.mocked(getSessionAttendance).mockResolvedValue(data);
+beforeEach(() => {
+  vi.resetAllMocks();
   vi.mocked(getAttendanceCode).mockResolvedValue({
     state: 'notIssued',
     code: null,
     expiresAt: null,
   });
+});
+
+it('열린 정규 세션에서 출석 마감 요청을 보낸다', async () => {
+  const user = userEvent.setup();
+  const data = createSessionStore().getSessionAttendance('demo-regular-session');
+  vi.mocked(getSessionAttendance).mockResolvedValue(data);
   vi.mocked(closeAttendance).mockResolvedValue(data);
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -104,11 +108,6 @@ it('마감된 정규 세션은 마감 안내를 표시하고 출결 변경을 �
   vi.mocked(getSessionAttendance).mockResolvedValue({
     ...data,
     session: { ...data.session, phase: 'closed', canCancelClose: true },
-  });
-  vi.mocked(getAttendanceCode).mockResolvedValue({
-    state: 'notIssued',
-    code: null,
-    expiresAt: null,
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -301,11 +300,6 @@ it('출결 상태와 명찰 확인은 서로 독립적으로 mock mutation을 �
     throw new Error('mock 회원이 없습니다.');
   }
   vi.mocked(getSessionAttendance).mockResolvedValue(data);
-  vi.mocked(getAttendanceCode).mockResolvedValue({
-    state: 'notIssued',
-    code: null,
-    expiresAt: null,
-  });
   vi.mocked(updateMemberAttendance).mockResolvedValue(member);
   vi.mocked(updateMemberBadge).mockResolvedValue(member);
   render(
@@ -351,17 +345,12 @@ it('시간 상태는 여러 그룹을 선택해 함께 적용한다', async () =
   const user = userEvent.setup();
   const data = createSessionStore().getSessionAttendance('demo-regular-session');
   vi.mocked(getSessionAttendance).mockResolvedValue(data);
-  vi.mocked(getAttendanceCode).mockResolvedValue({
-    state: 'notIssued',
-    code: null,
-    expiresAt: null,
-  });
   const member = data.members[0];
 
   if (!member) {
     throw new Error('mock 회원이 없습니다.');
   }
-  vi.mocked(updateMemberAttendance).mockClear().mockResolvedValue(member);
+  vi.mocked(updateMemberAttendance).mockResolvedValue(member);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SessionAttendanceContent
@@ -521,11 +510,6 @@ it('검색 조건으로 출석 체크 명단만 좁히고 출결 상태·정렬 
     throw new Error('정규 세션 fixture에 회원이 없습니다.');
   }
   vi.mocked(getSessionAttendance).mockResolvedValue(data);
-  vi.mocked(getAttendanceCode).mockResolvedValue({
-    state: 'notIssued',
-    code: null,
-    expiresAt: null,
-  });
   const onSearchChange = vi.fn<SessionAttendanceSearchChange>();
   const client = new QueryClient();
   const view = (q: string) => (
@@ -560,11 +544,6 @@ it('출석 요약의 미정 도움말에서 미정 상태의 의미와 마감 �
   const user = userEvent.setup();
   const data = createSessionStore().getSessionAttendance('demo-regular-session');
   vi.mocked(getSessionAttendance).mockResolvedValue(data);
-  vi.mocked(getAttendanceCode).mockResolvedValue({
-    state: 'notIssued',
-    code: null,
-    expiresAt: null,
-  });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SessionAttendanceContent

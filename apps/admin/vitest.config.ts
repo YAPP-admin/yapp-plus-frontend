@@ -1,6 +1,8 @@
 import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import { defaultExclude, defineConfig } from 'vitest/config';
+
+const unitPattern = '**/*.unit.test.ts';
 
 export default defineConfig({
   // 실제 앱과 같은 Compiler 변환을 거쳐 상태 변경과 렌더링을 검증합니다.
@@ -9,7 +11,23 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
-    environment: 'happy-dom',
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: [unitPattern],
+          environment: 'node',
+        },
+      },
+      {
+        test: {
+          name: 'integration',
+          exclude: [...defaultExclude, unitPattern],
+          environment: 'happy-dom',
+          setupFiles: ['./vitest.setup.ts'],
+        },
+      },
+    ],
     env: {
       VITE_API_BASE_URL: 'https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com',
     },
@@ -18,6 +36,5 @@ export default defineConfig({
     maxWorkers: 4,
     testTimeout: 10_000,
     server: { deps: { inline: ['@seed-design/react', '@seed-design/css'] } },
-    setupFiles: ['./vitest.setup.ts'],
   },
 });

@@ -15,7 +15,8 @@ import {
   type AppAfterpartyListItemResponse,
 } from '@yapp-plus/api/generated';
 import { fakeAppAfterpartyListItemResponse } from '@yapp-plus/api/generated/faker';
-import { http, HttpResponse, delay } from 'msw';
+import { http, HttpResponse } from 'msw';
+import { holdResponse } from '@/shared/testing/hold-response';
 import {
   NativeAuthSessionProvider,
   nativeSessionQueryOptions,
@@ -836,9 +837,10 @@ it('세션 없는 주에도 응답의 달력을 표시한다', async () => {
 it('로딩과 오류를 카드에 한정하고 키보드 재시도로 복구한다', async () => {
   const user = userEvent.setup();
   vi.spyOn(console, 'error').mockImplementation(() => {});
+  const pending = holdResponse();
   server.use(
     http.get(url, async () => {
-      await delay(60);
+      await pending.ready;
 
       return HttpResponse.json({}, { status: 500 });
     }),
@@ -848,6 +850,7 @@ it('로딩과 오류를 카드에 한정하고 키보드 재시도로 복구한�
   expect(screen.getByRole('region', { name: '이번 주 세션을 불러오고 있어요' })).toBeVisible();
   expect(events).toEqual([]);
   expect(screen.getByRole('navigation', { name: '홈 바로가기' })).toBeVisible();
+  pending.release();
   expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
   expect(events).toEqual([]);
   expect(publishStartupContent).toHaveBeenCalledExactlyOnceWith('failed');
@@ -1034,9 +1037,10 @@ it('세션이 없으면 출결 보고 진입을 막고 세션 유무가 바뀌�
 it('세션 조회 중과 조회 실패를 보고할 세션 없음으로 표시하지 않는다', async () => {
   const user = userEvent.setup();
   vi.spyOn(console, 'error').mockImplementation(() => {});
+  const pending = holdResponse();
   server.use(
     http.get(url, async () => {
-      await delay(60);
+      await pending.ready;
 
       return HttpResponse.json({}, { status: 500 });
     }),
@@ -1045,6 +1049,7 @@ it('세션 조회 중과 조회 실패를 보고할 세션 없음으로 표시�
   expect(screen.getByRole('region', { name: '이번 주 세션을 불러오고 있어요' })).toBeVisible();
   expect(screen.getByRole('button', { name: '출결 보고하기' })).toBeEnabled();
   expect(screen.queryByText('보고할 세션 없음')).not.toBeInTheDocument();
+  pending.release();
   expect(await screen.findByRole('alert')).toHaveTextContent('이번 주 세션을 불러오지 못했어요');
   expect(screen.queryByText('보고할 세션 없음')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '출결 보고하기' }));

@@ -82,13 +82,20 @@ mise exec -- pnpm --filter @yapp-plus/web test
   MSW나 브라우저 API를 쓰면 기존 `.test.ts` 또는 `.test.tsx` 이름을 유지합니다.
 
 `integration`에서는 [vitest.setup.ts](vitest.setup.ts)가 [테스트 서버](src/mocks/server.ts)를 시작하고,
-각 테스트 전에 생성 client를 `https://api.yapp.test`로 설정합니다.
+각 테스트 전에 상태가 있는 핸들러를 새로 만들고 생성 기본 응답만 재사용합니다. 생성 client를 `https://api.yapp.test`로 설정합니다.
 테스트 종료 후 기존 렌더 cleanup과 `resetHandlers`를 실행하고 파일 종료 시 서버를 닫습니다.
 브라우저 플래그나 별도의 `listen` 호출은 필요하지 않습니다.
 
 실제 기능 테스트에서 앱의 `server`와 `apiBaseUrl`을 import하고 `server.use`로 응답을 바꿉니다.
 응답 타입·생성 handler 사용 예시는 [API 패키지 README](../../packages/api/README.md)를 참고합니다.
 모킹 자체를 위한 별도 테스트는 추가하지 않습니다.
+
+응답 순서나 로딩 상태를 검증할 때는 [holdResponse](src/shared/testing/hold-response.ts)의
+`ready`를 핸들러에서 기다리고, 필요한 상태를 확인한 후 `release()`로 응답을 보냅니다.
+디바운스·타임아웃은 `vi.useFakeTimers()`로 제어하고 React에서는
+`await act(() => vi.advanceTimersByTimeAsync(ms))`로 진행합니다.
+이때 사용자 입력에는 `userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync })`를 쓰고
+종료 시 `vi.useRealTimers()`로 복구합니다. 날짜만 고정할 때는 `Date`만 모킹합니다.
 
 ## 번들 크기 측정
 

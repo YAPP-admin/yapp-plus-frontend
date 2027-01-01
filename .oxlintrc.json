@@ -167,7 +167,7 @@
         "apps/admin/**/*.{spec,test}.{js,jsx,ts,tsx}",
         "packages/ui/**/*.{spec,test}.{js,jsx,ts,tsx}"
       ],
-      "excludeFiles": ["apps/web/**/*.unit.test.ts"],
+      "excludeFiles": ["apps/web/**/*.unit.test.ts", "apps/admin/**/*.unit.test.ts"],
       "rules": {
         "jest-dom/prefer-checked": "error",
         "jest-dom/prefer-empty": "error",

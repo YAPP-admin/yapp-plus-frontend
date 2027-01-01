@@ -318,11 +318,13 @@ it('좌표 0을 유효한 값으로 저장한다', async () => {
   });
 });
 it('상세주소는 최대 255자로 제한한다', async () => {
-  const { user, save } = setup(initial);
+  const { user, save } = setup({
+    ...initial,
+    location: { ...initial.location, detailAddress: '가'.repeat(254) },
+  });
   const detailAddress = screen.getByLabelText('상세주소 (선택)');
   expect(detailAddress).toHaveAttribute('maxlength', '255');
-  await user.clear(detailAddress);
-  await user.type(detailAddress, '가'.repeat(256));
+  await user.type(detailAddress, '가나');
   expect(detailAddress).toHaveValue('가'.repeat(255));
   await user.click(screen.getByRole('button', { name: '저장' }));
   expect(save).toHaveBeenCalledWith({

@@ -29,12 +29,12 @@ Zod resolver는 int64를 안전한 정수 `number`로 검증하고 명세의 범
 
 ## 공개 진입점
 
-| 진입점                           | 용도                                             |
-| -------------------------------- | ------------------------------------------------ |
-| `@yapp-plus/api/generated`       | client, SDK, 타입, Zod, Query 옵션               |
-| `@yapp-plus/api/generated/msw`   | 생성된 `handle*` 함수와 `createMswHandlers`      |
-| `@yapp-plus/api/generated/faker` | 생성된 `fake*` factory                           |
-| `@yapp-plus/api/mocks`           | `createApiMockHandlers`, `onUnhandledApiRequest` |
+| 진입점                           | 용도                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------- |
+| `@yapp-plus/api/generated`       | client, SDK, 타입, Zod, Query 옵션                                              |
+| `@yapp-plus/api/generated/msw`   | 생성된 `handle*` 함수와 `createMswHandlers`                                     |
+| `@yapp-plus/api/generated/faker` | 생성된 `fake*` factory                                                          |
+| `@yapp-plus/api/mocks`           | `createApiMockHandlers`, `createApiMockHandlerFactory`, `onUnhandledApiRequest` |
 
 일반 `generated` 진입점에는 Faker·MSW·고정 응답을 export하지 않습니다.
 제품 코드는 SDK를 사용하고, 모킹 진입점은 개발 초기화나 테스트에서만 사용합니다.
@@ -83,6 +83,11 @@ Faker는 요청마다 seed 107과 기준 날짜 `2026-10-26T00:00:00Z`의 독립
 공용 JSON 응답은 Zod 검증 실패 시 501로 처리하고 검증에 성공한 원래 데이터를 반환합니다. 스키마 자체가 잘못됐다면 fixture로 숨기지 말고 명세를 수정합니다.
 
 ## 기능 테스트에서 응답 변경
+
+독립 서버에는 `createApiMockHandlers(baseUrl, options)`를 사용합니다.
+같은 서버에서 테스트마다 내역을 비울 때는 파일당 한 번 `createApiMockHandlerFactory(baseUrl, options)`를
+호출하고 반환된 함수를 매 테스트에서 실행합니다. 직접 작성한 응답이 생성 응답보다 우선하며
+생성 응답만 재사용합니다. 생성 응답에는 테스트 사이에 유지할 변경 가능한 상태를 두지 않습니다.
 
 두 앱의 Vitest setup이 서버 시작·테스트별 핸들러 초기화·종료를 관리합니다.
 테스트마다 생성 client의 base URL을 `https://api.yapp.test`로 설정합니다.

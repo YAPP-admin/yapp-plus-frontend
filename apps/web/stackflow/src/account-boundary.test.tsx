@@ -9,6 +9,7 @@ import { getAppBridge } from '@yapp-plus/app-bridge/web';
 import type { pickAttendancePhoto } from '@yapp-plus/app-bridge/web';
 import type * as AppBridgeWeb from '@yapp-plus/app-bridge/web';
 import {
+  defaultScheduler,
   notifyManager,
   MutationObserver,
   QueryClient,
@@ -22,6 +23,8 @@ import type { AuthResult, LocationResult } from '@yapp-plus/app-bridge';
 import { http, HttpResponse } from 'msw';
 import {
   NativeAuthSessionProvider,
+  nativeSessionQueryKey,
+  isAuthenticationRequiredResult,
   isAuthenticationError,
   nativeSignInMutationOptions,
   nativeSignOutMutationOptions,
@@ -488,13 +491,22 @@ it('최종 조회 401은 보호 내용을 숨기고 로그인으로 한 번 이�
 
 it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로그인으로 위임한다', async () => {
   // 인증 상태 알림이 늦어도 이전 화면이 401 요청을 반복하지 않아야 합니다.
-  notifyManager.setScheduler((callback) => setTimeout(callback, 100));
+  const notifications: (() => void)[] = [];
+  const client = createAppQueryClient();
+  const required = new Promise<void>((resolve) => {
+    const unsubscribe = client.getQueryCache().subscribe(() => {
+      if (isAuthenticationRequiredResult(client.getQueryData<AuthResult>(nativeSessionQueryKey))) {
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
 
   try {
-    const client = createAppQueryClient();
     bridge.getSession.mockResolvedValue(session(1));
     bridge.refreshSession.mockResolvedValue(session(1, 2));
     const request = vi.fn<() => Response>(() => {
+      notifyManager.setScheduler((callback) => notifications.push(callback));
       client.setQueryData(['private-notice'], 'private');
 
       return HttpResponse.json({ status: 401 }, { status: 401 });
@@ -502,6 +514,13 @@ it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로�
     server.use(http.get(`${apiBaseUrl}/api/posts/2`, request));
     window.history.replaceState(null, '', '/notices/2');
     mount(client);
+    await required;
+    notifyManager.setScheduler(defaultScheduler);
+    act(() => {
+      for (const notify of notifications) {
+        notify();
+      }
+    });
 
     expect(
       await screen.findByRole('button', { name: '구글로 계속하기' }, { timeout: 3000 }),
@@ -512,7 +531,7 @@ it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로�
     expect(screen.queryByText('공지 상세를 불러오지 못했어요')).not.toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
   } finally {
-    notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+    notifyManager.setScheduler(defaultScheduler);
   }
 });
 
@@ -953,6 +972,16 @@ it('정산 수정 직접 진입에서 앱 세션 조회 실패는 폼 대신 복
 });
 
 const participantsUrl = `${apiBaseUrl}/api/gatherings/7/participants`;
+const emptyParticipants = {
+  id: 7,
+  title: '웹 모임',
+  subtitle: '설명',
+  thumbnailReference: '',
+  capacity: 4,
+  openChatUrl: null,
+  participantCount: 0,
+  participants: [],
+};
 
 it.each(
   [
@@ -1006,18 +1035,7 @@ it.each(['participants', 'activity', 'posts/3', 'posts/3/comments'] as const)(
         `${apiBaseUrl}/api/gatherings/7/${endpoint}`,
         () => new HttpResponse(null, { status: 401 }),
       ),
-      http.get(participantsUrl, () =>
-        HttpResponse.json({
-          id: 7,
-          title: '웹 모임',
-          subtitle: '설명',
-          thumbnailReference: '',
-          capacity: 4,
-          openChatUrl: null,
-          participantCount: 0,
-          participants: [],
-        }),
-      ),
+      http.get(participantsUrl, () => HttpResponse.json(emptyParticipants)),
     );
     window.history.replaceState(
       null,
@@ -1035,20 +1053,12 @@ it.each(['participants', 'activity', 'posts/3', 'posts/3/comments'] as const)(
 it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', async () => {
   const client = createAppQueryClient();
   await apply(client, session(1));
-  const data = {
-    id: 7,
-    title: '웹 모임',
-    subtitle: '설명',
-    thumbnailReference: '',
-    capacity: 4,
-    openChatUrl: null,
-  };
   server.use(
     http.get(
       participantsUrl,
       () =>
         HttpResponse.json({
-          ...data,
+          ...emptyParticipants,
           participantCount: 1,
           participants: [
             { name: '가상 참여자', role: 'LEADER', position: null, generationNumber: null },
@@ -1056,9 +1066,7 @@ it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', 
         }),
       { once: true },
     ),
-    http.get(participantsUrl, () =>
-      HttpResponse.json({ ...data, participantCount: 0, participants: [] }),
-    ),
+    http.get(participantsUrl, () => HttpResponse.json(emptyParticipants)),
   );
   window.history.replaceState(null, '', '/gatherings/7');
   mount(client);
@@ -1074,6 +1082,7 @@ it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 �
   await apply(client, session(1));
   const url = `${apiBaseUrl}/api/gatherings/7/posts/3`;
   server.use(
+    http.get(participantsUrl, () => HttpResponse.json(emptyParticipants)),
     http.get(`${url}/comments`, () =>
       HttpResponse.json({
         items: [
