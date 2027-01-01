@@ -65,13 +65,6 @@ export const memberNoticeDetailFixture = {
   read: false,
 } satisfies UserPostDetailResponse;
 
-const resetMemberNoticeHandlers = new Set<() => void>();
-
-/** 테스트 종료마다 개발용 읽음 상태를 초기 fixture 값으로 되돌린다. */
-export function resetMemberNoticeHandlerState() {
-  resetMemberNoticeHandlers.forEach((reset) => reset());
-}
-
 function memberNoticeDetail(postId: number): UserPostDetailResponse | undefined {
   const notice = memberNoticeFixture.find((item) => item.postId === postId);
 
@@ -111,10 +104,6 @@ export function createMemberNoticeHandlers(
     details ? details.find((notice) => notice.postId === postId) : memberNoticeDetail(postId);
   let failNextRequest = noticeState === 'error' || noticeState === 'next-error';
   const readIds = new Set<number>();
-  resetMemberNoticeHandlers.add(() => {
-    failNextRequest = noticeState === 'error' || noticeState === 'next-error';
-    readIds.clear();
-  });
   const { pick } = createMswHandlers({ baseUrl });
 
   return [

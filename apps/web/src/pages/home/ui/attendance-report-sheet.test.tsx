@@ -8,7 +8,8 @@ import { createAppQueryClient } from '@/app/providers';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { currentWeekFixture } from '@/mocks/session-handlers';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
+import { holdResponse } from '@/shared/testing/hold-response';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AttendanceReportSheet, type AttendanceReportStep } from './attendance-report-sheet';
@@ -677,15 +678,16 @@ it.each(['type', 'reason'] as const)(
   '조회 중 %s 단계 제목과 스켈레톤을 표시하고 닫기를 허용한다',
   async (initialStep) => {
     const user = userEvent.setup();
+    const pending = holdResponse();
     server.use(
       http.get(weekUrl, async () => {
-        await delay('infinite');
+        await pending.ready;
 
         return HttpResponse.json(week);
       }),
     );
     const onOpenChange = vi.fn<(open: boolean) => void>();
-    const { capture } = setup({ initialStep, onOpenChange });
+    const { capture, unmount } = setup({ initialStep, onOpenChange });
     expect(
       await screen.findByRole('region', { name: '출결 보고를 준비하고 있어요' }),
     ).toHaveAttribute('aria-busy', 'true');
@@ -699,6 +701,8 @@ it.each(['type', 'reason'] as const)(
     screen.getByRole('dialog').style.transform = 'none';
     await user.keyboard('{Escape}');
     expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(false);
+    unmount();
+    pending.release();
     expect(capture).not.toHaveBeenCalled();
   },
 );

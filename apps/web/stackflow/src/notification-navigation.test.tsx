@@ -8,7 +8,7 @@ import type { MarkNotificationAnalyticsInput, NotificationOpen } from '@yapp-plu
 import { http, HttpResponse } from 'msw';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { Suspense } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createAppQueryClient } from '@/app/providers';
 import { alertsInfiniteQueryOptions } from '@/pages/alerts';
 import { createStackflowApp } from './stack';
@@ -85,6 +85,11 @@ vi.mock('@/features/auth', async (importOriginal) => {
 const popstateListeners: EventListenerOrEventListenerObject[] = [];
 const addWindowListener = window.addEventListener.bind(window);
 
+// 실행 순서에 따라 첫 알림 단언이 Stack의 지연 로딩 비용을 떠안지 않도록 합니다.
+beforeAll(async () => {
+  await Promise.all([import('./activities/activities'), import('./development/study-navigation')]);
+});
+
 beforeEach(() => {
   native.phase = 'SIGNED_IN';
   native.supported = true;
@@ -145,8 +150,7 @@ function renderStack() {
 it('수신만으로 이동하지 않고 탭은 알림함으로 이동한 뒤 ack한다', async () => {
   renderStack();
 
-  // 첫 Stack의 lazy 모듈 로딩까지 기다린 뒤 알림 구독 동작을 검증합니다.
-  await waitFor(() => expect(native.listeners.size).toBe(1), { timeout: 10000 });
+  await waitFor(() => expect(native.listeners.size).toBe(1));
 
   publish(null, 1);
   expect(window.location.pathname).toBe('/');
@@ -155,7 +159,7 @@ it('수신만으로 이동하지 않고 탭은 알림함으로 이동한 뒤 ack
   publish({ eventId: 'open-1', destination: { type: 'ALERTS' } }, 1);
   await waitFor(() => expect(native.ack).toHaveBeenCalledWith({ eventId: 'open-1' }));
   expect(window.location.pathname).toBe('/alerts');
-}, 15000);
+});
 
 const alerts: NotificationOpen = {
   eventId: 'settlement',

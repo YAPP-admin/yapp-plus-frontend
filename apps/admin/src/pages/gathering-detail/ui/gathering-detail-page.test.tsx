@@ -4,7 +4,7 @@ import type * as Router from '@tanstack/react-router';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AdminGatheringCertificationResponse } from '@yapp-plus/api/generated';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '~/mocks/server';
 import { createAdminQueryClient } from '~/query-client';
@@ -157,10 +157,11 @@ it('일시적인 오류는 다시 시도해 복구한다', async () => {
 });
 
 it('다른 소모임을 여는 동안 이전 소모임을 표시하지 않는다', async () => {
+  const next = Promise.withResolvers<void>();
   server.use(
     http.get(ENDPOINT, async ({ params }) => {
       if (params.gatheringId === '2') {
-        await delay(50);
+        await next.promise;
 
         return HttpResponse.json({ ...GATHERING, gatheringId: 2, title: '두 번째 소모임' });
       }
@@ -173,6 +174,10 @@ it('다른 소모임을 여는 동안 이전 소모임을 표시하지 않는다
 
   changeGathering('2');
 
-  expect(screen.queryByRole('heading', { name: '첫 번째 소모임' })).not.toBeInTheDocument();
+  try {
+    expect(screen.queryByRole('heading', { name: '첫 번째 소모임' })).not.toBeInTheDocument();
+  } finally {
+    next.resolve();
+  }
   expect(await screen.findByRole('heading', { name: '두 번째 소모임' })).toBeVisible();
 });

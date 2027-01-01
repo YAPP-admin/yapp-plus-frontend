@@ -1,5 +1,5 @@
 /** 실제 탭·상세 탐색에서 조회 복구와 캐시 수명을 검증합니다. */
-import { QueryClientProvider } from '@tanstack/react-query';
+import { notifyManager, QueryClientProvider } from '@tanstack/react-query';
 import { find9Options } from '@yapp-plus/api/generated';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Suspense } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { holdResponse } from '@/shared/testing/hold-response';
 import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { createAppQueryClient } from '@/app/providers';
 import { memberScoreQueryOptions } from '@/features/member-attendance';
@@ -59,12 +60,12 @@ async function renderStack(path: string, client = createAppQueryClient()) {
   return { client, actions, user: userEvent.setup() };
 }
 
-async function settle() {
-  // 네트워크 응답 이후 Effect 재실행으로 생기는 중복 요청도 집계합니다.
+async function flushQueryNotifications() {
+  // 먼저 예약된 조회 알림과 그에 따른 React Effect가 끝난 뒤 중복 요청을 확인합니다.
   await act(
-    async () =>
-      new Promise((resolve) => {
-        setTimeout(resolve, 100);
+    () =>
+      new Promise<void>((resolve) => {
+        notifyManager.schedule(resolve);
       }),
   );
 }
@@ -85,11 +86,11 @@ it('일정 오류는 탭 복귀 뒤에도 수동 재시도 전까지 유지한�
   await screen.findByRole('button', { name: '다시 시도' });
   await user.click(screen.getByRole('tab', { name: /^홈$/ }));
   await screen.findByRole('heading', { name: '홈' });
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(1);
   await user.click(screen.getByRole('tab', { name: /^일정$/ }));
   await screen.findByRole('button', { name: '다시 시도' });
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(1);
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   await screen.findByRole('list', { name: '세션 일정 목록' });
@@ -113,7 +114,7 @@ it('첫 진입 전 캐시 오류도 수동 재시도 전까지 유지한다', as
   ).rejects.toBeDefined();
   const { user } = await renderStack('/schedule', client);
   await screen.findByRole('button', { name: '다시 시도' });
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(1);
   await user.click(screen.getByRole('tab', { name: /^홈$/ }));
   await screen.findByRole('heading', { name: '홈' });
@@ -142,7 +143,7 @@ it('반복 실패해도 화면 복귀는 재시도하지 않고 수동 재시도
   await screen.findByRole('heading', { name: '홈' });
   await user.click(screen.getByRole('tab', { name: /^일정$/ }));
   const retry = await screen.findByRole('button', { name: '다시 시도' });
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(1);
   retry.focus();
   await user.keyboard('{Enter}');
@@ -175,10 +176,11 @@ it.each([false, true])('일정 탭 복귀 후 당길 때만 갱신한다 (stale=
   }
   await user.click(screen.getByRole('tab', { name: /^일정$/ }));
   await waitFor(() => expect(list).toBeVisible());
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(1);
   pullToRefresh(list);
   await waitFor(() => expect(calls).toBe(2));
+  await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(screen.getByRole('list', { name: '세션 일정 목록' })).toBe(list);
 });
 
@@ -195,13 +197,13 @@ it('MY 오류는 상세 화면에서 돌아와도 수동 재시도 전까지 유
   await screen.findByText('출석 현황을 불러오지 못했어요');
   await user.click(screen.getByRole('link', { name: '설정' }));
   await waitFor(() => expect(document.title).toBe('설정 | YAPP+'));
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(1);
   act(() => {
     actions.pop();
   });
   await screen.findByText('출석 현황을 불러오지 못했어요');
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(1);
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   await screen.findByText('92점');
@@ -233,10 +235,11 @@ it('성공 cache의 MY 재조회 실패는 기존 점수를 유지하고 다시 
     actions.pop();
   });
   const score = await screen.findByText('92점');
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(2);
   pullToRefresh(score);
   await waitFor(() => expect(calls).toBe(3));
+  await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(await screen.findByText('92점')).toBeVisible();
 });
@@ -257,7 +260,7 @@ it.each([false, true])(
     const menu = screen.getByRole('link', { name: '출석 내역' });
     await user.click(menu);
     await screen.findByRole('heading', { name: '출석 내역', level: 1 });
-    await settle();
+    await flushQueryNotifications();
     expect(calls).toBe(1);
 
     if (stale) {
@@ -270,7 +273,7 @@ it.each([false, true])(
       actions.pop();
     });
     await screen.findByText('92점');
-    await settle();
+    await flushQueryNotifications();
     expect(calls).toBe(1);
     expect(screen.getByRole('link', { name: '출석 내역' })).toBe(menu);
   },
@@ -278,16 +281,13 @@ it.each([false, true])(
 
 it('상세 복귀는 진행 중인 재조회와 요청을 공유하고 이전 점수를 유지한다', async () => {
   let calls = 0;
-  let finishRequest!: () => void;
-  const pending = new Promise<void>((resolve) => {
-    finishRequest = resolve;
-  });
+  const pending = holdResponse();
   server.use(
     http.get(scoreUrl, async () => {
       calls++;
 
       if (calls > 1) {
-        await pending;
+        await pending.ready;
       }
 
       return HttpResponse.json({ ...scoreFixture, totalScore: calls === 1 ? 92 : 91 });
@@ -307,12 +307,9 @@ it('상세 복귀는 진행 중인 재조회와 요청을 공유하고 이전 �
     actions.pop();
   });
   await waitFor(() => expect(screen.getByText('92점')).toBeVisible());
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(2);
-  await act(async () => {
-    finishRequest();
-    await pending;
-  });
+  pending.release();
   await screen.findByText('91점');
   expect(calls).toBe(2);
 });
@@ -341,8 +338,8 @@ it('상세 복귀와 MY 새로고침이 다른 탭의 stale 조회를 실행하�
   await waitFor(() => expect(document.title).toBe('마이페이지 | YAPP+'));
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   pullToRefresh(screen.getByText('92점'));
-  await settle();
-  expect(invalidate).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(scheduleCalls).toBe(1);
 });
 
@@ -365,6 +362,6 @@ it('비활성 탭도 캐시 무효화 후 조회를 유지한다', async () => {
   await waitFor(() => expect(calls).toBe(2));
   await user.click(screen.getByRole('tab', { name: '일정' }));
   expect(screen.getByRole('list', { name: '세션 일정 목록' })).toBe(list);
-  await settle();
+  await flushQueryNotifications();
   expect(calls).toBe(2);
 });

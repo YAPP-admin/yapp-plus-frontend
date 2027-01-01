@@ -4,7 +4,8 @@ import { createAppQueryClient } from '@/app/providers';
 import { find9Options } from '@yapp-plus/api/generated';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse, delay } from 'msw';
+import { http, HttpResponse } from 'msw';
+import { holdResponse } from '@/shared/testing/hold-response';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { apiBaseUrl, server } from '../../../mocks/server';
@@ -102,9 +103,10 @@ function renderPage(native = false, active = true) {
 }
 
 it('로딩 후 서버 순서·분·장소·정규 세션 칩을 표시한다', async () => {
+  const pending = holdResponse();
   server.use(
     http.get(url, async () => {
-      await delay(60);
+      await pending.ready;
 
       return HttpResponse.json(response);
     }),
@@ -116,6 +118,7 @@ it('로딩 후 서버 순서·분·장소·정규 세션 칩을 표시한다', a
   );
   expect(screen.queryByRole('list')).not.toBeInTheDocument();
   expect(events).toEqual([]);
+  pending.release();
   const list = await screen.findByRole('list', { name: '세션 일정 목록' });
   expect(
     within(list)

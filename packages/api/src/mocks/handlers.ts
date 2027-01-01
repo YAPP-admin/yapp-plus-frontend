@@ -1,3 +1,4 @@
+/** 개발·테스트 공용 API 응답을 구성하고 등록되지 않은 API 요청을 차단합니다. */
 import { base, en, Faker } from '@faker-js/faker';
 import { http, HttpResponse, type JsonBodyType, onUnhandledRequest } from 'msw';
 import type { ZodType } from 'zod';
@@ -135,20 +136,29 @@ function effectiveStatusForStatuses(
   return 'UNDECIDED';
 }
 
-export function createApiMockHandlers(
-  baseUrl: string,
-  options: { scenario?: 'default' | 'empty' | 'cancel-not-found' } = {},
-) {
-  const empty = options.scenario === 'empty';
-  const cancelNotFound = options.scenario === 'cancel-not-found';
-  const factory = createMswHandlers({
-    baseUrl: normalizeBaseUrl(baseUrl),
-    responseFallback: 'error',
-  });
+type MockOptions = { scenario?: 'default' | 'empty' | 'cancel-not-found' };
+
+/** 독립된 서버를 만들 때 기본 응답까지 새로 구성합니다. */
+export function createApiMockHandlers(baseUrl: string, options: MockOptions = {}) {
+  return createApiMockHandlerFactory(baseUrl, options)();
+}
+
+/** 같은 서버에서 반복 사용합니다. 호출마다 변경 가능한 내역을 새로 만들고 기본 응답만 공유합니다. */
+export function createApiMockHandlerFactory(baseUrl: string, { scenario }: MockOptions = {}) {
   const normalizedBaseUrl = normalizeBaseUrl(baseUrl);
+  const empty = scenario === 'empty';
+  const generated = createDefaultHandlers(normalizedBaseUrl, empty);
+
+  return () => [
+    ...createAdminHandlers(normalizedBaseUrl, empty, scenario === 'cancel-not-found'),
+    ...generated,
+  ];
+}
+
+function createAdminHandlers(normalizedBaseUrl: string, empty: boolean, cancelNotFound: boolean) {
   const notificationHistory: NotificationHistoryItemResponse[] = empty
     ? []
-    : [...fixtures.adminNotifications.items];
+    : fixtures.adminNotifications.items.map((item) => ({ ...item }));
   let nextNotificationId =
     notificationHistory.reduce((maxId, notification) => Math.max(maxId, notification.id), 0) + 1;
   const attendanceBySession = new Map<string, AdminAttendanceListResponse>();
@@ -565,6 +575,13 @@ export function createApiMockHandlers(
         return HttpResponse.json({}, { status: 200 });
       },
     ),
+  ];
+}
+
+function createDefaultHandlers(baseUrl: string, empty: boolean) {
+  const factory = createMswHandlers({ baseUrl, responseFallback: 'error' });
+
+  return [
     ...factory.all({
       pick: {
         find: fakerResponse(generatedFaker.fakeFindResponse200, schemas.zFindResponse),

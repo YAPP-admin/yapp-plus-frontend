@@ -1,1 +1,5 @@
-export { createApiMockHandlers, onUnhandledApiRequest } from './handlers';
+export {
+  createApiMockHandlerFactory,
+  createApiMockHandlers,
+  onUnhandledApiRequest,
+} from './handlers';

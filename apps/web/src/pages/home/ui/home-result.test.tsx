@@ -1,10 +1,12 @@
 /** 홈의 실제 조회·시트·저장 흐름을 검증합니다. 관련 없는 카드·공지와 네이티브 인증 공급만 대체합니다. */
 import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
-import { http, HttpResponse, delay } from 'msw';
+import { http, HttpResponse } from 'msw';
+import { holdResponse } from '@/shared/testing/hold-response';
+import { find1QueryKey } from '@yapp-plus/api/generated';
 import {
   fakeAttendanceHistoryItemResponse,
   fakeCurrentGenerationSessionItemResponse,
@@ -72,7 +74,7 @@ const storageKey = (userId = 7) => `yapp-plus:team-attendance:shown:v2:${userId}
 let photoId = 203;
 let status = 'REJECTED';
 let failed = false;
-let slow: '세션' | '사진' | undefined;
+let pending: { target: '세션' | '사진'; ready: Promise<void> } | undefined;
 let currentSessionId = 101;
 let photos: string[] = [];
 let queries = 0;
@@ -87,7 +89,7 @@ beforeEach(() => {
   photoId = 203;
   status = 'REJECTED';
   failed = false;
-  slow = undefined;
+  pending = undefined;
   currentSessionId = 101;
   photos = [];
   queries = 0;
@@ -102,8 +104,8 @@ beforeEach(() => {
     http.get(`${apiBaseUrl}/api/sessions/current-week`, async () => {
       queries++;
 
-      if (slow === '세션') {
-        await delay(100);
+      if (pending?.target === '세션') {
+        await pending.ready;
       }
 
       return HttpResponse.json({
@@ -133,8 +135,8 @@ beforeEach(() => {
     http.get(`${apiBaseUrl}/api/sessions/:sessionId/team-attendance-photos`, async ({ params }) => {
       photos.push(String(params.sessionId));
 
-      if (slow === '사진') {
-        await delay(100);
+      if (pending?.target === '사진') {
+        await pending.ready;
       }
 
       return failed
@@ -280,13 +282,16 @@ it('앱 전면 복귀 시 오래된 세션과 사진만 갱신하고 새 반려 
 it.each(['세션', '사진'] as const)(
   '%s 조회 중 숨겨진 홈의 늦은 응답은 표시·기록하지 않는다',
   async (target) => {
-    slow = target;
+    const { ready, release } = holdResponse();
+    pending = { target, ready };
     const view = setup();
     await waitFor(() => expect(target === '세션' ? queries : photos.length).toBe(1));
     view.activate(false);
-    await act(async () => {
-      await delay(150);
-    });
+    release();
+    const key = find1QueryKey({ path: { sessionId: 101 } });
+    await waitFor(() =>
+      expect(view.client.getQueryData(key)).toMatchObject({ photo: { photoId } }),
+    );
     expect(screen.queryByRole('dialog', { name: /팀 세션|결석으로/ })).not.toBeInTheDocument();
     expect(localStorage.getItem(storageKey())).toBeNull();
   },
