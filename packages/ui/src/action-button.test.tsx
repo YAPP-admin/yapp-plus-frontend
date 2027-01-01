@@ -93,4 +93,33 @@ describe('ActionButton', () => {
     expect(onClick).toHaveBeenCalledOnce();
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it('콜백 ref에 실제 버튼을 전달하고 해제 시 null을 전달한다', () => {
+    const onRef = vi.fn<(element: HTMLButtonElement | null) => void>();
+    const { unmount } = render(
+      <ActionButton ref={onRef} type="button">
+        계속
+      </ActionButton>,
+    );
+
+    expect(onRef).toHaveBeenLastCalledWith(screen.getByRole('button', { name: '계속' }));
+    unmount();
+    expect(onRef).toHaveBeenLastCalledWith(null);
+  });
+
+  it('asChild일 때 자식 버튼에 ref와 클릭 동작을 전달한다', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLButtonElement>();
+    const onClick = vi.fn<() => void>();
+    render(
+      <ActionButton asChild ref={ref} onClick={onClick}>
+        <button type="button">계속</button>
+      </ActionButton>,
+    );
+    const button = screen.getByRole('button', { name: '계속' });
+
+    expect(ref.current).toBe(button);
+    await user.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
 });

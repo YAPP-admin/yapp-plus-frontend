@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { TextField, TextFieldInput } from './index';
@@ -33,5 +34,25 @@ describe('TextField', () => {
     );
     expect(screen.getByText('이름을 입력해 주세요')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: '이름' })).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('콜백 ref와 fieldRef를 각 텍스트 필드 요소에 전달한다', () => {
+    const fieldRef = createRef<HTMLDivElement>();
+    const onRootRef = vi.fn<(element: HTMLDivElement | null) => void>();
+    const { unmount } = render(
+      <TextField label="이름" ref={onRootRef} fieldRef={fieldRef}>
+        <TextFieldInput />
+      </TextField>,
+    );
+    const root = onRootRef.mock.lastCall?.[0];
+
+    expect(fieldRef.current).toBeInstanceOf(HTMLDivElement);
+    expect(root).toBeInstanceOf(HTMLDivElement);
+    expect(root).not.toBe(fieldRef.current);
+    expect(fieldRef.current).toContainElement(root ?? null);
+    expect(root).toContainElement(screen.getByRole('textbox', { name: '이름' }));
+    unmount();
+    expect(onRootRef.mock.lastCall?.[0]).toBeNull();
+    expect(fieldRef.current).toBeNull();
   });
 });

@@ -82,23 +82,28 @@ function getPrefixIcon(variant: string) {
 /**
  * @see https://seed-design.io/react/components/snackbar
  */
-export const Snackbar = React.forwardRef<HTMLDivElement, SnackbarProps>(
-  ({ variant = 'default', message, actionLabel, onAction, ...otherProps }, ref) => {
-    return (
-      <SeedSnackbar.Root ref={ref} variant={variant} {...otherProps}>
-        {variant !== 'default' && <SeedSnackbar.PrefixIcon svg={getPrefixIcon(variant)} />}
-        <SeedSnackbar.Content>
-          <SeedSnackbar.Message>{message}</SeedSnackbar.Message>
-          {actionLabel && (
-            <SeedSnackbar.ActionButton onClick={onAction}>{actionLabel}</SeedSnackbar.ActionButton>
-          )}
-        </SeedSnackbar.Content>
-        {/* You may implement your own i18n for dismiss label */}
-        <SeedSnackbar.HiddenCloseButton>닫기</SeedSnackbar.HiddenCloseButton>
-      </SeedSnackbar.Root>
-    );
-  },
-);
+export const Snackbar = ({
+  ref,
+  variant = 'default',
+  message,
+  actionLabel,
+  onAction,
+  ...otherProps
+}: React.PropsWithoutRef<SnackbarProps> & React.RefAttributes<HTMLDivElement>) => {
+  return (
+    <SeedSnackbar.Root ref={ref} variant={variant} {...otherProps}>
+      {variant !== 'default' && <SeedSnackbar.PrefixIcon svg={getPrefixIcon(variant)} />}
+      <SeedSnackbar.Content>
+        <SeedSnackbar.Message>{message}</SeedSnackbar.Message>
+        {actionLabel && (
+          <SeedSnackbar.ActionButton onClick={onAction}>{actionLabel}</SeedSnackbar.ActionButton>
+        )}
+      </SeedSnackbar.Content>
+      {/* You may implement your own i18n for dismiss label */}
+      <SeedSnackbar.HiddenCloseButton>닫기</SeedSnackbar.HiddenCloseButton>
+    </SeedSnackbar.Root>
+  );
+};
 Snackbar.displayName = 'Snackbar';
 
 export type CreateSnackbarOptions = SeedCreateSnackbarOptions;

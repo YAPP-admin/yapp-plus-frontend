@@ -18,16 +18,19 @@ export type ActionButtonProps = SeedActionButtonProps;
  * @see https://seed-design.io/react/components/action-button
  * `asChild`를 사용하면 소비자가 `LoadingIndicator`를 직접 구성합니다.
  */
-export const ActionButton = React.forwardRef<
-  React.ElementRef<typeof SeedActionButton>,
-  ActionButtonProps
->(({ loading = false, children, ...otherProps }, ref) => {
+export const ActionButton = ({
+  ref,
+  loading = false,
+  children,
+  ...otherProps
+}: React.PropsWithoutRef<ActionButtonProps> &
+  React.RefAttributes<React.ElementRef<typeof SeedActionButton>>) => {
   return (
     <SeedActionButton ref={ref} loading={loading} {...otherProps}>
       {loading && !otherProps.asChild ? <LoadingIndicator>{children}</LoadingIndicator> : children}
     </SeedActionButton>
   );
-});
+};
 ActionButton.displayName = 'ActionButton';
 
 /**

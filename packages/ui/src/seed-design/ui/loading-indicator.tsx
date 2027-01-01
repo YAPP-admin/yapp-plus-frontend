@@ -16,28 +16,24 @@ export type LoadingIndicatorProps = Omit<SeedLoadingIndicatorProps, 'indicator'>
   indicator?: React.ReactNode;
 };
 
+const DEFAULT_INDICATOR = <ProgressCircle size="inherit" tone="inherit" aria-label="처리 중" />;
+
 /**
  * @see https://seed-design.io/react/components/loading-indicator
  */
-export const LoadingIndicator = React.forwardRef<
-  React.ElementRef<typeof SeedLoadingIndicator>,
-  LoadingIndicatorProps
->(
-  (
-    {
-      children,
-      indicator = <ProgressCircle size="inherit" tone="inherit" aria-label="처리 중" />,
-      ...otherProps
-    },
-    ref,
-  ) => {
-    return (
-      <SeedLoadingIndicator ref={ref} indicator={indicator} {...otherProps}>
-        {children}
-      </SeedLoadingIndicator>
-    );
-  },
-);
+export const LoadingIndicator = ({
+  ref,
+  children,
+  indicator = DEFAULT_INDICATOR,
+  ...otherProps
+}: React.PropsWithoutRef<LoadingIndicatorProps> &
+  React.RefAttributes<React.ElementRef<typeof SeedLoadingIndicator>>) => {
+  return (
+    <SeedLoadingIndicator ref={ref} indicator={indicator} {...otherProps}>
+      {children}
+    </SeedLoadingIndicator>
+  );
+};
 LoadingIndicator.displayName = 'LoadingIndicator';
 
 /**
