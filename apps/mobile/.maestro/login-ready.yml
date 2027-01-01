@@ -1,0 +1,26 @@
+appId: org.yapp.yappplus.dev
+---
+# 지정한 개발 서버로 비로그인 화면을 열어 판정한다.
+- stopApp
+- openLink: '${METRO_LAUNCH_URL}'
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible: '.*(YAPP\+ Dev.*열겠습니까|Open.*YAPP\+ Dev).*'
+    commands:
+      - tapOn: '(열기|Open)'
+- extendedWaitUntil:
+    visible: '(구글로 계속하기|Runtime version.*)'
+    timeout: 30000
+- runFlow:
+    when:
+      visible: 'Runtime version.*'
+    commands:
+      - tapOn: '^(닫기|Close)$'
+- extendedWaitUntil:
+    visible: '구글로 계속하기'
+    timeout: 30000
+- assertVisible: '애플로 계속하기'
+- assertNotVisible: '앗, 오류가 발생했어요!'
+- assertNotVisible: '네트워크 상태를 확인하고 다시 시도해 주세요.'
