@@ -25,7 +25,6 @@ import {
 import { ErrorBoundaryPolicyProvider } from '@/shared/ui/error-boundary-policy';
 import { configureAnalyticsCapture } from '@/shared/lib/analytics/capture';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
-import { MockApiBoundary } from '../mocks/mock-api-boundary';
 import { reportWebError } from './monitoring';
 import { bindWebMonitoringUser } from './monitoring/user';
 import {
@@ -128,7 +127,7 @@ function AppQueryProvider({ children }: { children: ReactNode }) {
           reportError: reportWebError,
         }}
       >
-        <MockApiBoundary>{children}</MockApiBoundary>
+        {children}
       </ErrorBoundaryPolicyProvider>
     </QueryClientProvider>
   );
