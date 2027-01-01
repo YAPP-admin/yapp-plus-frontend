@@ -10,6 +10,7 @@ const storybookConfig: StorybookConfig = {
     '../stackflow/src/development/study-cert-preview.stories.tsx',
     '../src/features/moim-post/ui/moim-post.stories.tsx',
     '../src/shared/ui/**/*.stories.tsx',
+    '../src/features/flash-form/ui/*.stories.tsx',
     '../src/features/moim-post-editor/*.stories.tsx',
     '../src/pages/home/ui/team-photo-thumbnail.stories.tsx',
     '../src/pages/home/ui/attendance-report-summary.stories.tsx',
