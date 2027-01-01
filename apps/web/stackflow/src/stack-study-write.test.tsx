@@ -267,43 +267,55 @@ function setupCertificationEdit(
   return { queryClient, save, post, activity };
 }
 
-it.each(['/gatherings/7?tab=activity', postPath])(
-  '인증 수정 · %s에서 상세 원본을 복원하고 주차를 바꾼 후 취소한다',
-  async (path) => {
-    const user = userEvent.setup();
-    const { save, queryClient, post } = setupCertificationEdit(path);
-    await user.click(
-      await screen.findByRole('button', { name: '내 활동 인증 관리' }, { timeout: 10000 }),
-    );
-    await user.click(await screen.findByRole('menuitem', { name: '수정' }));
-    const form = within(await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 }));
-    expect(location.pathname).toBe(`${postPath}/edit`);
-    const body = form.getByRole('textbox');
-    expect(body).toHaveValue('인증 본문');
-    expect(form.getAllByRole('img').map((img) => img.getAttribute('src'))).toEqual(post.photoUrls);
-    const week = form.getByRole('combobox', { name: '주차' });
-    expect(week).toHaveTextContent('2주차');
-    await user.click(week);
-    await user.click(await screen.findByRole('option', { name: '1주차' }));
-    await user.clear(body);
-    await user.type(body, '새 초안');
-    await user.click(form.getByRole('button', { name: '사진 1 삭제' }));
-    post.body = '재조회한 본문';
-    await act(() =>
-      queryClient.refetchQueries({
-        queryKey: readPostQueryKey({ path: { gatheringId: '7', postId: '3' } }),
-      }),
-    );
-    expect(body).toHaveValue('새 초안');
-    expect(week).toHaveTextContent('1주차');
-    expect(form.getByRole('img')).toHaveAttribute('src', post.photoUrls[1]);
-    await user.click(form.getByRole('button', { name: '뒤로가기' }));
-    await waitFor(() => expect(location.pathname + location.search).toBe(path));
-    expect(save).not.toHaveBeenCalled();
-    expect(screen.queryByDisplayValue('새 초안')).not.toBeInTheDocument();
-  },
-  15000,
-);
+async function openEditFromMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole('button', { name: '내 활동 인증 관리' }, { timeout: 10000 }),
+  );
+  await user.click(await screen.findByRole('menuitem', { name: '수정' }));
+
+  return screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 });
+}
+
+it('인증 수정 · 활동 목록에서 원본을 복원하고 재조회 중 초안을 유지한 뒤 목록으로 돌아간다', async () => {
+  const path = '/gatherings/7?tab=activity';
+  const user = userEvent.setup();
+  const { save, queryClient, post } = setupCertificationEdit(path);
+  const form = within(await openEditFromMenu(user));
+  expect(location.pathname).toBe(`${postPath}/edit`);
+  const body = form.getByRole('textbox');
+  expect(body).toHaveValue('인증 본문');
+  expect(form.getAllByRole('img').map((img) => img.getAttribute('src'))).toEqual(post.photoUrls);
+  const week = form.getByRole('combobox', { name: '주차' });
+  expect(week).toHaveTextContent('2주차');
+  await user.click(week);
+  await user.click(await screen.findByRole('option', { name: '1주차' }));
+  await user.clear(body);
+  await user.type(body, '새 초안');
+  await user.click(form.getByRole('button', { name: '사진 1 삭제' }));
+  post.body = '재조회한 본문';
+  await act(() =>
+    queryClient.refetchQueries({
+      queryKey: readPostQueryKey({ path: { gatheringId: '7', postId: '3' } }),
+    }),
+  );
+  expect(body).toHaveValue('새 초안');
+  expect(week).toHaveTextContent('1주차');
+  expect(form.getByRole('img')).toHaveAttribute('src', post.photoUrls[1]);
+  await user.click(form.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(location.pathname + location.search).toBe(path));
+  expect(save).not.toHaveBeenCalled();
+  expect(screen.queryByDisplayValue('새 초안')).not.toBeInTheDocument();
+}, 15000);
+
+it('인증 수정 · 글 상세에서 수정 화면을 열고 저장 없이 상세로 돌아간다', async () => {
+  const user = userEvent.setup();
+  const { save } = setupCertificationEdit(postPath);
+  const form = within(await openEditFromMenu(user));
+  expect(location.pathname).toBe(`${postPath}/edit`);
+  await user.click(form.getByRole('button', { name: '뒤로가기' }));
+  await waitFor(() => expect(location.pathname + location.search).toBe(postPath));
+  expect(save).not.toHaveBeenCalled();
+}, 15000);
 
 it('인증 수정 · 직접 진입하면 빈 본문을 복원하고 뒤로가기로 글 상세와 활동 탭에 돌아간다', async () => {
   setupCertificationEdit(`${postPath}/edit`, { body: null });
@@ -318,28 +330,28 @@ it('인증 수정 · 직접 진입하면 빈 본문을 복원하고 뒤로가기
   );
 }, 15000);
 
-it.each([400, 404, 409, 503])(
-  '인증 수정 · 활동 재조회가 %i로 실패해도 작성하던 초안을 유지한다',
-  async (status) => {
-    const { queryClient } = setupCertificationEdit(`${postPath}/edit`);
-    const user = userEvent.setup();
-    const form = await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 });
-    const input = within(form).getByRole('textbox');
-    await user.clear(input);
-    await user.type(input, '작성 중');
-    server.use(http.get(activityUrl, () => new HttpResponse(null, { status })));
-    await act(() =>
-      queryClient.refetchQueries({
-        queryKey: read2InfiniteQueryKey({ path: { gatheringId: '7' } }),
-      }),
-    );
-    expect(
-      within(screen.getByRole('form', { name: '인증 수정' })).getByRole('textbox'),
-    ).toHaveValue('작성 중');
+it('인증 수정 · 활동 재조회 실패가 반복되어도 작성하던 초안을 유지한다', async () => {
+  const { queryClient } = setupCertificationEdit(`${postPath}/edit`);
+  const user = userEvent.setup();
+  const form = await screen.findByRole('form', { name: '인증 수정' }, { timeout: 10000 });
+  const input = within(form).getByRole('textbox');
+  await user.clear(input);
+  await user.type(input, '작성 중');
+
+  const readActivity = vi.fn<() => Response>();
+  server.use(http.get(activityUrl, readActivity));
+  const queryKey = read2InfiniteQueryKey({ path: { gatheringId: '7' } });
+
+  for (const status of [400, 404, 409, 503]) {
+    readActivity.mockClear().mockReturnValue(new HttpResponse(null, { status }));
+    await act(() => queryClient.refetchQueries({ queryKey }));
+    expect(readActivity).toHaveBeenCalledOnce();
+    expect(queryClient.getQueryState(queryKey)?.error).toMatchObject({ status });
+    const editor = screen.getByRole('form', { name: '인증 수정' });
+    expect(within(editor).getByRole('textbox')).toHaveValue('작성 중');
     expect(screen.queryByText('수정할 인증 글을 불러오지 못했어요')).not.toBeInTheDocument();
-  },
-  15000,
-);
+  }
+}, 15000);
 
 it('인증 수정 · 기존 사진을 삭제하고 본문과 주차를 저장한다', async () => {
   const { save } = setupCertificationEdit(`${postPath}/edit`);

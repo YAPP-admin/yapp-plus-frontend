@@ -228,11 +228,14 @@ it('실패는 다음 복귀에서 재시도하고 정리 뒤에는 늦은 작업
   runtime.getToken.mockReturnValueOnce(token.promise);
   runtime.token();
   await vi.waitFor(() => expect(runtime.getToken).toHaveBeenCalledTimes(3));
+  const pending = runtime.sync.mock.results.at(-1);
+
+  if (pending?.type !== 'return') {
+    throw new Error('토큰을 기다리는 동기화 작업이 없습니다.');
+  }
   runtime.stop();
   token.resolve('late');
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  await pending.value;
   expect(runtime.api.registerDevice).toHaveBeenCalledOnce();
   for (const unsubscribe of runtime.unsubscribers) {
     expect(unsubscribe).toHaveBeenCalledOnce();

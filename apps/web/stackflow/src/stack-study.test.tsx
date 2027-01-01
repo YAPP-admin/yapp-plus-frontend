@@ -23,6 +23,7 @@ import {
 } from '@yapp-plus/api/generated';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { defaultScheduler, notifyManager } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { fakeGatheringActivityResponse } from '@yapp-plus/api/generated/faker';
@@ -688,14 +689,34 @@ it('작성할 수 없는 활동 목록에서도 인증 상세를 열고 돌아�
 
 const likeUrl = `${postUrl}/likes/me`;
 
+async function toggleLike(button: HTMLElement, beforeRequest?: () => void) {
+  await waitFor(() => expect(button).toBeEnabled());
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+  // 조회 상태 알림은 디바운스 시계와 별도로 전달합니다.
+  notifyManager.setScheduler(queueMicrotask);
+
+  try {
+    // 가짜 시계를 진행하는 동안 userEvent의 내부 대기 없이 버튼을 활성화합니다.
+    act(() => button.click());
+
+    if (beforeRequest) {
+      await act(() => vi.advanceTimersByTimeAsync(249));
+      beforeRequest();
+    }
+
+    await act(() => vi.advanceTimersByTimeAsync(beforeRequest ? 1 : 250));
+  } finally {
+    vi.useRealTimers();
+    notifyManager.setScheduler(defaultScheduler);
+  }
+}
+
 it('비멤버의 연속 탭을 막고 좋아요 추가·취소 결과를 목록과 재진입한 상세에 반영한다', async () => {
   let result = { likedByMe: false, likeCount: 2 };
-  let release: (() => void) | undefined;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const pending = holdResponse();
   const add = vi.fn<() => Promise<Response>>(async () => {
-    await gate;
+    await pending.ready;
     result = { likedByMe: true, likeCount: 8 };
 
     return HttpResponse.json(result);
@@ -725,13 +746,14 @@ it('비멤버의 연속 탭을 막고 좋아요 추가·취소 결과를 목록�
     );
   await open();
   const button = await screen.findByRole('button', { name: '좋아요 2', pressed: false });
-  await user.click(button);
-  await waitFor(() => expect(button).toBeDisabled());
-  await user.click(button);
-  expect(button).toHaveAttribute('aria-pressed', 'true');
-  expect(button).toHaveAccessibleName('좋아요 3');
-  expect(add).not.toHaveBeenCalled();
-  release?.();
+  await toggleLike(button, () => {
+    expect(button).toBeDisabled();
+    act(() => button.click());
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(button).toHaveAccessibleName('좋아요 3');
+    expect(add).not.toHaveBeenCalled();
+  });
+  pending.release();
   await waitFor(() => expect(button).toHaveAccessibleName('좋아요 8'));
   expect(button).toHaveAttribute('aria-pressed', 'true');
   expect(add).toHaveBeenCalledTimes(1);
@@ -741,7 +763,7 @@ it('비멤버의 연속 탭을 막고 좋아요 추가·취소 결과를 목록�
   await waitFor(() => expect(post).toHaveTextContent(/좋아요\s*8/));
   expect(activity).toHaveBeenCalled();
   await open();
-  await user.click(await screen.findByRole('button', { name: '좋아요 8', pressed: true }));
+  await toggleLike(await screen.findByRole('button', { name: '좋아요 8', pressed: true }));
   expect(await screen.findByRole('button', { name: '좋아요 8', pressed: false })).toBeEnabled();
   expect(remove).toHaveBeenCalledTimes(1);
 });
@@ -749,10 +771,7 @@ it('비멤버의 연속 탭을 막고 좋아요 추가·취소 결과를 목록�
 it('상세를 닫은 뒤 받은 좋아요 결과도 활동 목록의 해당 페이지와 글에만 반영한다', async () => {
   const user = userEvent.setup();
   let count = 2;
-  let release: (() => void) | undefined;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const pending = holdResponse();
   const read = vi.fn<() => Response>(() => HttpResponse.json(postDetail));
   server.use(
     http.get(participantUrl, () => HttpResponse.json({ ...gathering, participants })),
@@ -772,7 +791,7 @@ it('상세를 닫은 뒤 받은 좋아요 결과도 활동 목록의 해당 페�
     }),
     http.get(postUrl, read),
     http.delete(likeUrl, async () => {
-      await gate;
+      await pending.ready;
       count = 9;
 
       return HttpResponse.json({ likedByMe: false, likeCount: 9 });
@@ -782,10 +801,10 @@ it('상세를 닫은 뒤 받은 좋아요 결과도 활동 목록의 해당 페�
   renderStack({ native: true, staleTime: 30000 });
   await user.click(await screen.findByRole('button', { name: '활동 인증 더 보기' }));
   await user.click(await screen.findByRole('button', { name: /김야뿌님의 활동 인증 상세 보기/ }));
-  await user.click(await screen.findByRole('button', { name: '좋아요 4' }));
+  await toggleLike(await screen.findByRole('button', { name: '좋아요 4' }));
   act(() => window.history.back());
   await waitFor(() => expect(screen.queryByText('인증 본문')).not.toBeInTheDocument());
-  release?.();
+  pending.release();
   const target = screen.getByRole('article', { name: '김야뿌님의 활동 인증' });
   const other = screen.getByRole('article', { name: '이야뿌님의 활동 인증' });
   expect(within(target).getByText('대상 글')).toBeInTheDocument();
@@ -796,7 +815,6 @@ it('상세를 닫은 뒤 받은 좋아요 결과도 활동 목록의 해당 페�
 });
 
 it('좋아요 변경이 마감되면 상세와 선택을 유지하고 스낵바로 안내한다', async () => {
-  const user = userEvent.setup();
   mockActivity();
   server.use(
     http.get(postUrl, () => HttpResponse.json(postDetail)),
@@ -804,7 +822,7 @@ it('좋아요 변경이 마감되면 상세와 선택을 유지하고 스낵바�
   );
   window.history.replaceState({}, '', postPath);
   renderStack({ native: true });
-  await user.click(await screen.findByRole('button', { name: '좋아요 4', pressed: true }));
+  await toggleLike(await screen.findByRole('button', { name: '좋아요 4', pressed: true }));
   expect(await screen.findByText('현재 좋아요를 변경할 수 없는 소모임이에요.')).toBeVisible();
   expect(screen.getByText('인증 본문')).toBeVisible();
   expect(screen.getByRole('button', { name: '좋아요 4', pressed: true })).toBeEnabled();
@@ -821,7 +839,7 @@ it.each([403, 404])('좋아요 %i이면 권한을 다시 확인하거나 삭제�
   );
   window.history.replaceState({}, '', postPath);
   renderStack({ native: true });
-  await user.click(await screen.findByRole('button', { name: '좋아요 4' }));
+  await toggleLike(await screen.findByRole('button', { name: '좋아요 4' }));
   expect(
     await screen.findByText(
       status === 403 ? '활동 인증을 볼 권한이 없어요' : '인증 글을 찾을 수 없어요',
@@ -854,7 +872,7 @@ it.each(['통신 오류', '503'])(
     );
     window.history.replaceState({}, '', postPath);
     renderStack({ native: true });
-    await user.click(await screen.findByRole('button', { name: '좋아요 4' }));
+    await toggleLike(await screen.findByRole('button', { name: '좋아요 4' }));
     const retry = await screen.findByRole('button', { name: '좋아요 상태 다시 확인' });
     expect(screen.getByRole('button', { name: '좋아요 4', pressed: true })).toBeDisabled();
     await user.click(retry);
@@ -1027,12 +1045,9 @@ it('열린 글의 삭제를 확인하면 활동 목록을 무효화하고 직접
 
 it('좋아요 요청 중 상세를 닫으면 롤백하고 이전 화면에 오류 스낵바를 표시하지 않는다', async () => {
   const user = userEvent.setup();
-  let release: (() => void) | undefined;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const pending = holdResponse();
   const remove = vi.fn<() => Promise<Response>>(async () => {
-    await gate;
+    await pending.ready;
 
     return new HttpResponse(null, { status: 503 });
   });
@@ -1050,11 +1065,11 @@ it('좋아요 요청 중 상세를 닫으면 롤백하고 이전 화면에 오�
       { timeout: 10000 },
     ),
   );
-  await user.click(await screen.findByRole('button', { name: '좋아요 4' }));
+  await toggleLike(await screen.findByRole('button', { name: '좋아요 4' }));
   await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
   act(() => window.history.back());
   await waitFor(() => expect(window.location.search).toBe('?tab=activity'));
-  release?.();
+  pending.release();
   await waitFor(() => expect(queryClient.isMutating()).toBe(0));
   expect(screen.getByText('목록 본문')).toBeVisible();
   expect(

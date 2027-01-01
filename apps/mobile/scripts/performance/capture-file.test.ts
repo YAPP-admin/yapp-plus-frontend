@@ -2,8 +2,16 @@
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { performance } from 'node:perf_hooks';
+import type * as TimersPromises from 'node:timers/promises';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearPreviousMeasurement, readMeasurementFile } from './capture-file.ts';
+
+const waitForNextRead = vi.hoisted(() => vi.fn<(intervalMs: number) => Promise<void>>());
+vi.mock('node:timers/promises', async (importOriginal) => ({
+  ...(await importOriginal<typeof TimersPromises>()),
+  setTimeout: waitForNextRead,
+}));
 
 const directories: string[] = [];
 const filename = 'yapp-startup-measurement.json';
@@ -21,7 +29,18 @@ const validMeasurement = {
   secret: 'private-data',
 };
 
+beforeEach(() => {
+  let elapsed = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => elapsed);
+  waitForNextRead.mockReset().mockImplementation((intervalMs) => {
+    elapsed += intervalMs;
+
+    return Promise.resolve();
+  });
+});
+
 afterEach(async () => {
+  vi.restoreAllMocks();
   await Promise.all(
     directories.splice(0).map((path) => rm(path, { recursive: true, force: true })),
   );
@@ -61,16 +80,11 @@ describe('전용 계측 파일', () => {
   it('부분 쓰기가 끝날 때까지 기다리고 허용되지 않은 정보는 반환하지 않는다', async () => {
     const cache = await makeDirectory();
     await writeFile(join(cache, filename), '{');
-    const completed = new Promise<void>((resolve, reject) => {
-      setTimeout(() => {
-        void writeFile(join(cache, filename), JSON.stringify(validMeasurement)).then(
-          resolve,
-          reject,
-        );
-      }, 20);
-    });
+    waitForNextRead.mockImplementationOnce(() =>
+      writeFile(join(cache, filename), JSON.stringify(validMeasurement)),
+    );
     const result = await readMeasurementFile(cache, { timeoutMs: 500, intervalMs: 5 });
-    await completed;
+    expect(waitForNextRead).toHaveBeenCalledExactlyOnceWith(5);
     expect(result).toEqual({
       kind: 'received',
       value: {
@@ -84,16 +98,11 @@ describe('전용 계측 파일', () => {
 
   it('나중에 생성된 유효한 파일도 받는다', async () => {
     const cache = await makeDirectory();
-    const completed = new Promise<void>((resolve, reject) => {
-      setTimeout(() => {
-        void writeFile(join(cache, filename), JSON.stringify(validMeasurement)).then(
-          resolve,
-          reject,
-        );
-      }, 20);
-    });
+    waitForNextRead.mockImplementationOnce(() =>
+      writeFile(join(cache, filename), JSON.stringify(validMeasurement)),
+    );
     const result = await readMeasurementFile(cache, { timeoutMs: 500, intervalMs: 5 });
-    await completed;
+    expect(waitForNextRead).toHaveBeenCalledExactlyOnceWith(5);
     expect(result.kind).toBe('received');
   });
 
