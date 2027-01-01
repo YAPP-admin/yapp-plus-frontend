@@ -2,12 +2,7 @@
 import { useState } from 'react';
 import { Box, Tabs, Text, VStack } from '@seed-design/react';
 import { MoimListPage, type MoimFilter, type MoimListItem } from '@/pages/moim-list';
-import {
-  FLASH_EXAMPLES,
-  FLASH_MEMBERS,
-  PREVIEW_STUDY,
-  type MoimPreviewScenario,
-} from './moim-preview-scenarios';
+import { FLASH_EXAMPLES, PREVIEW_STUDY, type MoimPreviewScenario } from './moim-preview-scenarios';
 import * as styles from './moim-list-preview.css';
 import imageUrl from './moim-thumbnail.png';
 
@@ -31,7 +26,7 @@ export function getPreviewItems(
       dateLabel: '12.19 (토)',
       time: flash.time,
       recruitment: flash.recruitment,
-      participantCount: FLASH_MEMBERS.length,
+      participantCount: flash.participants.length,
       capacity: flash.capacity,
     },
     {

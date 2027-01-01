@@ -46,3 +46,5 @@ export const divider = style({
   height: vars.$dimension.x2_5,
   background: vars.$color.stroke.neutralWeak,
 });
+export const dialogPositioner = style({ zIndex: 101 });
+export const description = style({ wordBreak: 'keep-all', textWrap: 'balance' });

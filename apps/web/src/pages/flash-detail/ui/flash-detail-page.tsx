@@ -6,11 +6,12 @@ import { ActionButton, Badge, Icon, Text } from '@yapp-plus/ui';
 import { POSITION_LABELS } from '@/shared/lib/position-label';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import type { FlashDetail, FlashParticipant } from '../model/flash-detail';
+import { ParticipationAction } from './participation-action';
 import * as styles from './flash-detail-page.css';
 
 const HEADER_BUTTON = { type: 'button', variant: 'ghost', layout: 'iconOnly' } as const;
 
-/** 현재 번개 ID는 호출자가 바인딩합니다. 행동 허용값은 방장·마감 제한을 우회하지 않습니다. */
+/** 참여·취소 확정 시 현재 번개 ID를 전달합니다. 행동 허용값은 방장·마감 제한을 우회하지 않습니다. */
 export type FlashDetailPageProps = {
   flash: FlashDetail;
   recruitment: 'open' | 'closed';
@@ -22,8 +23,8 @@ export type FlashDetailPageProps = {
   canOpenManagement: boolean;
   canOpenMemories: boolean;
   memoriesContent?: ReactNode;
-  onJoin: () => void;
-  onCancelParticipation: () => void;
+  onJoin: (flashId: string) => void;
+  onCancelParticipation: (flashId: string) => void;
   onOpenManagement: () => void;
   onOpenMemories: () => void;
   onBack: () => void;
@@ -101,14 +102,13 @@ export function FlashDetailPage(props: FlashDetailPageProps) {
       </VStack>
       {showAction && (
         <VStack className={styles.footer}>
-          <ActionButton
-            type="button"
-            size="large"
-            variant={isParticipating ? 'neutralWeak' : 'brandSolid'}
-            onClick={isParticipating ? props.onCancelParticipation : props.onJoin}
-          >
-            {isParticipating ? '참여 취소하기' : '참여하기'}
-          </ActionButton>
+          <ParticipationAction
+            key={flash.id}
+            isParticipating={isParticipating}
+            onConfirm={() =>
+              isParticipating ? props.onCancelParticipation(flash.id) : props.onJoin(flash.id)
+            }
+          />
         </VStack>
       )}
     </VStack>

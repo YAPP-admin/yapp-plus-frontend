@@ -1,33 +1,47 @@
-/** 검수 역할을 상세 화면 입력으로 바꾸고 선택 결과만 로컬에 표시합니다. */
+/** 검수 명단을 상세에 표시하고 확정한 참여 변경을 목록과 공유합니다. */
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { useSnackbarMessage } from '@/shared/ui/use-snackbar-message';
-import { FlashDetailPage, type FlashParticipant } from '@/pages/flash-detail';
-import { FLASH_MEMBERS, type MoimPreviewScenario } from './moim-preview-scenarios';
+import { FlashDetailPage } from '@/pages/flash-detail';
+import { addFlashViewer, getFlashParticipation, type FlashData } from './moim-preview-scenarios';
 import coverUrl from './moim-thumbnail.png';
 
-type FlashData = Extract<MoimPreviewScenario['data'], { kind: 'flash' }>;
+type PreviewProps = {
+  data: FlashData;
+  onChange: (next: FlashData) => void;
+};
 
 const PREVIEW_CHAT = 'https://open.kakao.com/o/yappPreview';
 
 /** 예시 전환과 초기화 시 상위 키로 마지막 동작을 폐기합니다. */
-export function FlashDetailPreview({ data }: { data: FlashData }) {
+export function FlashDetailPreview(props: PreviewProps) {
   return (
     <SnackbarProvider regionStyle={SNACKBAR_REGION_STYLE}>
-      <PreviewContent data={data} />
+      <PreviewContent {...props} />
     </SnackbarProvider>
   );
 }
 
-function PreviewContent({ data }: { data: FlashData }) {
+function PreviewContent({ data, onChange }: PreviewProps) {
   const notify = useSnackbarMessage();
-  const isHost = data.role === 'host';
+  const participation = getFlashParticipation(data);
   const closed = data.recruitment === 'closed';
-  const participants: FlashParticipant[] = FLASH_MEMBERS.map((member) => ({
-    ...member,
-    isHost: member.id === 'host',
-    isMe: member.id === 'host' ? isHost : member.id === 'designer' && data.role === 'participant',
-  }));
+
+  function join(flashId: string) {
+    if (flashId !== data.id || !participation.canJoin) {
+      return;
+    }
+    onChange({ ...data, participants: addFlashViewer(data.participants) });
+    notify('번개에 참여했어요');
+  }
+
+  function cancelParticipation(flashId: string) {
+    if (flashId !== data.id || !participation.canCancelParticipation) {
+      return;
+    }
+    onChange({ ...data, participants: data.participants.filter((member) => !member.isMe) });
+    notify('번개 참여를 취소했어요');
+  }
 
   return (
     <section
@@ -47,23 +61,20 @@ function PreviewContent({ data }: { data: FlashData }) {
           time: data.time,
           description: '세션 끝나고 근처에서 같이 저녁 먹어요. 메뉴는 모여서 정해요!',
           capacity: data.capacity,
-          participants,
+          participants: data.participants,
           coverUrl: data.showCover ? coverUrl : undefined,
           deadlineLabel: '12.18 (금) 23:59',
           manuallyClosedAtLabel: closed ? '12.14 (월) 10:00' : undefined,
           openChatUrl: PREVIEW_CHAT,
         }}
-        isHost={isHost}
-        isParticipating={data.role !== 'visitor'}
+        {...participation}
         isPast={false}
         recruitment={data.recruitment}
-        canJoin={data.canJoin}
-        canCancelParticipation={data.canCancelParticipation}
-        canOpenManagement={isHost}
+        canOpenManagement={participation.isHost}
         canOpenMemories={data.canOpenMemories}
         onBack={() => notify('뒤로가기 선택')}
-        onJoin={() => notify('참여하기 선택')}
-        onCancelParticipation={() => notify('참여 취소하기 선택')}
+        onJoin={join}
+        onCancelParticipation={cancelParticipation}
         onOpenManagement={() => notify('번개 관리 선택')}
         onOpenMemories={() => notify('번개 기록 보기 선택')}
       />

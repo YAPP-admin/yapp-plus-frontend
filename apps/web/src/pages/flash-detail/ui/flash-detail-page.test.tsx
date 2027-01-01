@@ -1,5 +1,5 @@
 /** COM-04 표시 규칙과 상위에서 허용한 진입 동작을 검증합니다. */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { assert, expect, it, vi } from 'vitest';
 import { FlashDetailPage, type FlashDetailPageProps } from './flash-detail-page';
@@ -53,8 +53,12 @@ it('명단과 방장·나 표시를 유지하고 날짜와 미정 시간을 함�
   );
   expect(screen.queryByRole('button', { name: '번개 관리' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '참여 취소하기' }));
+  const dialog = await screen.findByRole('alertdialog', { name: '참여를 취소할까요?' });
+  expect(dialog).toHaveAccessibleDescription('모집 마감 전까지 다시 참여할 수 있어요.');
+  expect(props.onCancelParticipation).not.toHaveBeenCalled();
+  await user.click(within(dialog).getByRole('button', { name: '취소하기' }));
+  expect(props.onCancelParticipation).toHaveBeenCalledExactlyOnceWith(props.flash.id);
   await user.click(screen.getByRole('button', { name: '뒤로가기' }));
-  expect(props.onCancelParticipation).toHaveBeenCalledOnce();
   expect(props.onBack).toHaveBeenCalledOnce();
 });
 
@@ -70,9 +74,54 @@ it.each([4, 3, 2])(
     expect(screen.queryByText(/오픈카톡|open.kakao.com/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { hidden: true })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '참여하기' }));
-    expect(props.onJoin).toHaveBeenCalledOnce();
+    const dialog = await screen.findByRole('alertdialog', { name: '번개에 참여할까요?' });
+    expect(props.onJoin).not.toHaveBeenCalled();
+    await user.dblClick(within(dialog).getByRole('button', { name: '참여하기' }));
+    expect(props.onJoin).toHaveBeenCalledExactlyOnceWith(props.flash.id);
   },
 );
+
+it.each([
+  { participating: true, dismiss: '닫기' },
+  { participating: false, dismiss: '취소' },
+])(
+  '확인창에서 $dismiss 또는 Escape로 돌아오면 변경하지 않는다',
+  async ({ participating, dismiss }) => {
+    const user = userEvent.setup();
+    const props = example();
+    render(<FlashDetailPage {...props} isParticipating={participating} />);
+    const trigger = screen.getByRole('button', { name: /참여/ });
+    await user.click(trigger);
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: dismiss }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('alertdialog')).toBeVisible();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(props.onJoin).not.toHaveBeenCalled();
+    expect(props.onCancelParticipation).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  { recruitment: 'closed' as const },
+  { isHost: true },
+  { canCancelParticipation: false },
+  { isParticipating: false },
+  { flash: { ...example().flash, id: 'next' } },
+])('확인 중 대상이나 권한이 바뀌면 이전 취소를 폐기한다 ($#)', async (change) => {
+  const user = userEvent.setup();
+  const props = example();
+  const view = render(<FlashDetailPage {...props} />);
+  await user.click(screen.getByRole('button', { name: '참여 취소하기' }));
+  expect(await screen.findByRole('alertdialog')).toBeVisible();
+  view.rerender(<FlashDetailPage {...props} {...change} />);
+  view.rerender(<FlashDetailPage {...props} />);
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(props.onCancelParticipation).not.toHaveBeenCalled();
+  expect(props.onJoin).not.toHaveBeenCalled();
+});
 
 it('방장은 참여 취소 없이 관리로 진입하고 마감 후에도 링크를 확인한다', async () => {
   const user = userEvent.setup();
