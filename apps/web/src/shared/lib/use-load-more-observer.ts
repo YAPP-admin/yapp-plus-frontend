@@ -1,6 +1,6 @@
 /** Stackflow Activity 수명에 맞춰 다음 페이지 관찰기를 연결하는 공용 hook이다. */
 import { useActivity } from '@stackflow/react';
-import { useContext, useEffect, useRef } from 'react';
+import { use, useEffect, useRef } from 'react';
 
 import { ScreenActiveContext } from './screen-activity';
 
@@ -11,7 +11,7 @@ import { ScreenActiveContext } from './screen-activity';
 export function useLoadMoreObserver(canLoad: boolean, load: () => void) {
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const { isActive } = useActivity();
-  const screenActive = useContext(ScreenActiveContext);
+  const screenActive = use(ScreenActiveContext);
 
   useEffect(() => {
     const target = loadMoreRef.current;

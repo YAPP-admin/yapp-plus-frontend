@@ -1,5 +1,5 @@
 /** 공지 Markdown의 서식·링크·이미지 보안 경계를 검증한다. */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { NoticeMarkdown } from './notice-markdown';
@@ -81,4 +81,118 @@ it('본문 이미지의 등장 위치를 구분하고 링크 이미지는 전체
   expect(second.closest('a')).toBeNull();
   await user.click(second);
   expect(viewer.onSelect).toHaveBeenCalledWith(second.dataset.noticeImageId);
+});
+
+it('링크 안의 텍스트·강조·이미지 순서를 유지하고 이미지는 키보드로 연다', async () => {
+  const user = userEvent.setup();
+  const viewer = {
+    imageId: null,
+    onSelect: vi.fn<(id: string) => void>(),
+    onClose: vi.fn<() => void>(),
+  };
+  render(
+    <NoticeMarkdown
+      viewer={viewer}
+      content="[앞 **강조** ![첫 사진](https://example.com/a.png) 가운데 ![둘째 사진](https://example.com/b.png) 뒤](https://example.com/notice)"
+    />,
+  );
+  const first = screen.getByRole('button', { name: '첫 사진 전체보기' });
+  const second = screen.getByRole('button', { name: '둘째 사진 전체보기' });
+  const links = screen.getAllByRole('link');
+
+  expect(screen.getByText('강조').tagName).toBe('STRONG');
+  expect(screen.getByText('강조').closest('a')).toHaveAttribute(
+    'href',
+    'https://example.com/notice',
+  );
+  expect(links.length).toBeGreaterThan(0);
+
+  for (const element of links) {
+    expect(element).toHaveAttribute('href', 'https://example.com/notice');
+    expect(element).toHaveAttribute('target', '_blank');
+    expect(element).toHaveAttribute('rel', 'noopener noreferrer');
+  }
+  expect(first.closest('a')).toBeNull();
+  expect(second.closest('a')).toBeNull();
+  expect(first).toHaveAttribute('data-notice-image-href', 'https://example.com/notice');
+  expect(second).toHaveAttribute('data-notice-image-href', 'https://example.com/notice');
+  expect(first.dataset.noticeImageId).not.toBe(second.dataset.noticeImageId);
+  expect(screen.getAllByRole('button', { name: /사진 전체보기/ })).toEqual([first, second]);
+
+  for (let index = 0; index < 10 && document.activeElement !== first; index++) {
+    await user.tab();
+  }
+  expect(first).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(viewer.onSelect).toHaveBeenCalledWith(first.dataset.noticeImageId);
+});
+
+it('뷰어가 없으면 링크 이미지와 텍스트를 하나의 링크로 유지한다', () => {
+  render(
+    <NoticeMarkdown content="[앞 ![사진](https://example.com/a.png) 뒤](https://example.com/notice)" />,
+  );
+  const link = screen.getByRole('link', { name: '앞 사진 뒤' });
+
+  expect(link).toHaveAttribute('href', 'https://example.com/notice');
+  expect(within(link).getByRole('img', { name: '사진' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '사진 전체보기' })).not.toBeInTheDocument();
+});
+
+it('위험한 링크를 가진 이미지와 텍스트에서 링크 주소를 노출하지 않는다', () => {
+  const viewer = {
+    imageId: null,
+    onSelect: vi.fn<(id: string) => void>(),
+    onClose: vi.fn<() => void>(),
+  };
+  render(
+    <NoticeMarkdown
+      viewer={viewer}
+      content="[앞 ![사진](https://example.com/a.png) 뒤](javascript:alert(1))"
+    />,
+  );
+  const image = screen.getByRole('button', { name: '사진 전체보기' });
+
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  expect(image).not.toHaveAttribute('data-notice-image-href');
+  expect(image.closest('a')).toBeNull();
+  expect(screen.getByText('앞')).toBeVisible();
+  expect(screen.getByText('뒤')).toBeVisible();
+});
+
+it('단일 이미지 링크에 텍스트를 추가해 다시 렌더해도 이미지와 포커스를 유지한다', async () => {
+  const user = userEvent.setup();
+  const viewer = {
+    imageId: null,
+    onSelect: vi.fn<(id: string) => void>(),
+    onClose: vi.fn<() => void>(),
+  };
+  const initial = '[![사진](https://example.com/a.png)](https://example.com/notice)';
+  const withText = '[![사진](https://example.com/a.png) 설명](https://example.com/notice)';
+  const { rerender } = render(<NoticeMarkdown viewer={viewer} content={initial} />);
+  const image = screen.getByRole('button', { name: '사진 전체보기' });
+
+  await user.tab();
+  expect(image).toHaveFocus();
+  rerender(<NoticeMarkdown viewer={viewer} content={withText} />);
+  expect(screen.getByRole('button', { name: '사진 전체보기' })).toBe(image);
+  expect(image).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(viewer.onSelect).toHaveBeenCalledWith(image.dataset.noticeImageId);
+});
+
+it('같은 링크 이미지를 다시 렌더해도 이미지 실패 상태를 유지한다', () => {
+  const viewer = {
+    imageId: null,
+    onSelect: vi.fn<(id: string) => void>(),
+    onClose: vi.fn<() => void>(),
+  };
+  const content = '[![사진](https://example.com/a.png)](https://example.com/notice)';
+  const { rerender } = render(<NoticeMarkdown viewer={viewer} content={content} />);
+
+  fireEvent.error(screen.getByRole('img', { name: '사진' }));
+  expect(screen.queryByRole('button', { name: '사진 전체보기' })).not.toBeInTheDocument();
+  expect(screen.getByText('사진')).toBeVisible();
+  rerender(<NoticeMarkdown viewer={viewer} content={content} />);
+  expect(screen.queryByRole('button', { name: '사진 전체보기' })).not.toBeInTheDocument();
+  expect(screen.getByText('사진')).toBeVisible();
 });

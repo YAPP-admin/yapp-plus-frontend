@@ -77,7 +77,7 @@ const ENTRIES: readonly SettlementListEntry[] = [
   },
 ];
 function Draft() {
-  const [selection, setSelection] = useState(parseSettlementListSelection({}));
+  const [selection, setSelection] = useState(() => parseSettlementListSelection({}));
 
   return (
     <SettlementListPage

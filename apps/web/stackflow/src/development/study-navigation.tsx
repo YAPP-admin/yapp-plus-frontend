@@ -1,12 +1,5 @@
 /** DEV 전용 모임 탐색에서만 인증 결과와 검수 조건을 공유합니다. */
-import {
-  createContext,
-  useContext,
-  useEffectEvent,
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, use, useEffectEvent, useEffect, useState, type ReactNode } from 'react';
 import { useActivity, useActivityParams, useFlow, useStack, useStepFlow } from '@stackflow/react';
 import { SnackbarProvider, useSnackbarAdapter } from '@yapp-plus/ui';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
@@ -31,7 +24,7 @@ function useSession() {
 }
 const SessionContext = createContext<ReturnType<typeof useSession> | null>(null);
 export function useStudySession() {
-  const session = useContext(SessionContext);
+  const session = use(SessionContext);
 
   if (!session) {
     throw new Error('모임 검수 상태가 없습니다.');

@@ -1,6 +1,6 @@
 /** Stackflow의 실제 최초 목적지와 화면에서 렌더링한 핵심 콘텐츠를 시작 계측에 연결합니다. */
 import { useStack, type StackflowReactPlugin } from '@stackflow/react';
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, use, useState, type ReactNode } from 'react';
 import { useNativeAuthSession } from '@/features/auth';
 import { staticContentEnabled } from '@/features/static-content';
 import { useScreenReady } from '@/shared/lib/monitoring/use-screen-ready';
@@ -24,7 +24,7 @@ export function StartupContentScope({
   active: boolean;
   children: ReactNode;
 }) {
-  const publish = useContext(StartupContentContext);
+  const publish = use(StartupContentContext);
   const publishContent = useCallback(
     (status: StartupContent) => publish?.({ activityId, status }) ?? (() => {}),
     [activityId, publish],

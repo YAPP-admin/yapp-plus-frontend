@@ -20,6 +20,13 @@ import {
 
 const FLASH_ROLE_LABELS = { host: '방장 (참여자)', visitor: '비참여자', participant: '참여자' };
 const formatActionAvailability = (allowed: boolean) => (allowed ? '가능' : '불가');
+const renderDefaultMoimPreview = (scenario: MoimPreviewScenario) => (
+  <>
+    <MoimListPreview scenario={scenario} />
+    {renderScenarioSummary(scenario)}
+    {scenario.data.kind === 'study' && <StudyCertPreview study={scenario.data} />}
+  </>
+);
 
 /** 직접 진입의 부모는 route가 복원하며 일반 링크로 개발 목록에 복귀할 수 있습니다. */
 export function MoimPreview() {
@@ -58,13 +65,7 @@ export function MoimPreview() {
 /** 하위 검수 UI는 예시를 props로 받습니다. 전환·초기화 시 하위 로컬 상태를 모두 폐기합니다. */
 export function MoimPreviewContent({
   onScenario,
-  renderPreview = (scenario) => (
-    <>
-      <MoimListPreview scenario={scenario} />
-      {renderScenarioSummary(scenario)}
-      {scenario.data.kind === 'study' && <StudyCertPreview study={scenario.data} />}
-    </>
-  ),
+  renderPreview = renderDefaultMoimPreview,
 }: {
   onScenario?: (scenario: MoimPreviewScenario) => void;
   renderPreview?: (scenario: MoimPreviewScenario) => ReactNode;

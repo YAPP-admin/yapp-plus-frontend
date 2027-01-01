@@ -10,10 +10,11 @@ import {
 import { useReducedMotion } from 'motion/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { seedPlugin } from '@seed-design/stackflow';
+import type * as SeedStackflow from '@seed-design/stackflow';
 import { onlineManager, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Suspense, type ComponentPropsWithoutRef } from 'react';
+import { Suspense, type ComponentPropsWithRef, type ComponentType } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   NativeAuthSessionProvider,
@@ -46,9 +47,15 @@ import type * as WebBridge from '@yapp-plus/app-bridge/web';
 
 const photoBridge = vi.hoisted(() => ({ pick: vi.fn<typeof WebBridge.pickAttendancePhoto>() }));
 const extraInteraction = vi.hoisted(() => ({ render: vi.fn<() => void>() }));
-vi.mock(import('@seed-design/stackflow'), async (importOriginal) => {
-  const original = await importOriginal();
-  const { forwardRef } = await import('react');
+vi.mock('@seed-design/stackflow', async (importOriginal) => {
+  const original = await importOriginal<typeof SeedStackflow>();
+  const GlobalInteraction: ComponentType<
+    ComponentPropsWithRef<typeof original.Primitive.GlobalInteraction>
+  > = ({ ref, ...props }) => {
+    extraInteraction.render();
+
+    return <original.Primitive.GlobalInteraction {...props} ref={ref} />;
+  };
 
   return {
     ...original,
@@ -57,14 +64,7 @@ vi.mock(import('@seed-design/stackflow'), async (importOriginal) => {
       ...original.Primitive,
 
       // seedPlugin 내부 구현은 유지하고 앱이 추가하는 공개 컴포넌트만 추적합니다.
-      GlobalInteraction: forwardRef<
-        HTMLDivElement,
-        ComponentPropsWithoutRef<typeof original.Primitive.GlobalInteraction>
-      >((props, ref) => {
-        extraInteraction.render();
-
-        return <original.Primitive.GlobalInteraction {...props} ref={ref} />;
-      }),
+      GlobalInteraction,
     },
   };
 });

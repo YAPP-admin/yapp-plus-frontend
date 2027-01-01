@@ -33,8 +33,13 @@ export type NoticesPageProps = {
   onCategoryChange?: (category: NoticeCategory) => void;
 };
 
+const ignoreCategoryChange = () => {};
+
 /** 인증된 회원의 공지 목록 상태와 탭 UI를 연결하는 페이지 경계다. */
-export function NoticesPage({ category = 'ALL', onCategoryChange = () => {} }: NoticesPageProps) {
+export function NoticesPage({
+  category = 'ALL',
+  onCategoryChange = ignoreCategoryChange,
+}: NoticesPageProps) {
   const { phase } = useNativeAuthSession();
   const canQuery =
     staticContentEnabled() ||

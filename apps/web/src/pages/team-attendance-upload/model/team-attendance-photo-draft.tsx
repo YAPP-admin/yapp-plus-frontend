@@ -2,7 +2,7 @@
 import {
   createContext,
   useCallback,
-  useContext,
+  use,
   useEffect,
   useRef,
   useState,
@@ -44,8 +44,10 @@ export function TeamAttendancePhotoDraftProvider({ children }: { children: React
 
   useEffect(() => clearPhoto, [clearPhoto]);
 
+  const contextValue = { selectedPhoto, setPhoto, clearPhoto };
+
   return (
-    <TeamAttendancePhotoDraftContext value={{ selectedPhoto, setPhoto, clearPhoto }}>
+    <TeamAttendancePhotoDraftContext value={contextValue}>
       {children}
     </TeamAttendancePhotoDraftContext>
   );
@@ -53,7 +55,7 @@ export function TeamAttendancePhotoDraftProvider({ children }: { children: React
 
 /** 팀 사진 Activity는 이 훅으로만 선택 사진을 읽고 폐기한다. */
 export function useTeamAttendancePhotoDraft(): TeamAttendancePhotoDraftContextValue {
-  const context = useContext(TeamAttendancePhotoDraftContext);
+  const context = use(TeamAttendancePhotoDraftContext);
 
   if (!context) {
     throw new Error('TeamAttendancePhotoDraftProvider 안에서 사용해야 합니다.');

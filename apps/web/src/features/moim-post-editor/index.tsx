@@ -25,6 +25,7 @@ export type MoimPostErrors = { photos?: string; body?: string };
 
 const MAX_PHOTOS = 10;
 const SAVED_ITEM = attachmentInputItem({ type: 'image' });
+const EMPTY_ERRORS: MoimPostErrors = {};
 
 function photoCount(draft: MoimPostDraft) {
   return (draft.savedPhotos?.length ?? 0) + draft.photos.length;
@@ -51,7 +52,7 @@ export function MoimPostEditor({
   minPhotos,
   bodyRequired,
   bodyPlaceholder,
-  errors = {},
+  errors = EMPTY_ERRORS,
 }: MoimPostRequirements & {
   value: MoimPostDraft;
   onChange: (draft: MoimPostDraft) => void;
