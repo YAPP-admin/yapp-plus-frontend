@@ -993,15 +993,20 @@ it.each(
     { status: 'SIGNED_OUT' },
     { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus: 'PENDING' },
   ].flatMap((result) =>
-    ['/gatherings/7?tab=activity', '/gatherings/7/posts/3', '/gatherings/7/posts/3/edit'].map(
-      (path) => ({ result, path }),
-    ),
+    [
+      '/impromptus/7',
+      '/gatherings/7?tab=activity',
+      '/gatherings/7/posts/3',
+      '/gatherings/7/posts/3/edit',
+    ].map((path) => ({ result, path })),
   ),
 )(
-  '소모임 $path 직접 진입 시 $result.status 상태에서 보호된 데이터를 요청하지 않는다',
+  '모임 $path 직접 진입 시 $result.status 상태에서 보호된 데이터를 요청하지 않는다',
   async ({ result, path }) => {
     const request = vi.fn<() => Response>(() => new HttpResponse(null, { status: 403 }));
     server.use(
+      http.get(`${apiBaseUrl}/api/impromptus/7`, request),
+      http.get(`${apiBaseUrl}/api/impromptus/7/participants`, request),
       http.get(participantsUrl, request),
       http.get(`${apiBaseUrl}/api/gatherings/7/activity`, request),
       http.get(`${apiBaseUrl}/api/gatherings/7/posts/3`, request),
@@ -1054,6 +1059,45 @@ it.each(['participants', 'activity', 'posts/3', 'posts/3/comments'] as const)(
   },
   15000,
 );
+
+const flashUrl = `${apiBaseUrl}/api/impromptus/7`;
+
+it('번개 명단의 최종 401은 로그인으로 위임한다', async () => {
+  bridge.getSession.mockResolvedValue(session(1));
+  bridge.refreshSession.mockResolvedValue(session(1, 2));
+  server.use(
+    http.get(flashUrl, () => HttpResponse.json({ id: 7 })),
+    http.get(`${flashUrl}/participants`, () => new HttpResponse(null, { status: 401 })),
+  );
+  window.history.replaceState(null, '', '/impromptus/7');
+  mount(createAppQueryClient());
+  await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
+  expect(bridge.refreshSession).toHaveBeenCalledOnce();
+});
+
+it('계정 전환 후 번개를 다시 조회하고 거부된 명단과 이전 링크를 숨긴다', async () => {
+  const client = createAppQueryClient();
+  await apply(client, session(1));
+  server.use(
+    http.get(flashUrl, () => HttpResponse.json({ openChatUrl: 'https://open.kakao.com/o/test' })),
+    http.get(
+      `${flashUrl}/participants`,
+      () =>
+        HttpResponse.json({
+          participants: [{ name: '가상 방장', isMe: true, isHost: true }],
+        }),
+      { once: true },
+    ),
+    http.get(`${flashUrl}/participants`, () => new HttpResponse(null, { status: 403 })),
+  );
+  window.history.replaceState(null, '', '/impromptus/7');
+  mount(client);
+  expect(await screen.findByRole('link', { name: '오픈카톡방 입장' })).toBeVisible();
+  await act(() => apply(client, session(2)));
+  expect(await screen.findByText('번개를 볼 권한이 없어요')).toBeVisible();
+  expect(screen.queryByText('가상 방장')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: '오픈카톡방 입장' })).not.toBeInTheDocument();
+});
 
 it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', async () => {
   const client = createAppQueryClient();

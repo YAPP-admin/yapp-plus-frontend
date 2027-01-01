@@ -1,6 +1,5 @@
-/** 모임의 조회 상태와 서버 조회가 없는 번개 준비 화면을 구분해 표시합니다. */
+/** 모임 목록의 필터와 조회 단계에 맞게 스켈레톤을 표시합니다. */
 import { HStack, Skeleton, VStack } from '@seed-design/react';
-import { Text } from '@yapp-plus/ui';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
 import type { MoimFilter } from '../model/moim-list';
 import * as styles from './moim-list-page.css';
@@ -32,23 +31,5 @@ export function MoimListLoading({ filter, more = false }: { filter: MoimFilter; 
         </div>
       ))}
     </section>
-  );
-}
-
-/** 번개 필터의 만들기 버튼과 유형 선택은 목록이 계속 제공합니다. */
-export function FlashPreparation() {
-  return (
-    <VStack className={styles.preparation} align="center" justify="center" grow gap="x5" pb="x3_5">
-      <img
-        className={styles.preparationImage}
-        src="/images/community/graphic-construction.png"
-        width="148"
-        height="104"
-        alt=""
-      />
-      <Text as="p" textStyle="t5Regular" color="fg.neutralSubtle">
-        번개는 아직 준비 중이에요.
-      </Text>
-    </VStack>
   );
 }

@@ -93,8 +93,7 @@ it('전체 목록은 한국 날짜 기준 내일부터 번개를 표시하고 �
       /마감.*저녁 번개.*함께 저녁 먹어요.*01\.02.*시간 추후 협의.*3 \/ 5명/,
     );
     await user.click(evening);
-    expect(await screen.findByText('번개 상세는 아직 준비 중이에요')).toBeVisible();
-    expect(push).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith('FlashDetail', { impromptuId: '7' });
     await user.click(screen.getByRole('button', { name: /독서 모임/ }));
     expect(push).toHaveBeenCalledWith('StudyDetail', { gatheringId: '7' });
   } finally {
@@ -156,17 +155,19 @@ it('비활성 화면에서는 요청하지 않고 탭 복귀 시 오래된 캐�
   expect(requests).toHaveBeenCalledTimes(1);
 });
 
-it('당기면 선택된 서버 필터만 갱신하고 번개에는 요청하지 않는다', async () => {
+it('당기면 선택된 필터만 갱신하고 번개 카드에서 상세로 이동한다', async () => {
   const requests: string[] = [];
   server.use(
     http.get(`${apiBaseUrl}/api/gatherings`, ({ request }) => {
       const filter = new URL(request.url).searchParams.get('filter') ?? '';
       requests.push(filter);
 
-      return HttpResponse.json({
-        items: [{ ...study, title: filter === 'ALL' ? '전체 모임' : '소모임 결과' }],
-        nextCursor: null,
-      });
+      const item =
+        filter === 'IMPROMPTU'
+          ? { ...flash, startsDate: '2099-02-28' }
+          : { ...study, title: filter === 'ALL' ? '전체 모임' : '소모임 결과' };
+
+      return HttpResponse.json({ items: [item], nextCursor: null });
     }),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -187,11 +188,43 @@ it('당기면 선택된 서버 필터만 갱신하고 번개에는 요청하지 
   await waitFor(() => expect(requests).toEqual(['ALL', 'GATHERING', 'GATHERING']));
   expect(screen.getByRole('radio', { name: '소모임' })).toBeChecked();
   await user.click(screen.getByRole('radio', { name: '번개' }));
-  expect(screen.getByText('번개는 아직 준비 중이에요.')).toBeVisible();
-  expect(screen.queryByRole('region', { busy: true })).not.toBeInTheDocument();
+  const evening = await screen.findByRole('button', { name: /저녁 번개/ });
+  pullToRefresh(evening);
+  await waitFor(() =>
+    expect(requests).toEqual(['ALL', 'GATHERING', 'GATHERING', 'IMPROMPTU', 'IMPROMPTU']),
+  );
+  await user.click(evening);
+  expect(push).toHaveBeenLastCalledWith('FlashDetail', { impromptuId: '7' });
   await user.click(screen.getByRole('button', { name: '번개 만들기' }));
   expect(await screen.findByText('번개 만들기는 아직 준비 중이에요')).toBeVisible();
-  expect(requests).toHaveLength(3);
+  expect(requests).toHaveLength(5);
+});
+
+it('목록 재조회가 403이어도 마지막으로 조회한 목록을 표시한다', async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+  });
+  server.use(
+    http.get(`${apiBaseUrl}/api/gatherings`, () =>
+      HttpResponse.json({ items: [study], nextCursor: null }),
+    ),
+  );
+  render(
+    <QueryClientProvider client={client}>
+      <CommunityMoim />
+    </QueryClientProvider>,
+  );
+  const item = await screen.findByText('독서 모임');
+  server.use(
+    http.get(`${apiBaseUrl}/api/gatherings`, () => new HttpResponse(null, { status: 403 }), {
+      once: true,
+    }),
+  );
+  pullToRefresh(item);
+  const key = list6InfiniteQueryKey({ query: { filter: 'ALL' } });
+  await waitFor(() => expect(client.getQueryState(key)?.error).toMatchObject({ status: 403 }));
+  expect(item).toBeVisible();
+  expect(screen.queryByText('모임을 볼 권한이 없어요')).not.toBeInTheDocument();
 });
 
 it('새 필터를 불러올 때 기존 결과 대신 로딩을 보이고 캐시된 필터는 복원한다', async () => {
@@ -276,18 +309,18 @@ it('첫 페이지 실패 후 같은 필터를 유지하며 다시 조회한다',
   expect(calls).toBe(2);
 });
 
-it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', async () => {
+it('필터별 커서로 이어 조회하고 첫 페이지에 표시할 번개가 없어도 다음 페이지를 불러온다', async () => {
   const requests: string[] = [];
   let release: (() => void) | undefined;
   const nextPage = new Promise<void>((resolve) => {
     release = resolve;
   });
-  let observerCallback: IntersectionObserverCallback | undefined;
+  let loadMore: (() => void) | undefined;
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      constructor(callback: IntersectionObserverCallback) {
-        observerCallback = callback;
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        loadMore = () => callback([{ isIntersecting: true }]);
       }
 
       observe() {}
@@ -302,6 +335,13 @@ it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', 
         const url = new URL(request.url);
         requests.push(url.search);
         const next = url.searchParams.has('cursor');
+
+        if (url.searchParams.get('filter') === 'IMPROMPTU') {
+          return HttpResponse.json({
+            items: [{ ...flash, startsDate: next ? '2099-02-28' : '2000-01-01' }],
+            nextCursor: next ? null : 'more-flashes',
+          });
+        }
 
         if (next) {
           await nextPage;
@@ -319,22 +359,8 @@ it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', 
         <CommunityMoim />
       </QueryClientProvider>,
     );
-    await waitFor(() => expect(observerCallback).toBeDefined());
-    const rect = new DOMRect();
-    observerCallback?.(
-      [
-        {
-          isIntersecting: true,
-          boundingClientRect: rect,
-          intersectionRatio: 1,
-          intersectionRect: rect,
-          rootBounds: null,
-          target: document.body,
-          time: 0,
-        },
-      ],
-      new IntersectionObserver(() => {}),
-    );
+    await waitFor(() => expect(loadMore).toBeDefined());
+    loadMore?.();
     const loading = await screen.findByRole('region', {
       name: '모임을 더 불러오고 있어요',
       busy: true,
@@ -346,6 +372,18 @@ it('다음 페이지 요청에 같은 필터와 서버 커서를 전달한다', 
     expect(requests).toHaveLength(2);
     expect(new URLSearchParams(requests[1]).get('cursor')).toBe('page-two');
     expect(new URLSearchParams(requests[1]).get('filter')).toBe('ALL');
+    const previous = loadMore;
+    await userEvent.setup().click(screen.getByRole('radio', { name: '번개' }));
+    await waitFor(() => expect(loadMore).not.toBe(previous));
+    expect(
+      screen.getByRole('region', { name: '모임을 불러오고 있어요', busy: true }),
+    ).toBeVisible();
+    expect(screen.queryByText('아직 모임이 없어요.')).not.toBeInTheDocument();
+    loadMore?.();
+    expect(await screen.findByText('저녁 번개')).toBeVisible();
+    expect(new URLSearchParams(requests[2]).has('cursor')).toBe(false);
+    expect(new URLSearchParams(requests[3]).get('cursor')).toBe('more-flashes');
+    expect(new URLSearchParams(requests[3]).get('filter')).toBe('IMPROMPTU');
   } finally {
     release?.();
     vi.unstubAllGlobals();

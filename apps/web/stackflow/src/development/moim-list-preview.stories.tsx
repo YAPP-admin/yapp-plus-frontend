@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { VStack } from '@seed-design/react';
 import { getPreviewItems, MoimListPreview } from './moim-list-preview';
 import { DEFAULT_MOIM_SCENARIO } from './moim-preview-scenarios';
-import { FlashPreparation, MoimListLoading, MoimListPage } from '@/pages/moim-list';
+import { MoimListLoading, MoimListPage } from '@/pages/moim-list';
 
 const meta = {
   title: '웹/모임 목록',
@@ -53,10 +53,15 @@ export const MoreLoading: Story = {
   ),
 };
 
-export const FlashPending: Story = {
-  name: '번개 · 준비 중',
+export const FlashLoading: Story = {
+  name: '번개 · 첫 조회',
   render: () => (
-    <MoimListPage {...ACTIONS} items={[]} filter="flash" content={<FlashPreparation />} />
+    <MoimListPage
+      {...ACTIONS}
+      items={[]}
+      filter="flash"
+      content={<MoimListLoading filter="flash" />}
+    />
   ),
 };
 
