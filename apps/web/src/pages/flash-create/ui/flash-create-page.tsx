@@ -40,10 +40,9 @@ type Props = {
   onCancel: () => void;
 };
 
-/** 검수 기준 시각으로 마감을 검증하며 한 번의 작성에서 유효한 초안 하나만 전달합니다. */
+/** 검수 기준 시각으로 마감을 검증하고 유효한 초안을 상위 흐름에 전달합니다. */
 export function FlashCreatePage({ referenceTime, onSubmit, onCancel }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
-  const submittedRef = useRef(false);
   const form = useForm({
     defaultValues: emptyDraft,
     validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
@@ -54,22 +53,18 @@ export function FlashCreatePage({ referenceTime, onSubmit, onCancel }: Props) {
       }),
     },
     onSubmitInvalid: () => {
-      // 오류가 실제 입력과 선택 버튼에 반영된 뒤 문서 순서로 첫 오류를 찾습니다.
-      requestAnimationFrame(() => {
-        formRef.current
-          ?.querySelector<HTMLElement>(
-            ':is(input:not([type="file"]), textarea, button)[aria-invalid="true"], button[data-invalid="true"]',
-          )
-          ?.focus();
-      });
+      formRef.current
+        ?.querySelector<HTMLElement>(
+          ':is(input:not([type="file"]), textarea, button)[aria-invalid="true"], button[data-invalid="true"]',
+        )
+        ?.focus();
     },
     onSubmit: ({ value: { basic, schedule } }) => {
       const { photo } = basic;
 
-      if (submittedRef.current || !photo || !('file' in photo)) {
+      if (!photo || !('file' in photo)) {
         return;
       }
-      submittedRef.current = true;
       onSubmit({ basic: { ...basic, photo }, schedule });
     },
   });
@@ -83,7 +78,7 @@ export function FlashCreatePage({ referenceTime, onSubmit, onCancel }: Props) {
       onSubmit={(event) => {
         event.preventDefault();
 
-        if (!form.state.isSubmitting && !submittedRef.current) {
+        if (!form.state.isSubmitting) {
           void form.handleSubmit();
         }
       }}
