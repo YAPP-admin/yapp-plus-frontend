@@ -63,6 +63,7 @@ declare module '@stackflow/config' {
     SignupUnregistered: EmptyActivityParams;
     DevRoutes: EmptyActivityParams;
     MoimPreview: EmptyActivityParams;
+    FlashCreate: EmptyActivityParams;
     FlashDetail: { impromptuId: string };
     StudyDetail: { gatheringId: string; tab?: 'participants' | 'activity' };
     StudyCertCompose: { gatheringId: string };
@@ -98,6 +99,15 @@ function studyActivity<Name extends Extract<keyof Register, `Study${string}Previ
 }
 
 export const activityComponents = {
+  FlashCreate: lazy<EmptyActivityParams>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/flash-create-activity').then(({ FlashCreateActivity }) => ({
+          default: FlashCreateActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
   FlashDetail: lazy<Register['FlashDetail']>(() =>
     import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
       ? import('./development/flash-detail-activity').then(({ FlashDetailActivity }) => ({
@@ -596,6 +606,13 @@ export const stackflowConfig = defineConfig({
     // 운영에서는 인증 가드 이전에 catch-all NotFound로 해석되도록 경로도 제외합니다.
     ...(import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
       ? [
+          {
+            name: 'FlashCreate' as const,
+            route: {
+              path: '/impromptus/new',
+              defaultHistory: initialHistory(() => studyParents('community')),
+            },
+          },
           {
             name: 'FlashDetail' as const,
             route: {

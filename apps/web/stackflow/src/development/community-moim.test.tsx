@@ -195,8 +195,6 @@ it('당기면 선택된 필터만 갱신하고 번개 카드에서 상세로 이
   );
   await user.click(evening);
   expect(push).toHaveBeenLastCalledWith('FlashDetail', { impromptuId: '7' });
-  await user.click(screen.getByRole('button', { name: '번개 만들기' }));
-  expect(await screen.findByText('번개 만들기는 아직 준비 중이에요')).toBeVisible();
   expect(requests).toHaveLength(5);
 });
 

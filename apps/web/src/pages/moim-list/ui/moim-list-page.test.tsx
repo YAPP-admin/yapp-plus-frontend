@@ -37,7 +37,7 @@ function setup(items: readonly MoimListItem[] = ITEMS) {
   type Props = ComponentProps<typeof MoimListPage>;
   const actions = {
     onSelect: vi.fn<Props['onSelect']>(),
-    onCreateFlash: vi.fn<Props['onCreateFlash']>(),
+    onCreateFlash: vi.fn<NonNullable<Props['onCreateFlash']>>(),
     onFilterChange: vi.fn<Props['onFilterChange']>(),
   };
   const view = render(<MoimListPage items={items} filter="all" {...actions} />);

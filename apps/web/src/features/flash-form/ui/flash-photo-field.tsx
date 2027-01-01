@@ -80,7 +80,9 @@ export function FlashPhotoField({
       <Text textStyle="t5Bold">대표 사진</Text>
       <VisuallyHidden id={descriptionId}>필수, {photo ? 1 : 0}장 선택, 최대 1장</VisuallyHidden>
       <AttachmentInput.Root
-        accept="image/*"
+        accept="image/jpeg,image/png"
+        minFileSize={1}
+        maxFileSize={10 * 1024 * 1024}
         maxFiles={1}
         required={!photo}
         invalid={Boolean(message)}
@@ -95,7 +97,7 @@ export function FlashPhotoField({
           setSelectionError(
             rejections.some(({ errors }) => errors.includes('TOO_MANY_FILES'))
               ? '대표 사진은 1장만 추가할 수 있어요.'
-              : '이미지 파일을 선택해 주세요.',
+              : '1바이트 이상 10MB 이하의 JPEG 또는 PNG 이미지 파일을 선택해 주세요.',
           )
         }
       >
