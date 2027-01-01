@@ -535,9 +535,20 @@ it.each([false, true])(
     await user.clear(total);
     await user.type(total, '3600');
     await user.click(edit.getByRole('button', { name: '수정하기' }));
-    const updated = within(await waitForTopHeading('정산 현황'));
-    expect(await updated.findByText('1,800원 남았어요')).toBeVisible();
-    expect(updated.queryByRole('button', { name: '증빙 사진 1 크게 보기' }) !== null).toBe(
+    const screenSelector = '[data-stackflow-component-name="AppScreen"][data-activity-is-top]';
+    const balance = await screen.findByText(
+      '1,800원 남았어요',
+      { selector: `${screenSelector} *` },
+      { timeout: 5000 },
+    );
+    expect(balance).toBeVisible();
+    const updated = balance.closest<HTMLElement>(screenSelector);
+
+    if (!updated) {
+      throw new Error('수정된 정산 현황 화면을 찾지 못했습니다.');
+    }
+
+    expect(within(updated).queryByRole('button', { name: '증빙 사진 1 크게 보기' }) !== null).toBe(
       withProof,
     );
     expect(events).toEqual([

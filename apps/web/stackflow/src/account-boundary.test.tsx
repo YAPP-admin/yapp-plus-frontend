@@ -39,6 +39,11 @@ import {
   useTeamAttendancePhotoDraft,
 } from '@/pages/team-attendance-upload';
 
+// 계정 경계 검증을 시작하기 전에 소모임 화면의 모듈 변환을 마칩니다.
+import './development/study-navigation';
+import './development/study-detail-activity';
+import './development/study-cert-detail-activity';
+
 const bridge = vi.hoisted(() => ({
   result: { status: 'SIGNED_OUT' } as AuthResult,
   getSession: vi.fn<() => Promise<unknown>>(),
@@ -1083,6 +1088,9 @@ it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 �
   const url = `${apiBaseUrl}/api/gatherings/7/posts/3`;
   server.use(
     http.get(participantsUrl, () => HttpResponse.json(emptyParticipants)),
+    http.get(`${apiBaseUrl}/api/gatherings/7/activity`, () =>
+      HttpResponse.json({ weeks: [], canWrite: false, items: [], nextCursor: null }),
+    ),
     http.get(`${url}/comments`, () =>
       HttpResponse.json({
         items: [
@@ -1095,20 +1103,21 @@ it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 �
         nextCursor: null,
       }),
     ),
-    http.get(
-      url,
-      () =>
-        HttpResponse.json({
-          ...fakeGatheringActivityPostDetailResponse(),
-          id: 3,
-          body: '첫 계정의 인증 글',
-          authorProfileImageUrl: null,
-          photoUrls: ['https://example.org/one'],
-          photoReferences: ['private/one'],
-        }),
-      { once: true },
-    ),
-    http.get(url, () => new HttpResponse(null, { status: 403 })),
+    http.get(url, () => {
+      // 계정 전환 전의 재조회에도 첫 계정이 접근할 수 있어야 합니다.
+      if (bridge.result.status !== 'SIGNED_IN' || bridge.result.session.userId !== 1) {
+        return new HttpResponse(null, { status: 403 });
+      }
+
+      return HttpResponse.json({
+        ...fakeGatheringActivityPostDetailResponse(),
+        id: 3,
+        body: '첫 계정의 인증 글',
+        authorProfileImageUrl: null,
+        photoUrls: ['https://example.org/one'],
+        photoReferences: ['private/one'],
+      });
+    }),
   );
   window.history.replaceState(null, '', '/gatherings/7/posts/3');
   mount(client);
