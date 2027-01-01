@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { measureBundle, renderSummary } from './report-bundle-size';
+import { measureBundle, renderBundleReport, renderSummary } from './report-bundle-size';
 
 const SHA = 'a'.repeat(40);
 const ENTRY = { file: 'entry.js', isEntry: true };
@@ -170,4 +170,17 @@ it('빌드 도구 버전이 달라도 비교하고 현재와 기준 버전을 �
   expect(summary).toContain(`Node 현재 ${report.tools?.node} / 기준 24.0.0`);
   expect(summary).toContain(`Vite 현재 ${report.tools?.vite} / 기준 8.0.0`);
   expect(summary).toContain('0.00 kB | 0.00%');
+});
+
+it('댓글은 기준 커밋과 크기·파일 수만 상세 보고서와 공유한다', () => {
+  const current = measure({ 'index.html': ENTRY });
+  const base = { ...current, commit: 'b'.repeat(40), total: { fileCount: 3, gzipBytes: 1000 } };
+  const { overview, summary } = renderBundleReport(current, base, SHA);
+  expect(summary.startsWith(overview)).toBe(true);
+  expect(overview).toContain(base.commit);
+  expect(overview).toContain('대체 기준');
+  expect(overview).toContain('| 전체 JS 파일 수 | 3 | 1 | -2 |');
+  expect(overview).toMatch(/전체 JS .*🟢 -[0-9.]+ kB .*-[0-9.]+%/);
+  expect(overview).not.toContain('동적 진입점');
+  expect(renderBundleReport(current).overview).toContain('기준 기록이 없어');
 });

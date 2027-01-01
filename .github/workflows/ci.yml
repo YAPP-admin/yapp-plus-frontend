@@ -65,6 +65,8 @@ jobs:
 
   verify:
     name: Verify
+    outputs:
+      bundle-overview: ${{ steps.bundle-report.outputs.overview }}
     needs: mobile-impact
     if: always() && !cancelled()
     runs-on: ubuntu-latest
@@ -160,6 +162,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           args=(--profile "$PROFILE" --output "$RUNNER_TEMP/web-bundle-current/report.json")
+          overview="$RUNNER_TEMP/web-bundle-current/overview.md"
+          args+=(--overview "$overview")
           if [[ "$PROFILE" == internal ]]; then
             echo 'Verify 내부 빌드: 모임 미리보기 및 Sentry 비활성화, Doppler 개발 설정 사용' >> "$GITHUB_STEP_SUMMARY"
           else
@@ -176,6 +180,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/web-bundle-current"
           if node apps/web/scripts/report-bundle-size.ts "${args[@]}" >> "$GITHUB_STEP_SUMMARY"; then
             echo 'measured=true' >> "$GITHUB_OUTPUT"
+            if [[ "$GITHUB_EVENT_NAME" == pull_request && "$PROFILE" == internal ]]; then
+              jq -Rsr '"overview=" + tojson' "$overview" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "::warning::웹 번들 측정 실패"
             echo '웹 번들 측정에 실패했습니다.' >> "$GITHUB_STEP_SUMMARY"
@@ -209,6 +216,54 @@ jobs:
         env:
           EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: 'true'
         run: node --run expo:doctor
+
+  # 저장소 코드를 실행하지 않는 게시 작업에만 댓글 쓰기 권한을 줍니다.
+  bundle-comment:
+    name: Update web bundle comment
+    needs: verify
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.verify.outputs.bundle-overview != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    timeout-minutes: 3
+    continue-on-error: true
+    steps:
+      - name: Create or update bundle comment
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OVERVIEW_JSON: ${{ needs.verify.outputs.bundle-overview }}
+        run: |
+          marker='<!-- yapp-plus:web-bundle -->'
+          repo="repos/$GITHUB_REPOSITORY"
+          thread="$repo/issues/$PR_NUMBER/comments"
+          overview=$(jq -er 'select(type == "string" and startswith("## 회원 웹 번들 크기"))' <<< "$OVERVIEW_JSON")
+          details="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body=$(printf '%s\n%s\n\n[상세 보고서 보기](%s)\n<!-- run=%s -->' "$marker" "$overview" "$details" "$GITHUB_RUN_NUMBER")
+
+          comment=$(gh api --paginate --slurp "$thread?per_page=100" |
+            jq -c --arg marker "$marker" 'first(.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker)))) // {}')
+          id=$(jq -r '.id // empty' <<< "$comment")
+          # 같은 커밋의 이전 실행을 다시 돌려도 더 최근 보고서를 유지합니다.
+          previous=$(jq -r '((.body // "") | capture("<!-- run=(?<n>[0-9]+) -->").n) // 0' <<< "$comment")
+          if (( previous > GITHUB_RUN_NUMBER )); then
+            exit 0
+          fi
+          current=$(gh api "$repo/pulls/$PR_NUMBER" --jq 'select(.state == "open") | .head.sha')
+          if [[ "$current" != "$HEAD_SHA" ]]; then
+            exit 0
+          fi
+
+          if [[ -n "$id" ]]; then
+            gh api --silent --method PATCH "$repo/issues/comments/$id" -f body="$body"
+          else
+            gh api --silent --method POST "$thread" -f body="$body"
+          fi
 
   # 명확히 무관한 변경만 생략하고, 판정 실패 시 두 OS 검사를 유지합니다.
   # secrets를 전달하지 않는 별도 job이므로 기존 Verify의 Turbo token을 공유하지 않습니다.

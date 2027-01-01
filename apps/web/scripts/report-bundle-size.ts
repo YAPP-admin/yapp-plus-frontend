@@ -250,8 +250,14 @@ function dynamicTable(current: BundleReport, base?: BundleReport) {
     : rows;
 }
 
-/** 기준이 손상됐거나 빌드 조건이 다르면 비교 사유와 현재 측정값만 표시합니다. */
-export function renderSummary(current: BundleReport, baseline?: unknown, expectedCommit?: string) {
+const header = ['| 측정 항목 | 기준 | 현재 | 증감 | 증감률 |', '|---|---:|---:|---:|---:|'];
+
+/** 기준 기록의 유효성과 빌드 구분을 검사해 댓글과 상세 보고서에 같은 비교표를 사용합니다. */
+export function renderBundleReport(
+  current: BundleReport,
+  baseline?: unknown,
+  expectedCommit?: string,
+) {
   const result = REPORT.safeParse(baseline);
   const base = result.success && result.data.profile === current.profile ? result.data : undefined;
   let note = '';
@@ -265,9 +271,7 @@ export function renderSummary(current: BundleReport, baseline?: unknown, expecte
   } else if (expectedCommit && base.commit !== expectedCommit) {
     note = '같은 빌드 구분의 최근 main 기록을 대체 기준으로 사용했습니다.';
   }
-  const header = ['| 측정 항목 | 기준 | 현재 | 증감 | 증감률 |', '|---|---:|---:|---:|---:|'];
-
-  return [
+  const overview = [
     '## 회원 웹 번들 크기',
     '',
     `현재 \`${current.commit}\` · 기준 \`${base?.commit ?? '—'}\` · \`${current.profile}\` · gzip`,
@@ -279,6 +283,9 @@ export function renderSummary(current: BundleReport, baseline?: unknown, expecte
     sizeRow('전체 JS', current.total.gzipBytes, base?.total.gzipBytes),
     countRow('정적 진입 파일 수', current.staticEntry.fileCount, base?.staticEntry.fileCount),
     countRow('전체 JS 파일 수', current.total.fileCount, base?.total.fileCount),
+  ].join('\n');
+  const summary = [
+    overview,
     '',
     '### 동적 진입점별 추가 비용',
     '',
@@ -292,6 +299,13 @@ export function renderSummary(current: BundleReport, baseline?: unknown, expecte
     '',
     current.activitiesGzipBytes === null ? '공통 Activities 동적 청크가 생성되지 않았습니다.' : '',
   ].join('\n');
+
+  return { overview, summary };
+}
+
+/** 상세 요약만 필요한 호출자에게 기존 Markdown 형식을 제공합니다. */
+export function renderSummary(current: BundleReport, baseline?: unknown, expectedCommit?: string) {
+  return renderBundleReport(current, baseline, expectedCommit).summary;
 }
 
 function main() {
@@ -302,6 +316,7 @@ function main() {
       baseline: { type: 'string' },
       'base-commit': { type: 'string' },
       output: { type: 'string' },
+      overview: { type: 'string' },
     },
   });
   const commit =
@@ -316,7 +331,12 @@ function main() {
       baseline = null;
     }
   }
-  process.stdout.write(renderSummary(report, baseline, values['base-commit']));
+  const { overview, summary } = renderBundleReport(report, baseline, values['base-commit']);
+  process.stdout.write(summary);
+
+  if (values.overview) {
+    writeFileSync(values.overview, overview);
+  }
 
   if (values.output) {
     writeFileSync(values.output, JSON.stringify(report));
