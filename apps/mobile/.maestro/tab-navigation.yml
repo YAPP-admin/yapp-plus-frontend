@@ -1,0 +1,29 @@
+appId: org.yapp.yappplus.dev
+---
+# 로그인된 홈에서 목적지별 콘텐츠를 확인하고 홈으로 돌아온다.
+- assertVisible: '전체 세션 확인하기'
+- tapOn: '일정'
+- extendedWaitUntil:
+    visible: '(세션 일정 목록|일정 없음)'
+    timeout: 30000
+- assertNotVisible: '앗, 오류가 발생했어요!'
+- tapOn: '게시판'
+- extendedWaitUntil:
+    visible: '게시판 카테고리'
+    timeout: 30000
+- assertNotVisible: '앗, 오류가 발생했어요!'
+- tapOn: '커뮤니티'
+- extendedWaitUntil:
+    visible: '커뮤니티 메뉴'
+    timeout: 30000
+- assertNotVisible: '앗, 오류가 발생했어요!'
+- tapOn: 'MY'
+- extendedWaitUntil:
+    visible: '내 출석 현황'
+    timeout: 30000
+- assertNotVisible: '출석 현황을 불러오지 못했어요'
+- assertNotVisible: '프로필을 불러오지 못했어요'
+- tapOn: '홈'
+- extendedWaitUntil:
+    visible: '전체 세션 확인하기'
+    timeout: 30000
