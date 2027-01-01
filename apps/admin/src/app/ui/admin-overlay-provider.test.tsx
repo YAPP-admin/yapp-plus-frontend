@@ -1,5 +1,5 @@
 /** 실제 SEED 모달과 Overlay Kit으로 열기·콜백·페이지 수명을 검증합니다. */
-import { createContext, useContext, useState } from 'react';
+import { createContext, use, useState } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Dialog, Portal } from '@seed-design/react';
@@ -86,7 +86,7 @@ function GenerationScopedLauncher() {
 const GenerationContext = createContext(33);
 
 function GenerationScopedHarness() {
-  const generationId = useContext(GenerationContext);
+  const generationId = use(GenerationContext);
 
   return (
     <Providers>

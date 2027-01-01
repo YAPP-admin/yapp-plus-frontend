@@ -410,7 +410,7 @@ export function TeamMappingApiPage({
       return;
     }
     overlay.open(({ unmount }) => (
-      <TeamMappingDraftContext.Provider value={draft}>
+      <TeamMappingDraftContext value={draft}>
         <TeamCreateDialog
           snapshot={sourceSnapshot}
           team={team}
@@ -419,7 +419,7 @@ export function TeamMappingApiPage({
             updateTeam(editingTeam, values, destinationTeamIds, sourceSnapshot)
           }
         />
-      </TeamMappingDraftContext.Provider>
+      </TeamMappingDraftContext>
     ));
   }
 
@@ -434,7 +434,7 @@ export function TeamMappingApiPage({
       return;
     }
     overlay.open(({ unmount }) => (
-      <TeamMappingDraftContext.Provider value={draft}>
+      <TeamMappingDraftContext value={draft}>
         <TeamDetailApiPanel
           generationId={generationId}
           teamId={Number(team.id)}
@@ -450,7 +450,7 @@ export function TeamMappingApiPage({
             openDeleteDialog(detailTeam);
           }}
         />
-      </TeamMappingDraftContext.Provider>
+      </TeamMappingDraftContext>
     ));
   }
 

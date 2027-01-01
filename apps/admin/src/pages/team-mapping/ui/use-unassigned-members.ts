@@ -34,7 +34,9 @@ export function useUnassignedMembers({
   onDirtyChange?: (dirty: boolean) => void;
   readOnly?: boolean;
 }) {
-  const [checkedActivityIds, setCheckedActivityIds] = useState<ReadonlySet<string>>(new Set());
+  const [checkedActivityIds, setCheckedActivityIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [changes, setChanges] = useState<readonly TeamMemberChange[]>([]);
   const [feedback, setFeedback] = useState<string | undefined>();
   const isReadOnly = readOnlyOverride ?? false;

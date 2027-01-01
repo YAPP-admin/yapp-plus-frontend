@@ -1,5 +1,5 @@
 /** 관리자 기수 목록 조회와 페이지 간 선택 수명을 Context로 제공한다. */
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { list8Options, type AdminGenerationListItemResponse } from '@yapp-plus/api/generated';
 
@@ -30,27 +30,23 @@ export function AdminGenerationProvider({ children }: { children: ReactNode }) {
   const currentGeneration =
     data.generations.find((generation) => generation.generationId === selectedGenerationId) ??
     firstGeneration;
+  const generations = data.generations;
+  const value = {
+    generations,
+    currentGeneration,
+    selectGeneration: (generationId: number) => {
+      if (generations.some((generation) => generation.generationId === generationId)) {
+        setSelectedGenerationId(generationId);
+      }
+    },
+  };
 
-  return (
-    <AdminGenerationContext.Provider
-      value={{
-        generations: data.generations,
-        currentGeneration,
-        selectGeneration: (generationId) => {
-          if (data.generations.some((generation) => generation.generationId === generationId)) {
-            setSelectedGenerationId(generationId);
-          }
-        },
-      }}
-    >
-      {children}
-    </AdminGenerationContext.Provider>
-  );
+  return <AdminGenerationContext value={value}>{children}</AdminGenerationContext>;
 }
 
 /** 현재 관리자 작업 영역의 기수와 선택 함수를 반환한다. */
 export function useAdminGeneration() {
-  const value = useContext(AdminGenerationContext);
+  const value = use(AdminGenerationContext);
 
   if (value === null) {
     throw new Error('AdminGenerationProvider 안에서 useAdminGeneration을 호출해야 합니다.');
@@ -61,5 +57,5 @@ export function useAdminGeneration() {
 
 /** 공통 컨텍스트가 없을 때 API fallback을 조합할 수 있도록 현재 값을 nullable로 반환합니다. */
 export function useOptionalAdminGeneration() {
-  return useContext(AdminGenerationContext);
+  return use(AdminGenerationContext);
 }
