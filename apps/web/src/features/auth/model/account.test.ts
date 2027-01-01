@@ -52,7 +52,7 @@ it('취소 신호를 무시한 이전 계정의 늦은 query는 새 cache에 들
   signIn(client, 1);
   let resolve!: (value: string) => void;
   const old = client
-    .fetchQuery(
+    .query(
       queryOptions({
         queryKey: SCHEDULE_QUERY_KEY,
         queryFn: () =>
@@ -162,7 +162,7 @@ it('계정 경계가 HTTP query에 전달한 AbortSignal도 취소한다', async
   const client = new QueryClient();
   signIn(client, 1);
   let requestSignal: AbortSignal | undefined;
-  const request = client.fetchQuery(
+  const request = client.query(
     queryOptions({
       queryKey: SCHEDULE_QUERY_KEY,
       queryFn: ({ signal }) => {

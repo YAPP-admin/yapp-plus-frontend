@@ -159,7 +159,7 @@ it.each(['logout', 'login'] as const)(
     const qc = client();
     const pending = deferred<AuthResult>();
     bridge.getNativeSession.mockReturnValueOnce(pending.promise);
-    const old = qc.fetchQuery(nativeSessionQueryOptions(true)).catch(() => undefined);
+    const old = qc.query(nativeSessionQueryOptions(true)).catch(() => undefined);
     const result = action === 'logout' ? await logout(qc) : await login(qc);
     pending.resolve(action === 'logout' ? signedIn() : { status: 'SIGNED_OUT' });
     await old;
@@ -175,7 +175,7 @@ it('로그인 도중 시작된 조회도 확정 결과를 덮지 않는다', asy
   const pending = login(qc);
   await vi.waitFor(() => expect(bridge.signInWithNative).toHaveBeenCalled());
   bridge.getNativeSession.mockReturnValueOnce(read.promise);
-  const query = qc.fetchQuery(nativeSessionQueryOptions(true)).catch(() => undefined);
+  const query = qc.query(nativeSessionQueryOptions(true)).catch(() => undefined);
   response.resolve(signedIn());
   await pending;
   read.resolve({ status: 'SIGNED_OUT' });

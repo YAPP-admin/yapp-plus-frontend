@@ -27,9 +27,7 @@ it.each([
   { items: [{ ...page().items[0], attendanceDetails: ['UNKNOWN'] }] },
 ])('잘못된 응답을 실패로 처리한다: %j', async (change) => {
   server.use(http.get(url, () => HttpResponse.json({ ...page(), ...change })));
-  await expect(createAppQueryClient().fetchInfiniteQuery(historyQueryOptions())).rejects.toThrow(
-    /./,
-  );
+  await expect(createAppQueryClient().infiniteQuery(historyQueryOptions())).rejects.toThrow(/./);
 });
 it('생성 key·cursor 생략·안전한 ID 검증을 유지한다', async () => {
   server.use(
@@ -40,7 +38,7 @@ it('생성 key·cursor 생략·안전한 ID 검증을 유지한다', async () =>
     }),
   );
   expect(historyQueryOptions().queryKey).toEqual(find10InfiniteQueryKey());
-  const data = await createAppQueryClient().fetchInfiniteQuery(historyQueryOptions());
+  const data = await createAppQueryClient().infiniteQuery(historyQueryOptions());
   expect(data.pages[0]?.items[0]?.sessionId).toBe(42);
 });
 it('서버의 다음 커서로 3페이지 조회·전체 재조회하고 null에서 종료한다', async () => {

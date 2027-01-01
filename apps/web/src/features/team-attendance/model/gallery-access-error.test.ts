@@ -21,9 +21,9 @@ it('다른 사진 조회에서 403을 받으면 진행 중인 목록 조회를 �
   // 지연 응답은 요청 식별자가 아닌 테스트 입력입니다.
   // eslint-disable-next-line query/exhaustive-deps
   const delayed = queryOptions({ queryKey: key, queryFn: () => pending });
-  const oldRequest = client.fetchQuery(delayed).catch(() => undefined);
+  const oldRequest = client.query(delayed).catch(() => undefined);
   await expect(
-    client.fetchQuery(
+    client.query(
       queryOptions({
         queryKey: read1QueryKey({ path: { sessionId: 1 } }),
         queryFn: () => Promise.reject(new ApiError(403, {})),

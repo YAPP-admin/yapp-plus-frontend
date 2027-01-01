@@ -1,4 +1,4 @@
-import { QueryClient, isCancelledError } from '@tanstack/react-query';
+import { CancelledError, QueryClient } from '@tanstack/react-query';
 import type { AuthResult } from '@yapp-plus/app-bridge';
 import { ApiError } from '@yapp-plus/api';
 import { expect, it } from 'vitest';
@@ -43,7 +43,7 @@ it.each(['PENDING', 'REJECTED', null] as const)(
     const review = { status: 'REVIEW_REQUIRED', userId: 7, reviewStatus } as const;
     expect(applyAuthResult(client, operation, 'authenticate', review)).toEqual(review);
     resolve?.(session);
-    await expect(read).rejects.toSatisfy(isCancelledError);
+    await expect(read).rejects.toBeInstanceOf(CancelledError);
     expect(client.getQueryData(nativeSessionQueryKey)).toEqual(review);
     expect(client.getQueryData(SCHEDULE_QUERY_KEY)).toBeUndefined();
     client.clear();
@@ -139,7 +139,7 @@ it('재인증 필요 확정 전후의 세션 조회는 로그인 상태를 되�
   const read = readAuthSession(client, new AbortController().signal, () => pending);
   markAuthRequired(client);
   complete?.(session);
-  await expect(read).rejects.toSatisfy(isCancelledError);
+  await expect(read).rejects.toBeInstanceOf(CancelledError);
   await expect(
     readAuthSession(client, new AbortController().signal, () => Promise.resolve(session)),
   ).resolves.toMatchObject({ status: 'ERROR', code: 'AUTH_REQUIRED' });

@@ -10,7 +10,7 @@ import type { AuthResult, AuthSession } from '@yapp-plus/app-bridge';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '../../../mocks/server';
-import { isCancelledError, QueryClient } from '@tanstack/react-query';
+import { CancelledError, QueryClient } from '@tanstack/react-query';
 import { nativeAuthClientOptions } from './native-auth-client';
 import {
   applyAuthResult,
@@ -196,7 +196,7 @@ it('갱신 뒤에도 401이면 현재 세션을 재인증 필요로 전환한다
   });
 
   const error = await client
-    .fetchQuery(find6Options(nativeAuthClientOptions(session, client)))
+    .query(find6Options(nativeAuthClientOptions(session, client)))
     .catch((caught: unknown) => caught);
   expect(error).toMatchObject({ status: 401 });
   expect(client.getQueryData(nativeSessionQueryKey)).toEqual({
@@ -229,7 +229,7 @@ it('브리지의 AUTH_REQUIRED 갱신 결과도 재인증 필요로 전환한다
   });
 
   await expect(
-    client.fetchQuery(find6Options(nativeAuthClientOptions(session, client))),
+    client.query(find6Options(nativeAuthClientOptions(session, client))),
   ).rejects.toMatchObject({ status: 401 });
   expect(calls).toBe(1);
   expect(client.getQueryData(nativeSessionQueryKey)).toEqual({
@@ -255,7 +255,7 @@ it('캐시가 있는 조회에서 브리지 갱신 결과가 없으면 전역에
   });
   client.setQueryData(options.queryKey, { ...validPayload, type: 'SESSION' }, { updatedAt: 1 });
 
-  await expect(client.fetchQuery(options)).rejects.toBeInstanceOf(QuerySessionUnauthorizedError);
+  await expect(client.query(options)).rejects.toBeInstanceOf(QuerySessionUnauthorizedError);
   expect(client.getQueryData(nativeSessionQueryKey)).toMatchObject({ code: 'AUTH_REQUIRED' });
   expect(request).toHaveBeenCalledTimes(1);
   client.clear();
@@ -287,7 +287,7 @@ it('생성 queryOptions가 401 갱신 후 응답을 성공 데이터로 저장�
   });
   const queryClient = new QueryClient();
   await expect(
-    queryClient.fetchQuery({ ...find6Options(nativeAuthClientOptions(session)), retry: false }),
+    queryClient.query({ ...find6Options(nativeAuthClientOptions(session)), retry: false }),
   ).resolves.toMatchObject({ session: null });
   expect(count).toBe(2);
 });
@@ -313,20 +313,20 @@ const sessionQueries = [
     name: '홈',
     options: find6Options,
     fetch: (client: QueryClient, auth: AuthSession) =>
-      client.fetchQuery(find6Options(nativeAuthClientOptions(auth))),
+      client.query(find6Options(nativeAuthClientOptions(auth))),
   },
   {
     name: '일정',
     options: find9Options,
     fetch: (client: QueryClient, auth: AuthSession) =>
-      client.fetchQuery(find9Options(nativeAuthClientOptions(auth))),
+      client.query(find9Options(nativeAuthClientOptions(auth))),
   },
   {
     name: '공지 상세',
     options: (config: Parameters<typeof find6Options>[0]) =>
       detail5Options({ ...config, path: { postId: 2 } }),
     fetch: (client: QueryClient, auth: AuthSession) =>
-      client.fetchQuery(detail5Options({ ...nativeAuthClientOptions(auth), path: { postId: 2 } })),
+      client.query(detail5Options({ ...nativeAuthClientOptions(auth), path: { postId: 2 } })),
   },
 ];
 
@@ -362,7 +362,7 @@ it.each(sessionQueries)(
     const previous = fetch(client, session).catch((error: unknown) => error);
     await refreshStarted;
     client.clear();
-    expect(isCancelledError(await previous)).toBe(true);
+    expect(await previous).toBeInstanceOf(CancelledError);
 
     const nextSession = {
       ...session,
@@ -439,7 +439,7 @@ it('병렬 성공 응답이 끼어도 갱신은 한 번이고 최종 401은 로�
     }),
   );
   await expect(
-    client.fetchQuery(detail5Options({ ...options, path: { postId: 2 } })),
+    client.query(detail5Options({ ...options, path: { postId: 2 } })),
   ).rejects.toMatchObject({ status: 401 });
   expect(calls).toBe(2);
   expect(refreshNativeSession).toHaveBeenCalledTimes(1);

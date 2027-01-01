@@ -301,7 +301,7 @@ export function TeamMappingApiPage({
 
       if (membersChanged) {
         if (hasAppliedDestinationMove) {
-          const latestSourceTeam = await queryClient.fetchQuery(
+          const latestSourceTeam = await queryClient.query(
             findOptions({ path: { generationId, teamId: Number(team.id) } }),
           );
           expectedVersion = latestSourceTeam.version;

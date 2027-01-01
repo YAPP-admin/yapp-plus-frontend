@@ -20,7 +20,7 @@ it('검색 조건이 변경되어도 생성된 캐시 키와 요청 조건이 �
   conditions.page = 2;
   const client = new QueryClient();
 
-  await client.fetchQuery(options);
+  await client.query(options);
 
   expect(options.queryKey).toEqual(['admin', 'address-search', '서울', 1]);
   expect(searchAddresses).toHaveBeenCalledWith({

@@ -38,7 +38,7 @@ describe('alertsInfiniteQueryOptions', () => {
       }),
     );
     expect(alertsInfiniteQueryOptions().queryKey).toEqual(find4InfiniteQueryKey());
-    const data = await createAppQueryClient().fetchInfiniteQuery(alertsInfiniteQueryOptions());
+    const data = await createAppQueryClient().infiniteQuery(alertsInfiniteQueryOptions());
     expect(data.pages[0]?.items[0]?.id).toBe(42);
     expect(alertSentDateLabel('2026-11-07')).toBe('11월 7일');
   });

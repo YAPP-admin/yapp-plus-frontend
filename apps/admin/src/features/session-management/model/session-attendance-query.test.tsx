@@ -371,8 +371,8 @@ it('생성 SDK 출석 코드와 팀 사진 검수 응답을 화면 모델로 변
   );
 
   const client = createAdminQueryClient();
-  const code = await client.fetchQuery(attendanceCodeApiQueryOptions(33, '101'));
-  const reviews = await client.fetchQuery(teamReviewsApiQueryOptions(33, '101'));
+  const code = await client.query(attendanceCodeApiQueryOptions(33, '101'));
+  const reviews = await client.query(teamReviewsApiQueryOptions(33, '101'));
 
   expect(attendanceCodeApiQueryOptions(33, '101').queryKey).toEqual([
     'admin',
