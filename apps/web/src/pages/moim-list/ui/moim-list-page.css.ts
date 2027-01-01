@@ -54,18 +54,6 @@ export const description = style({
 });
 export const count = style({ marginInlineStart: 'auto', whiteSpace: 'nowrap' });
 
-export const preparation = style({
-  isolation: 'isolate',
-  background: vars.$color.bg.layerDefault,
-});
-
-// 원본 PNG의 흰 바탕이 다크 모드에서 사각형으로 드러나지 않도록 합니다.
-export const preparationImage = style({
-  '@media': {
-    '(prefers-color-scheme: dark)': { filter: 'invert(1)', mixBlendMode: 'screen' },
-  },
-});
-
 export const createButton = style({
   selectors: {
     '&&': {
@@ -73,7 +61,7 @@ export const createButton = style({
       right: `max(${vars.$dimension.x4}, env(safe-area-inset-right, 0px))`,
       bottom: `calc(${vars.$dimension.x4} + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`,
 
-      // 독립 검수 화면은 포털 버튼이 Stackflow의 화면 레이어보다 위에 있어야 합니다.
+      // 상세에서 목록으로 복귀해도 포털 버튼이 Stackflow의 화면 레이어보다 위에 있어야 합니다.
       zIndex: 100,
       paddingInline: vars.$dimension.x4,
       gap: vars.$dimension.x1,
@@ -87,7 +75,6 @@ export const createButton = style({
 export const createButtonWithNavigation = style({
   selectors: {
     '&&': {
-      zIndex: 1,
       bottom: `calc(86px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`,
     },
   },

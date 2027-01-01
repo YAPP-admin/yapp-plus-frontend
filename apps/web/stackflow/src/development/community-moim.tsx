@@ -13,7 +13,6 @@ import { list6InfiniteOptions, type AppGatheringCard } from '@yapp-plus/api/gene
 import { ActionButton, Snackbar, SnackbarProvider, Text, useSnackbarAdapter } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
 import {
-  FlashPreparation,
   MoimListLoading,
   MoimListPage,
   type MoimFilter,
@@ -32,6 +31,12 @@ import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { moimThumbnailUrl } from './moim-thumbnail';
+
+const SERVER_FILTER = { all: 'ALL', study: 'GATHERING', flash: 'IMPROMPTU' } as const;
+
+function isForbidden(error: unknown) {
+  return error instanceof ApiError && error.status === 403;
+}
 
 /** 개발 앱의 실데이터 목록에서만 보호된 상세로 이동합니다. */
 export function CommunityMoim() {
@@ -79,16 +84,12 @@ function CommunityMoimContent() {
       if (type === 'study') {
         flow.push('StudyDetail', { gatheringId: id });
       } else {
-        showNotice('번개 상세는 아직 준비 중이에요');
+        flow.push('FlashDetail', { impromptuId: id });
       }
     },
     onCreateFlash: () => showNotice('번개 만들기는 아직 준비 중이에요'),
     hasBottomNavigation: true,
   };
-
-  if (filter === 'flash') {
-    return <MoimListPage {...props} items={[]} content={<FlashPreparation />} />;
-  }
 
   if (phase !== 'SIGNED_IN') {
     return (
@@ -114,7 +115,7 @@ function CommunityMoimContent() {
   return (
     <LocalErrorBoundary resetKeys={[filter]} fallbackRender={renderMoimError.bind(null, props)}>
       <Suspense fallback={loading}>
-        <CommunityMoimList {...props} filter={filter} />
+        <CommunityMoimList {...props} />
       </Suspense>
     </LocalErrorBoundary>
   );
@@ -122,13 +123,22 @@ function CommunityMoimContent() {
 
 function renderMoimError(
   props: Omit<ComponentProps<typeof MoimListPage>, 'items'>,
-  { resetErrorBoundary }: FallbackProps,
+  { error, resetErrorBoundary }: FallbackProps,
 ) {
+  const forbidden = isForbidden(error);
+
   return (
     <MoimListPage
       {...props}
       items={[]}
-      content={<ErrorState variant="section" onRetry={resetErrorBoundary} />}
+      content={
+        <ErrorState
+          variant="section"
+          title={forbidden ? '모임을 볼 권한이 없어요' : undefined}
+          description={forbidden ? '가입 승인 상태를 확인해 주세요.' : undefined}
+          onRetry={resetErrorBoundary}
+        />
+      }
     />
   );
 }
@@ -165,7 +175,7 @@ function toMoimItem(card: AppGatheringCard): MoimListItem {
 }
 
 function CommunityMoimList(props: {
-  filter: Exclude<MoimFilter, 'flash'>;
+  filter: MoimFilter;
   onFilterChange: (filter: MoimFilter) => void;
   onSelect: ComponentProps<typeof MoimListPage>['onSelect'];
   onCreateFlash: () => void;
@@ -175,7 +185,7 @@ function CommunityMoimList(props: {
   const client = useQueryClient();
   const generated = list6InfiniteOptions({
     ...apiOptions,
-    query: { filter: props.filter === 'all' ? 'ALL' : 'GATHERING' },
+    query: { filter: SERVER_FILTER[props.filter] },
   });
   const query = useSuspenseInfiniteQuery(
     infiniteQueryOptions({
@@ -203,6 +213,7 @@ function CommunityMoimList(props: {
 
     return () => window.clearTimeout(timer);
   }, [today]);
+
   const items = query.data.pages.flatMap((page) =>
     page.items
       .filter((card) => card.type === 'GATHERING' || card.startsDate > today)
