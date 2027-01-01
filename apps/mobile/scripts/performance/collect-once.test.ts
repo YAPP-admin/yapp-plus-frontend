@@ -1,5 +1,5 @@
 /** 실제 CLI 경계에서 Dev 환경 확인과 단일 결과 보존을 검증합니다. */
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import {
   copyFileSync,
@@ -10,11 +10,11 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
+  watch,
   writeFileSync,
 } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parseTrial } from './results';
@@ -47,6 +47,8 @@ async function setup(mismatch: Mismatch = 'none') {
   const cache = join(data, 'Library', 'Caches');
   const bin = join(directory, 'bin');
   const trace = join(directory, 'trace.txt');
+  const release = join(directory, 'release');
+  writeFileSync(release, '');
   const foreign = join(directory, 'other-project');
   for (const path of [scripts, flows, join(app, 'EXConstants.bundle'), cache, bin, foreign]) {
     mkdirSync(path, { recursive: true });
@@ -81,8 +83,10 @@ if (a[0] !== 'simctl') process.exit(2);
 if (a[1] === 'list') console.log(JSON.stringify({devices:{ios:[{udid:process.env.YAP_FAKE_DEVICE,state:'Booted'}]}}));
 else if (a[1] === 'get_app_container') console.log(a[4] === 'app' ? process.env.YAP_FAKE_APP : process.env.YAP_FAKE_DATA);
 else if (a[1] === 'terminate') {
+  if (process.env.YAP_FAKE_INTERRUPT_STOP === 'true') {
+    const watcher = fs.watch(process.env.YAP_FAKE_RELEASE, () => watcher.close());
+  }
   fs.appendFileSync(process.env.YAP_FAKE_TRACE, 'stop\\n');
-  if (process.env.YAP_FAKE_STOP_DELAY === 'true') setTimeout(() => {}, 1000);
 }
 else process.exit(2);
 `,
@@ -111,12 +115,18 @@ if (process.env.YAP_FAKE_INTERRUPT === 'true') {
   if (process.env.YAP_FAKE_DIRTY_LOCK === 'true') {
     fs.writeFileSync(path.join(path.dirname(file), 'yapp-startup-collector.lock', 'entry'), 'x');
   }
-  process.on('SIGTERM', () => {
+  let terminating = false;
+  const watcher = fs.watch(process.env.YAP_FAKE_RELEASE, () => {
+    if (!terminating) return;
+    watcher.close();
+    fs.appendFileSync(process.env.YAP_FAKE_TRACE, 'child-exit\\n');
+    process.exit(0);
+  });
+  process.once('SIGTERM', () => {
+    terminating = true;
     fs.appendFileSync(process.env.YAP_FAKE_TRACE, 'child-term\\n');
-    setTimeout(() => { fs.appendFileSync(process.env.YAP_FAKE_TRACE, 'child-exit\\n'); process.exit(0); }, 1000);
   });
   fs.appendFileSync(process.env.YAP_FAKE_TRACE, 'child-ready\\n');
-  setInterval(() => {}, 1000);
 } else {
   console.log('secret-screen-output'); console.error('secret-screen-error');
   if (process.env.YAP_FAKE_SCREEN_FAIL === 'true') {
@@ -169,6 +179,7 @@ if (process.env.YAP_FAKE_INTERRUPT === 'true') {
     cache,
     data,
     trace,
+    release,
     bin,
     port,
     server,
@@ -181,6 +192,44 @@ async function cleanup(server: Server, directory: string): Promise<void> {
     server.close((error) => (error ? rejectClose(error) : resolveClose()));
   });
   rmSync(directory, { recursive: true, force: true });
+}
+
+function waitForTrace(child: ChildProcess, path: string, marker: string): Promise<boolean> {
+  return new Promise((resolveTrace) => {
+    const deadline = AbortSignal.timeout(10_000);
+    const watcher = watch(dirname(path), check);
+    let settled = false;
+
+    function finish(received: boolean) {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      watcher.close();
+      deadline.removeEventListener('abort', stop);
+      child.off('exit', stop);
+      resolveTrace(received);
+    }
+
+    function stop() {
+      finish(false);
+    }
+
+    function check() {
+      if (existsSync(path) && readFileSync(path, 'utf8').includes(marker)) {
+        finish(true);
+      }
+    }
+
+    watcher.once('error', stop);
+    deadline.addEventListener('abort', stop, { once: true });
+    child.once('exit', stop);
+    if (child.exitCode !== null || child.signalCode !== null) {
+      stop();
+    } else {
+      check();
+    }
+  });
 }
 
 async function run(
@@ -222,12 +271,13 @@ async function run(
         YAP_FAKE_APP: join(fixture.directory, 'app'),
         YAP_FAKE_DATA: fixture.data,
         YAP_FAKE_TRACE: fixture.trace,
+        YAP_FAKE_RELEASE: fixture.release,
         YAP_FAKE_API: api,
         YAP_FAKE_WEB: web,
         YAP_FAKE_SCREEN_FAIL: String(screenFail),
         YAP_FAKE_INTERRUPT: String(interrupt),
         YAP_FAKE_DIRTY_LOCK: String(dirtyLock),
-        YAP_FAKE_STOP_DELAY: String(interruptStop),
+        YAP_FAKE_INTERRUPT_STOP: String(interruptStop),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 30_000,
@@ -247,58 +297,29 @@ async function run(
     child.once('error', rejectExit);
     child.once('close', resolveExit);
   });
-  if (interruptStop) {
-    const deadline = Date.now() + 10_000;
-    while (
-      Date.now() < deadline &&
-      child.exitCode === null &&
-      child.signalCode === null &&
-      !existsSync(fixture.trace)
-    ) {
-      await delay(10);
-    }
-    if (!existsSync(fixture.trace) || !child.kill('SIGINT')) {
-      await exited;
-      throw new Error('앱 종료 중 중단 신호를 전달하지 못했습니다.');
-    }
-  } else if (interrupt) {
-    const deadline = Date.now() + 10_000;
-    let ready = false;
-    while (Date.now() < deadline && child.exitCode === null && child.signalCode === null) {
-      if (
-        existsSync(fixture.trace) &&
-        readFileSync(fixture.trace, 'utf8').includes('child-ready')
+  let interruptionError: string | undefined;
+  if (interruptStop || interrupt) {
+    try {
+      const readyMarker = interruptStop ? 'stop\n' : 'child-ready\n';
+
+      if (!(await waitForTrace(child, fixture.trace, readyMarker)) || !child.kill('SIGINT')) {
+        interruptionError = '앱 종료 또는 화면 실행 중 중단 신호를 전달하지 못했습니다.';
+      } else if (
+        interrupt &&
+        (!(await waitForTrace(child, fixture.trace, 'child-term\n')) || !child.kill('SIGINT'))
       ) {
-        ready = true;
-        break;
+        interruptionError = '화면 종료 중 두 번째 중단 신호를 전달하지 못했습니다.';
       }
-      await delay(25);
-    }
-    if (!ready) {
-      child.kill('SIGINT');
-      await exited;
-      throw new Error('가짜 화면 실행이 준비되지 않았습니다.');
-    }
-    child.kill('SIGINT');
-    const terminationDeadline = Date.now() + 10_000;
-    let terminating = false;
-    while (
-      Date.now() < terminationDeadline &&
-      child.exitCode === null &&
-      child.signalCode === null
-    ) {
-      if (readFileSync(fixture.trace, 'utf8').includes('child-term')) {
-        terminating = true;
-        break;
-      }
-      await delay(10);
-    }
-    if (!terminating || !child.kill('SIGINT')) {
-      await exited;
-      throw new Error('화면 종료 중 두 번째 중단 신호를 전달하지 못했습니다.');
+    } finally {
+      writeFileSync(fixture.release, 'release');
     }
   }
+
   const code = await exited;
+  if (interruptionError) {
+    throw new Error(interruptionError);
+  }
+
   return { code, stdout, stderr };
 }
 
