@@ -5,7 +5,7 @@ import { queryOptions, useQueryClient, useSuspenseQuery } from '@tanstack/react-
 import {
   createContext,
   useCallback,
-  useContext,
+  use,
   useEffect,
   useState,
   useSyncExternalStore,
@@ -160,35 +160,32 @@ export function NativeAuthSessionProvider({ children }: { children: ReactNode })
     }
   }, [client, query.data, state.phase]);
 
-  return (
-    <NativeAuthSessionContext
-      value={{
-        isNative,
-        phase: state.phase,
-        session: state.session,
-        reviewStatus: state.reviewStatus,
-        reviewTransition: state.reviewTransition,
-        apiOptions: nativeAuthClientOptions(state.session, client),
-        unsupported:
-          (query.data.status === 'UNAVAILABLE' || query.data.status === 'ERROR') &&
-          query.data.code === 'UNSUPPORTED',
-        canRetry: isNative && canRecover(query.data),
-        isRecovering: query.isFetching,
-        startupRestore: isNative ? startupRestore : browserContext.startupRestore,
-        retry: () => {
-          if (isNative && canRecover(query.data)) {
-            void query.refetch().catch(() => {
-              // 인증 작업이 조회를 취소한 경우 해당 작업의 결과를 기다립니다.
-            });
-          }
-        },
-      }}
-    >
-      {children}
-    </NativeAuthSessionContext>
-  );
+  const { data, isFetching, refetch } = query;
+  const { phase, session, reviewStatus, reviewTransition } = state;
+  const contextValue = {
+    isNative,
+    phase,
+    session,
+    reviewStatus,
+    reviewTransition,
+    apiOptions: nativeAuthClientOptions(session, client),
+    unsupported:
+      (data.status === 'UNAVAILABLE' || data.status === 'ERROR') && data.code === 'UNSUPPORTED',
+    canRetry: isNative && canRecover(data),
+    isRecovering: isFetching,
+    startupRestore: isNative ? startupRestore : browserContext.startupRestore,
+    retry: () => {
+      if (isNative && canRecover(data)) {
+        void refetch().catch(() => {
+          // 인증 작업이 조회를 취소한 경우 해당 작업의 결과를 기다립니다.
+        });
+      }
+    },
+  };
+
+  return <NativeAuthSessionContext value={contextValue}>{children}</NativeAuthSessionContext>;
 }
 
 /** 로그인·가입·계정 변경 화면이 native 세션 결과를 반영할 때 사용하는 상태입니다. */
 export const useNativeAuthSession = (): NativeAuthSessionContextValue =>
-  useContext(NativeAuthSessionContext);
+  use(NativeAuthSessionContext);
