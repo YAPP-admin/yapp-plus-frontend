@@ -10,8 +10,9 @@ export function useStudyCertCreationPhotoUpload({ gatheringId, canWrite }: Targe
   const { phase, session, apiOptions } = useNativeAuthSession();
 
   return useMoimPhotoUpload({
-    gatheringId,
-    canWrite,
+    target: gatheringId,
+    reservationStatus: 201,
+    canWrite: canWrite && /^[1-9]\d*$/.test(gatheringId),
     session: phase === 'SIGNED_IN' ? session : undefined,
     sessionQueryKey: nativeSessionQueryKey,
     reserve: (body, signal) =>
