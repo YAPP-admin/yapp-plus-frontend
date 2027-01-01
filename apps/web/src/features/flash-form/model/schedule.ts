@@ -1,21 +1,13 @@
 /** 번개 일정과 추가 모집의 편집 값과 COM-04 입력 조건을 정의합니다. */
 import { z } from 'zod';
-import { koreanTimestamp, nextKoreanMidnight } from '@/shared/lib/korean-date-time';
+import {
+  koreanTimestamp,
+  nextKoreanMidnight,
+  parseKoreanTimestamp,
+} from '@/shared/lib/korean-date-time';
 
 /** 한국 자정으로 변환해도 같은 달력 날짜인지 확인합니다. */
-export function isValidFlashDate(value: string) {
-  if (!value) {
-    return false;
-  }
-
-  try {
-    koreanTimestamp(value);
-
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const isValidFlashDate = (value: string) => parseKoreanTimestamp(value) !== undefined;
 
 /** 분 단위의 24시간 형식만 허용합니다. */
 export const flashTimeSchema = z.iso.time({ precision: -1 });
