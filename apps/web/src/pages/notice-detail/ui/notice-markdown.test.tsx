@@ -180,6 +180,30 @@ it('단일 이미지 링크에 텍스트를 추가해 다시 렌더해도 이미
   expect(viewer.onSelect).toHaveBeenCalledWith(image.dataset.noticeImageId);
 });
 
+it('강조 링크 앞에 텍스트를 추가해도 같은 링크에 포커스를 유지한다', async () => {
+  const user = userEvent.setup();
+  const viewer = {
+    imageId: null,
+    onSelect: vi.fn<(id: string) => void>(),
+    onClose: vi.fn<() => void>(),
+  };
+  const body = '**강조** ![사진](https://example.com/a.png)';
+  const { rerender } = render(
+    <NoticeMarkdown viewer={viewer} content={`[${body}](https://example.com/notice)`} />,
+  );
+  const link = screen.getByRole('link', { name: '강조' });
+  const image = screen.getByRole('button', { name: '사진 전체보기' });
+
+  await user.tab();
+  expect(link).toHaveFocus();
+  rerender(
+    <NoticeMarkdown viewer={viewer} content={`[새 설명 ${body}](https://example.com/notice)`} />,
+  );
+  expect(screen.getByRole('link', { name: '강조' })).toBe(link);
+  expect(link).toHaveFocus();
+  expect(screen.getByRole('button', { name: '사진 전체보기' })).toBe(image);
+});
+
 it('같은 링크 이미지를 다시 렌더해도 이미지 실패 상태를 유지한다', () => {
   const viewer = {
     imageId: null,
