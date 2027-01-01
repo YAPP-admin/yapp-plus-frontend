@@ -55,7 +55,10 @@ const textContainerProperties = {
 /**
  * @see https://seed-design.io/react/components/result-section
  */
-export const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps>((props, ref) => {
+export const ResultSection = ({
+  ref,
+  ...props
+}: React.PropsWithoutRef<ResultSectionProps> & React.RefAttributes<HTMLDivElement>) => {
   const {
     size = 'large',
     asset,
@@ -109,7 +112,7 @@ export const ResultSection = React.forwardRef<HTMLDivElement, ResultSectionProps
       )}
     </VStack>
   );
-});
+};
 ResultSection.displayName = 'ResultSection';
 
 /**
