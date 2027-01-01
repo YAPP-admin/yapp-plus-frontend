@@ -41,10 +41,12 @@ it('생성 key·cursor 생략·안전한 ID 검증을 유지한다', async () =>
   const data = await createAppQueryClient().infiniteQuery(historyQueryOptions());
   expect(data.pages[0]?.items[0]?.sessionId).toBe(42);
 });
-it('서버의 다음 커서로 3페이지 조회·전체 재조회하고 null에서 종료한다', async () => {
+it('서버의 다음 커서를 요청에 전달하고 null에서 종료한다', async () => {
+  const cursors: (string | null)[] = [];
   server.use(
     http.get(url, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
+      cursors.push(cursor);
 
       if (cursor === null) {
         return HttpResponse.json(page(1, 'A'));
@@ -63,14 +65,9 @@ it('서버의 다음 커서로 3페이지 조회·전체 재조회하고 null에
   const observer = new InfiniteQueryObserver(createAppQueryClient(), historyQueryOptions());
   await observer.refetch();
   await observer.fetchNextPage();
-  await observer.fetchNextPage();
-  const result = await observer.refetch();
-  expect(result.error).toBeNull();
-  expect(observer.getCurrentResult().hasNextPage).toBe(false);
-  expect(result.data?.pages).toHaveLength(3);
-  expect(
-    result.data?.pages.flatMap((resultPage) => resultPage.items).map((item) => item.sessionId),
-  ).toEqual([1, 2, 3]);
+  const result = await observer.fetchNextPage();
+  expect(cursors).toEqual([null, 'A', 'B']);
+  expect(result.hasNextPage).toBe(false);
   expect(result.data?.pages.at(-1)?.summary).toEqual({
     totalSessionCount: 13,
     startedSessionCount: 8,

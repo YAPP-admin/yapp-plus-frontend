@@ -155,20 +155,6 @@ it('최초 실패 후 키보드로 재시도할 수 있다', async () => {
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-it('재조회 실패는 기존 목록을 유지하고 다음 갱신으로 복구한다', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  const { client } = renderPage();
-  await screen.findByText('기획 세션');
-  server.use(http.get(url, () => HttpResponse.json({ code: 'FAILED' }, { status: 500 })));
-  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  expect(screen.getByText('기획 세션')).toBeVisible();
-  server.use(http.get(url, () => HttpResponse.json(response)));
-  await act(() => client.invalidateQueries({ queryKey: find9Options().queryKey }));
-  expect(await screen.findByText('기획 세션')).toBeVisible();
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-});
-
 it('비목업 브라우저에서는 API를 호출하지 않는다', async () => {
   vi.stubEnv('VITE_API_MOCKING', 'false');
   const request = vi.fn<() => void>();

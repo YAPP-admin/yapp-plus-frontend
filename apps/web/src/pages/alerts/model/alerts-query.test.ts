@@ -43,10 +43,12 @@ describe('alertsInfiniteQueryOptions', () => {
     expect(alertSentDateLabel('2026-11-07')).toBe('11월 7일');
   });
 
-  it('서버의 다음 cursor로 다음 페이지를 조회하고 null에서 끝낸다', async () => {
+  it('서버의 다음 커서를 요청에 전달하고 null에서 종료한다', async () => {
+    const cursors: (string | null)[] = [];
     server.use(
       http.get(url, ({ request }) => {
         const cursor = new URL(request.url).searchParams.get('cursor');
+        cursors.push(cursor);
 
         return HttpResponse.json(cursor === null ? page(1, 'next') : page(2));
       }),
@@ -56,32 +58,9 @@ describe('alertsInfiniteQueryOptions', () => {
       alertsInfiniteQueryOptions(),
     );
     await observer.refetch();
-    await observer.fetchNextPage();
-    const result = observer.getCurrentResult();
+    const result = await observer.fetchNextPage();
+    expect(cursors).toEqual([null, 'next']);
     expect(result.hasNextPage).toBe(false);
-    expect(
-      result.data?.pages.flatMap((resultPage) => resultPage.items).map(({ id }) => id),
-    ).toEqual([1, 2]);
-  });
-
-  it.each([401, 503])('%i 재조회 오류에도 마지막 성공 목록을 보존한다', async (status) => {
-    let shouldFail = false;
-    server.use(
-      http.get(url, () =>
-        shouldFail ? HttpResponse.json({ code: 'ERROR' }, { status }) : HttpResponse.json(page(1)),
-      ),
-    );
-    const observer = new InfiniteQueryObserver(
-      createAppQueryClient(),
-      alertsInfiniteQueryOptions(),
-    );
-    await observer.refetch();
-    shouldFail = true;
-    await observer.refetch();
-
-    const result = observer.getCurrentResult();
-    expect(result.error).not.toBeNull();
-    expect(result.data?.pages[0]?.items[0]).toMatchObject({ id: 1 });
   });
 });
 

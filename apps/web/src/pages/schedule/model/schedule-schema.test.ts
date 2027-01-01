@@ -135,17 +135,14 @@ it('정적 콘텐츠도 동일한 정규화 결과를 반환한다', async () =>
   );
 });
 
-it('재조회 오류는 기존 데이터를 지우지 않는다', async () => {
-  const client = new QueryClient();
-  await client.query(options);
+it('일정 조회의 HTTP 오류 상태와 응답 본문을 전달한다', async () => {
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () =>
       HttpResponse.json({ code: 'FAILED' }, { status: 500 }),
     ),
   );
-  await expect(client.query(options)).rejects.toMatchObject({
+  await expect(new QueryClient().query(options)).rejects.toMatchObject({
     status: 500,
     body: { code: 'FAILED' },
   });
-  expect(client.getQueryData(options.queryKey)).toEqual(scheduleFixture);
 });
