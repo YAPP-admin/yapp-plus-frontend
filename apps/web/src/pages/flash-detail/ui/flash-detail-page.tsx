@@ -101,7 +101,7 @@ export function FlashDetailPage(props: FlashDetailPageProps) {
       )}
       <VStack
         className={styles.section}
-        display={flash.participants ? 'flex' : 'none'}
+        style={flash.participants ? undefined : { display: 'none' }}
         px="x5"
         py="x6"
         gap="x4"
