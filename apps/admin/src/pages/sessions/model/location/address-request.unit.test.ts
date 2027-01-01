@@ -128,14 +128,12 @@ describe('주소 JSON 전송', () => {
   });
 
   it('본문을 읽는 시간도 전체 10초 제한에 포함한다', async () => {
-    fetchMock.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(() => resolve(new Response(new ReadableStream())), 6000);
-        }),
-    );
+    const response = Promise.withResolvers<Response>();
+    fetchMock.mockReturnValue(response.promise);
     const result = requestAddressJson(parameters).catch((error: unknown) => error);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(6_000);
+    response.resolve(new Response(new ReadableStream()));
+    await vi.advanceTimersByTimeAsync(4_000);
     expect(await result).toBeInstanceOf(TimeoutError);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

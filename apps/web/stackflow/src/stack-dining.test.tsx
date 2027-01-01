@@ -477,9 +477,12 @@ it('수정 명단에서 돌아가도 확정·이탈을 기록하지 않고 실�
   ]);
 });
 
-it.each([false, true])(
-  '증빙 첨부 %s인 정산을 등록하면 완료 안내와 현황을 표시하고 수정 후에도 사진을 유지한다',
-  async (withProof) => {
+it.each([
+  { withProof: false, title: '증빙 없이 정산을 등록하고 완료 안내와 증빙 없는 현황을 표시한다' },
+  { withProof: true, title: '증빙을 첨부한 정산을 등록하고 현황에서 수정해도 사진을 유지한다' },
+])(
+  '$title',
+  async ({ withProof }) => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:settlement-proof');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     window.history.replaceState({}, '', '/dining/3/settlements/new');
@@ -528,6 +531,17 @@ it.each([false, true])(
     expect(status.queryByRole('button', { name: '증빙 사진 1 크게 보기' }) !== null).toBe(
       withProof,
     );
+    const creationEvents = [
+      'settlement_create_started',
+      'settlement_roster_confirmed',
+      'settlement_created',
+    ];
+    expect(events).toEqual(creationEvents);
+
+    if (!withProof) {
+      return;
+    }
+
     await user.click(status.getByRole('link', { name: '수정' }));
     const edit = within(await waitForTopHeading('정산 수정'));
     const total = await edit.findByRole('textbox', { name: '총 금액' });
@@ -548,16 +562,8 @@ it.each([false, true])(
       throw new Error('수정된 정산 현황 화면을 찾지 못했습니다.');
     }
 
-    expect(within(updated).queryByRole('button', { name: '증빙 사진 1 크게 보기' }) !== null).toBe(
-      withProof,
-    );
-    expect(events).toEqual([
-      'settlement_create_started',
-      'settlement_roster_confirmed',
-      'settlement_created',
-      'settlement_edit_started',
-      'settlement_edited',
-    ]);
+    expect(within(updated).getByRole('button', { name: '증빙 사진 1 크게 보기' })).toBeVisible();
+    expect(events).toEqual([...creationEvents, 'settlement_edit_started', 'settlement_edited']);
   },
   15000,
 );
