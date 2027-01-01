@@ -73,6 +73,7 @@ it.each(SESSION_RESULTS)(
     expect(stackflowConfig.activities.some(({ name }) => name === 'MoimPreview')).toBe(false);
 
     for (const path of [
+      '/impromptus/new',
       '/impromptus/7',
       '/gatherings/7',
       '/gatherings/7/posts/new',

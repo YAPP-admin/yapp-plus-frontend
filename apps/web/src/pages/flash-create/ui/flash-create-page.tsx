@@ -35,13 +35,21 @@ export type FlashCreateDraft = {
 };
 
 type Props = {
-  referenceTime: number;
-  onSubmit: (draft: FlashCreateDraft) => void;
+  referenceTime?: number;
+  pending?: boolean;
+  error?: string;
+  onSubmit?: (draft: FlashCreateDraft) => void;
   onCancel: () => void;
 };
 
-/** 검수 기준 시각으로 마감을 검증하고 유효한 초안을 상위 흐름에 전달합니다. */
-export function FlashCreatePage({ referenceTime, onSubmit, onCancel }: Props) {
+/** 검수에서만 기준 시각을 고정하고 실제 등록은 제출 시점에 마감을 검증합니다. */
+export function FlashCreatePage({
+  referenceTime,
+  pending = false,
+  error,
+  onSubmit,
+  onCancel,
+}: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   const form = useForm({
     defaultValues: emptyDraft,
@@ -49,7 +57,9 @@ export function FlashCreatePage({ referenceTime, onSubmit, onCancel }: Props) {
     validators: {
       onDynamic: z.object({
         basic: flashBasicDraftSchema,
-        schedule: createFlashScheduleDraftSchema(() => referenceTime),
+        schedule: createFlashScheduleDraftSchema(
+          referenceTime === undefined ? undefined : () => referenceTime,
+        ),
       }),
     },
     onSubmitInvalid: () => {
@@ -65,7 +75,7 @@ export function FlashCreatePage({ referenceTime, onSubmit, onCancel }: Props) {
       if (!photo || !('file' in photo)) {
         return;
       }
-      onSubmit({ basic: { ...basic, photo }, schedule });
+      onSubmit?.({ basic: { ...basic, photo }, schedule });
     },
   });
 
@@ -78,7 +88,7 @@ export function FlashCreatePage({ referenceTime, onSubmit, onCancel }: Props) {
       onSubmit={(event) => {
         event.preventDefault();
 
-        if (!form.state.isSubmitting) {
+        if (onSubmit && !pending && !form.state.isSubmitting) {
           void form.handleSubmit();
         }
       }}
@@ -97,7 +107,7 @@ export function FlashCreatePage({ referenceTime, onSubmit, onCancel }: Props) {
           번개 만들기
         </Text>
       </Grid>
-      <VStack px="x4" py="x4" gap="x7" flexGrow={1} minWidth="0">
+      <VStack inert={pending} px="x4" py="x4" gap="x7" flexGrow={1} minWidth="0">
         <form.Subscribe selector={({ values, errorMap }) => [values, errorMap.onDynamic] as const}>
           {([{ basic, schedule }, errors]) => (
             <>
@@ -129,7 +139,18 @@ export function FlashCreatePage({ referenceTime, onSubmit, onCancel }: Props) {
         </form.Subscribe>
       </VStack>
       <VStack as="footer" px="x5" pt="x3" className={styles.footer}>
-        <ActionButton type="submit" size="large" variant="brandSolid">
+        {error && (
+          <Text as="p" role="alert" color="fg.critical" textStyle="t4Regular">
+            {error}
+          </Text>
+        )}
+        <ActionButton
+          type="submit"
+          size="large"
+          variant="brandSolid"
+          loading={pending}
+          disabled={pending || !onSubmit}
+        >
           번개 만들기
         </ActionButton>
       </VStack>

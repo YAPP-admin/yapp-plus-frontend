@@ -76,8 +76,13 @@ it('기존 사진 교체 취소와 잘못된 파일 선택은 수정 초안을 �
   expect(open).toHaveBeenCalledOnce();
   // oxlint-disable-next-line testing-library/prefer-user-event -- 선택 취소로 빈 FileList가 전달되는 환경을 재현합니다.
   fireEvent.change(picker(), { target: { files: new DataTransfer().files } });
-  await user.upload(picker(), new File(['text'], 'note.txt', { type: 'text/plain' }));
+  await user.upload(picker(), new File(['photo'], 'cover.webp', { type: 'image/webp' }));
   expect(replace()).toHaveAccessibleDescription(/이미지 파일을 선택/);
+  await user.upload(picker(), new File([], 'empty.png', { type: 'image/png' }));
+  expect(replace()).toHaveAccessibleDescription(/1바이트/);
+  const large = new File([new Uint8Array(10_485_761)], 'large.jpg', { type: 'image/jpeg' });
+  await user.upload(picker(), large);
+  expect(replace()).toHaveAccessibleDescription(/10MB/);
   expect(preview()).toHaveAttribute('src', SAVED.photo.src);
   expect(onChange).not.toHaveBeenCalled();
   const next = file('new.png');

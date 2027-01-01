@@ -42,6 +42,8 @@
 | [YAP-237](https://linear.app/yappplus/issue/YAP-237) | 관리자 모임 생성    | 236 · `POST /api/admin/gatherings` 제공, 최소 인원·모임장 예외·유예회원과 이미지 제공 방법 확인                     |
 | [YAP-238](https://linear.app/yappplus/issue/YAP-238) | 관리자 멤버 추가    | 236 · `PUT /api/admin/gatherings/{gatheringId}/members/{userId}` 제공, 회원 분류와 단계별 허용 조건 확인            |
 
-번개 변경·기록 API와 운영 공개는 제외한다. 신규 글의 업로드·등록 주소를 클라이언트가 임의로 만들지 않는다.
+번개 생성 이외의 변경·기록 API와 운영 공개는 제외한다. 신규 글의 업로드·등록 주소를 클라이언트가 임의로 만들지 않는다.
 
 번개 조회 계약과 소비 화면은 [개발 앱 번개 조회](../spec.md#후속-범위--개발-앱-번개-조회)를 참고한다.
+
+[개발 앱 번개 생성](../spec.md#후속-범위--개발-앱-번개-생성)은 `POST /api/impromptus/thumbnail-images/presign`(200) → 서명 헤더로 파일 PUT → `reference`를 `thumbnailReference`에 담아 `POST /api/impromptus`(201) 순으로 진행한다. 반환된 `id`로 작성 화면을 상세로 교체한다.

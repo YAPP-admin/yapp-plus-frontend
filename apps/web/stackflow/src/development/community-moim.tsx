@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-query';
 import { ApiError } from '@yapp-plus/api';
 import { list6InfiniteOptions, type AppGatheringCard } from '@yapp-plus/api/generated';
-import { ActionButton, Snackbar, SnackbarProvider, Text, useSnackbarAdapter } from '@yapp-plus/ui';
+import { ActionButton, Text } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
 import {
   MoimListLoading,
@@ -29,7 +29,6 @@ import { useLoadMoreObserver } from '@/shared/lib/use-load-more-observer';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
-import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { moimThumbnailUrl } from './moim-thumbnail';
 
 const SERVER_FILTER = { all: 'ALL', study: 'GATHERING', flash: 'IMPROMPTU' } as const;
@@ -40,19 +39,6 @@ function isForbidden(error: unknown) {
 
 /** 개발 앱의 실데이터 목록에서만 보호된 상세로 이동합니다. */
 export function CommunityMoim() {
-  return (
-    <SnackbarProvider
-      regionStyle={{
-        ...SNACKBAR_REGION_STYLE,
-        bottom: 'calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 150px)',
-      }}
-    >
-      <CommunityMoimContent />
-    </SnackbarProvider>
-  );
-}
-
-function CommunityMoimContent() {
   const [filter, setFilter] = useState<MoimFilter>('all');
   const active = useScreenActiveContext();
   const [visited, setVisited] = useState(active);
@@ -61,21 +47,7 @@ function CommunityMoimContent() {
     setVisited(true);
   }
   const { phase } = useNativeAuthSession();
-  const snackbar = useSnackbarAdapter();
   const flow = useFlow();
-
-  useEffect(() => {
-    if (!active) {
-      snackbar.dismiss();
-    }
-  }, [active, snackbar]);
-
-  function showNotice(message: string) {
-    snackbar.dismiss();
-    snackbar.create({
-      render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
-    });
-  }
 
   const props = {
     filter,
@@ -87,7 +59,7 @@ function CommunityMoimContent() {
         flow.push('FlashDetail', { impromptuId: id });
       }
     },
-    onCreateFlash: () => showNotice('번개 만들기는 아직 준비 중이에요'),
+    onCreateFlash: () => flow.push('FlashCreate', {}),
     hasBottomNavigation: true,
   };
 
@@ -95,6 +67,7 @@ function CommunityMoimContent() {
     return (
       <MoimListPage
         {...props}
+        onCreateFlash={undefined}
         items={[]}
         content={
           <Text as="p" textStyle="t4Regular">
@@ -130,6 +103,7 @@ function renderMoimError(
   return (
     <MoimListPage
       {...props}
+      onCreateFlash={forbidden ? undefined : props.onCreateFlash}
       items={[]}
       content={
         <ErrorState

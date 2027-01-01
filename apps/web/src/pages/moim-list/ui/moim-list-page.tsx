@@ -18,7 +18,7 @@ type MoimListProps = {
   filter: MoimFilter;
   onFilterChange: (type: MoimFilter) => void;
   onSelect: (target: Pick<MoimListItem, 'type' | 'id'>) => void;
-  onCreateFlash: () => void;
+  onCreateFlash?: () => void;
 
   /** 하단 메뉴가 있는 화면에서 버튼 위치를 조정합니다. */
   hasBottomNavigation?: boolean;
@@ -88,6 +88,7 @@ export function MoimListPage({
         footer
       )}
       {filter === 'flash' &&
+        onCreateFlash &&
         active &&
         createPortal(
           <FloatingActionButton.Root

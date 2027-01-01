@@ -65,6 +65,9 @@ export const Limits: Story = {
   args: { initial: { title: '가'.repeat(30), body: '나'.repeat(300), photo: null } },
 };
 export const Errors: Story = { args: { showErrors: true } };
+export const PhotoRequired: Story = {
+  args: { initial: { ...EXAMPLE, photo: null }, showErrors: true },
+};
 export const Edit: Story = {
   args: {
     initial: { title: '주말 산책', body: '편한 신발을 준비해 주세요.', photo: { src: PHOTO } },

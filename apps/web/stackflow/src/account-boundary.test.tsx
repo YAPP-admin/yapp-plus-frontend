@@ -994,6 +994,7 @@ it.each(
     { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus: 'PENDING' },
   ].flatMap((result) =>
     [
+      '/impromptus/new',
       '/impromptus/7',
       '/gatherings/7?tab=activity',
       '/gatherings/7/posts/3',
