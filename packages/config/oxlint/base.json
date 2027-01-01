@@ -276,6 +276,7 @@
     "vitest/no-test-prefixes": "error",
     "vitest/no-test-return-statement": "error",
     "vitest/no-unneeded-async-expect-function": "error",
+    "vitest/prefer-called-exactly-once-with": "error",
     "vitest/prefer-comparison-matcher": "error",
     "vitest/prefer-equality-matcher": "error",
     "vitest/prefer-spy-on": "error",

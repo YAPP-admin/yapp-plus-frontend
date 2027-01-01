@@ -304,7 +304,7 @@ it('정산 등록과 대상 수정 후 받을 돈 목록의 송금 인원을 갱
   const wrapper = createWrapper();
   const { result } = mount(wrapper);
   await waitFor(() => expect(result.current?.entries).toEqual([]));
-  const create = renderHook(() => useSettlementSubmission(42, {}), { wrapper });
+  const { result: create } = renderHook(() => useSettlementSubmission(42, {}), { wrapper });
   const body = {
     bank: 'TOSS' as const,
     accountNumber: '001-234',
@@ -314,21 +314,18 @@ it('정산 등록과 대상 수정 후 받을 돈 목록의 송금 인원을 갱
     recipientUserIds: [2],
   };
   await act(async () => {
-    expect(await create.result.current.submit(body, [])).toBe(true);
+    expect(await create.current.submit(body, [])).toBe(true);
   });
   await waitFor(() => expect(result.current.entries[0]?.recipientCount).toBe(1));
   const settlementId = result.current.entries[0]?.settlementId;
   assert.isDefined(settlementId);
-  const edit = renderHook(
+  const { result: edit } = renderHook(
     () => useSettlementSubmission(42, {}, { settlementId, expectedRevision: 1 }),
     { wrapper },
   );
   await act(async () => {
     expect(
-      await edit.result.current.submit(
-        { ...body, perPersonAmount: 1000, recipientUserIds: [2, 3] },
-        [],
-      ),
+      await edit.current.submit({ ...body, perPersonAmount: 1000, recipientUserIds: [2, 3] }, []),
     ).toBe(true);
   });
   await waitFor(() => expect(result.current.entries[0]?.recipientCount).toBe(2));
@@ -340,10 +337,10 @@ it('송금 완료와 되돌리기 후 전체 조회 캐시에서 남은 금액�
   const remaining = () =>
     getSettlementListRows(result.current.entries, result.current.userId, 'send')[0]?.detail;
   await waitFor(() => expect(remaining()).toBe('남은 금액 50,000원'));
-  const payment = renderHook(() => useSettlementPayment(1, 1), { wrapper });
+  const { result: payment } = renderHook(() => useSettlementPayment(1, 1), { wrapper });
   async function changeStatus(paymentStatus: 'PAID' | 'UNPAID') {
     await act(async () => {
-      await payment.result.current.mutateAsync({
+      await payment.current.mutateAsync({
         path: { afterpartyId: 1, settlementId: 1 },
         body: { paymentStatus },
       });

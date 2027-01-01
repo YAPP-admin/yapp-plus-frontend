@@ -54,13 +54,13 @@ function setup(
   client.setQueryData(nativeSessionQueryKey, { status: 'SIGNED_IN', session: auth.session });
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
-  const hook = renderHook(() => useAttendanceReport(onComplete), {
+  const utils = renderHook(() => useAttendanceReport(onComplete), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
 
-  return { ...hook, client, events };
+  return { ...utils, client, events };
 }
 
 beforeEach(() => {

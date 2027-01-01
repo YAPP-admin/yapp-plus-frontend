@@ -263,7 +263,7 @@ it('앱 전면 복귀 시 오래된 세션과 사진만 갱신하고 새 반려 
     changeVisibility('hidden');
     photoId = 204;
     changeVisibility('visible');
-    await act(async () => {});
+    await waitFor(() => expect(focusManager.isFocused()).toBe(true));
     expect(queries).toBe(1);
     expect(photos).toEqual(['101']);
     changeVisibility('hidden');

@@ -1,6 +1,6 @@
 /** 썸네일 로드 실패를 숨기지 않으며 같은 사진을 전체보기에서 다시 확인할 수 있는지 검증합니다. */
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { SettlementStatusPhotos } from './settlement-status-photos';
@@ -32,11 +32,7 @@ it('로드 실패도 접근 가능한 썸네일로 남기고 전체보기 닫기
   const user = userEvent.setup();
   render(<Photos />);
   const trigger = screen.getByRole('button', { name: '증빙 사진 1 크게 보기' });
-  const image = trigger.querySelector('img');
-
-  if (!image) {
-    throw new Error('증빙 썸네일이 없습니다.');
-  }
+  const image = within(trigger).getByAltText('');
 
   // 이미지 네트워크 실패는 userEvent로 발생시킬 수 없습니다.
   fireEvent.error(image);

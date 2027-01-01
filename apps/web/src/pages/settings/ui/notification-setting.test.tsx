@@ -38,9 +38,9 @@ function setup() {
       <NotificationSetting />
     </QueryClientProvider>
   );
-  const rendered = render(view());
+  const { rerender } = render(view());
 
-  return { client, user: userEvent.setup(), rerender: () => rendered.rerender(view()) };
+  return { client, user: userEvent.setup(), rerender: () => rerender(view()) };
 }
 beforeEach(() => {
   vi.resetAllMocks();

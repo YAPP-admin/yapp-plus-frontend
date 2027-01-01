@@ -122,24 +122,26 @@ describe('공지 변경 후 캐시 처리', () => {
       vi.mocked(service.listNotices).mockResolvedValueOnce([saved]).mockResolvedValue([changed]);
       vi.mocked(service.createNotice).mockResolvedValue(changed);
       vi.mocked(service.updateNotice).mockResolvedValue(changed);
-      const initialList = renderHook(() => useQuery(noticesQueryOptions), { wrapper });
-      await waitFor(() => expect(initialList.result.current.data).toEqual([saved]));
-      initialList.unmount();
+      const { result: initialList, unmount } = renderHook(() => useQuery(noticesQueryOptions), {
+        wrapper,
+      });
+      await waitFor(() => expect(initialList.current.data).toEqual([saved]));
+      unmount();
 
-      const mutations = renderHook(useNoticeMutations, { wrapper });
+      const { result: mutations } = renderHook(useNoticeMutations, { wrapper });
       await act(async () => {
         if (kind === 'create') {
-          await mutations.result.current.create.mutateAsync(input);
+          await mutations.current.create.mutateAsync(input);
         } else {
-          await mutations.result.current.update.mutateAsync({ id: saved.id, input });
+          await mutations.current.update.mutateAsync({ id: saved.id, input });
         }
       });
 
       expect(client.getQueryData(noticesQueryOptions.queryKey)).toEqual([saved]);
       expect(client.getQueryState(noticesQueryOptions.queryKey)?.isInvalidated).toBe(true);
 
-      const returnedList = renderHook(() => useQuery(noticesQueryOptions), { wrapper });
-      await waitFor(() => expect(returnedList.result.current.data).toEqual([changed]));
+      const { result: returnedList } = renderHook(() => useQuery(noticesQueryOptions), { wrapper });
+      await waitFor(() => expect(returnedList.current.data).toEqual([changed]));
       expect(service.listNotices).toHaveBeenCalledTimes(2);
     },
   );

@@ -1,6 +1,6 @@
 /** 당기기 시작 위치, 연속 동작 차단과 화면 활성 조건을 검증합니다. */
 import { PullToRefresh } from '@seed-design/react';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { assert, expect, it, vi } from 'vitest';
 import { ScreenActiveContext } from '../lib/screen-activity';
 import { pullToRefresh } from '../testing/pull-to-refresh';
@@ -51,9 +51,13 @@ it('비활성 화면과 비활성화된 본문에서는 당겨도 요청하지 �
 });
 
 it('스크롤 잠금이 풀리면 다시 당길 수 있고 갱신 실패 후에도 재시도할 수 있다', async () => {
+  let fail!: (reason: Error) => void;
+  const pending = new Promise<void>((_resolve, reject) => {
+    fail = reject;
+  });
   const refresh = vi
     .fn<() => Promise<void>>()
-    .mockRejectedValueOnce(new Error('새로고침 요청에 실패했습니다.'))
+    .mockReturnValueOnce(pending)
     .mockResolvedValue(undefined);
   const { container } = render(
     <ScreenPullToRefresh onRefresh={refresh}>
@@ -68,8 +72,11 @@ it('스크롤 잠금이 풀리면 다시 당길 수 있고 갱신 실패 후에�
   expect(refresh).not.toHaveBeenCalled();
   container.removeAttribute(preventPull);
   pullToRefresh(target);
-  await act(async () => {});
+  expect(refresh).toHaveBeenCalledOnce();
+  await act(async () => {
+    fail(new Error('새로고침 요청에 실패했습니다.'));
+    await expect(pending).rejects.toThrow('새로고침 요청에 실패했습니다.');
+  });
   pullToRefresh(target);
-  await act(async () => {});
-  expect(refresh).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
 });

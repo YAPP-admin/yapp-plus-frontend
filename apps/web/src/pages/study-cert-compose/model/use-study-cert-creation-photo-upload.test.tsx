@@ -45,7 +45,7 @@ function mount(canWrite = true, signedIn = true) {
     nativeSessionQueryKey,
     signedIn ? { status: 'SIGNED_IN', session: SESSION } : { status: 'SIGNED_OUT' },
   );
-  const hook = renderHook(useStudyCertCreationPhotoUpload, {
+  const utils = renderHook(useStudyCertCreationPhotoUpload, {
     initialProps: { ...TARGET, canWrite },
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>
@@ -54,7 +54,7 @@ function mount(canWrite = true, signedIn = true) {
     ),
   });
 
-  return { ...hook, client };
+  return { ...utils, client };
 }
 
 afterEach(() => vi.restoreAllMocks());

@@ -20,13 +20,16 @@ function setup() {
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
   const onPrepared = vi.fn<(file: File) => void>();
-  const hook = renderHook(() => useTeamPhotoPicker({ sessionId: 42, apiOptions: {}, onPrepared }), {
-    wrapper: ({ children }: PropsWithChildren) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    ),
-  });
+  const utils = renderHook(
+    () => useTeamPhotoPicker({ sessionId: 42, apiOptions: {}, onPrepared }),
+    {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
 
-  return { ...hook, client, events, onPrepared };
+  return { ...utils, client, events, onPrepared };
 }
 
 it('선택할 때마다 현재 세션의 팀 캐시만 읽고 취소는 실패로 기록하지 않는다', async () => {

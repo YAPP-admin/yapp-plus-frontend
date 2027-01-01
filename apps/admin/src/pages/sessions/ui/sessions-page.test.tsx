@@ -189,9 +189,9 @@ async function setup(generationId: number, initialType: SessionFilter = 'all') {
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   await router.load();
-  const rendered = render(<RouterProvider router={router} />);
+  const view = render(<RouterProvider router={router} />);
 
-  return { user: userEvent.setup(), queryClient, router, ...rendered };
+  return { user: userEvent.setup(), queryClient, router, ...view };
 }
 
 async function setupGenerationSwitcher() {
@@ -218,9 +218,9 @@ async function setupGenerationSwitcher() {
     history: createMemoryHistory({ initialEntries: ['/sessions'] }),
   });
   await router.load();
-  const rendered = render(<RouterProvider router={router} />);
+  const view = render(<RouterProvider router={router} />);
 
-  return { user: userEvent.setup(), ...rendered };
+  return { user: userEvent.setup(), ...view };
 }
 
 async function openEdit(user: ReturnType<typeof userEvent.setup>, name: string) {

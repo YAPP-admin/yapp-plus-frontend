@@ -1,7 +1,7 @@
 /** 사용자별 분류·회식 합산·독립 필터·빈 상태와 키보드 탭 선택을 검증합니다. */
 import { type ReactNode, useState } from 'react';
 import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import {
@@ -163,8 +163,7 @@ it('헤더·탭·필터에서는 갱신하지 않고 빈 정산 목록을 당겨
   pullToRefresh(screen.getByRole('button', { name: '미송금' }));
   expect(refresh).not.toHaveBeenCalled();
   pullToRefresh(empty);
-  await act(async () => {});
-  expect(refresh).toHaveBeenCalledOnce();
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
 });
 
 it('조회 오류는 빈 결과와 추가 목록 대신 표시하고 탭·필터와 재시도는 유지한다', async () => {

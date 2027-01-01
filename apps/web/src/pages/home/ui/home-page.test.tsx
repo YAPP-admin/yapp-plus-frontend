@@ -191,9 +191,9 @@ function renderHome(
       )}
     </QueryClientProvider>
   );
-  const result = render(renderTree());
+  const utils = render(renderTree());
 
-  return { ...result, client, renderTree, events };
+  return { ...utils, client, renderTree, events };
 }
 async function renderDemo() {
   const user = userEvent.setup();

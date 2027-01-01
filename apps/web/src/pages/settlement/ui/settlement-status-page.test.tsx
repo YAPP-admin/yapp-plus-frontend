@@ -43,7 +43,7 @@ function mount(
     </QueryClientProvider>,
   );
 
-  return { user: userEvent.setup(), events };
+  return { user: userEvent.setup(), events, client };
 }
 
 it('서버 전체 요약과 미송금·완료 명단을 표시하고 키보드로 탭을 전환한다', async () => {
@@ -74,7 +74,7 @@ it('서버 전체 요약과 미송금·완료 명단을 표시하고 키보드�
 });
 
 it('현황을 당기면 선택한 납부 명단만 다시 조회한다', async () => {
-  const { user } = mount();
+  const { user, client } = mount();
   await screen.findByText('회원 12');
   await user.click(screen.getByRole('tab', { name: '송금 완료 19' }));
   await screen.findByText('회원 19');
@@ -87,7 +87,7 @@ it('현황을 당기면 선택한 납부 명단만 다시 조회한다', async (
     }),
   );
   pullToRefresh(screen.getByRole('heading', { name: '정산 현황' }));
-  await act(async () => {});
+  expect(client.isFetching()).toBe(0);
   expect(filters).toEqual([]);
   pullToRefresh(screen.getByText('120,000원 남았어요'));
   expect(await screen.findByText('송금 완료한 사람이 없어요.')).toBeVisible();

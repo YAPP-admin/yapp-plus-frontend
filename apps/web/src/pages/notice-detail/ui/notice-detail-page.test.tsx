@@ -42,7 +42,7 @@ afterEach(() => {
 
 function renderPage(noticeId = '2') {
   const client = createAppQueryClient();
-  const rendered = render(
+  const view = render(
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
         <LocalErrorBoundary
@@ -58,7 +58,7 @@ function renderPage(noticeId = '2') {
     </QueryClientProvider>,
   );
 
-  return { client, ...rendered };
+  return { client, ...view };
 }
 
 it('헤더를 제외한 본문에서만 공지를 새로고침한다', async () => {

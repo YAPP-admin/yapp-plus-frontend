@@ -214,13 +214,15 @@ it('무한 스크롤의 다음 페이지 실패는 기존 명단을 보존하고
   fail = false;
   await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
   expect(await screen.findByText('이야뿌')).toBeVisible();
-  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  const rows = within(screen.getByRole('list', { name: '참석 회원' })).getAllByRole('listitem');
+  expect(rows).toHaveLength(2);
   expect(screen.getByRole('heading', { name: '참석 12명' })).toBeVisible();
-  const secondRow = screen.getByText('이야뿌').closest('li');
+  const secondRow = rows[1];
 
   if (!secondRow) {
     throw new Error('추가 참석자 행이 필요합니다.');
   }
+  expect(within(secondRow).getByText('이야뿌')).toBeVisible();
   expect(within(secondRow).queryByText(/팀|Designer/)).not.toBeInTheDocument();
   expect(cursors).toEqual([null, 'tail', 'tail']);
 });
