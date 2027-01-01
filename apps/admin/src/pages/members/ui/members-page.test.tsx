@@ -60,7 +60,9 @@ it('긴 이름을 생략하지 않고 과거 활동과 현재 기수 점수를 �
 it('현재 기수에 회원이 없으면 빈 명단 안내와 0명을 표시한다', () => {
   render(<MemberList members={fixture.members} currentGeneration={34} />);
   expect(screen.getByRole('heading', { name: '등록된 회원이 없어요', level: 2 })).toBeVisible();
-  expect(screen.getByText('0', { selector: 'strong' }).parentElement).toHaveTextContent('총 0명');
+  const list = screen.getByRole('region', { name: '회원 목록' });
+  expect(list).toHaveTextContent('총 0명');
+  expect(within(list).getByText('0', { selector: 'strong' })).toBeVisible();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 

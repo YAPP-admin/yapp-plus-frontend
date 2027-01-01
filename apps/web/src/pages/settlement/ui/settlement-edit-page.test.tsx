@@ -318,7 +318,7 @@ it('사진만 저장한 뒤 서버 재조회에서도 완료 인원과 금융 �
   mount('5');
   expect(await screen.findByLabelText('총 금액')).toHaveValue('320000');
   expect(screen.getByLabelText('총 금액')).toBeDisabled();
-  expect(screen.queryByRole('button', { name: '기존 증빙 사진 1 삭제' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '기존 증빙 사진 1 삭제' })).not.toBeInTheDocument();
 });
 
 it('기존 사진은 재업로드하지 않고 새 사진의 ID만 추가한다', async () => {
@@ -415,7 +415,7 @@ it.each([403, 503])(
     await user.click(member);
     server.resetHandlers();
     await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(screen.getByRole('checkbox', { name: '서야뿌' })).not.toBeChecked();
   },
 );

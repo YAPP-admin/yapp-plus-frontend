@@ -4,6 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { afterEach, expect, it, vi } from 'vitest';
+import { expectControlEnabled } from '@/shared/testing/expect-control-enabled';
 import { http, HttpResponse } from 'msw';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
@@ -130,7 +131,7 @@ it.each([503, 409])('수정 중 %i 실패는 이동하지 않고 선택을 유�
   ).toBeVisible();
   expect(screen.getByRole('radio', { name: '불참' })).toBeChecked();
   expect(events).toEqual([]);
-  expect(screen.getByRole('button', { name: '수정' })).toHaveProperty('disabled', status === 409);
+  expectControlEnabled(screen.getByRole('button', { name: '수정' }), status !== 409);
   expect(submitted).not.toHaveBeenCalled();
 });
 

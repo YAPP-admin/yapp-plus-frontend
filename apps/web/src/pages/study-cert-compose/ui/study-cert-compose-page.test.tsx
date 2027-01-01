@@ -45,7 +45,7 @@ it('주차 변경과 공개 확인 취소는 초안을 유지하고 최종 확�
   const dialog = await screen.findByRole('alertdialog', { name: '인증 게시물을 올릴까요?' });
   expect(dialog).toHaveAccessibleDescription('YAPP 멤버 모두에게 공개돼요.');
   await user.click(within(dialog).getByRole('button', { name: '취소' }));
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
   await waitFor(() => expect(submit).toHaveFocus());
   expect(props.onSubmit).not.toHaveBeenCalled();
   expect(props.onCancel).not.toHaveBeenCalled();
@@ -101,7 +101,7 @@ it.each([{ canCreateCertification: false }, { weeks: [] }, { initialWeekId: 'unk
     });
     expect(submit).toBeDisabled();
     await user.click(submit);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(props.onSubmit).not.toHaveBeenCalled();
   },
 );

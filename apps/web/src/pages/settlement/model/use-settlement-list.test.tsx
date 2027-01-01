@@ -238,7 +238,7 @@ it('공통 정산 목록 오류는 탭 전환으로 재시도하지 않고 재�
   expect(
     await screen.findByRole('heading', { name: '정산 목록을 불러오지 못했어요.' }),
   ).toBeVisible();
-  expect(screen.queryByText('남은 금액 0원')).toBeNull();
+  expect(screen.queryByText('남은 금액 0원')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: '뒤로가기' })).toBeVisible();
   rerender(view('receive'));
   expect(screen.getByRole('heading', { name: '정산 목록을 불러오지 못했어요.' })).toBeVisible();

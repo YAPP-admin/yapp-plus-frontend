@@ -126,13 +126,12 @@ it('하단 메뉴가 없는 화면의 스낵바는 safe area 바로 위에 표�
     </ActivityScreen>,
   );
 
-  const snackbarRegion = document.querySelector('.seed-snackbar-region');
+  const snackbarRegion = screen.getByRole('region');
   expect(snackbarRegion).toHaveStyle({
     bottom: 'calc(env(safe-area-inset-bottom, 0px) + var(--seed-dimension-x4))',
   });
-  expect(snackbarRegion).toHaveAttribute(
-    'style',
-    expect.stringContaining('--snackbar-region-offset: var(--seed-dimension-x4)'),
+  expect(snackbarRegion.style.getPropertyValue('--snackbar-region-offset')).toBe(
+    'var(--seed-dimension-x4)',
   );
 });
 
@@ -146,17 +145,13 @@ it('하단 메뉴가 있는 화면의 스낵바는 본문 폭과 메뉴 위 여�
   );
   render(<ActivityScreen title="홈">홈</ActivityScreen>);
 
-  const region = document.querySelector('.seed-snackbar-region');
+  const region = screen.getByRole('region');
   expect(region).toHaveStyle({
     bottom: 'calc(env(safe-area-inset-bottom, 0px) + 70px)',
+    maxWidth: '480px',
   });
-  expect(region).toHaveAttribute('style', expect.stringContaining('max-width: 480px'));
-  expect(region).toHaveAttribute(
-    'style',
-    expect.stringContaining('padding-inline: var(--seed-dimension-x4)'),
-  );
-  expect(region).toHaveAttribute(
-    'style',
-    expect.stringContaining('--snackbar-region-offset: 70px'),
-  );
+
+  // 계산된 값과 별개로 인라인 스타일의 토큰 연결을 확인합니다.
+  expect(region.style.getPropertyValue('padding-inline')).toBe('var(--seed-dimension-x4)');
+  expect(region.style.getPropertyValue('--snackbar-region-offset')).toBe('70px');
 });

@@ -129,7 +129,7 @@ it('탭마다 필터를 보존하고 키보드로 탭을 선택한다', async ()
   render(<Draft />);
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: '미송금' }));
-  expect(screen.queryByRole('heading', { name: '완료한 회식' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: '완료한 회식' })).not.toBeInTheDocument();
   screen.getByRole('tab', { name: /보낼 돈/ }).focus();
   await user.keyboard('{ArrowRight}{Enter}');
   expect(screen.getByRole('tab', { name: '받을 돈' })).toHaveAttribute('aria-selected', 'true');
@@ -157,7 +157,7 @@ it('헤더·탭·필터에서는 갱신하지 않고 빈 정산 목록을 당겨
   );
   const empty = screen.getByText('해당하는 정산이 없어요.');
   expect(empty).toBeVisible();
-  expect(screen.queryByRole('list')).toBeNull();
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
   pullToRefresh(screen.getByRole('heading', { name: '뒤풀이 정산' }));
   pullToRefresh(screen.getByRole('tab', { name: '보낼 돈' }));
   pullToRefresh(screen.getByRole('button', { name: '미송금' }));
@@ -184,9 +184,9 @@ it('조회 오류는 빈 결과와 추가 목록 대신 표시하고 탭·필터
   expect(screen.getByRole('heading', { name: '뒤풀이 정산' })).toBeVisible();
   expect(screen.getByRole('tab', { name: '보낼 돈' })).toBeVisible();
   expect(screen.getByRole('group', { name: '정산 상태' })).toBeVisible();
-  expect(screen.queryByText('빈 결과 안내')).toBeNull();
-  expect(screen.queryByRole('list')).toBeNull();
-  expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull();
+  expect(screen.queryByText('빈 결과 안내')).not.toBeInTheDocument();
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(retry).toHaveBeenCalledOnce();
 });

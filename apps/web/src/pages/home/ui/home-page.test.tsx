@@ -29,6 +29,7 @@ import { memberNoticeFixture } from '../../../mocks/member-notice-handlers';
 import { currentWeekFixture, scheduleFixture } from '../../../mocks/session-handlers';
 import { act, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectControlEnabled } from '@/shared/testing/expect-control-enabled';
 
 import {
   StartupContentPublisherContext,
@@ -1596,7 +1597,7 @@ it.each([
     );
     renderHome({}, true);
     const button = await screen.findByRole('button', { name: '인증 사진 업로드하기' });
-    expect(button).toHaveProperty('disabled', !canSubmitTeamPhoto);
+    expectControlEnabled(button, canSubmitTeamPhoto);
   },
 );
 

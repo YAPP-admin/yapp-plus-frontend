@@ -18,7 +18,7 @@ it('제목 계층과 CommonMark 서식을 화면 제목 아래에서 읽을 수 
   expect(screen.getByText('중요').tagName).toBe('STRONG');
   expect(screen.getByText('코드').tagName).toBe('CODE');
   expect(screen.getByRole('list')).toHaveTextContent('첫 번째 두 번째');
-  expect(screen.getByText('인용문').closest('blockquote')).toBeInTheDocument();
+  expect(screen.getByRole('blockquote')).toHaveTextContent('인용문');
 });
 
 it('HTML과 허용하지 않은 링크·이미지를 실행하거나 이동시키지 않는다', () => {

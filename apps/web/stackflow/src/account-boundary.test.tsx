@@ -643,7 +643,7 @@ it('뒤풀이 목록도 WebView 세션을 복구할 수 없으면 내용을 보�
   expect(
     await screen.findByRole('heading', { name: '로그인 상태를 확인하지 못했어요' }),
   ).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: '커뮤니티' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: '커뮤니티' })).not.toBeInTheDocument();
 });
 
 it('조회 실패는 보호 URL을 유지하며 안내하고 수동 복구 후 원래 화면을 표시한다', async () => {
@@ -938,7 +938,7 @@ it.each([
   await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
   expect(
     screen.queryByRole('heading', { name: /정산 현황|정산 수정|정산할 사람|뒤풀이 정산/ }),
-  ).toBeNull();
+  ).not.toBeInTheDocument();
 });
 
 it('정산 수정 직접 진입에서 앱 세션 조회 실패는 폼 대신 복구 화면을 표시한다', async () => {
@@ -948,7 +948,7 @@ it('정산 수정 직접 진입에서 앱 세션 조회 실패는 폼 대신 복
   expect(
     await screen.findByRole('heading', { name: '로그인 상태를 확인하지 못했어요' }),
   ).toBeVisible();
-  expect(screen.queryByLabelText('총 금액')).toBeNull();
+  expect(screen.queryByLabelText('총 금액')).not.toBeInTheDocument();
   expect(window.location.pathname).toBe('/my/settlements/4/7/edit');
 });
 
@@ -1027,7 +1027,7 @@ it.each(['participants', 'activity', 'posts/3', 'posts/3/comments'] as const)(
     mount(createAppQueryClient());
     await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
     expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/(소모임|활동 기록)을 불러오지 못했어요/)).toBeNull();
+    expect(screen.queryByText(/(소모임|활동 기록)을 불러오지 못했어요/)).not.toBeInTheDocument();
   },
   15000,
 );
@@ -1065,7 +1065,7 @@ it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', 
   expect(await screen.findByText('가상 참여자')).toBeVisible();
   await act(() => apply(client, session(2)));
   expect(await screen.findByText('참여자 0 / 4명')).toBeVisible();
-  expect(screen.queryByText('가상 참여자')).toBeNull();
+  expect(screen.queryByText('가상 참여자')).not.toBeInTheDocument();
 });
 
 it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 제거하고 권한을 다시 확인한다', async () => {
@@ -1109,7 +1109,7 @@ it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 �
   expect(screen.getByRole('dialog')).toBeVisible();
   await act(() => apply(client, session(2)));
   expect(await screen.findByText('활동 인증을 볼 권한이 없어요')).toBeVisible();
-  expect(screen.queryByText('첫 계정의 인증 글')).toBeNull();
-  expect(screen.queryByText('첫 계정의 댓글')).toBeNull();
-  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.queryByText('첫 계정의 인증 글')).not.toBeInTheDocument();
+  expect(screen.queryByText('첫 계정의 댓글')).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

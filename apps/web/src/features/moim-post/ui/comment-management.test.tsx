@@ -25,7 +25,7 @@ it.each([
   async (canEdit, canDelete) => {
     const user = userEvent.setup();
     render(<MoimPostComments comments={[{ ...comment, canEdit, canDelete, edited: true }]} />);
-    expect(screen.getByText('(수정됨)').parentElement).toHaveTextContent('내용 (수정됨)');
+    expect(screen.getByText('내용')).toHaveTextContent('내용 (수정됨)');
     const buttons = screen.queryAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual(['수정', '삭제']);
 
@@ -33,8 +33,8 @@ it.each([
       expect(button).toBeDisabled();
       await user.click(button);
     }
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   },
 );
 

@@ -69,10 +69,10 @@ it('시간을 1분 단위로 복원하고 키보드로 선택한 24시간 값을
   const { user, change } = setup('time', '23:58');
   await user.click(screen.getByRole('button', { name: '일정, 23:58' }));
   const minute = screen.getByRole('spinbutton', { name: '분' });
-  expect(minute).toHaveAttribute('aria-valuenow', '58');
+  expect(minute).toHaveValue(58);
   minute.focus();
   await user.keyboard('{ArrowDown}');
-  await waitFor(() => expect(minute).toHaveAttribute('aria-valuenow', '59'));
+  await waitFor(() => expect(minute).toHaveValue(59));
   expect(change).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: '확인' }));
   expect(change).toHaveBeenCalledWith('23:59');
@@ -151,7 +151,7 @@ it('수정 폼에서 날짜·시간을 바꿔도 부모 폼을 유지하고 새 
   const minute = screen.getByRole('spinbutton', { name: '분' });
   minute.focus();
   await user.keyboard('{ArrowDown}');
-  await waitFor(() => expect(minute).toHaveAttribute('aria-valuenow', '8'));
+  await waitFor(() => expect(minute).toHaveValue(8));
   await user.click(screen.getByRole('button', { name: '확인' }));
   expect(close).not.toHaveBeenCalled();
   expect(save).not.toHaveBeenCalled();

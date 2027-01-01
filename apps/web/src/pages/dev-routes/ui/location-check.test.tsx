@@ -107,7 +107,7 @@ describe('위치 개발 도구', () => {
     expect(screen.getByRole('status')).toHaveTextContent('대략적인 위치');
 
     for (const value of ['37.123456', '127.654321', '123456789']) {
-      expect(container.textContent).not.toContain(value);
+      expect(container).not.toHaveTextContent(value, { normalizeWhitespace: false });
       expect(
         JSON.stringify(
           client

@@ -663,7 +663,9 @@ it('삭제 성공 뒤 재조회한 항목과 집계를 표시하고 완료를 �
   await user.click(dialog.getByRole('button', { name: '삭제' }));
 
   expect(await screen.findByText('세션을 삭제했습니다.')).toBeVisible();
-  await waitFor(() => expect(screen.queryByRole('heading', { name: '팀 세션' })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('heading', { name: '팀 세션' })).not.toBeInTheDocument(),
+  );
   expect(within(screen.getByRole('main')).getByRole('status')).toHaveTextContent('전체 0개');
   expect(screen.getByText('등록된 세션이 없습니다.')).toBeVisible();
   await waitFor(() => expect(screen.getByRole('heading', { name: '세션 관리' })).toHaveFocus());

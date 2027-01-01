@@ -50,10 +50,10 @@ it('같은 명단에서도 모집 상태와 문의 안내를 독립적으로 갱
     />,
   );
   expect(screen.getByText('모집 마감')).toBeVisible();
-  expect(screen.queryByText('모집 중')).toBeNull();
+  expect(screen.queryByText('모집 중')).not.toBeInTheDocument();
   expect(screen.getByText('다음 기수에 문의해 주세요.')).toBeVisible();
   rerender(<StudyDetailPage {...props} study={{ ...study, inquiry: null }} />);
-  expect(screen.queryByText(/문의/)).toBeNull();
+  expect(screen.queryByText(/문의/)).not.toBeInTheDocument();
   expect(screen.getByText('모집 중')).toBeVisible();
 });
 
@@ -78,12 +78,12 @@ it('상위가 선택을 바꾸기 전까지 참여자 탭을 유지하며 인증
   await user.click(tabs.getByRole('tab', { name: '활동 인증' }));
   expect(onTabChange).toHaveBeenCalledExactlyOnceWith('activity');
   expect(tabs.getByRole('tab', { name: '참여자', selected: true })).toBeVisible();
-  expect(screen.queryByText('6주차 활동 기록')).toBeNull();
+  expect(screen.queryByText('6주차 활동 기록')).not.toBeInTheDocument();
 
   rerender(<StudyDetailPage {...props} selectedTab="activity" />);
   expect(screen.getByRole('tabpanel', { name: '활동 인증' })).toHaveTextContent('6주차 활동 기록');
   expect(screen.getByRole('heading', { name: study.title })).toBeVisible();
-  expect(screen.queryByRole('list')).toBeNull();
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
 });
 
 function ActivityExample() {
@@ -112,18 +112,17 @@ it('활동 인증으로 진입한 뒤 키보드로 탭을 왕복해도 상위가
 });
 
 it('대표 이미지가 깨지면 숨기고 다른 주소를 받으면 다시 표시한다', () => {
-  const { rerender } = render(<StudyDetailPage {...props} />);
-  const article = screen.getByRole('article');
-  const cover = () => article.querySelector('img[alt=""]');
-  const image = cover();
-
-  if (!image) {
-    throw new Error('대표 이미지가 필요합니다.');
-  }
+  const coverStudy = { ...study, participants: [], inquiry: null };
+  const { rerender } = render(<StudyDetailPage {...props} study={coverStudy} />);
+  const article = within(screen.getByRole('article'));
+  const image = article.getByAltText('');
   fireEvent.error(image);
   expect(image).not.toBeInTheDocument();
   rerender(
-    <StudyDetailPage {...props} study={{ ...study, coverUrl: 'https://example.com/new.jpg' }} />,
+    <StudyDetailPage
+      {...props}
+      study={{ ...coverStudy, coverUrl: 'https://example.com/new.jpg' }}
+    />,
   );
-  expect(cover()).toHaveAttribute('src', 'https://example.com/new.jpg');
+  expect(article.getByAltText('')).toHaveAttribute('src', 'https://example.com/new.jpg');
 });

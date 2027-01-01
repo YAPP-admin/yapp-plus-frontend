@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
+import { expectControlEnabled } from '@/shared/testing/expect-control-enabled';
 import { MoimPreviewContent } from './moim-preview';
 import {
   DEFAULT_MOIM_SCENARIO,
@@ -176,8 +177,8 @@ it('반응 검수 조건마다 허용 행동을 구분하고 번개 기록으로
     ['댓글만 허용', false, true],
   ] as const) {
     await user.click(preview.getByRole('radio', { name }));
-    expect(preview.getByRole('button', { name: '좋아요 4' })).toHaveProperty('disabled', !canLike);
-    expect(preview.getByRole('textbox')).toHaveProperty('disabled', !canComment);
+    expectControlEnabled(preview.getByRole('button', { name: '좋아요 4' }), canLike);
+    expectControlEnabled(preview.getByRole('textbox'), canComment);
     expect(preview.getAllByRole('listitem')).toHaveLength(3);
   }
   await user.type(preview.getByRole('textbox'), '남아 있는 초안');

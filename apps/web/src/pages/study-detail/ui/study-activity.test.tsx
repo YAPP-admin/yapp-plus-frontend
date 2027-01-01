@@ -29,7 +29,7 @@ it('입력 순서와 독립적인 도장 상태를 표시하고 주차 선택 �
   expect(items[0]).toHaveTextContent('1주 활동 인증 완료');
   expect(items[1]).toHaveTextContent('2주 활동 인증 없음');
   expect(items[5]).toHaveTextContent('이번 주 6주차 활동 인증 대기');
-  expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
   expect(list.querySelector('[tabindex]')).toBeNull();
 });
 
@@ -63,7 +63,7 @@ it('이번 주가 없으면 인증 버튼을 비활성화하고 작성 불가일
   );
   expect(screen.getByRole('button', { name: '인증하기' })).toBeDisabled();
   rerender(<StudyActivity {...props} posts={studyActivityPostsFixture} />);
-  expect(screen.queryByRole('button', { name: '인증하기' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '인증하기' })).not.toBeInTheDocument();
   expect(screen.getAllByRole('article')).toHaveLength(2);
   expect(props.onCreateCertification).not.toHaveBeenCalled();
 });
@@ -91,7 +91,7 @@ it('참여자 탭과 활동 인증 탭을 왕복하며 인증 진입을 전달�
   }
   const user = userEvent.setup();
   render(<Example />);
-  expect(screen.queryByRole('button', { name: '인증하기' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '인증하기' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('tab', { name: '활동 인증' }));
   await user.click(screen.getByRole('button', { name: '인증하기' }));
   expect(onCreateCertification).toHaveBeenCalledExactlyOnceWith({
@@ -99,7 +99,7 @@ it('참여자 탭과 활동 인증 탭을 왕복하며 인증 진입을 전달�
     weekId: 'week-6',
   });
   await user.click(screen.getByRole('tab', { name: '참여자' }));
-  expect(screen.queryByRole('button', { name: '인증하기' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '인증하기' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('tab', { name: '활동 인증' }));
   expect(screen.getByRole('button', { name: '인증하기' })).toBeVisible();
 });
@@ -113,9 +113,8 @@ it('이번 주에 완료 도장을 입력해도 이번 주 강조를 유지한�
       )}
     />,
   );
-  expect(screen.getByText('이번 주').parentElement).toHaveTextContent(
-    '이번 주 6주차 활동 인증 완료',
-  );
+  const weeks = within(screen.getByRole('list')).getAllByRole('listitem');
+  expect(weeks[5]).toHaveTextContent('이번 주 6주차 활동 인증 완료');
 });
 
 it('게시물이 있는 주차를 첫 등장 순서로 묶고 다른 소모임과 없는 주차를 제외한다', async () => {
@@ -139,10 +138,10 @@ it('게시물이 있는 주차를 첫 등장 순서로 묶고 다른 소모임�
     screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
   ).toEqual(['5주차', '6주차']);
   expect(screen.getAllByRole('article')).toHaveLength(3);
-  expect(screen.queryByText('다른 모임 게시물')).toBeNull();
-  expect(screen.queryByText('없는 주차 게시물')).toBeNull();
-  expect(screen.queryByRole('heading', { name: '4주차' })).toBeNull();
-  expect(screen.queryByText('아직 등록된 활동 인증이 없어요.')).toBeNull();
+  expect(screen.queryByText('다른 모임 게시물')).not.toBeInTheDocument();
+  expect(screen.queryByText('없는 주차 게시물')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: '4주차' })).not.toBeInTheDocument();
+  expect(screen.queryByText('아직 등록된 활동 인증이 없어요.')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '이야뿌님의 활동 인증 상세 보기' }));
   expect(onOpenPost).toHaveBeenCalledExactlyOnceWith('second');
 });
@@ -151,7 +150,7 @@ it('유효한 게시물이 없을 때만 빈 상태를 표시하고 도장은 �
   const { rerender } = render(
     <StudyActivity {...props} posts={studyActivityPostsFixture.slice(1)} />,
   );
-  expect(screen.queryByText('아직 등록된 활동 인증이 없어요.')).toBeNull();
+  expect(screen.queryByText('아직 등록된 활동 인증이 없어요.')).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { name: '5주차' })).toBeVisible();
   rerender(<StudyActivity {...props} />);
   expect(screen.getByText('아직 등록된 활동 인증이 없어요.')).toBeVisible();
@@ -169,7 +168,7 @@ it('사진이 있는 목록 카드는 상세 보기만 제공한다', async () =
     />,
   );
   const card = within(screen.getByRole('article'));
-  expect(card.queryByRole('button', { name: /사진 크게 보기/ })).toBeNull();
+  expect(card.queryByRole('button', { name: /사진 크게 보기/ })).not.toBeInTheDocument();
   await user.click(card.getByRole('button', { name: /상세 보기/ }));
   expect(onOpenPost).toHaveBeenCalledExactlyOnceWith(studyActivityPostsFixture[0].id);
 });
@@ -196,10 +195,10 @@ it('작성 불가여도 허용된 내 글만 관리하고 삭제 권한을 잃�
   await user.click(await screen.findByRole('menuitem', { name: '삭제' }));
   await screen.findByRole('alertdialog');
   view.rerender(list(false));
-  expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).toBeNull();
-  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(screen.queryByRole('button', { name: '내 활동 인증 관리' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   view.rerender(list(true));
-  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(onOpenPost).not.toHaveBeenCalled();
   expect(onDeletePost).not.toHaveBeenCalled();
 });
