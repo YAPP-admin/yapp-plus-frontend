@@ -34,7 +34,7 @@ function setup() {
 
 it('선택할 때마다 현재 세션의 팀 캐시만 읽고 취소는 실패로 기록하지 않는다', async () => {
   const { result, client, events } = setup();
-  const fetchQuery = vi.spyOn(client, 'fetchQuery');
+  const query = vi.spyOn(client, 'query');
   client.setQueryData(find5QueryKey({ path: { sessionId: 43 } }), { teamId: 8 });
   vi.mocked(pickPhotos).mockResolvedValue({ status: 'CANCELLED' });
   act(() => result.current.pick('library'));
@@ -44,7 +44,7 @@ it('선택할 때마다 현재 세션의 팀 캐시만 읽고 취소는 실패�
   await waitFor(() => expect(pickPhotos).toHaveBeenCalledTimes(2));
   expect(pickPhotos).toHaveBeenNthCalledWith(1, { source: 'library', maxFiles: 1 });
   expect(pickPhotos).toHaveBeenNthCalledWith(2, { source: 'camera', maxFiles: 1 });
-  expect(fetchQuery).not.toHaveBeenCalled();
+  expect(query).not.toHaveBeenCalled();
   expect(events).toStrictEqual([
     { name: 'team_cert_started', properties: { session_id: '42' } },
     { name: 'team_cert_started', properties: { session_id: '42', team_id: '7' } },

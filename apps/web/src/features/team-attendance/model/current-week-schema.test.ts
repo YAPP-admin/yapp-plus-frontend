@@ -21,7 +21,7 @@ it('생성 queryOptions로 목업의 주간 응답을 변환 없이 받는다', 
       return HttpResponse.error();
     }),
   );
-  expect(await new QueryClient().fetchQuery(options)).toEqual(currentWeekFixture);
+  expect(await new QueryClient().query(options)).toEqual(currentWeekFixture);
   expect(scheduleRequest).not.toHaveBeenCalled();
 });
 
@@ -37,7 +37,7 @@ it('null 세션과 장소를 그대로 유지한다', async () => {
       HttpResponse.json({ ...currentWeekFixture, session: null }),
     ),
   );
-  expect(await new QueryClient().fetchQuery(options)).toMatchObject({ session: null });
+  expect(await new QueryClient().query(options)).toMatchObject({ session: null });
 });
 
 it.each([
@@ -57,7 +57,7 @@ it.each([
     http.get(`${apiBaseUrl}/api/sessions/current-week`, () => HttpResponse.json(response)),
   );
   const client = new QueryClient();
-  await expect(client.fetchQuery(options)).rejects.toMatchObject({ name: 'ZodError' });
+  await expect(client.query(options)).rejects.toMatchObject({ name: 'ZodError' });
   expect(client.getQueryData(options.queryKey)).toBeUndefined();
 });
 

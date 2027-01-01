@@ -298,7 +298,7 @@ it('구버전 앱은 알림 메서드를 호출하거나 상태를 구독하지 
 it('수신 revision은 숨겨진 알림 목록을 stale로 만들고 재진입할 때 갱신한다', async () => {
   const { client, actions } = renderStack();
   const options = alertsInfiniteQueryOptions();
-  await client.fetchInfiniteQuery(options);
+  await client.infiniteQuery(options);
   expect(client.getQueryState(options.queryKey)?.isInvalidated).toBe(false);
 
   publish(null, 1);

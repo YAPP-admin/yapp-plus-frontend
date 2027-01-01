@@ -5,8 +5,8 @@ import { ApiError } from '@yapp-plus/api';
 import { analyticsClient, isAnalyticsInitialized } from './analytics';
 import { connectAnalyticsIdentity } from './analytics-identity';
 import {
+  CancelledError,
   hashKey,
-  isCancelledError,
   MutationCache,
   QueryCache,
   QueryClient,
@@ -56,7 +56,7 @@ export const createAppQueryClient = (onRefreshFailure?: () => void) => {
           query.isActive() &&
           !query.state.fetchMeta?.fetchMore &&
           query.queryHash !== SESSION_QUERY_HASH &&
-          !isCancelledError(error) &&
+          !(error instanceof CancelledError) &&
           !isAuthenticationError(error) &&
           !galleryAccessDenied &&
           !showsForbiddenError

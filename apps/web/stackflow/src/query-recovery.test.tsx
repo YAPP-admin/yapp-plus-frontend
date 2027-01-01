@@ -110,7 +110,7 @@ it('첫 진입 전 캐시 오류도 수동 재시도 전까지 유지한다', as
   );
   const client = createAppQueryClient();
   await expect(
-    client.fetchQuery(find9Options({ retry: 0, kyOptions: { throwHttpErrors: false } })),
+    client.query(find9Options({ retry: 0, kyOptions: { throwHttpErrors: false } })),
   ).rejects.toBeDefined();
   const { user } = await renderStack('/schedule', client);
   await screen.findByRole('button', { name: '다시 시도' });

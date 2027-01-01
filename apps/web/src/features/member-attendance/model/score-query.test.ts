@@ -7,7 +7,7 @@ import { scoreFixture } from '../../../mocks/member-attendance-handlers';
 import { memberScoreQueryOptions } from './score-query';
 
 const url = `${apiBaseUrl}/api/attendance-scores/me`;
-const query = () => createAppQueryClient().fetchQuery(memberScoreQueryOptions());
+const query = () => createAppQueryClient().query(memberScoreQueryOptions());
 
 it('생성 query key와 안전한 number ID를 반환한다', async () => {
   expect(memberScoreQueryOptions().queryKey).toEqual(mineQueryKey());

@@ -51,6 +51,7 @@ TanStack Query ESLint 규칙을 Oxlint로 실행한다. 기존 진단을 규칙�
 
 - 폼 제출 경계의 deprecated 이벤트 타입은 `SubmitEventHandler`로 이관한다.
 - `typescript/no-deprecated`는 기존 진단이 없는 제출 관련 파일부터 오류로 검사하고, TanStack Query와 모바일 등 다른 API의 대체 동작을 확인한 뒤 적용 범위를 넓힌다.
+- TanStack Query 명령형 조회는 `query`, `infiniteQuery`로 이관한다. `select`가 반환값에 적용되는 차이를 확인하고 팀 이동의 원본 버전, 무한 목록 데이터, 인증 변경 중 요청 취소를 검증한다.
 
 ## Vitest와 Jest DOM 검사
 
