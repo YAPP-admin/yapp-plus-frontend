@@ -12,23 +12,26 @@ type ParticipationActionProps = {
 /** 대상이나 권한이 바뀌면 페이지에서 이 컴포넌트를 제거해 진행 중인 확인을 폐기합니다. */
 export function ParticipationAction({ isParticipating, onConfirm }: ParticipationActionProps) {
   // 닫힘 애니메이션이 끝나기 전에 명단이 갱신되어도 확인 문구는 그대로 둡니다.
-  const [dialog, setDialog] = useState({ open: false, cancel: isParticipating });
-  const open = dialog.open && dialog.cancel === isParticipating;
+  const [confirmation, setConfirmation] = useState({
+    isOpen: false,
+    isCancellation: isParticipating,
+  });
+  const isOpen = confirmation.isOpen && confirmation.isCancellation === isParticipating;
 
   function close() {
-    setDialog({ ...dialog, open: false });
+    setConfirmation({ ...confirmation, isOpen: false });
   }
 
-  if (dialog.open && !open) {
+  if (confirmation.isOpen && !isOpen) {
     close();
   }
 
   return (
     <AlertDialog.Root
-      open={open}
+      open={isOpen}
       onOpenChange={(next) => {
         if (next) {
-          setDialog({ open: true, cancel: isParticipating });
+          setConfirmation({ isOpen: true, isCancellation: isParticipating });
         } else {
           close();
         }
@@ -49,9 +52,9 @@ export function ParticipationAction({ isParticipating, onConfirm }: Participatio
           <AlertDialog.Content>
             <AlertDialog.Header>
               <AlertDialog.Title>
-                {dialog.cancel ? '참여를 취소할까요?' : '번개에 참여할까요?'}
+                {confirmation.isCancellation ? '참여를 취소할까요?' : '번개에 참여할까요?'}
               </AlertDialog.Title>
-              {dialog.cancel && (
+              {confirmation.isCancellation && (
                 <AlertDialog.Description className={styles.description}>
                   모집 마감 전까지 다시 참여할 수 있어요.
                 </AlertDialog.Description>
@@ -61,20 +64,20 @@ export function ParticipationAction({ isParticipating, onConfirm }: Participatio
               <ResponsivePair gap="x2">
                 <AlertDialog.Action asChild>
                   <ActionButton type="button" variant="neutralWeak" size="medium">
-                    {dialog.cancel ? '닫기' : '취소'}
+                    {confirmation.isCancellation ? '닫기' : '취소'}
                   </ActionButton>
                 </AlertDialog.Action>
                 <ActionButton
                   type="button"
                   variant="neutralSolid"
                   size="medium"
-                  disabled={!open}
+                  disabled={!isOpen}
                   onClick={() => {
                     close();
                     onConfirm();
                   }}
                 >
-                  {dialog.cancel ? '취소하기' : '참여하기'}
+                  {confirmation.isCancellation ? '취소하기' : '참여하기'}
                 </ActionButton>
               </ResponsivePair>
             </AlertDialog.Footer>
