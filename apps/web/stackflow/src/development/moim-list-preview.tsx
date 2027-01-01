@@ -2,7 +2,12 @@
 import { useState } from 'react';
 import { Box, Tabs, Text, VStack } from '@seed-design/react';
 import { MoimListPage, type MoimFilter, type MoimListItem } from '@/pages/moim-list';
-import { PREVIEW_FLASH, PREVIEW_STUDY, type MoimPreviewScenario } from './moim-preview-scenarios';
+import {
+  FLASH_EXAMPLES,
+  FLASH_MEMBERS,
+  PREVIEW_STUDY,
+  type MoimPreviewScenario,
+} from './moim-preview-scenarios';
 import * as styles from './moim-list-preview.css';
 import imageUrl from './moim-thumbnail.png';
 
@@ -13,18 +18,21 @@ export function getPreviewItems(
     return [];
   }
 
+  const flash = data.kind === 'flash' ? data : FLASH_EXAMPLES.visitor;
+
   return [
     {
-      ...PREVIEW_FLASH,
+      id: flash.id,
+      title: flash.title,
       type: 'flash',
       generation: 29,
       imageUrl,
       description: '메뉴는 모여서 정해요',
       dateLabel: '12.19 (토)',
-      time: '18:30',
-      recruitment: data.kind === 'flash' ? data.recruitment : 'open',
-      participantCount: 5,
-      capacity: 8,
+      time: flash.time,
+      recruitment: flash.recruitment,
+      participantCount: FLASH_MEMBERS.length,
+      capacity: flash.capacity,
     },
     {
       ...PREVIEW_STUDY,
