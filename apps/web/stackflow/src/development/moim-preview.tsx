@@ -8,6 +8,7 @@ import { PageShell } from '@/app/layouts/page-shell';
 import { link } from '@/shared/ui/page-links.css';
 import { ActivityScreen } from '../activities/activity-screen';
 import { MoimListPreview } from './moim-list-preview';
+import { FlashDetailPreview } from './flash-detail-preview';
 import { StudyCertPreview } from './study-cert-preview';
 import { MoimPreviewPanel } from './moim-preview-panel';
 import { MoimPostEditorPreview } from './moim-post-editor-preview';
@@ -114,6 +115,7 @@ export function MoimPreviewContent({
       </VStack>
       <Fragment key={`${scenario.id}:${revision}`}>
         {renderPreview(scenario)}
+        {scenario.data.kind === 'flash' && <FlashDetailPreview data={scenario.data} />}
         <Box px="x5">
           <MoimPostEditorPreview />
         </Box>

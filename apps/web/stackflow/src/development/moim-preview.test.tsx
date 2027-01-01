@@ -75,6 +75,23 @@ it('전환·초기화는 하위 초안을 폐기하고 새 진입은 기본 예�
   expect(JSON.stringify(MOIM_PREVIEW_SCENARIOS)).toBe(initial);
 });
 
+it('번개 상세의 진입 결과는 초기화와 예시 전환 시 폐기한다', async () => {
+  const user = userEvent.setup();
+  render(<MoimPreviewContent />);
+  await user.click(screen.getByRole('radio', { name: '시간 미정 · 정원 초과 번개' }));
+  await user.click(screen.getByRole('button', { name: '참여하기' }));
+  expect(await screen.findByText('참여하기 선택')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: '현재 예시 초기화' }));
+  expect(screen.queryByText('참여하기 선택')).toBeNull();
+  await user.click(screen.getByRole('button', { name: '참여하기' }));
+  expect(await screen.findByText('참여하기 선택')).toBeVisible();
+  await user.click(screen.getByRole('radio', { name: '모집 중 번개 참여자' }));
+  expect(screen.queryByText('참여하기 선택')).toBeNull();
+  expect(screen.getByRole('button', { name: '참여 취소하기' })).toBeVisible();
+  await user.click(screen.getByText('입장'));
+  expect(await screen.findByText('오픈카톡방 입장 선택')).toBeVisible();
+});
+
 it('입력 검수 예시 전환과 초기화는 초안을 폐기하고 필수 조건을 적용한다', async () => {
   const user = userEvent.setup();
   render(<MoimPreviewContent />);
