@@ -94,71 +94,67 @@ export type TimePickerProps = UseTimePickerProps &
  *
  * 값은 오전·오후를 별도 필드로 나누지 않고 24시간 형식의 `TimePickerValue`로 주고받습니다.
  */
-export const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
-  (
-    {
-      value,
-      defaultValue,
-      onValueChange,
-      minuteStep,
-      locale,
-      disabled,
-      periodAriaLabel,
-      hourAriaLabel,
-      minuteAriaLabel,
-      className,
-      'aria-label': ariaLabel,
-      'aria-labelledby': ariaLabelledby,
-      ...props
-    },
-    ref,
-  ) => {
-    const api = useTimePicker({
-      value,
-      defaultValue,
-      onValueChange,
-      minuteStep,
-      locale,
-      disabled,
-    });
-    const defaultAriaLabels = getDefaultAriaLabels(locale);
-    const ariaLabels = {
-      period: periodAriaLabel ?? defaultAriaLabels.period,
-      hour: hourAriaLabel ?? defaultAriaLabels.hour,
-      minute: minuteAriaLabel ?? defaultAriaLabels.minute,
+export const TimePicker = ({
+  ref,
+  value,
+  defaultValue,
+  onValueChange,
+  minuteStep,
+  locale,
+  disabled,
+  periodAriaLabel,
+  hourAriaLabel,
+  minuteAriaLabel,
+  className,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledby,
+  ...props
+}: React.PropsWithoutRef<TimePickerProps> & React.RefAttributes<HTMLDivElement>) => {
+  const api = useTimePicker({
+    value,
+    defaultValue,
+    onValueChange,
+    minuteStep,
+    locale,
+    disabled,
+  });
+  const defaultAriaLabels = getDefaultAriaLabels(locale);
+  const ariaLabels = {
+    period: periodAriaLabel ?? defaultAriaLabels.period,
+    hour: hourAriaLabel ?? defaultAriaLabels.hour,
+    minute: minuteAriaLabel ?? defaultAriaLabels.minute,
+  };
+
+  const columns: readonly WheelPickerColumn[] = api.columnOrder.map((type) => {
+    const column = api.columns[type];
+
+    return {
+      id: type,
+      'aria-label': ariaLabels[type],
+      className: columnClassNames[type],
+      options: column.options,
+      value: column.value,
+      onValueChange: column.onValueChange,
+      loop: column.loop,
+      valueChangeBehavior: type === 'period' ? 'smooth' : 'auto',
+      renderLabel: (option) => <div className={classNames.item}>{option.label}</div>,
     };
+  });
 
-    const columns: readonly WheelPickerColumn[] = api.columnOrder.map((type) => {
-      const column = api.columns[type];
-
-      return {
-        id: type,
-        'aria-label': ariaLabels[type],
-        className: columnClassNames[type],
-        options: column.options,
-        value: column.value,
-        onValueChange: column.onValueChange,
-        loop: column.loop,
-        valueChangeBehavior: type === 'period' ? 'smooth' : 'auto',
-        renderLabel: (option) => <div className={classNames.item}>{option.label}</div>,
-      };
-    });
-
-    return (
-      <WheelPicker
-        ref={ref}
-        columns={columns}
-        itemSize={ITEM_SIZE}
-        visibleItemCount={VISIBLE_ITEM_COUNT}
-        disabled={disabled}
-        aria-label={ariaLabelledby ? ariaLabel : (ariaLabel ?? defaultAriaLabels.root)}
-        aria-labelledby={ariaLabelledby}
-        className={clsx(classNames.root, className)}
-        {...props}
-      />
-    );
-  },
-);
+  return (
+    <WheelPicker
+      ref={ref}
+      columns={columns}
+      itemSize={ITEM_SIZE}
+      visibleItemCount={VISIBLE_ITEM_COUNT}
+      disabled={disabled}
+      aria-label={ariaLabelledby ? ariaLabel : (ariaLabel ?? defaultAriaLabels.root)}
+      aria-labelledby={ariaLabelledby}
+      className={clsx(classNames.root, className)}
+      {...props}
+    />
+  );
+};
 TimePicker.displayName = 'TimePicker';
 
 /**

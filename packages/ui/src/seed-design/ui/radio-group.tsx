@@ -34,64 +34,60 @@ export type RadioGroupProps = Omit<SeedRadioGroupField.RootProps, 'asChild'> &
 /**
  * @see https://seed-design.io/react/components/radio-group
  */
-export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
-  (
-    {
-      label,
-      labelWeight,
-      indicator,
-      showRequiredIndicator,
+export const RadioGroup = ({
+  ref,
+  label,
+  labelWeight,
+  indicator,
+  showRequiredIndicator,
 
-      description,
-      errorMessage,
+  description,
+  errorMessage,
 
-      children,
+  children,
 
-      ...props
-    },
-    ref,
-  ) => {
-    const [variantProps, restProps] = radioGroup.splitVariantProps(props);
+  ...props
+}: React.PropsWithoutRef<RadioGroupProps> & React.RefAttributes<HTMLDivElement>) => {
+  const [variantProps, restProps] = radioGroup.splitVariantProps(props);
 
-    const renderErrorMessage = errorMessage && restProps.invalid;
-    const renderFooter = description ?? renderErrorMessage;
+  const renderErrorMessage = errorMessage && restProps.invalid;
+  const renderFooter = description ?? renderErrorMessage;
 
-    return (
-      <SeedRadioGroupField.Root ref={ref} {...restProps}>
-        {(label ?? indicator) && (
-          <SeedRadioGroupField.Header>
-            <SeedRadioGroupField.Label weight={labelWeight}>
-              {label}
-              {showRequiredIndicator && <SeedRadioGroupField.RequiredIndicator />}
-              {indicator && (
-                <SeedRadioGroupField.IndicatorText>{indicator}</SeedRadioGroupField.IndicatorText>
-              )}
-            </SeedRadioGroupField.Label>
-          </SeedRadioGroupField.Header>
-        )}
-        <SeedRadioGroup.Root {...variantProps}>{children}</SeedRadioGroup.Root>
-        {renderFooter && (
-          <SeedRadioGroupField.Footer>
-            {description &&
-              (renderErrorMessage ? (
-                <VisuallyHidden asChild>
-                  <SeedRadioGroupField.Description>{description}</SeedRadioGroupField.Description>
-                </VisuallyHidden>
-              ) : (
-                <SeedRadioGroupField.Description>{description}</SeedRadioGroupField.Description>
-              ))}
-            {renderErrorMessage && (
-              <SeedRadioGroupField.ErrorMessage>
-                <PrefixIcon svg={<IconExclamationmarkCircleFill />} />
-                {errorMessage}
-              </SeedRadioGroupField.ErrorMessage>
+  return (
+    <SeedRadioGroupField.Root ref={ref} {...restProps}>
+      {(label ?? indicator) && (
+        <SeedRadioGroupField.Header>
+          <SeedRadioGroupField.Label weight={labelWeight}>
+            {label}
+            {showRequiredIndicator && <SeedRadioGroupField.RequiredIndicator />}
+            {indicator && (
+              <SeedRadioGroupField.IndicatorText>{indicator}</SeedRadioGroupField.IndicatorText>
             )}
-          </SeedRadioGroupField.Footer>
-        )}
-      </SeedRadioGroupField.Root>
-    );
-  },
-);
+          </SeedRadioGroupField.Label>
+        </SeedRadioGroupField.Header>
+      )}
+      <SeedRadioGroup.Root {...variantProps}>{children}</SeedRadioGroup.Root>
+      {renderFooter && (
+        <SeedRadioGroupField.Footer>
+          {description &&
+            (renderErrorMessage ? (
+              <VisuallyHidden asChild>
+                <SeedRadioGroupField.Description>{description}</SeedRadioGroupField.Description>
+              </VisuallyHidden>
+            ) : (
+              <SeedRadioGroupField.Description>{description}</SeedRadioGroupField.Description>
+            ))}
+          {renderErrorMessage && (
+            <SeedRadioGroupField.ErrorMessage>
+              <PrefixIcon svg={<IconExclamationmarkCircleFill />} />
+              {errorMessage}
+            </SeedRadioGroupField.ErrorMessage>
+          )}
+        </SeedRadioGroupField.Footer>
+      )}
+    </SeedRadioGroupField.Root>
+  );
+};
 RadioGroup.displayName = 'RadioGroup';
 
 export type RadioGroupItemProps = Omit<SeedRadioGroup.ItemProps, 'children' | 'asChild'> & {
@@ -105,25 +101,29 @@ export type RadioGroupItemProps = Omit<SeedRadioGroup.ItemProps, 'children' | 'a
 /**
  * @see https://seed-design.io/react/components/radio-group
  */
-export const RadioGroupItem = React.forwardRef<HTMLInputElement, RadioGroupItemProps>(
-  ({ label, inputProps, rootRef, ...otherProps }, ref) => {
-    return (
-      <SeedRadioGroup.Item ref={rootRef} {...otherProps}>
-        <SeedRadioGroup.ItemControl>
-          <SeedRadioGroup.ItemIndicator
-            checked={
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="12" fill="currentColor" />
-              </svg>
-            }
-          />
-        </SeedRadioGroup.ItemControl>
-        {label && <SeedRadioGroup.ItemLabel>{label}</SeedRadioGroup.ItemLabel>}
-        <SeedRadioGroup.ItemHiddenInput ref={ref} {...inputProps} />
-      </SeedRadioGroup.Item>
-    );
-  },
-);
+export const RadioGroupItem = ({
+  ref,
+  label,
+  inputProps,
+  rootRef,
+  ...otherProps
+}: React.PropsWithoutRef<RadioGroupItemProps> & React.RefAttributes<HTMLInputElement>) => {
+  return (
+    <SeedRadioGroup.Item ref={rootRef} {...otherProps}>
+      <SeedRadioGroup.ItemControl>
+        <SeedRadioGroup.ItemIndicator
+          checked={
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="12" fill="currentColor" />
+            </svg>
+          }
+        />
+      </SeedRadioGroup.ItemControl>
+      {label && <SeedRadioGroup.ItemLabel>{label}</SeedRadioGroup.ItemLabel>}
+      <SeedRadioGroup.ItemHiddenInput ref={ref} {...inputProps} />
+    </SeedRadioGroup.Item>
+  );
+};
 RadioGroupItem.displayName = 'RadioGroupItem';
 
 export type RadiomarkProps = Omit<SeedRadioGroup.ItemControlProps, 'children' | 'asChild'>;
@@ -131,7 +131,10 @@ export type RadiomarkProps = Omit<SeedRadioGroup.ItemControlProps, 'children' | 
 /**
  * @see https://seed-design.io/react/components/radio-group
  */
-export const Radiomark = React.forwardRef<HTMLDivElement, RadiomarkProps>((props, ref) => {
+export const Radiomark = ({
+  ref,
+  ...props
+}: React.PropsWithoutRef<RadiomarkProps> & React.RefAttributes<HTMLDivElement>) => {
   return (
     <SeedRadioGroup.ItemControl ref={ref} {...props}>
       <SeedRadioGroup.ItemIndicator
@@ -143,7 +146,7 @@ export const Radiomark = React.forwardRef<HTMLDivElement, RadiomarkProps>((props
       />
     </SeedRadioGroup.ItemControl>
   );
-});
+};
 Radiomark.displayName = 'Radiomark';
 
 export const RadioMark = Radiomark;
