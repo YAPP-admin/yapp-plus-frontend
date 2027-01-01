@@ -155,7 +155,7 @@ it('번개 상세는 선택 필드가 빠진 응답에서 서버가 제공한 �
   );
   window.history.replaceState({}, '', '/impromptus/7');
   renderStack({ native: true });
-  const article = within(await screen.findByRole('article', { name: '번개 상세' }));
+  const article = within(await waitForTopHeading(flash.title));
   expect(article.getByRole('heading', { name: flash.title })).toBeVisible();
   expect(article.queryByText(/마감|모집 중|undefined/)).not.toBeInTheDocument();
   expect(article.queryByRole('heading', { name: '참여 멤버' })).not.toBeInTheDocument();
