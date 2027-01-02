@@ -53,6 +53,33 @@ const initialSummary = (afterpartyId: unknown, settlementId: unknown) => {
 const key = (afterpartyId: unknown, settlementId: unknown) =>
   `${String(afterpartyId)}:${String(settlementId)}`;
 
+/** 정산 상세 초기값은 호출마다 독립된 객체로 생성합니다. */
+export function createInitialSettlementDetail(afterpartyId: number, settlementId: number) {
+  const summary = initialSummary(afterpartyId, settlementId);
+
+  if (!summary) {
+    return undefined;
+  }
+
+  return {
+    ...summary,
+    afterpartyId,
+    creatorUserId: 1,
+    creatorName: '김야뿌',
+    isMe: true,
+    myAmount: 0,
+    paymentStatus: null,
+    statusChangedAt: null,
+    bank: 'TOSS',
+    accountNumber: '001-234-5678',
+    accountHolder: '김야뿌',
+    totalAmount: (summary.debtorCount + 1) * summary.perPersonAmount,
+    recipientUserIds: Array.from({ length: summary.debtorCount }, (_, index) => index + 2),
+    photos: [{ imageId: 101, readUrl: null, expiresAt: null, retentionExpiresAt: null }],
+    revision: 1,
+  } satisfies SettlementDetailResponse;
+}
+
 /** 개발 목록의 4번 회식/5번 정산과 3번 회식/6번 정산을 같은 ID로 제공합니다. */
 export function createMemberSettlementStatusHandlers(baseUrl: string) {
   const factory = createMswHandlers({ baseUrl });
@@ -62,29 +89,13 @@ export function createMemberSettlementStatusHandlers(baseUrl: string) {
     [4, 5],
     [3, 6],
     [4, 7],
-  ]) {
-    const summary = initialSummary(afterpartyId, settlementId);
+  ] as const) {
+    const detail = createInitialSettlementDetail(afterpartyId, settlementId);
 
-    if (!summary) {
+    if (!detail) {
       continue;
     }
-    details.set(key(afterpartyId, settlementId), {
-      ...summary,
-      afterpartyId,
-      creatorUserId: 1,
-      creatorName: '김야뿌',
-      isMe: true,
-      myAmount: 0,
-      paymentStatus: null,
-      statusChangedAt: null,
-      bank: 'TOSS',
-      accountNumber: '001-234-5678',
-      accountHolder: '김야뿌',
-      totalAmount: (summary.debtorCount + 1) * summary.perPersonAmount,
-      recipientUserIds: Array.from({ length: summary.debtorCount }, (_, index) => index + 2),
-      photos: [{ imageId: 101, readUrl: null, expiresAt: null, retentionExpiresAt: null }],
-      revision: 1,
-    });
+    details.set(key(afterpartyId, settlementId), detail);
   }
   const findSummary = (afterpartyId: unknown, settlementId: unknown) => {
     const detail = details.get(key(afterpartyId, settlementId));

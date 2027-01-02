@@ -85,12 +85,16 @@ afterEach(() => {
   onComplete.mockReset();
   onlineManager.setOnline(true);
 });
-function setup() {
+function setup(initialData = false) {
   const onOpenChange = vi.fn<(open: boolean) => void>();
   const client = createAppQueryClient();
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
   client.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
+
+  if (initialData) {
+    client.setQueryData(find6QueryKey(), week);
+  }
   const tree = ({ open = true, active = true, home = false } = {}) => (
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
@@ -240,7 +244,7 @@ it('위치 메서드를 지원하지 않으면 위치·출석 요청을 보내�
   vi.spyOn(getAppBridge(), 'isNativeMethodAvailable').mockReturnValue(false);
   const request = vi.fn<() => Response>(() => HttpResponse.json(success));
   server.use(http.post(verifyUrl, request));
-  setup();
+  setup(true);
   const user = await enter();
 
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
@@ -259,7 +263,7 @@ it('범위 밖 표본은 차단하고 수동 재시도에서 새 표본으로 �
     .mockResolvedValueOnce(locationSuccess);
   const request = vi.fn<() => Response>(() => HttpResponse.json(success));
   server.use(http.post(verifyUrl, request));
-  const { events } = setup();
+  const { events } = setup(true);
   const user = await enter();
   const submit = screen.getByRole('button', { name: '위치 확인 후 출석하기' });
 
@@ -362,7 +366,7 @@ it('재요청 불가 권한은 키보드로 설정을 열고 복귀 후 사용�
     .mockResolvedValueOnce(locationSuccess);
   const request = vi.fn<() => Response>(() => HttpResponse.json(success));
   server.use(http.post(verifyUrl, request));
-  setup();
+  setup(true);
   const user = await enter();
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
   const settings = await screen.findByRole('button', { name: '앱 설정 열기' });
@@ -386,7 +390,7 @@ it('앱 설정 실행 실패를 안내하고 설정 열기 재시도를 유지�
     canAskAgain: false,
   });
   nativeLocation.openSettings.mockRejectedValue(new Error('앱 설정 실행 실패'));
-  setup();
+  setup(true);
   const user = await enter();
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
 
@@ -415,7 +419,7 @@ it('위치 확인과 서버 출석 처리 진행 상태를 구분해 알린다',
       return HttpResponse.json(success);
     }),
   );
-  const { events } = setup();
+  const { events } = setup(true);
   const user = await enter();
 
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
@@ -445,7 +449,7 @@ it('위치 확인과 서버 출석 처리 진행 상태를 구분해 알린다',
 it('네 자리 입력 검증은 제출 후 시작하고 수정 즉시 해제한다', async () => {
   const request = vi.fn<() => Response>(() => HttpResponse.json(success));
   server.use(http.post(verifyUrl, request));
-  const { events } = setup();
+  const { events } = setup(true);
   const user = await enter('123');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
@@ -505,7 +509,7 @@ it('입력·위치 오류는 제외하고 코드 오류 후 수정한 재제출�
       HttpResponse.json({ code: 'INVALID_ATTENDANCE_CODE' }, { status: 400 }),
     ),
   );
-  const { events } = setup();
+  const { events } = setup(true);
   const user = await enter('012');
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('출석 코드 네 자리를 입력해 주세요.');
@@ -537,7 +541,7 @@ it('새 시트는 노출과 시도 횟수를 초기화하고 응답이 유실된
       HttpResponse.json({ code: 'INVALID_ATTENDANCE_CODE' }, { status: 400 }),
     ),
   );
-  const { events, setSheet } = setup();
+  const { events, setSheet } = setup(true);
   const user = await enter();
   const submit = () => user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
   await submit();
@@ -595,7 +599,7 @@ it.each(['회원 변경', '로그아웃'])(
 
 it('분석 전송이 실패해도 출석을 완료한다', async () => {
   server.use(http.post(verifyUrl, () => HttpResponse.json(success)));
-  const { client } = setup();
+  const { client } = setup(true);
   const user = await enter();
   const capture = vi.fn<(event: AnalyticsEvent) => void>(() => {
     throw new Error('분석 전송 실패');
@@ -695,7 +699,7 @@ it('오프라인 제출은 연결 복구 후에도 자동으로 전송하지 않
       return HttpResponse.json(success);
     }),
   );
-  const { events } = setup();
+  const { events } = setup(true);
   const user = await enter();
   act(() => onlineManager.setOnline(false));
   await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));

@@ -8,8 +8,13 @@ import type * as PhotoBridge from '@yapp-plus/app-bridge/web';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { list5QueryKey } from '@yapp-plus/api/generated';
+import { find3QueryKey, list5QueryKey, participants2QueryKey } from '@yapp-plus/api/generated';
 import { apiBaseUrl, server } from '@/mocks/server';
+import {
+  createSettlementCandidatesFixture,
+  createSettlementGenerationsFixture,
+} from '@/mocks/member-dining-handlers';
+import { profileFixture } from '@/mocks/member-profile-handlers';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { SettlementCreatePage } from './settlement-create-page';
 
@@ -46,6 +51,18 @@ function mount(client = new QueryClient({ defaultOptions: { queries: { retry: fa
       <FormFlow />
     </QueryClientProvider>,
   );
+}
+
+function mountWithLoadedData() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(find3QueryKey(), profileFixture);
+  client.setQueryData(list5QueryKey(), createSettlementGenerationsFixture());
+  client.setQueryData(
+    participants2QueryKey({ path: { afterpartyId: 3 } }),
+    createSettlementCandidatesFixture(3),
+  );
+
+  return mount(client);
 }
 
 it('첫 조회 실패를 복구한 뒤에만 작성을 시작하고 화면을 다시 열면 새로 기록한다', async () => {
@@ -121,7 +138,7 @@ it('네이티브 사진 준비 중에는 제출을 막고 취소 뒤 다시 허�
       resolve = done;
     }),
   );
-  mount();
+  mountWithLoadedData();
   const user = userEvent.setup();
   await user.click(await screen.findByRole('checkbox', { name: '서야뿌' }));
   await user.click(screen.getByRole('button', { name: '다음' }));
@@ -138,7 +155,7 @@ it('네이티브 사진 준비 중에는 제출을 막고 취소 뒤 다시 허�
 });
 
 it('본인 외 대상을 선택한 뒤 나누며 소수 표시는 청구액을 바꾸지 않는다', async () => {
-  mount();
+  mountWithLoadedData();
   const user = userEvent.setup();
   const first = await screen.findByRole('checkbox', { name: '서야뿌' });
   expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
@@ -155,7 +172,7 @@ it('본인 외 대상을 선택한 뒤 나누며 소수 표시는 청구액을 �
 });
 
 it('단순 명단 왕복은 수동 금액을 보존하고 대상 변경·총액 변경은 다시 계산한다', async () => {
-  mount();
+  mountWithLoadedData();
   const user = userEvent.setup();
   await user.click(await screen.findByRole('checkbox', { name: '서야뿌' }));
   await user.click(screen.getByRole('button', { name: '다음' }));
@@ -176,7 +193,7 @@ it('단순 명단 왕복은 수동 금액을 보존하고 대상 변경·총액 
 });
 
 it('금액 오류는 blur 뒤 표시하고 잘못된 입력으로 NaN·소수 청구액을 만들지 않는다', async () => {
-  mount();
+  mountWithLoadedData();
   const user = userEvent.setup();
   await user.click(await screen.findByRole('checkbox', { name: '서야뿌' }));
   await user.click(screen.getByRole('button', { name: '다음' }));
@@ -199,7 +216,7 @@ it('금액 오류는 blur 뒤 표시하고 잘못된 입력으로 NaN·소수 �
 });
 
 it('은행과 계좌는 시트를 닫거나 명단을 왕복해도 유지하고 잘못된 계좌 문자는 blur 뒤 안내한다', async () => {
-  mount();
+  mountWithLoadedData();
   const user = userEvent.setup();
   await user.click(await screen.findByRole('checkbox', { name: '서야뿌' }));
   await user.click(screen.getByRole('button', { name: '다음' }));

@@ -4,6 +4,35 @@ import { zAfterpartyVoteRequest, type AppAfterpartyDetailResponse } from '@yapp-
 import { createMswHandlers } from '@yapp-plus/api/generated/msw';
 import { HttpResponse } from 'msw';
 
+/** 개발 화면과 테스트가 같은 기수 목록을 사용합니다. */
+export const createSettlementGenerationsFixture = () => ({
+  generations: [
+    { generationId: 12, generationNumber: 29, generationName: '29기' },
+    { generationId: 501, generationNumber: 27, generationName: '27기' },
+  ],
+});
+
+/** 뒤풀이별 정산 후보를 새 응답으로 만듭니다. */
+export const createSettlementCandidatesFixture = (afterpartyId: number) => ({
+  afterpartyId,
+  settlementId: null,
+  nextCursor: null,
+  items: ['서야뿌', '정야뿌', '김야뿌', '박야뿌', '최야뿌', '강야뿌'].map((name, index) => ({
+    ...fakeSettlementCandidateResponse(),
+    recipientId: index === 0 ? null : index + 900,
+    userId: index + 2,
+    membershipId: index + 2,
+    generationIds: index === 0 ? [501, 12] : [12],
+    name,
+    teamId: index + 1,
+    teamName: `${index + 1}팀`,
+    position: 'WEB' as const,
+    paymentStatus: null,
+    statusChangedAt: null,
+    isMe: false,
+  })),
+});
+
 /** 생성 시각을 기준으로 상태를 제공하고 응답은 핸들러 인스턴스가 유지되는 동안만 보존합니다. */
 export function createMemberDiningHandlers(baseUrl: string) {
   const now = Date.now();
@@ -57,36 +86,11 @@ export function createMemberDiningHandlers(baseUrl: string) {
   const factory = createMswHandlers({ baseUrl });
 
   return [
-    factory.pick.list5(() =>
-      HttpResponse.json({
-        generations: [
-          { generationId: 12, generationNumber: 29, generationName: '29기' },
-          { generationId: 501, generationNumber: 27, generationName: '27기' },
-        ],
-      }),
-    ),
+    factory.pick.list5(() => HttpResponse.json(createSettlementGenerationsFixture())),
 
     // 현재 기수 전체를 단일 응답으로 받는 변경 예정 계약을 개발 환경에서 제공합니다.
     factory.pick.participants2(({ params }) =>
-      HttpResponse.json({
-        afterpartyId: Number(params.afterpartyId),
-        settlementId: null,
-        nextCursor: null,
-        items: ['서야뿌', '정야뿌', '김야뿌', '박야뿌', '최야뿌', '강야뿌'].map((name, index) => ({
-          ...fakeSettlementCandidateResponse(),
-          recipientId: index === 0 ? null : index + 900,
-          userId: index + 2,
-          membershipId: index + 2,
-          generationIds: index === 0 ? [501, 12] : [12],
-          name,
-          teamId: index + 1,
-          teamName: `${index + 1}팀`,
-          position: 'WEB',
-          paymentStatus: null,
-          statusChangedAt: null,
-          isMe: false,
-        })),
-      }),
+      HttpResponse.json(createSettlementCandidatesFixture(Number(params.afterpartyId))),
     ),
     factory.pick.list7(({ request }) => {
       const filter = new URL(request.url).searchParams.get('filter');

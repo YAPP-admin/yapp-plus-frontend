@@ -1,7 +1,7 @@
 /** 사전 출결 보고 시트의 단계·입력·제출 UI를 검증합니다. */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { currentWeekQueryKey } from '@yapp-plus/api/generated';
+import { currentWeekQueryKey, find6QueryKey } from '@yapp-plus/api/generated';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
 import { createAppQueryClient } from '@/app/providers';
@@ -64,9 +64,25 @@ function SheetFlow({
 function setup({
   onOpenChange,
   initialStep,
-}: { onOpenChange?: (open: boolean) => void; initialStep?: AttendanceReportStep } = {}) {
+  initialData = false,
+}: {
+  onOpenChange?: (open: boolean) => void;
+  initialStep?: AttendanceReportStep;
+  initialData?: boolean;
+} = {}) {
   const client = createAppQueryClient();
   client.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
+
+  if (initialData) {
+    client.setQueryData(find6QueryKey(), week);
+    client.setQueryData(currentWeekQueryKey(), {
+      reportId: null,
+      type: null,
+      types: [],
+      reason: null,
+      submittedAt: null,
+    });
+  }
   const capture = vi.fn<(event: AnalyticsEvent) => void>();
   configureAnalyticsCapture(client, capture);
   const view = render(
@@ -141,7 +157,7 @@ it('유형과 공백 사유는 제출 뒤 오류를 표시하고 요청하지 �
     HttpResponse.json({ sessionId: 1, submittedAt: '2026-11-07T04:00:00Z', reportId: 1 }),
   );
   server.use(http.post(reportUrl, request));
-  setup();
+  setup({ initialData: true });
   const user = userEvent.setup();
 
   (await screen.findByRole('dialog')).style.transform = 'none';
@@ -162,7 +178,7 @@ it('유형과 공백 사유는 제출 뒤 오류를 표시하고 요청하지 �
 });
 
 it('항목의 라벨과 빈 영역을 클릭하고 키보드로 복수 선택·해제한다', async () => {
-  setup();
+  setup({ initialData: true });
   const user = userEvent.setup();
   (await screen.findByRole('dialog')).style.transform = 'none';
   const late = await screen.findByRole('checkbox', { name: '지각' });
@@ -296,7 +312,7 @@ it('보고 내용을 확인하고 닫으면 폼 이탈로 기록하지 않는다
 
 it('신규 작성에서 유형 선택 전에 직접 닫으면 유형 단계 이탈만 추가한다', async () => {
   const user = userEvent.setup();
-  const { capture } = setup({ initialStep: 'entry' });
+  const { capture } = setup({ initialStep: 'entry', initialData: true });
   await screen.findByRole('checkbox', { name: '지각' });
   screen.getByRole('dialog').style.transform = 'none';
   await user.keyboard('{Escape}');
@@ -308,7 +324,7 @@ it('신규 작성에서 유형 선택 전에 직접 닫으면 유형 단계 이�
 });
 
 it('신규 작성에서 단계 왕복은 중복 기록하지 않고 닫은 단계와 세션을 기록한다', async () => {
-  const { capture } = setup({ initialStep: 'entry' });
+  const { capture } = setup({ initialStep: 'entry', initialData: true });
   const user = await openReasonStep();
   await user.click(screen.getByRole('button', { name: '이전' }));
   await user.click(screen.getByRole('button', { name: '다음' }));
@@ -535,7 +551,7 @@ it('폼 노출 후 조회 오류를 복구해도 같은 시트의 폼과 유형 
 });
 
 it('사유 단계에서 이전으로 돌아와도 유형과 사유를 보존한다', async () => {
-  setup();
+  setup({ initialData: true });
   const user = await openReasonStep('결석');
   const reason = screen.getByRole('textbox', { name: '사유' });
   await user.type(reason, '개인 일정');
@@ -547,7 +563,7 @@ it('사유 단계에서 이전으로 돌아와도 유형과 사유를 보존한�
 });
 
 it('지각·조퇴를 함께 선택하고 결석으로 전환하면 제목·예시와 선택을 갱신한다', async () => {
-  setup();
+  setup({ initialData: true });
   const user = await openReasonStep('지각');
   expect(screen.getByRole('dialog')).toHaveAccessibleName('지각 사유를 입력해 주세요');
   await user.click(screen.getByRole('button', { name: '이전' }));
@@ -564,7 +580,7 @@ it('지각·조퇴를 함께 선택하고 결석으로 전환하면 제목·예�
 });
 
 it('초과 붙여넣기와 blur에서는 오류를 숨기고 제출 후 입력마다 재검증한다', async () => {
-  setup();
+  setup({ initialData: true });
   const user = await openReasonStep();
   const reason = screen.getByRole('textbox', { name: '사유' });
   await user.click(reason);
@@ -589,7 +605,7 @@ it('서버 오류는 입력을 유지하고 수동 수정을 허용한다', asyn
       HttpResponse.json({ code: 'INVALID_ATTENDANCE_REPORT' }, { status: 400 }),
     ),
   );
-  setup();
+  setup({ initialData: true });
   const user = await openReasonStep();
   const reason = screen.getByRole('textbox', { name: '사유' });
   await user.type(reason, '교통 지연');
@@ -603,7 +619,7 @@ it('서버 오류는 입력을 유지하고 수동 수정을 허용한다', asyn
 
 it('제출 실패 후 폼을 직접 닫으면 사유 단계 이탈을 기록한다', async () => {
   server.use(http.post(reportUrl, () => HttpResponse.json({}, { status: 400 })));
-  const { eventNames, capture } = setup();
+  const { eventNames, capture } = setup({ initialData: true });
   const user = await openReasonStep();
   await user.type(screen.getByRole('textbox', { name: '사유' }), '교통 지연');
   await user.click(screen.getByRole('button', { name: '제출하기' }));
@@ -638,7 +654,7 @@ it('제출 중에는 시트를 닫지 않고 중복 제출을 막는다', async 
         }),
     ),
   );
-  const { eventNames } = setup({ onOpenChange });
+  const { eventNames } = setup({ onOpenChange, initialData: true });
   const user = await openReasonStep();
   await user.type(screen.getByRole('textbox', { name: '사유' }), '교통 지연');
   await user.click(screen.getByRole('button', { name: '제출하기' }));

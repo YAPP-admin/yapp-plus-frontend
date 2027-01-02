@@ -8,6 +8,7 @@ import { expect, it, vi } from 'vitest';
 import { detail1QueryKey, list5QueryKey } from '@yapp-plus/api/generated';
 import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { createInitialSettlementDetail } from '@/mocks/member-settlement-status-handlers';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { SettlementEditPage } from './settlement-edit-page';
 
@@ -349,7 +350,12 @@ it('기존 사진은 재업로드하지 않고 새 사진의 ID만 추가한다'
 it('기존 증빙과 새 사진을 합쳐 다섯 장까지만 허용한다', async () => {
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:new-proof');
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-  const { user } = mount();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(
+    detail1QueryKey({ path: { afterpartyId: 4, settlementId: 7 } }),
+    createInitialSettlementDetail(4, 7),
+  );
+  const { user } = mount('7', vi.fn<() => void>(), client);
   await user.upload(
     await screen.findByLabelText('증빙 사진 선택'),
     Array.from({ length: 4 }, (_, i) => new File(['photo'], `${i}.png`, { type: 'image/png' })),

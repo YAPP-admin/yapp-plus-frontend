@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SnackbarProvider } from '@yapp-plus/ui';
+import { detail6QueryKey } from '@yapp-plus/api/generated';
 import { afterEach, expect, it, vi } from 'vitest';
 import { expectControlEnabled } from '@/shared/testing/expect-control-enabled';
 import { http, HttpResponse } from 'msw';
@@ -19,6 +20,7 @@ const submitted = vi.fn<(message: string) => void>();
 function mount(
   response: 'ATTENDING' | 'NOT_ATTENDING' | 'UNANSWERED' = 'ATTENDING',
   closed = false,
+  { initialData = false }: { initialData?: boolean } = {},
 ) {
   vi.stubEnv('VITE_API_MOCKING', 'true');
   const deadline = new Date(Date.now() + (closed ? -1 : 1) * 60_000).toISOString();
@@ -38,6 +40,13 @@ function mount(
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const events: AnalyticsEvent[] = [];
   client.setQueryData(nativeSessionQueryKey, { status: 'SIGNED_IN', session: { userId: 1 } });
+
+  if (initialData) {
+    client.setQueryData(
+      detail6QueryKey({ baseUrl: apiBaseUrl, path: { afterpartyId: 42 } }),
+      dining,
+    );
+  }
   configureAnalyticsCapture(client, (event) => events.push(event));
   render(
     <QueryClientProvider client={client}>
@@ -156,7 +165,7 @@ it('선택 후 마감 시각이 지나면 서버 요청 전에 입력을 잠근�
   const user = userEvent.setup();
   const save = vi.fn<() => Response>(() => HttpResponse.json({ respondedAt: null }));
   server.use(http.put(`${apiBaseUrl}/api/afterparties/42/response`, save));
-  const { dining, events } = mount();
+  const { dining, events } = mount('ATTENDING', false, { initialData: true });
   await user.click(await screen.findByRole('radio', { name: '불참' }));
   vi.spyOn(Date, 'now').mockReturnValue(Date.parse(dining.deadline) + 1);
   await user.click(screen.getByRole('button', { name: '수정' }));
@@ -168,7 +177,7 @@ it('선택 후 마감 시각이 지나면 서버 요청 전에 입력을 잠근�
 
 it('수정 시트는 예약 안내와 뒤풀이 용어, 실제 한국 시작 시간을 표시한다', async () => {
   vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-10T09:30:00Z'));
-  mount();
+  mount('ATTENDING', false, { initialData: true });
   expect(await screen.findByRole('dialog', { name: '참석 여부 수정' })).toBeInTheDocument();
   expect(await screen.findByRole('form', { name: '뒤풀이 참여 여부' })).toBeInTheDocument();
   expect(screen.getByText('사전 조사 인원을 기준으로 식당을 예약해요')).toBeVisible();
@@ -187,7 +196,7 @@ it('저장 중에는 선택과 중복 제출을 막고 성공은 한 번만 알�
     return HttpResponse.json({ response: 'NOT_ATTENDING', respondedAt: new Date().toISOString() });
   });
   server.use(http.put(`${apiBaseUrl}/api/afterparties/42/response`, save));
-  mount();
+  mount('ATTENDING', false, { initialData: true });
   const user = userEvent.setup();
   await user.click(await screen.findByRole('radio', { name: '불참' }));
   const button = screen.getByRole('button', { name: '수정' });
