@@ -24,11 +24,13 @@ export function notificationNavigationPlugin(): StackflowReactPlugin {
 
 function NotificationNavigation() {
   const { isNative, phase, session } = useNativeAuthSession();
+
   if (!isNative || phase !== 'SIGNED_IN' || !session) {
     return null;
   }
 
   const bridge = getAppBridge();
+
   if (!bridge.isNativeMethodAvailable('acknowledgeNotificationOpen')) {
     return null;
   }
@@ -92,8 +94,8 @@ function NotificationConsumer({ bridge }: { bridge: LinkedAppBridge }) {
     stack.globalTransitionState === 'idle' &&
     top.name !== 'Login';
 
-  const navigatedEventId = useRef<string | undefined>(undefined);
-  const acknowledgedEventId = useRef<string | undefined>(undefined);
+  const navigatedEventIdRef = useRef<string | undefined>(undefined);
+  const acknowledgedEventIdRef = useRef<string | undefined>(undefined);
 
   usePushAlertsRefresh(snapshot.notificationRevision, top?.name === 'Alerts' && top.isActive);
 
@@ -104,21 +106,24 @@ function NotificationConsumer({ bridge }: { bridge: LinkedAppBridge }) {
     const open = notificationOpenSchema.safeParse(snapshot.notificationOpen).data;
     const arrived = !!open && isNotificationDestination(top, open.destination);
     syncNotificationAnalytics(queryClient, open, top.id, arrived);
+
     if (!open) {
       return;
     }
 
     const { eventId, destination } = open;
+
     if (arrived) {
-      navigatedEventId.current = eventId;
-      acknowledgeOpenOnce(bridge, eventId, acknowledgedEventId);
+      navigatedEventIdRef.current = eventId;
+      acknowledgeOpenOnce(bridge, eventId, acknowledgedEventIdRef);
+
       return;
     }
 
-    if (navigatedEventId.current === eventId) {
+    if (navigatedEventIdRef.current === eventId) {
       return;
     }
-    navigatedEventId.current = eventId;
+    navigatedEventIdRef.current = eventId;
 
     pushNotificationDestination(flow, destination);
   }, [snapshot.notificationOpen, isNavigationReady, top, flow, bridge, queryClient]);

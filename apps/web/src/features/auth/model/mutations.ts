@@ -81,6 +81,7 @@ const notifyOperation = (
   error: Error | null,
 ) => {
   const ticket = operation ?? (error instanceof AuthBusyError ? error : undefined);
+
   if (!ticket || !isCurrentAuthOperation(client, ticket, operation?.result)) {
     return;
   }
@@ -130,6 +131,7 @@ const authMutationOptions = <Input>(
       captureAuthEvent(client, accountDeletedEvent);
     }
     operation.result = applyAuthResult(client, operation, kind, result);
+
     for (const event of getCompletedAuthEvents(kind, operation.result, input)) {
       captureAuthEvent(client, event);
     }
@@ -137,21 +139,25 @@ const authMutationOptions = <Input>(
 
   return mutationOptions<AuthResult | undefined, Error, AuthInput<Input>, AuthOperation>({
     mutationKey: ['native-auth', kind],
+
     // 인증 작업의 결과는 ErrorBoundary가 아닌 AuthResult와 화면 callback이 소유합니다.
     meta: { authOperation: true },
     throwOnError: false,
     retry: false,
     onMutate: (variables) => {
       variables.operation = beginAuthOperation(client, kind);
+
       return variables.operation;
     },
     mutationFn: ({ input, operation }) => {
       if (!operation || !isCurrentAuthOperation(client, operation)) {
         return Promise.resolve({ status: 'CANCELLED' });
       }
+
       if (kind === 'authenticate' && isLoginMethod(input)) {
         captureAuthEvent(client, createLoginStartedEvent(input));
       }
+
       return request(input);
     },
     onSuccess: (result, variables, operation) => complete(result, operation, variables.input),
@@ -207,6 +213,7 @@ const useAuthMutation = <Input>(
       operation: AuthOperation | undefined,
     ) => {
       const { onFailure } = callbacks;
+
       if (kind !== 'authenticate' || !isLoginMethod(input) || !onFailure) {
         return notifyOperation(client, callbacks, operation, error);
       }
@@ -214,6 +221,7 @@ const useAuthMutation = <Input>(
       // 세대 검사를 통과해 현재 화면에 안내할 실패만 해당 요청의 로그인 수단으로 기록합니다.
       const notifyFailure = (result: AuthResult | undefined) => {
         const event = createLoginFailedEvent(input, result, isVerifiedLoginError(result));
+
         if (event) {
           captureAuthEvent(client, event);
         }

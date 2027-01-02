@@ -29,6 +29,7 @@ export function LoginErrorPage() {
   const handleSupportContact = useSupportContact('login_error');
   const { isNative, phase } = useNativeAuthSession();
   const [failed, setFailed] = useState(false);
+
   return (
     <div className={container}>
       <header className={header}>
@@ -79,6 +80,7 @@ function ReviewBackButton({ onFailureChange }: { onFailureChange: (failed: boole
     onSignedOut: () => flow.replace('Login', {}),
     onFailure: () => onFailureChange(true),
   });
+
   return (
     <ActionButton
       type="button"

@@ -1,7 +1,5 @@
 /** 개발 검수와 Storybook에서만 사용할 가상 게시물과 반응 결과를 조합합니다. */
 import { useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
-import { vars } from '@seed-design/css/vars';
 import { Box, VStack } from '@seed-design/react';
 import {
   RadioGroup,
@@ -21,15 +19,9 @@ import {
   type MoimPostCommentInputProps,
 } from '@/features/moim-post';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
+import { useCommentInputContainer } from './use-comment-input-container';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
 import { PREVIEW_FLASH, PREVIEW_STUDY } from './moim-preview-scenarios';
-
-const commentSnackbarOffset = vars.$dimension.x16;
-export const commentSnackbarRegionStyle = {
-  ...SNACKBAR_REGION_STYLE,
-  bottom: `calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + ${commentSnackbarOffset})`,
-  '--snackbar-region-offset': commentSnackbarOffset,
-} as CSSProperties;
 
 const author = { name: '최야뿌', profileImageSrc: getPositionProfileImage('MOBILE') };
 const viewer = { name: '김야뿌', profileImageSrc: getPositionProfileImage('DESIGN') };
@@ -119,6 +111,7 @@ function initialComments(
     ['강야뿌', 'WEB', '1일 전', flash ? '사진 고마워요.' : '노션 정리 공유 부탁드려요'],
     [viewer.name, 'DESIGN', '2일 전', '다음엔 제가 이길게요!'],
   ] as const;
+
   return rows.slice(0, post.commentCount).map(([name, position, createdAtLabel, body], index) => ({
     id: `${post.id}-${index}`,
     postId: post.id,
@@ -138,6 +131,7 @@ function isExample(id: string): id is Example {
 /** 역할과 무관한 검수 가정을 선택하며 전환 시 초안·반응·완료 안내를 함께 폐기합니다. */
 export function MoimPostReactionsPreview() {
   const [example, setExample] = useState<Example>('certification');
+
   return (
     <VStack as="section" gap="x4" aria-label="게시물 반응 검수">
       <VStack px="x5" gap="x2">
@@ -164,12 +158,15 @@ export function MoimPostReactionsPreview() {
   );
 }
 
-/** 예시를 바꾸면 이전 게시물의 스낵바도 함께 제거합니다. */
 type DetailProps = { example: Example; connected?: Connection };
+
+/** 예시를 바꾸면 이전 게시물의 스낵바도 함께 제거합니다. */
 export function ReactionExample({ example, connected }: DetailProps) {
+  const [bottom, setBottom] = useState<number>();
+
   return (
-    <SnackbarProvider key={example} regionStyle={commentSnackbarRegionStyle}>
-      <PostDetail example={example} connected={connected} />
+    <SnackbarProvider key={example} regionStyle={{ ...SNACKBAR_REGION_STYLE, bottom }}>
+      <PostDetail example={example} connected={connected} onHeightChange={setBottom} />
     </SnackbarProvider>
   );
 }
@@ -183,8 +180,15 @@ type Connection = {
   update: (next: Feedback) => void;
   render: (reactions: React.ReactNode) => React.ReactNode;
 };
+
 /** 실제 검수 탐색에서는 게시물별 반응을 상위에 보존하고 입력 초안만 상세에서 관리합니다. */
-function PostDetail({ example, connected }: DetailProps) {
+function PostDetail({
+  example,
+  connected,
+  onHeightChange,
+}: DetailProps & {
+  onHeightChange: (height: number) => void;
+}) {
   const { post, canLike, canComment } = connected ?? examples[example];
   const [local, setLocal] = useState<Feedback>(() => ({
     liked: examples[example].liked,
@@ -201,8 +205,8 @@ function PostDetail({ example, connected }: DetailProps) {
   const [editingId, setEditingId] = useState<string>();
   const snackbar = useSnackbarAdapter();
 
-  const noticeSequence = useRef(0);
-  const inputContainer = useRef<HTMLDivElement>(null);
+  const noticeSequenceRef = useRef(0);
+  const inputContainer = useCommentInputContainer(onHeightChange);
 
   const createComment: MoimPostCommentInputProps['onCreateComment'] = ({ postId, body }) => {
     const id = crypto.randomUUID();
@@ -224,14 +228,14 @@ function PostDetail({ example, connected }: DetailProps) {
     (comment) => comment.id === editingId && comment.isMine && comment.canEdit,
   );
   const notify = (message: string, id?: string) => {
-    noticeSequence.current += 1;
-    const sequence = noticeSequence.current;
+    noticeSequenceRef.current += 1;
+    const sequence = noticeSequenceRef.current;
     snackbar.dismiss();
     setHighlighted(id);
     snackbar.create({
       render: () => <Snackbar message={message} actionLabel="확인" onAction={snackbar.dismiss} />,
       onClose: () => {
-        if (noticeSequence.current === sequence) {
+        if (noticeSequenceRef.current === sequence) {
           setHighlighted(undefined);
         }
       },
@@ -239,12 +243,14 @@ function PostDetail({ example, connected }: DetailProps) {
   };
   const startEdit = (id: string) => {
     const target = comments.find((comment) => comment.id === id);
+
     if ((!editing || editingId === id) && target?.isMine && target.canEdit) {
       setEditingId(id);
     }
   };
   const editComment = ({ commentId, body }: { commentId: string; body: string }) => {
     const target = comments.find((comment) => comment.id === commentId);
+
     if (editingId !== commentId || !target?.isMine || !target.canEdit) {
       return;
     }
@@ -256,10 +262,12 @@ function PostDetail({ example, connected }: DetailProps) {
   };
   const deleteComment = (id: string) => {
     const target = comments.find((comment) => comment.id === id);
+
     if (!target?.isMine || !target.canDelete) {
       return;
     }
     setComments((current) => current.filter((comment) => comment.id !== id));
+
     if (editingId === id) {
       setEditingId(undefined);
     }
@@ -281,8 +289,9 @@ function PostDetail({ example, connected }: DetailProps) {
       }}
     />
   );
+
   return (
-    <VStack width="full" minHeight="100dvh">
+    <VStack width="full" minHeight="calc(100dvh - var(--seed-safe-area-top, 0px))">
       {connected ? (
         connected.render(reactions)
       ) : (
@@ -302,7 +311,9 @@ function PostDetail({ example, connected }: DetailProps) {
       <Box
         ref={inputContainer}
         position="sticky"
-        bottom="var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))"
+        bottom="0"
+        bg="bg.layerDefault"
+        pb="max(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)), 100dvh - var(--comment-visible-bottom, 100dvh))"
       >
         <MoimPostCommentInput
           key={post.id}

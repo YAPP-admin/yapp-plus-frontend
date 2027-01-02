@@ -13,14 +13,14 @@
 영문을 유지하고 subject와 body는 한국어로 작성합니다. `scope`는 변경 범위를 명확히 할 때만
 사용합니다. 하나의 commit에는 독립적으로 이해하고 검증할 수 있는 한 가지 목적만 포함합니다.
 
-실행 전에 staging 대상, 검증 결과와 commit 메시지를 사용자에게 보여주고 승인을 요청합니다.
+실행 전에 staging 대상과 commit 목적을 확인하고 승인 범위 안에서 수행합니다.
 
 ## 실행
 
 - 사용자가 commit을 명시적으로 승인한 뒤에만 staging과 commit을 수행합니다.
 - 승인받지 않은 파일은 stage하지 않습니다.
-- Git hook이 실패하면 원인을 수정하고 새 승인을 받은 뒤 다시 commit합니다. `--no-verify`로
-  우회하거나 실패한 commit을 amend하지 않습니다.
+- Git hook이 실패하면 실제 Git 상태와 실패 원인을 확인합니다. 같은 대상과 승인 범위에서 원인을
+  해결하고 재시도할 수 있습니다. Git hook 우회와 승인되지 않은 amend는 금지합니다.
 - 기존 commit의 amend, rebase, squash 또는 삭제는 사용자가 해당 변경을 별도로 승인해야 합니다.
 - commit 승인에는 push 승인이 포함되지 않습니다.
 - 완료 후 `git status`와 생성된 commit을 다시 확인하고 SHA, 메시지와 포함된 파일을 보고합니다.

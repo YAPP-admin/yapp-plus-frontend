@@ -50,13 +50,14 @@ export function DiningManagementPage({
   onPeriodChange: (period: DiningPeriod) => void;
 }) {
   const { currentGeneration } = useAdminGeneration();
-  const query = useDiningListQuery(currentGeneration.generationId, period);
+  const { query, items } = useDiningListQuery(currentGeneration.generationId, period);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = query;
   const canFetchNextPage = hasNextPage && !isFetchingNextPage;
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
+
     if (!sentinel || !canFetchNextPage) {
       return undefined;
     }
@@ -70,10 +71,11 @@ export function DiningManagementPage({
       { rootMargin: '320px' },
     );
     observer.observe(sentinel);
+
     return () => observer.disconnect();
   }, [canFetchNextPage, fetchNextPage]);
 
-  const countLabel = query.isPending ? '-' : String(query.items.length);
+  const countLabel = query.isPending ? '-' : String(items.length);
 
   return (
     <main className={page}>
@@ -94,6 +96,7 @@ export function DiningManagementPage({
       <nav className={filterGroup} aria-label="뒤풀이 상태 필터">
         {PERIODS.map((nextPeriod) => {
           const isActive = period === nextPeriod;
+
           return (
             <button
               key={nextPeriod}
@@ -110,7 +113,7 @@ export function DiningManagementPage({
       </nav>
 
       {query.isPending ? <p className={listLoading}>뒤풀이 목록을 불러오는 중입니다.</p> : null}
-      {query.error && query.items.length === 0 ? (
+      {query.error && items.length === 0 ? (
         <div className={error} role="alert">
           <span>{getAfterpartyApiErrorMessage(query.error, 'list')}</span>
           <ActionButton
@@ -161,15 +164,13 @@ export function DiningManagementPage({
               </tr>
             </thead>
             <tbody>
-              {query.items.map((item, index) => (
+              {items.map((item, index) => (
                 <DiningRow key={item.afterpartyId ?? `missing-${index}`} item={item} />
               ))}
             </tbody>
           </table>
-          {query.items.length === 0 ? (
-            <p className={emptyState}>등록된 뒤풀이가 없습니다.</p>
-          ) : null}
-          {query.error && query.items.length > 0 ? (
+          {items.length === 0 ? <p className={emptyState}>등록된 뒤풀이가 없습니다.</p> : null}
+          {query.error && items.length > 0 ? (
             <div className={error} role="alert">
               <span>{getAfterpartyApiErrorMessage(query.error, 'list')}</span>
               <ActionButton
@@ -252,16 +253,20 @@ function formatInvitationScope(
       if (role === 'PLAYER') {
         return '활동회원';
       }
+
       if (role === 'STAFF') {
         return '운영진';
       }
+
       return '기타';
     })
     .join(' · ');
+
   return labels ? `${generation} ${labels}` : generation;
 }
 
 function dateTimeValue(value: string | undefined) {
   const trimmed = value?.trim();
+
   return trimmed ?? undefined;
 }

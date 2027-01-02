@@ -11,6 +11,7 @@ export const Route = createFileRoute('/_dashboard/attendance/')({
 function AttendanceSessionsRoute() {
   const { part } = Route.useSearch();
   const navigate = Route.useNavigate();
+
   return (
     <AttendanceSessionsPage
       part={part}

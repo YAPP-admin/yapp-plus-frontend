@@ -31,7 +31,10 @@ export function NoticeDetailContent({
   generationId: number;
   tab: NoticeDetailTab;
 }) {
-  const readersQuery = useAdminNoticeRecipientsQuery(generationId, String(notice.postId));
+  const { query: readersQuery, recipients } = useAdminNoticeRecipientsQuery(
+    generationId,
+    String(notice.postId),
+  );
   const summary = {
     readCount: notice.readCount,
     targetCount: notice.recipientCount,
@@ -46,6 +49,7 @@ export function NoticeDetailContent({
     if (readersQuery.isPending) {
       return <output>회원별 읽음 현황을 불러오는 중입니다.</output>;
     }
+
     if (readersQuery.error) {
       return (
         <div role="alert">
@@ -60,9 +64,10 @@ export function NoticeDetailContent({
         </div>
       );
     }
+
     return (
       <>
-        <NoticeReaders readers={readersQuery.recipients} />
+        <NoticeReaders readers={recipients} />
         {readersQuery.hasNextPage && (
           <ActionButton
             type="button"

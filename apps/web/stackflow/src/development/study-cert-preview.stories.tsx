@@ -33,6 +33,18 @@ export const BodyOptional: Story = {
   name: '내용 선택',
   args: { requirements: { minPhotos: 1, bodyRequired: false } },
 };
+export const Uploading: Story = {
+  name: '사진 전송과 등록 중',
+  args: { ...BodyOptional.args, pending: true },
+};
+export const Unconfirmed: Story = {
+  name: '등록 결과 확인 필요',
+  args: {
+    ...BodyOptional.args,
+    canCreateCertification: false,
+    error: '등록 결과를 확인하지 못했어요. 활동 탭에서 확인해 주세요.',
+  },
+};
 export const ReadOnly: Story = {
   name: '작성 불가 · 기존 내 글 수정·삭제 허용',
   render: () => <StudyCertPreview study={{ ...study, canCreateCertification: false }} />,
@@ -61,6 +73,18 @@ export const Edit: Story = {
       weeks={certificationWeeks}
       requirements={study.requirements}
       onSubmit={() => {}}
+      onCancel={() => {}}
+    />
+  ),
+};
+
+export const EditDraft: Story = {
+  name: '인증 수정 · 본문 선택 및 저장 준비 중',
+  render: () => (
+    <StudyCertEditPage
+      post={{ ...studyActivityPostsFixture[1], body: '' }}
+      weeks={certificationWeeks}
+      requirements={{ minPhotos: 1, bodyRequired: false }}
       onCancel={() => {}}
     />
   ),

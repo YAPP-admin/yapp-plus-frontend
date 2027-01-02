@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Avatar, HStack, VStack, VisuallyHidden } from '@seed-design/react';
 import { Badge, Text } from '@yapp-plus/ui';
+import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
 import { PostPhotos } from './post-photos';
 import * as styles from './moim-post.css';
 
@@ -12,6 +13,9 @@ export type MoimPostData = {
   createdAtLabel: string;
   body: string;
   photos: readonly { src: string; alt: string }[];
+
+  /** 목록에 전달된 미리보기 수와 구분되는 원본 사진의 전체 개수입니다. */
+  photoCount?: number;
   likeCount: number;
   commentCount: number;
   isMine: boolean;
@@ -26,25 +30,38 @@ export type MoimPostData = {
 export type MoimPostProps = {
   post: MoimPostData;
   onSelectPhoto?: (selection: { postId: string; index: number }) => void;
+
+  /** 목록에서 화면 밖 사진의 다운로드를 미룹니다. */
+  lazyPreview?: boolean;
+
+  /** 미리보기 또는 상세 사진을 불러오지 못했을 때 상위에 알립니다. */
+  onPhotoError?: (index: number) => void;
+
+  /** 다시 받은 사진의 로드 성공을 상위에 알립니다. */
+  onPhotoLoad?: (index: number) => void;
   reactions?: ReactNode;
   management?: ReactNode;
 } & (
-  | { variant: 'list'; onOpenPost: (postId: string) => void }
+  | { variant: 'list'; onOpenPost?: (postId: string) => void }
   | { variant: 'detail'; onOpenPost?: never }
 );
 
-/** 목록은 사진을 포함한 카드 전체로 상세를 열고, 상세는 인증에만 주차를 표시합니다. */
+/** 목록은 이동 콜백이 제공될 때 카드 전체로 상세를 열고, 상세는 인증에만 주차를 표시합니다. */
 export function MoimPost({
   post,
   variant,
   onOpenPost,
   onSelectPhoto,
+  lazyPreview,
+  onPhotoError,
+  onPhotoLoad,
   reactions,
   management,
 }: MoimPostProps) {
   const { author, createdAtLabel, body, photos, likeCount, commentCount } = post;
   const detail = variant === 'detail';
   const title = `${author.name}님의 ${post.kind === 'certification' ? '활동 인증' : '번개 기록'}`;
+
   return (
     <VStack
       as="article"
@@ -61,7 +78,13 @@ export function MoimPost({
       <HStack align="center" gap="x2_5">
         <Avatar.Root key={author.profileImageSrc} size="36">
           <Avatar.Image src={author.profileImageSrc} alt="" />
-          <Avatar.Fallback>{author.name.slice(0, 1)}</Avatar.Fallback>
+          <Avatar.Fallback>
+            {author.profileImageSrc.startsWith('https:') ? (
+              <img src={getPositionProfileImage(null)} alt="" className={styles.image} />
+            ) : (
+              author.name.slice(0, 1)
+            )}
+          </Avatar.Fallback>
         </Avatar.Root>
         <VStack gap="x0_5" minWidth="0" flexGrow={1}>
           <Text textStyle="t4Bold">{author.name}</Text>
@@ -86,8 +109,16 @@ export function MoimPost({
           <div className={styles.control}>{management}</div>
         )}
       </HStack>
-      {photos.length > 0 && (
-        <PostPhotos key={post.id} post={post} variant={variant} onSelectPhoto={onSelectPhoto} />
+      {(photos.length > 0 || (!detail && (post.photoCount ?? 0) > 0)) && (
+        <PostPhotos
+          key={post.id}
+          post={post}
+          variant={variant}
+          lazyPreview={lazyPreview}
+          onSelectPhoto={onSelectPhoto}
+          onPhotoError={onPhotoError}
+          onPhotoLoad={onPhotoLoad}
+        />
       )}
       {body && (
         <Text as="p" textStyle={detail ? 't5Regular' : 't4Regular'} className={styles.body}>

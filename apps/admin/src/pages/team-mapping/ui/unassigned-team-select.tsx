@@ -10,6 +10,7 @@ function getAssignmentLabel(snapshot: TeamMappingSnapshot, destinationTeamId: st
   if (destinationTeamId === undefined) {
     return '배정 팀 선택';
   }
+
   return getTeamById(snapshot, destinationTeamId)?.name ?? '대상 팀 확인 필요';
 }
 
@@ -39,6 +40,7 @@ export function UnassignedTeamSelect({
       disabled={disabled}
       onValueChange={(values) => {
         const nextValue = values[0];
+
         if (nextValue !== undefined) {
           onChange(nextValue === NO_ASSIGNMENT ? null : nextValue);
         }

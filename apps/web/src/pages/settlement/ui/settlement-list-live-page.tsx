@@ -19,6 +19,7 @@ export function SettlementListLivePage(props: {
   const allowed =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
+
   if (!allowed) {
     return (
       <SettlementListPage
@@ -43,6 +44,7 @@ export function SettlementListLivePage(props: {
       }
     />
   );
+
   return (
     <LocalErrorBoundary fallbackRender={renderError}>
       <Suspense
@@ -64,20 +66,33 @@ function Content(props: {
   selection: SettlementListSelection;
   onSelectionChange: (value: SettlementListSelection) => void;
 }) {
-  const { parties, entries, userId } = useSettlementList();
+  const { parties, entries, userId, refresh, summaryFailed, summaryLoading, retrySummaries } =
+    useSettlementList(props.selection.tab);
+  const emptyMessage = parties.hasNextPage ? '뒤풀이를 더 확인해 주세요.' : undefined;
+
   return (
     <SettlementListPage
       {...props}
-      entries={entries}
+      onRefresh={refresh}
+      entries={summaryLoading ? [] : entries}
       userId={userId}
-      emptyMessage={parties.hasNextPage ? '뒤풀이를 더 확인해 주세요.' : undefined}
+      emptyMessage={summaryLoading ? '정산을 불러오고 있어요.' : emptyMessage}
+      errorFallback={
+        summaryFailed ? (
+          <ErrorState
+            variant="page"
+            title="정산 목록을 불러오지 못했어요."
+            onRetry={() => void retrySummaries()}
+          />
+        ) : undefined
+      }
     >
       <VStack gap="x3">
         {parties.hasNextPage && (
           <ActionButton
             onClick={() => void parties.fetchNextPage()}
             loading={parties.isFetchingNextPage}
-            disabled={parties.isFetchingNextPage}
+            disabled={parties.isFetching}
           >
             뒤풀이 더 보기
           </ActionButton>

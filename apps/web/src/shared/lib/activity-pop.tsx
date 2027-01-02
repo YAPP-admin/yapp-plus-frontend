@@ -1,6 +1,6 @@
 /** Stackflow가 화면을 실제로 pop할 때만 해당 화면의 구독자에게 알립니다. */
 import { useActivity, type StackflowReactPlugin } from '@stackflow/react';
-import { createContext, useContext, useEffect, useEffectEvent } from 'react';
+import { createContext, use, useEffect, useEffectEvent } from 'react';
 
 type Subscribe = (id: string, listener: () => void) => () => void;
 const ActivityPopContext = createContext<Subscribe | null>(null);
@@ -11,8 +11,10 @@ export function activityPopPlugin(): StackflowReactPlugin {
     const listeners = new Map<string, () => void>();
     const subscribe: Subscribe = (id, listener) => {
       listeners.set(id, listener);
+
       return () => listeners.delete(id);
     };
+
     return {
       key: 'activity-pop',
       wrapStack: ({ stack }) => (
@@ -29,7 +31,7 @@ export function activityPopPlugin(): StackflowReactPlugin {
 
 /** 화면마다 하나의 종료 처리를 연결합니다. 단순 unmount는 구독만 해제합니다. */
 export function useActivityPop(onPop: () => void) {
-  const subscribe = useContext(ActivityPopContext);
+  const subscribe = use(ActivityPopContext);
   const id = useActivity()?.id;
   const notify = useEffectEvent(onPop);
   useEffect(() => (id ? subscribe?.(id, () => notify()) : undefined), [id, subscribe]);

@@ -4,8 +4,8 @@ import { useScheduleTabExposure } from '../model/schedule-analytics';
 import { staticContentEnabled } from '@/features/static-content';
 
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Suspense } from 'react';
 import { List, VStack } from '@seed-design/react';
 import { useNativeAuthSession } from '@/features/auth';
@@ -24,12 +24,15 @@ const KOREAN_WEEKDAY = new Intl.DateTimeFormat('ko-KR', {
 });
 
 export function SchedulePage() {
-  const { phase } = useNativeAuthSession();
+  const { phase, apiOptions } = useNativeAuthSession();
   const canQuery =
     staticContentEnabled() ||
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
-  return (
+  const client = useQueryClient();
+  const handleRefresh = () =>
+    client.invalidateQueries({ queryKey: scheduleQueryOptions(apiOptions).queryKey, exact: true });
+  const content = (
     <VStack as="main" width="full" maxWidth="480px" mx="auto" minHeight="100%" bg="bg.layerDefault">
       <h1 className={srOnly} data-analytics-public>
         일정
@@ -49,41 +52,44 @@ export function SchedulePage() {
       </VStack>
     </VStack>
   );
+
+  return (
+    <ScreenPullToRefresh disabled={!canQuery || staticContentEnabled()} onRefresh={handleRefresh}>
+      {content}
+    </ScreenPullToRefresh>
+  );
 }
 
 function ScheduleList() {
   const { apiOptions } = useNativeAuthSession();
   const query = useSuspenseQuery(scheduleQueryOptions(apiOptions));
 
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
   const { data, dataUpdatedAt } = query;
   useScheduleTabExposure();
-  return (
-    <>
-      {data.sessions.length ? (
-        <List.Root className={list} aria-label="세션 일정 목록">
-          {data.sessions.map((session) => {
-            const timing = getScheduleTiming(session);
-            const endDateLabel = formatScheduleEndDate(session.date, timing);
-            return (
-              <li key={String(session.sessionId)}>
-                <ScheduleItem
-                  title={session.name}
-                  date={`${Number(session.date.slice(5, 7))}.${Number(session.date.slice(8))} (${KOREAN_WEEKDAY.format(koreanTimestamp(session.date))})`}
-                  location={session.location ?? '-'}
-                  time={`${formatKoreanTime(session.startTime)} ~ ${endDateLabel}${formatKoreanTime(session.endTime)}`}
-                  chipText={session.type === 'REGULAR' ? '정규 세션' : undefined}
-                  isPast={timing.endsAt <= dataUpdatedAt}
-                />
-              </li>
-            );
-          })}
-        </List.Root>
-      ) : (
-        <ScheduleEmpty />
-      )}
-    </>
+
+  return data.sessions.length ? (
+    <List.Root className={list} aria-label="세션 일정 목록">
+      {data.sessions.map((session) => {
+        const timing = getScheduleTiming(session);
+        const endDateLabel = formatScheduleEndDate(session.date, timing);
+
+        return (
+          <li key={String(session.sessionId)}>
+            <ScheduleItem
+              title={session.name}
+              date={`${Number(session.date.slice(5, 7))}.${Number(session.date.slice(8))} (${KOREAN_WEEKDAY.format(koreanTimestamp(session.date))})`}
+              location={session.location ?? '-'}
+              time={`${formatKoreanTime(session.startTime)} ~ ${endDateLabel}${formatKoreanTime(session.endTime)}`}
+              chipText={session.type === 'REGULAR' ? '정규 세션' : undefined}
+              isPast={timing.endsAt <= dataUpdatedAt}
+            />
+          </li>
+        );
+      })}
+    </List.Root>
+  ) : (
+    <ScheduleEmpty />
   );
 }
 
@@ -94,5 +100,6 @@ function formatScheduleEndDate(
   if (endDate === startDate) {
     return '';
   }
+
   return endsNextDay ? '다음 날 ' : `${Number(endDate.slice(5, 7))}.${Number(endDate.slice(8))} `;
 }

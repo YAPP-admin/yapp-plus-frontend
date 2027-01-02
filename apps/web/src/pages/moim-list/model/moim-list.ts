@@ -6,13 +6,15 @@ export type MoimListItem = {
   readonly id: string;
   readonly title: string;
   readonly description: string;
-  readonly imageUrl: string;
-  readonly generation: number;
+  readonly imageUrl?: string;
+  readonly generation?: number;
   readonly dateLabel: string;
   readonly time: string | null;
   readonly recruitment: 'open' | 'closed';
   readonly participantCount: number;
-  readonly capacity: number;
+
+  /** 정원이 없는 모임은 null입니다. */
+  readonly capacity: number | null;
 };
 
 /** 전체 기수에 걸쳐 유형 하나를 선택하거나 모든 항목을 봅니다. */

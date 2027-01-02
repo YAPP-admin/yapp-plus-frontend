@@ -23,6 +23,7 @@ function deferred() {
   const promise = new Promise<NotificationSettingsResult>((resolve) => {
     resolver.resolve = resolve;
   });
+
   return { promise, resolve: (value: NotificationSettingsResult) => resolver.resolve(value) };
 }
 const allowed = (enabled: boolean): NotificationSettingsResult => ({
@@ -37,8 +38,9 @@ function setup() {
       <NotificationSetting />
     </QueryClientProvider>
   );
-  const rendered = render(view());
-  return { client, user: userEvent.setup(), rerender: () => rendered.rerender(view()) };
+  const { rerender } = render(view());
+
+  return { client, user: userEvent.setup(), rerender: () => rerender(view()) };
 }
 beforeEach(() => {
   vi.resetAllMocks();

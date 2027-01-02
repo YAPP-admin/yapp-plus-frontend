@@ -1,42 +1,32 @@
-/** 현재 뒤풀이 목록을 정산용 캐시로 읽고, 불러온 뒤풀이마다 전체 정산을 한 번에 조회합니다. */
+/** 뒤풀이와 정산 목록을 구독하고, 본인이 정산한 항목의 요약을 조회합니다. */
 import {
+  infiniteQueryOptions,
   useSuspenseQueries,
   useQueryClient,
-  type QueryFunctionContext,
+  useQueries,
   useSuspenseInfiniteQuery,
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { z } from 'zod';
-import { koreanDateString } from '@/shared/lib/korean-date-time';
+import { formatKoreanDateTime } from '@/shared/lib/korean-date-time';
 import {
   find3Options,
-  list,
-  listQueryKey,
-  list5InfiniteOptions,
+  listOptions,
+  list7InfiniteOptions,
   summaryOptions,
-  zAppAfterpartyPageResponse,
-  zAppAfterpartyListItemResponse,
   zSettlementListResponse,
   zSettlementListItemResponse,
   zSettlementSummaryResponse,
 } from '@yapp-plus/api/generated';
+import { diningPageResponseSchema } from '@/features/dining';
 import { useNativeAuthSession } from '@/features/auth';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { shouldThrowQueryError, useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useErrorBoundaryPolicy } from '@/shared/ui/error-boundary-policy';
-import type { SettlementListEntry } from './settlement-list';
+import type { SettlementListEntry, SettlementListSelection } from './settlement-list';
 
-const WEEKDAY = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'short' });
-const TIME = new Intl.DateTimeFormat('ko-KR', {
-  timeZone: 'Asia/Seoul',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 const ID = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const AMOUNT = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-const PARTIES = zAppAfterpartyPageResponse.extend({
-  items: zAppAfterpartyListItemResponse.extend({ afterpartyId: ID }).array(),
+const PARTIES = diningPageResponseSchema.extend({
+  items: diningPageResponseSchema.shape.items.element.extend({ afterpartyId: ID }).array(),
 });
 const SETTLEMENTS = zSettlementListResponse.extend({
   items: zSettlementListItemResponse.extend({ settlementId: ID, myAmount: AMOUNT }).array(),
@@ -46,94 +36,95 @@ const SUMMARY = zSettlementSummaryResponse.extend({
   paidCount: z.number().int().nonnegative(),
 });
 
-/** 뒤풀이 목록만 페이지로 나누고, 정산자 요약을 포함한 집계 결과는 원본 목록과 구분해 캐시합니다. */
-export function useSettlementList() {
+/** 불러온 뒤풀이의 전체 정산과 정산자 요약을 화면에 연결합니다. */
+export function useSettlementList(tab: SettlementListSelection['tab']) {
   const { apiOptions } = useNativeAuthSession();
-  const { shouldRethrow } = useErrorBoundaryPolicy();
   const client = useQueryClient();
   const profile = useSuspenseQuery({
     ...find3Options(apiOptions),
     select: (data) => ID.parse(data.userId),
   });
   useThrowQueryError(profile);
-  const generated = list5InfiniteOptions({ ...apiOptions, query: { filter: 'ALL' } });
+  const generated = list7InfiniteOptions({
+    ...apiOptions,
+    query: { filter: 'ALL' },
+    responseValidator: (data) => PARTIES.parseAsync(data),
+  });
   const scopedKey = { ...generated.queryKey[0], purpose: 'settlement' };
-  const queryKey: [typeof scopedKey] = [scopedKey];
-  const parties = useSuspenseInfiniteQuery({
-    ...generated,
-    queryKey,
-    queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
-    initialPageParam: { query: { filter: 'ALL' } },
-    getNextPageParam: (page) => page.nextCursor ?? undefined,
-    select: ({ pages }) => pages.flatMap((page) => PARTIES.parse(page).items),
-  });
-  useThrowQueryError({ error: parties.error, isFetching: parties.isFetching, data: parties.data });
-  const groups = useSuspenseQueries({
-    queries: parties.data.map((party) => {
-      const options = {
-        ...apiOptions,
-        path: { afterpartyId: party.afterpartyId },
-        query: { all: true },
-      };
-      return {
-        queryKey: [...listQueryKey(options), 'entries'],
-        queryFn: async ({ signal }: QueryFunctionContext): Promise<SettlementListEntry[]> => {
-          const { data } = await list({ ...options, signal, throwOnError: true });
-          const { items } = SETTLEMENTS.parse(data);
-          const startsAt = new Date(party.startsAt);
-          const date = koreanDateString(startsAt.getTime()).replaceAll('-', '.');
-          const dateLabel = `${date} (${WEEKDAY.format(startsAt)}) ${TIME.format(startsAt)}`;
-          return Promise.all(
-            items
-              .filter((item) => item.isMe || item.paymentStatus !== null)
-              .map(async (item) => {
-                const summary = item.isMe
-                  ? SUMMARY.parse(
-                      await client.fetchQuery(
-                        summaryOptions({
-                          ...apiOptions,
-                          path: {
-                            afterpartyId: party.afterpartyId,
-                            settlementId: item.settlementId,
-                          },
-                        }),
-                      ),
-                    )
-                  : null;
-                return {
-                  settlementId: item.settlementId,
-                  diningId: party.afterpartyId,
-                  creatorUserId: item.creatorUserId,
-                  title: party.title,
-                  dateLabel,
-                  myPayment: item.isMe
-                    ? null
-                    : {
-                        amount: item.myAmount,
-                        completed: item.paymentStatus === 'PAID',
-                      },
-                  recipientCount: summary?.debtorCount ?? 0,
-                  paidCount: summary?.paidCount ?? 0,
-                };
-              }),
-          );
-        },
-      };
+  const partiesKey: [typeof scopedKey] = [scopedKey];
+  const parties = useSuspenseInfiniteQuery(
+    infiniteQueryOptions({
+      ...generated,
+      queryKey: partiesKey,
+      queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
+      initialPageParam: { query: { filter: 'ALL' } },
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+      select: ({ pages }) => pages.flatMap((page) => PARTIES.parse(page).items),
     }),
+  );
+  useThrowQueryError({ error: parties.error, isFetching: parties.isFetching, data: parties.data });
+  const groupOptions = parties.data.map(({ afterpartyId }) => ({
+    ...listOptions({ ...apiOptions, path: { afterpartyId }, query: { all: true } }),
+    select: (data: unknown) => SETTLEMENTS.parse(data).items,
+  }));
+  const groups = useSuspenseQueries({ queries: groupOptions });
+  const rows = parties.data.flatMap((party, index) => {
+    const dateLabel = formatKoreanDateTime(Date.parse(party.startsAt));
+
+    return (groups[index]?.data ?? [])
+      .filter((item) => item.isMe || item.paymentStatus !== null)
+      .map((item) => ({ party, item, dateLabel }));
   });
-  useRefetchOnScreenReturn({
-    isStale: parties.isStale || groups.some((query) => query.isStale),
-    refetch: async (options) => {
-      await Promise.all(groups.map((query) => query.refetch(options)));
-      return parties.refetch(options);
-    },
+  const ownedRows = tab === 'receive' ? rows.filter(({ item }) => item.isMe) : [];
+  const ownedOptions = ownedRows.map(({ party, item }) => ({
+    ...summaryOptions({
+      ...apiOptions,
+      path: { afterpartyId: party.afterpartyId, settlementId: item.settlementId },
+    }),
+    refetchOnMount: false,
+    select: (data: unknown) => SUMMARY.parse(data),
+  }));
+  const summaries = useQueries({ queries: ownedOptions });
+  useThrowQueryError(groups);
+  const summaryByRow = new Map(ownedRows.map((row, index) => [row, summaries[index]?.data]));
+
+  async function refresh() {
+    await Promise.all(
+      [
+        partiesKey,
+        ...groupOptions.map((option) => option.queryKey),
+        ...ownedOptions.map((option) => option.queryKey),
+      ].map((queryKey) => client.invalidateQueries({ queryKey, exact: true })),
+    );
+  }
+
+  const entries: SettlementListEntry[] = rows.map((row) => {
+    const { party, item, dateLabel } = row;
+    const summary = summaryByRow.get(row);
+
+    return {
+      settlementId: item.settlementId,
+      diningId: party.afterpartyId,
+      creatorUserId: item.creatorUserId,
+      title: party.title,
+      dateLabel,
+      myPayment: item.isMe
+        ? null
+        : { amount: item.myAmount, completed: item.paymentStatus === 'PAID' },
+      recipientCount: summary?.debtorCount ?? 0,
+      paidCount: summary?.paidCount ?? 0,
+    };
   });
-  const failed = groups.find((query) => shouldThrowQueryError(query, shouldRethrow));
-  useThrowQueryError({ error: failed?.error, isFetching: false, data: failed?.data });
+
   return {
     parties,
     groups,
+    refresh,
     userId: profile.data,
-    entries: groups.flatMap(({ data }) => data),
+    entries,
+    summaryLoading: summaries.some((query) => query.isPending),
+    summaryFailed: summaries.some((query) => shouldThrowQueryError(query)),
+    retrySummaries: () =>
+      Promise.all(summaries.filter((query) => query.isError).map((query) => query.refetch())),
   };
 }

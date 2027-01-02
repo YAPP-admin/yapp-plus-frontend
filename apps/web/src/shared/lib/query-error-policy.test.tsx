@@ -19,14 +19,20 @@ describe('shouldThrowQueryError', () => {
     },
   );
 
-  it.each([401, 403])('성공 데이터가 있어도 인증·권한 오류 %i는 경계로 전달한다', (status) => {
+  it('성공 데이터가 있어도 401은 경계로 전달한다', () => {
     expect(
       shouldThrowQueryError({
-        error: new ApiError(status, undefined),
+        error: new ApiError(401, undefined),
         isFetching: false,
         data: '이전 값',
       }),
     ).toBe(true);
+  });
+
+  it('403은 최초 조회 실패일 때만 경계로 전달한다', () => {
+    const error = new ApiError(403, undefined);
+    expect(shouldThrowQueryError({ error, isFetching: false })).toBe(true);
+    expect(shouldThrowQueryError({ error, isFetching: false, data: [] })).toBe(false);
   });
 
   it('성공 데이터가 있어도 앱이 위임한 인증 오류는 전달한다', () => {

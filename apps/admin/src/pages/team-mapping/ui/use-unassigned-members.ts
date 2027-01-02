@@ -13,6 +13,7 @@ function replaceAssignments(
   destinationTeamId: string | null,
 ): readonly TeamMemberChange[] {
   const selectedIds = new Set(activityIds);
+
   return [
     ...changes.filter((change) => !selectedIds.has(change.activityId)),
     ...(destinationTeamId === null
@@ -33,7 +34,9 @@ export function useUnassignedMembers({
   onDirtyChange?: (dirty: boolean) => void;
   readOnly?: boolean;
 }) {
-  const [checkedActivityIds, setCheckedActivityIds] = useState<ReadonlySet<string>>(new Set());
+  const [checkedActivityIds, setCheckedActivityIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [changes, setChanges] = useState<readonly TeamMemberChange[]>([]);
   const [feedback, setFeedback] = useState<string | undefined>();
   const isReadOnly = readOnlyOverride ?? false;
@@ -49,8 +52,10 @@ export function useUnassignedMembers({
 
     const nextChanges = replaceAssignments(changes, activityIds, destinationTeamId);
     const issues = getTeamChangeIssues(snapshot, nextChanges);
+
     if (issues.length > 0) {
       setFeedback(issues[0]?.message);
+
       return;
     }
 
@@ -62,11 +67,13 @@ export function useUnassignedMembers({
   function toggleChecked(activityId: string, checked: boolean) {
     setCheckedActivityIds((current) => {
       const next = new Set(current);
+
       if (checked) {
         next.add(activityId);
       } else {
         next.delete(activityId);
       }
+
       return next;
     });
   }

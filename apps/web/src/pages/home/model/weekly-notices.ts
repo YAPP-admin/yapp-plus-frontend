@@ -17,6 +17,7 @@ export function weeklyNotices(notices: MemberNoticeList, now = Date.now()) {
   return notices.items
     .filter((notice) => {
       const createdAt = koreanTimestamp(notice.createdDate);
+
       return createdAt >= weekStart && createdAt < weekEnd;
     })
     .slice(0, 3);

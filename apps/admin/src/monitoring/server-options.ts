@@ -7,6 +7,7 @@ import { scrubLog, scrubSpan } from './observability';
 type Options = CloudflareOptions;
 const SERVER_INTEGRATIONS: Options['integrations'] = (defaults) =>
   defaults.filter((integration) => !['Console', 'Dedupe'].includes(integration.name));
+
 /** 명시적 활성화·환경·DSN·release가 갖춰진 경우에만 수집하며 DSN 해석은 SDK에 맡깁니다. */
 export function createServerOptions(env: Record<string, unknown>, runtime: 'node' | 'cloudflare') {
   if (env.VERCEL_ENV === 'preview') {
@@ -18,9 +19,11 @@ export function createServerOptions(env: Record<string, unknown>, runtime: 'node
     environment: env.SENTRY_ENVIRONMENT,
     release: env.SENTRY_RELEASE,
   });
+
   if (!config) {
     return { enabled: false as const };
   }
+
   return {
     ...config,
     enabled: true,

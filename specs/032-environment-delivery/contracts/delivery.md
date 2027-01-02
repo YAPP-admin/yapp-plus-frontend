@@ -30,6 +30,7 @@ runtime·네이티브 구성과 호환되는 변경만 기존 testflight 채널�
 - 웹·어드민은 공식 Doppler CLI로 config를 직접 주입한다. 브라우저 공개 값은 `VITE_` 이름으로
   구분하고 API 주소는 VITE_API_BASE_URL 값으로 주입한다. 앱별 CLI allowlist는 사용자 리뷰로 제거했다.
 - 공용 API 생성물은 수정하지 않는다. 각 앱 초기화에서 VITE_API_BASE_URL을 주입한다.
+- 웹·어드민은 초기화 시 `VITE_API_BASE_URL`이 존재하고 HTTP(S) URL 형식인지 검증한다. 누락·빈 값·잘못된 URL은 해당 앱의 초기화를 중단하며 상대 경로로 API 요청하지 않는다. 선택적 분석·관측 설정의 비활성화 정책은 유지한다.
 - 모바일은 역할·API origin·Firebase project·Bundle·웹뷰 URL을 검증한다. 누락 시 운영 fallback 금지.
 - 모바일 Build/OTA 전에 같은 환경의 공개 값을 EAS에 동기화하고 관리 대상 키의 누락·잔존을 검사한다.
 - 동기화·검증·빌드/업데이트는 환경별 직렬화하며 설정 지문을 배포 기록에 남긴다.

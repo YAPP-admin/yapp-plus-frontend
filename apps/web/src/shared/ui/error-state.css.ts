@@ -18,6 +18,7 @@ export const pageRoot = style({
   boxSizing: 'border-box',
   marginInline: 'auto',
   paddingInline: vars.$dimension.x5,
+
   // Figma의 본문 하단 52px을 제외한 공간에서 중앙 정렬한다. safe-area는 셸이 소유한다.
   paddingBlockEnd: vars.$dimension.x13,
   overflowWrap: 'anywhere',
@@ -27,6 +28,7 @@ export const content = style({
   width: '100%',
   minWidth: 0,
   flexShrink: 0,
+
   // 높이가 부족하면 자동 여백이 0이 되어 상단 콘텐츠가 스크롤 밖으로 잘리지 않는다.
   marginBlock: 'auto',
 });

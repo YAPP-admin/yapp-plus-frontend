@@ -12,6 +12,7 @@ export function calculateMockAttendanceDelta(result: AttendanceResult): number |
       if (result.penaltyCategory === 'unknown') {
         return null;
       }
+
       return result.penaltyCategory === 'regular' ? -12 : -20;
     case 'late':
     case 'earlyLeave': {
@@ -19,8 +20,10 @@ export function calculateMockAttendanceDelta(result: AttendanceResult): number |
         return null;
       }
       const regularDelta = result.durationBand === 'withinOneHour' ? -4 : -8;
+
       return result.penaltyCategory === 'regular' ? regularDelta : regularDelta - 6;
     }
   }
+
   return null;
 }

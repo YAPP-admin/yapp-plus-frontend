@@ -22,6 +22,7 @@ export type SnackbarProviderProps = SeedSnackbar.RootProviderProps & {
 
 export const SnackbarProvider = (props: SnackbarProviderProps) => {
   const { children, regionClassName, regionStyle, ...otherProps } = props;
+
   return (
     <SeedSnackbar.RootProvider {...otherProps}>
       {children}
@@ -70,32 +71,39 @@ function getPrefixIcon(variant: string) {
   if (variant === 'positive') {
     return <IconCheckmarkCircleFill />;
   }
+
   if (variant === 'critical') {
     return <IconExclamationmarkCircleFill />;
   }
+
   return null;
 }
 
 /**
  * @see https://seed-design.io/react/components/snackbar
  */
-export const Snackbar = React.forwardRef<HTMLDivElement, SnackbarProps>(
-  ({ variant = 'default', message, actionLabel, onAction, ...otherProps }, ref) => {
-    return (
-      <SeedSnackbar.Root ref={ref} variant={variant} {...otherProps}>
-        {variant !== 'default' && <SeedSnackbar.PrefixIcon svg={getPrefixIcon(variant)} />}
-        <SeedSnackbar.Content>
-          <SeedSnackbar.Message>{message}</SeedSnackbar.Message>
-          {actionLabel && (
-            <SeedSnackbar.ActionButton onClick={onAction}>{actionLabel}</SeedSnackbar.ActionButton>
-          )}
-        </SeedSnackbar.Content>
-        {/* You may implement your own i18n for dismiss label */}
-        <SeedSnackbar.HiddenCloseButton>닫기</SeedSnackbar.HiddenCloseButton>
-      </SeedSnackbar.Root>
-    );
-  },
-);
+export const Snackbar = ({
+  ref,
+  variant = 'default',
+  message,
+  actionLabel,
+  onAction,
+  ...otherProps
+}: React.PropsWithoutRef<SnackbarProps> & React.RefAttributes<HTMLDivElement>) => {
+  return (
+    <SeedSnackbar.Root ref={ref} variant={variant} {...otherProps}>
+      {variant !== 'default' && <SeedSnackbar.PrefixIcon svg={getPrefixIcon(variant)} />}
+      <SeedSnackbar.Content>
+        <SeedSnackbar.Message>{message}</SeedSnackbar.Message>
+        {actionLabel && (
+          <SeedSnackbar.ActionButton onClick={onAction}>{actionLabel}</SeedSnackbar.ActionButton>
+        )}
+      </SeedSnackbar.Content>
+      {/* You may implement your own i18n for dismiss label */}
+      <SeedSnackbar.HiddenCloseButton>닫기</SeedSnackbar.HiddenCloseButton>
+    </SeedSnackbar.Root>
+  );
+};
 Snackbar.displayName = 'Snackbar';
 
 export type CreateSnackbarOptions = SeedCreateSnackbarOptions;
@@ -110,6 +118,7 @@ export function useSnackbarAdapter() {
         dismiss: () => {},
       };
     }
+
     return {
       visible: api.visible,
       create: (options: CreateSnackbarOptions) => {

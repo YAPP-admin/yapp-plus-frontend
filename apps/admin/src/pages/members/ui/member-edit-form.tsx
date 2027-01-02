@@ -49,6 +49,7 @@ function FieldError({ errors }: { errors: readonly unknown[] }) {
 
 export function MemberEditForm({ member, activityId }: { member: Member; activityId: string }) {
   const activity = member.activities.find((item) => item.id === activityId);
+
   if (activity === undefined) {
     throw new Error(`회원 활동을 찾을 수 없습니다: ${activityId}`);
   }

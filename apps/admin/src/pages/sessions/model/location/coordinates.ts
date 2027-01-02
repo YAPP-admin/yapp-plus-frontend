@@ -43,6 +43,7 @@ export type CoordinatesResult =
 export function convertJusoCoordinates(x: number, y: number): CoordinatesViewModel {
   const point = z.tuple([z.number().finite(), z.number().finite()]).parse([x, y]);
   const [longitude, latitude] = proj4('EPSG:5179', 'EPSG:4326', point);
+
   return coordinatesSchema.parse({ latitude, longitude });
 }
 
@@ -73,15 +74,18 @@ export async function lookupCoordinates(
     .json<unknown>();
   signal?.throwIfAborted();
   const { errorCode } = commonSchema.parse(payload).results.common;
+
   if (errorCode !== '0') {
     return { status: 'service-error', code: errorCode };
   }
   const { juso } = responseSchema.parse(payload).results;
   const matches = juso.filter((item) => item.bdMgtSn === reference.buildingManagementNumber);
   const match = matches[0];
+
   if (matches.length !== 1 || !match) {
     throw new Error('선택한 주소에 대응하는 좌표를 하나로 확인할 수 없습니다.');
   }
+
   return {
     status: 'success',
     data: convertJusoCoordinates(

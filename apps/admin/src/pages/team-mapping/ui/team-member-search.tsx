@@ -35,21 +35,25 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 function getMemberAffiliation(snapshot: TeamMappingSnapshot, activityId: string): string {
   const teamId = getMemberTeamId(snapshot, activityId);
+
   if (teamId === undefined) {
     return '미배정';
   }
 
   const team = getTeamById(snapshot, teamId);
+
   return team === undefined ? '현재 소속 확인 필요' : `${team.name} 소속`;
 }
 
 function getLastMemberBlockReason(snapshot: TeamMappingSnapshot, activityId: string) {
   const teamId = getMemberTeamId(snapshot, activityId);
+
   if (teamId === undefined) {
     return undefined;
   }
 
   const team = getTeamById(snapshot, teamId);
+
   return team?.memberActivityIds.length === 1
     ? `${team.name}은 최소 1명의 팀원을 유지해야 합니다.`
     : undefined;
@@ -93,6 +97,7 @@ export function TeamMemberSearch({
 
   const updateResultPosition = useCallback(() => {
     const searchField = searchFieldRef.current;
+
     if (searchField === null) {
       return;
     }
@@ -106,11 +111,13 @@ export function TeamMemberSearch({
       updateResultPosition();
       window.addEventListener('resize', updateResultPosition);
       window.addEventListener('scroll', updateResultPosition, true);
+
       return () => {
         window.removeEventListener('resize', updateResultPosition);
         window.removeEventListener('scroll', updateResultPosition, true);
       };
     }
+
     return undefined;
   }, [isOpen, updateResultPosition]);
 
@@ -119,6 +126,7 @@ export function TeamMemberSearch({
   function updateQuery(value: string) {
     setQuery(value);
     setHighlightedIndex(0);
+
     if (value === '') {
       setDebouncedQuery('');
     }
@@ -142,6 +150,7 @@ export function TeamMemberSearch({
 
   function handleSearchBlur(event: FocusEvent<HTMLDivElement>) {
     const nextTarget = event.relatedTarget;
+
     if (
       nextTarget instanceof Node &&
       (event.currentTarget.contains(nextTarget) || resultListRef.current?.contains(nextTarget))
@@ -160,21 +169,25 @@ export function TeamMemberSearch({
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setHighlightedIndex((current) => Math.min(current + 1, Math.max(candidates.length - 1, 0)));
+
       return;
     }
 
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       setHighlightedIndex((current) => Math.max(current - 1, 0));
+
       return;
     }
 
     if (event.key === 'Enter') {
       event.preventDefault();
       const candidate = candidates[highlightedIndex];
+
       if (candidate !== undefined) {
         selectCandidate(candidate.activityId);
       }
+
       return;
     }
 
@@ -226,6 +239,7 @@ export function TeamMemberSearch({
                 {candidates.map((member, index) => {
                   const blockReason = getLastMemberBlockReason(snapshot, member.activityId);
                   const affiliation = getMemberAffiliation(snapshot, member.activityId);
+
                   return (
                     <li key={member.activityId}>
                       <button
@@ -273,6 +287,7 @@ export function TeamMemberSearch({
         <ul className={styles.selectedList} aria-label="선택 회원 목록">
           {selectedActivityIds.map((activityId) => {
             const member = getMemberByActivityId(snapshot, activityId);
+
             if (member === undefined) {
               return null;
             }

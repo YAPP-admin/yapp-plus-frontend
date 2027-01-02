@@ -7,29 +7,37 @@ import { observeAppForeground } from './foreground';
 
 /**
  * event가 null이면 준비되지 않은 화면이다. 함수로 전달하면 실제 노출 시점에 이벤트를 생성한다.
+ * preserveOnNotReady는 재조회 오류 중에도 같은 활성·전면 구간의 기록을 유지한다.
  * 최신 입력을 사용하되 입력 갱신만으로 구독을 재연결하지 않으며 해제 시 구독을 정리한다.
  */
-export function useScreenExposure(event: AnalyticsEvent | (() => AnalyticsEvent) | null) {
+export function useScreenExposure(
+  event: AnalyticsEvent | (() => AnalyticsEvent) | null,
+  { preserveOnNotReady = false }: { preserveOnNotReady?: boolean } = {},
+) {
   const queryClient = useQueryClient();
   const isScreenActive = useScreenActiveContext();
   const isReady = event !== null;
-  const hasRecordedCurrentExposure = useRef(false);
+  const hasRecordedCurrentExposureRef = useRef(false);
   const handleAppForegroundChange = useEffectEvent((isAppForeground: boolean) => {
     if (!isAppForeground) {
-      hasRecordedCurrentExposure.current = false;
+      hasRecordedCurrentExposureRef.current = false;
+
       return;
     }
-    if (!event || hasRecordedCurrentExposure.current) {
+
+    if (!event || hasRecordedCurrentExposureRef.current) {
       return;
     }
-    hasRecordedCurrentExposure.current = true;
+    hasRecordedCurrentExposureRef.current = true;
     captureAnalyticsEvent(queryClient, typeof event === 'function' ? event() : event);
   });
   useEffect(() => {
-    if (!isScreenActive || !isReady) {
-      hasRecordedCurrentExposure.current = false;
+    if (!isScreenActive || (!isReady && !preserveOnNotReady)) {
+      hasRecordedCurrentExposureRef.current = false;
+
       return undefined;
     }
+
     return observeAppForeground(handleAppForegroundChange);
-  }, [isScreenActive, isReady]);
+  }, [isScreenActive, isReady, preserveOnNotReady]);
 }

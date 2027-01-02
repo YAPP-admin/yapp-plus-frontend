@@ -7,6 +7,7 @@ import { MoimPostEditor, validateMoimPostDraft, type MoimPostDraft } from '.';
 
 function Example() {
   const [draft, setDraft] = useState<MoimPostDraft>({ photos: [], body: '' });
+
   return (
     <MoimPostEditor
       value={draft}
@@ -84,6 +85,7 @@ it('파일 선택 취소는 선택한 사진과 미리보기를 유지한다', a
   render(<Example />);
   const input = screen.getByLabelText('사진 선택');
   await user.upload(input, photo(1));
+  // oxlint-disable-next-line testing-library/prefer-user-event -- 빈 FileList change를 전달하는 파일 선택 취소를 재현합니다.
   fireEvent.change(input, { target: { files: new DataTransfer().files } });
   expect(screen.getByRole('img', { name: '선택한 사진 1' })).toHaveAttribute('src', 'blob:photo');
 });

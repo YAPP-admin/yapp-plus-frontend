@@ -1,384 +1,156 @@
+/** 앱 시작과 인증, 탭 전환 및 기본 탐색을 실제 Stackflow 화면에서 검증합니다. */
+import { holdResponse } from '@/shared/testing/hold-response';
+import {
+  renderStack,
+  waitForTopHeading,
+  isVisible,
+  signedIn,
+  stackMocks,
+} from './stack-test-utils';
 import { useReducedMotion } from 'motion/react';
-import { SnackbarProvider } from '@yapp-plus/ui';
 import { seedPlugin } from '@seed-design/stackflow';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Suspense, type ComponentPropsWithoutRef } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NativeAuthSessionProvider, nativeSessionQueryOptions } from '@/features/auth';
-import { TeamAttendancePhotoDraftProvider } from '@/pages/team-attendance-upload';
+import { Suspense } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '@/mocks/server';
-import {
-  fakeSettlementDetailResponse,
-  fakeUserTeamPhotoDetailResponse,
-} from '@yapp-plus/api/generated/faker';
-import { currentWeekFixture } from '@/mocks/session-handlers';
-import { koreanDateString } from '@/shared/lib/korean-date-time';
-import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
-import { delay, http, HttpResponse } from 'msw';
+import type { AnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { http, HttpResponse } from 'msw';
 import { memberNoticeDetailFixture } from '@/mocks/member-notice-handlers';
 import { createStackflowApp, stackflowConfig } from './stack';
-import type { pickAttendancePhoto } from '@yapp-plus/app-bridge/web';
+import type { AuthResult } from '@yapp-plus/app-bridge';
 
-const photoBridge = vi.hoisted(() => ({ pick: vi.fn<typeof pickAttendancePhoto>() }));
-const extraInteraction = vi.hoisted(() => ({ render: vi.fn<() => void>() }));
-vi.mock(import('@seed-design/stackflow'), async (importOriginal) => {
-  const original = await importOriginal();
-  const { forwardRef } = await import('react');
+const { extraInteraction, startupBridge } = stackMocks;
 
-  return {
-    ...original,
-    seedPlugin: vi.fn<typeof original.seedPlugin>(original.seedPlugin),
-    Primitive: {
-      ...original.Primitive,
-      // seedPlugin 내부 구현은 유지하고 앱이 추가하는 공개 컴포넌트만 추적합니다.
-      GlobalInteraction: forwardRef<
-        HTMLDivElement,
-        ComponentPropsWithoutRef<typeof original.Primitive.GlobalInteraction>
-      >((props, ref) => {
-        extraInteraction.render();
-        return <original.Primitive.GlobalInteraction {...props} ref={ref} />;
-      }),
-    },
-  };
-});
-vi.mock(import('@yapp-plus/app-bridge/web'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  pickAttendancePhoto: photoBridge.pick,
-}));
+function renderStartupStack(result: AuthResult) {
+  startupBridge.native = true;
+  startupBridge.getSession.mockResolvedValue(result);
+  vi.stubGlobal('ReactNativeWebView', {});
 
-const popstateListeners: EventListenerOrEventListenerObject[] = [];
-const stackflowIntervals = new Set<ReturnType<typeof globalThis.setInterval>>();
-
-function mockSettlementList() {
-  server.use(
-    http.get(`${apiBaseUrl}/api/afterparties`, () =>
-      HttpResponse.json({
-        items: [
-          {
-            afterpartyId: 1,
-            title: '33기 OT 뒤풀이',
-            startsAt: '2026-03-21T09:30:00Z',
-            settlementOpen: true,
-          },
-          {
-            afterpartyId: 3,
-            title: '32기 데모데이 회식',
-            startsAt: '2025-08-30T10:00:00Z',
-            settlementOpen: true,
-          },
-        ],
-        nextCursor: null,
-      }),
-    ),
-    http.get(`${apiBaseUrl}/api/afterparties/3/settlements`, () =>
-      HttpResponse.json({
-        items: [
-          {
-            settlementId: 6,
-            creatorUserId: 1,
-            isMe: true,
-            myAmount: 0,
-            paymentStatus: null,
-            bank: null,
-            accountNumber: null,
-            accountHolder: null,
-          },
-        ],
-        nextCursor: null,
-      }),
-    ),
-  );
+  return renderStack({ native: true });
 }
 
-it('정산 목록의 탭·필터를 복원하고 직접 진입에서 마이페이지로 돌아간다', async () => {
-  mockSettlementList();
-  window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
-  // 탭·필터 복원 검증에는 실제 화면 전환 시간 대기가 필요하지 않습니다.
-  renderStack({ reducedMotion: true });
-  await screen.findByRole('link', { name: '32기 데모데이 회식' }, { timeout: 10000 });
-  const page = await waitForTopHeading('뒤풀이 정산');
-  expect(page.getByRole('tab', { name: '받을 돈' })).toHaveAttribute('aria-selected', 'true');
-  expect(page.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
-  await userEvent.click(page.getByRole('tab', { name: /보낼 돈/ }));
-  await userEvent.click(page.getByRole('button', { name: '미송금' }));
-  expect(page.getByText('남은 금액 50,000원')).toBeVisible();
-  await userEvent.click(page.getByRole('link', { name: '33기 OT 뒤풀이' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements/1'));
-  expect(await screen.findByRole('region', { name: '이야뿌님 정산' })).toBeVisible();
-  const detail = await waitForTopHeading('뒤풀이 정산');
-  await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements'));
-  expect(page.getByRole('button', { name: '미송금' })).toHaveAttribute('aria-pressed', 'true');
-  await userEvent.click(page.getByRole('tab', { name: '받을 돈' }));
-  expect(page.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
-  await userEvent.click(page.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/my'));
-}, 20000);
-
-it('받을 돈 목록에서 현황을 열고 원래 필터로 돌아간다', async () => {
-  mockSettlementList();
-  window.history.replaceState({}, '', '/my/settlements?tab=receive&receiveFilter=completed');
-  renderStack();
-  await screen.findByRole('link', { name: '32기 데모데이 회식' }, { timeout: 5000 });
-  const list = await waitForTopHeading('뒤풀이 정산');
-  await userEvent.click(await list.findByRole('link', { name: '32기 데모데이 회식' }));
-  const status = await waitForTopHeading('정산 현황');
-  expect(await status.findByText('송금을 완료했어요!')).toBeVisible();
-  await userEvent.click(status.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements'));
-  expect(list.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
-});
-
-it('수정 직접 진입에서 저장 없이 나가면 현황 원본을 유지한다', async () => {
-  window.history.replaceState({}, '', '/my/settlements/4/7/edit');
-  const capture = vi.fn<(event: AnalyticsEvent) => void>();
-  renderStack({ capture });
-  const edit = await waitForTopHeading('정산 수정');
-  const total = await edit.findByLabelText('총 금액');
-  await userEvent.clear(total);
-  await userEvent.type(total, '84000');
-  await userEvent.click(edit.getByRole('button', { name: '뒤로가기' }));
-  const status = await waitForTopHeading('정산 현황');
-  expect(await status.findByText('60,000원 남았어요')).toBeVisible();
-  expect(capture).toHaveBeenCalledWith({
-    name: 'settlement_create_abandoned',
-    properties: { dining_id: '4', is_edit: true, step: 'amount' },
-  });
-});
-
-it('현황에서 금액과 증빙을 수정하면 같은 현황에 새 집계와 사진을 표시한다', async () => {
-  window.history.replaceState({}, '', '/my/settlements/4/7');
-  renderStack();
-  const status = await waitForTopHeading('정산 현황');
-  await userEvent.click(await status.findByRole('link', { name: '수정' }));
-  const edit = await waitForTopHeading('정산 수정');
-  const total = await edit.findByLabelText('총 금액');
-  await userEvent.clear(total);
-  await userEvent.type(total, '84000');
-  await userEvent.click(edit.getByRole('button', { name: '기존 증빙 사진 1 삭제' }));
-  await userEvent.click(edit.getByRole('button', { name: '수정하기' }));
-  await waitForTopHeading('정산 현황');
-  expect(await status.findByText('72,000원 남았어요')).toBeVisible();
-  await waitFor(() =>
-    expect(status.queryByRole('button', { name: '증빙 사진 1 크게 보기' })).toBeNull(),
-  );
-  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements/4/7'));
-});
-
-it('현황 직접 진입은 받을 돈 목록으로 복귀한다', async () => {
-  window.history.replaceState({}, '', '/my/settlements/4/5');
-  renderStack();
-  const status = await waitForTopHeading('정산 현황');
-  expect(await status.findByText('120,000원 남았어요')).toBeVisible();
-  await userEvent.click(status.getByRole('button', { name: '뒤로가기' }));
-  const list = await waitForTopHeading('뒤풀이 정산');
-  expect(list.getByRole('tab', { name: '받을 돈' })).toHaveAttribute('aria-selected', 'true');
-});
-
-it('회식의 본인 정산에서 동일한 현황으로 이동하고 회식으로 복귀한다', async () => {
-  server.use(
-    http.get(`${apiBaseUrl}/api/afterparties/3/settlements`, () =>
-      HttpResponse.json({
-        items: [
-          {
-            settlementId: 6,
-            afterpartyId: 3,
-            creatorUserId: 1,
-            creatorName: '김야뿌',
-            participantCount: 9,
-            myAmount: 0,
-            isMe: true,
-            paymentStatus: null,
-            bank: null,
-            accountNumber: null,
-            accountHolder: null,
-          },
-        ],
-        nextCursor: null,
-      }),
-    ),
-  );
-  window.history.replaceState({}, '', '/dining/3');
-  renderStack();
-  await userEvent.click(await screen.findByRole('link', { name: '김야뿌님 정산' }));
-  const status = await waitForTopHeading('정산 현황');
-  expect(await status.findByText('송금을 완료했어요!')).toBeVisible();
-  await userEvent.click(status.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
-});
-
-it('운영 정산 목록은 로그인 안내를 제공하고 예시 금액을 표시하지 않는다', async () => {
-  vi.stubEnv('DEV', false);
-  window.history.replaceState({}, '', '/my/settlements');
-  renderStack();
-  expect(await screen.findByText('YAPP+ 앱에 로그인한 후 정산을 확인할 수 있어요.')).toBeVisible();
-  expect(screen.queryByText('남은 금액 50,000원')).toBeNull();
-});
-const addWindowListener = window.addEventListener.bind(window);
-const addInterval = globalThis.setInterval.bind(globalThis);
-
-beforeEach(() => {
-  vi.mocked(seedPlugin).mockClear();
-  extraInteraction.render.mockClear();
-  photoBridge.pick.mockReset();
-  vi.stubEnv('VITE_API_MOCKING', 'true');
-  // 각 테스트의 새 문서에서 생성한 history 구독을 수거합니다.
-  vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
-    if (type === 'popstate' && listener) {
-      popstateListeners.push(listener);
-    }
-    addWindowListener(type, listener, options);
-  });
-  vi.spyOn(globalThis, 'setInterval').mockImplementation((handler, timeout, ...args) => {
-    const interval = addInterval(handler, timeout, ...args);
-    stackflowIntervals.add(interval);
-    return interval;
-  });
-  window.history.replaceState({}, '', '/');
-  server.use(
-    http.get(`${apiBaseUrl}/api/sessions/:sessionId/team-members`, () =>
-      HttpResponse.json(teamMembers),
-    ),
-  );
-});
-
-afterEach(async () => {
-  // Stackflow의 전환 타이머가 다음 테스트의 history를 갱신하지 않도록 정리합니다.
-  // core가 dispose API를 제공하지 않아 이 테스트에서 시작한 interval을 직접 수거합니다.
-  for (const interval of stackflowIntervals) {
-    clearInterval(interval);
-  }
-  stackflowIntervals.clear();
-  if (
-    'happyDOM' in window &&
-    window.happyDOM instanceof Object &&
-    'abort' in window.happyDOM &&
-    typeof window.happyDOM.abort === 'function'
-  ) {
-    await window.happyDOM.abort();
-  }
-  for (const listener of popstateListeners.splice(0)) {
-    window.removeEventListener('popstate', listener);
-  }
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-  vi.unstubAllEnvs();
-  window.history.replaceState({}, '', '/');
-});
-
-const signedIn = {
-  status: 'SIGNED_IN' as const,
-  reviewTransition: 'NONE' as const,
-  session: {
-    userId: 1,
-    sessionId: 'test-session',
-    tokenVersion: 1,
-    accessToken: 'test-token',
-    expiresAt: 9999999999,
+it.each(['/login', '/signup/status'])(
+  '자동 인증 리다이렉트 뒤에는 홈 준비만 보낸다 (%s)',
+  async (path) => {
+    window.history.replaceState({}, '', path);
+    renderStartupStack(signedIn);
+    await waitFor(
+      () =>
+        expect(startupBridge.reportReady).toHaveBeenCalledExactlyOnceWith({
+          documentId: 'first',
+          screen: 'home',
+        }),
+      { timeout: 8000 },
+    );
+    expect(startupBridge.reportIssue).not.toHaveBeenCalled();
   },
-};
+);
 
-const teamMembers = {
-  teamId: 1,
-  teamName: 'Web 팀',
-  members: [
-    { membershipId: 1, name: '강야뿌', position: 'WEB', isMe: false },
-    { membershipId: 2, name: '김야뿌', position: null, isMe: true },
-  ],
-};
-
-function renderStack({
-  native = false,
-  staleTime = 0,
-  reducedMotion = false,
-  capture,
-}: {
-  native?: boolean;
-  staleTime?: number;
-  reducedMotion?: boolean;
-  capture?: (event: AnalyticsEvent) => void;
-} = {}) {
-  const { Stack, actions } = createStackflowApp({ reducedMotion });
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
-  if (capture) {
-    configureAnalyticsCapture(queryClient, capture);
-  }
-  if (native) {
-    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
-    queryClient.setQueryData(nativeSessionQueryOptions(true).queryKey, signedIn);
-  }
-
-  const view = render(
-    <QueryClientProvider client={queryClient}>
-      <SnackbarProvider>
-        <Suspense fallback={<div>로딩 중…</div>}>
-          {native ? (
-            <NativeAuthSessionProvider>
-              <TeamAttendancePhotoDraftProvider>
-                <Stack />
-              </TeamAttendancePhotoDraftProvider>
-            </NativeAuthSessionProvider>
-          ) : (
-            <TeamAttendancePhotoDraftProvider>
-              <Stack />
-            </TeamAttendancePhotoDraftProvider>
-          )}
-        </Suspense>
-      </SnackbarProvider>
-    </QueryClientProvider>,
-  );
-  return { ...view, actions };
-}
-
-async function waitForTopHeading(name: string | RegExp) {
-  let element: HTMLElement | null = null;
+it('정상 로그아웃으로 로그인 화면에 도착하면 로그인 준비만 보낸다', async () => {
+  renderStartupStack({ status: 'SIGNED_OUT' });
+  await screen.findByRole('button', { name: '구글로 계속하기' }, { timeout: 8000 });
   await waitFor(
-    () => {
-      element =
-        [
-          ...document.querySelectorAll<HTMLElement>('[data-stackflow-component-name="AppScreen"]'),
-        ].find((candidate) => {
-          // 화면 제목은 전환 중에도 보입니다. 실제로 조작 가능한 시점까지 기다립니다.
-          const interaction = candidate.closest('[data-global-transition-state]');
-          if (
-            interaction &&
-            interaction.getAttribute('data-global-transition-state') !== 'enter-done'
-          ) {
-            return false;
-          }
-          const heading =
-            [...candidate.querySelectorAll<HTMLHeadingElement>('h1')].find(isVisible) ?? null;
-          const matches =
-            typeof name === 'string'
-              ? heading?.textContent === name
-              : name.test(heading?.textContent ?? '');
-          return matches;
-        }) ?? null;
-      expect(element).toBeInTheDocument();
-    },
-    { timeout: 10000 },
+    () =>
+      expect(startupBridge.reportReady).toHaveBeenCalledExactlyOnceWith({
+        documentId: 'first',
+        screen: 'login',
+      }),
+    { timeout: 8000 },
   );
+});
 
-  if (!element) {
-    throw new Error(`최상단 Activity(${String(name)})를 찾지 못했습니다.`);
-  }
+it('브리지 저장소 조회에 실패해도 로그인 화면이 열린다', async () => {
+  window.history.replaceState({}, '', '/login');
+  startupBridge.throwStore = true;
+  renderStartupStack({ status: 'SIGNED_OUT' });
 
-  return within(element);
-}
+  expect(await screen.findByRole('button', { name: '구글로 계속하기' })).toBeEnabled();
+  expect(startupBridge.listeners.size).toBe(0);
+  expect(startupBridge.reportReady).not.toHaveBeenCalled();
+});
 
-function isVisible(element: HTMLElement) {
-  let current: HTMLElement | null = element;
+it('늦은 문서 ID를 받기 전에 수동 로그인을 취소해도 준비를 집계하지 않는다', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState({}, '', '/login');
+  startupBridge.documentId = null;
+  let cancelSignIn!: (result: AuthResult) => void;
+  startupBridge.signIn.mockReturnValueOnce(
+    new Promise((resolve) => {
+      cancelSignIn = resolve;
+    }),
+  );
+  renderStartupStack({ status: 'SIGNED_OUT' });
+  const button = await screen.findByRole('button', { name: '구글로 계속하기' });
+  await user.click(button);
+  await waitFor(() => expect(button).toBeDisabled());
+  act(() => {
+    cancelSignIn({ status: 'CANCELLED' });
+  });
+  await waitFor(() => expect(button).toBeEnabled());
 
-  while (current) {
-    if (current.hidden || window.getComputedStyle(current).display === 'none') {
-      return false;
+  act(() => {
+    startupBridge.documentId = 'first';
+
+    for (const listener of startupBridge.listeners) {
+      listener();
     }
-    current = current.parentElement;
-  }
+  });
+  expect(startupBridge.reportIssue).toHaveBeenCalledExactlyOnceWith({
+    documentId: 'first',
+    stage: 'auth',
+    outcome: 'excluded',
+  });
+  expect(startupBridge.reportReady).not.toHaveBeenCalled();
+});
 
-  return true;
+it.each(['push', 'other-tab'])(
+  '최초 목적지를 벗어나면 다시 홈을 열어도 집계하지 않는다 (%s)',
+  async (destination) => {
+    const user = userEvent.setup();
+
+    if (destination === 'push') {
+      startupBridge.notificationOpen = { eventId: 'test-open', destination: { type: 'ALERTS' } };
+    } else {
+      window.history.replaceState({}, '', '/schedule');
+    }
+    renderStartupStack(signedIn);
+    await waitFor(
+      () =>
+        expect(startupBridge.reportIssue).toHaveBeenCalledWith(
+          expect.objectContaining({ documentId: 'first', outcome: 'excluded' }),
+        ),
+      { timeout: 8000 },
+    );
+
+    if (destination === 'other-tab') {
+      await user.click(await screen.findByRole('tab', { name: '홈' }));
+    }
+    await screen.findByRole('region', { name: '이번 주 세션' }, { timeout: 8000 });
+    expect(startupBridge.reportReady).not.toHaveBeenCalled();
+  },
+);
+
+// 첫 로딩 시 개발 전용 모임 화면이 결정되므로 개발 미리보기 사례와 파일을 분리합니다.
+it('프로덕션 회원은 커뮤니티 탭과 기존 직접 진입 주소를 사용할 수 있다', async () => {
+  vi.stubEnv('DEV', false);
+  vi.stubEnv('VITE_API_MOCKING', 'false');
+  window.history.replaceState({}, '', '/dining');
+  renderStack({ native: true });
+  await waitForTopHeading('커뮤니티');
+  expect(screen.getByRole('tablist', { name: '주요 메뉴' })).toBeVisible();
+  await waitFor(() => expect(window.location.pathname).toBe('/dining'));
+  expect(screen.getByRole('tab', { name: '커뮤니티' })).toBeVisible();
+  expect(screen.getByRole('tab', { name: '홈' })).toBeVisible();
+});
+
+// history를 복원할 때 Portal이 만들어진 다음 프레임에 사진 번호가 표시됩니다.
+async function findNoticeImageViewer() {
+  const dialog = await screen.findByRole('dialog', { name: '이미지 전체보기' });
+  await waitFor(() => expect(within(dialog).getByText('1 / 2')).toBeVisible());
+
+  return dialog;
 }
 
 describe('Stackflow FSD 화면 연결', () => {
@@ -405,7 +177,9 @@ describe('Stackflow FSD 화면 연결', () => {
       const selected = navigation.getByRole('tab', { selected: true });
       expect(selected).toHaveTextContent(label);
       expect(selected).toHaveFocus();
-      expect(document.getElementById(selected.getAttribute('aria-controls') ?? '')).toBeVisible();
+      const panel = screen.getByRole('tabpanel', { name: label });
+      expect(panel).toBeVisible();
+      expect(selected).toHaveAttribute('aria-controls', panel.id);
     }
 
     expect(window.location.search).toBe('?category=ASSIGNMENT');
@@ -421,12 +195,12 @@ describe('Stackflow FSD 화면 연결', () => {
 
   it('이전 Tabs를 종료한 뒤에도 현재 화면의 탭과 URL을 변경한다', async () => {
     const user = userEvent.setup();
-    const { actions } = renderStack();
+    const { actions } = renderStack({ reducedMotion: false });
     await waitForTopHeading('홈');
     await act(() => actions.replace('Login', {}, { animate: false }));
     await waitForTopHeading(/당신의 작은 아이디어가/);
     await act(() => actions.replace('Tabs', { initialTab: 'home' }, { animate: false }));
-    const currentScreen = await waitForTopHeading('홈');
+    const currentScreen = within(await waitForTopHeading('홈'));
     const historyLength = window.history.length;
 
     for (const [label, path, title] of [
@@ -449,7 +223,7 @@ describe('Stackflow FSD 화면 연결', () => {
   it('iOS 탐색은 seedPlugin 외에 전역 인터랙션 컨트롤러를 추가하지 않는다', async () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
     window.history.replaceState({}, '', '/alerts?empty=true');
-    renderStack();
+    renderStack({ reducedMotion: false });
 
     expect(await waitForTopHeading('알림')).toBeTruthy();
     expect(seedPlugin).toHaveBeenCalledTimes(1);
@@ -458,7 +232,7 @@ describe('Stackflow FSD 화면 연결', () => {
 
   it('web에서는 화면별 prop을 생략해도 swipe edge를 렌더링하지 않는다', async () => {
     window.history.replaceState({}, '', '/alerts?empty=true');
-    renderStack();
+    renderStack({ reducedMotion: false });
 
     expect(await waitForTopHeading('알림')).toBeTruthy();
     expect(await screen.findByText('새 공지가 올라왔어요. 게시판을 확인해 주세요.')).toBeVisible();
@@ -471,7 +245,7 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/?attendance=attended');
     renderStack();
 
-    const homeScreen = await waitForTopHeading('홈');
+    const homeScreen = within(await waitForTopHeading('홈'));
     await user.click(homeScreen.getByRole('button', { name: '팀 세션 화면으로 전환' }));
     const historyLength = window.history.length;
 
@@ -481,38 +255,43 @@ describe('Stackflow FSD 화면 연결', () => {
 
     await user.click(screen.getByRole('tab', { name: /^홈$/ }));
     await waitFor(() => expect(window.location.pathname).toBe('/'));
-    const restoredHome = await waitForTopHeading('홈');
+    const restoredHome = within(await waitForTopHeading('홈'));
     expect(restoredHome.getByRole('heading', { name: '이번 주는 팀 세션이에요' })).toBeVisible();
     expect(window.history.length).toBe(historyLength);
   }, 15000);
 
   it('공지 목록에서 상세로 이동하고 browser back으로 필터 상태를 복원한다', async () => {
     const user = userEvent.setup();
-    renderStack();
+    renderStack({ reducedMotion: false });
 
-    const homeScreen = await waitForTopHeading('홈');
+    const homeScreen = within(await waitForTopHeading('홈'));
     await user.click(homeScreen.getByRole('tab', { name: /^게시판$/ }));
     await waitFor(() => expect(window.location.pathname).toBe('/notices'));
-    const noticesScreen = await waitForTopHeading('게시판');
+    const noticesScreen = within(await waitForTopHeading('게시판'));
     await user.click(await noticesScreen.findByRole('tab', { name: '과제' }));
     await waitFor(() => expect(window.location.search).toBe('?category=ASSIGNMENT'));
+
+    // 이전 목록에도 같은 링크가 있으므로 새 필터가 적용된 뒤에 클릭합니다.
+    await noticesScreen.findByRole('tab', { name: '과제', selected: true });
     await user.click(
-      noticesScreen.getByRole('link', { name: /과제 공지: 사용자 테스트 결과 제출/ }),
+      await noticesScreen.findByRole('link', { name: /과제 공지: 사용자 테스트 결과 제출/ }),
     );
 
     await waitFor(() => expect(window.location.pathname).toBe('/notices/2'));
     expect(await waitForTopHeading('사용자 테스트 결과 제출')).toBeTruthy();
     window.history.back();
 
-    const restored = await waitForTopHeading('게시판');
+    const restored = within(await waitForTopHeading('게시판'));
     expect(restored.getByRole('tab', { name: '과제' })).toHaveAttribute('aria-selected', 'true');
-    expect(window.location.search).toBe('?category=ASSIGNMENT');
+    await waitFor(() => expect(window.location.search).toBe('?category=ASSIGNMENT'));
     window.history.forward();
     expect(await waitForTopHeading('사용자 테스트 결과 제출')).toBeTruthy();
   }, 15000);
 
   it('공지 사진 이동은 이력을 늘리지 않고 browser back은 전체보기만 닫는다', async () => {
+    const user = userEvent.setup();
     vi.mocked(useReducedMotion).mockReturnValue(false);
+
     // 공유 레이아웃의 복귀가 완료되도록 DOM 환경에 실제 표시 영역을 제공합니다.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
@@ -522,6 +301,7 @@ describe('Stackflow FSD 화면 연결', () => {
       },
     );
     const first = memberNoticeDetailFixture.images[0];
+
     if (!first) {
       throw new Error('첨부 이미지 fixture가 필요합니다.');
     }
@@ -534,28 +314,29 @@ describe('Stackflow FSD 화면 연결', () => {
       ),
     );
     window.history.replaceState({}, '', '/notices/2');
-    renderStack({ reducedMotion: true });
-    const detail = await waitForTopHeading('사용자 테스트 결과 제출');
+    renderStack();
+    const detail = within(await waitForTopHeading('사용자 테스트 결과 제출'));
     const trigger = detail.getByRole('button', { name: `${first.filename} 전체보기` });
     const before = window.history.length;
-    await userEvent.click(trigger);
+    await user.click(trigger);
     const viewer = await screen.findByRole('dialog', { name: '이미지 전체보기' });
     await waitFor(() => expect(window.history.length).toBe(before + 1));
-    await userEvent.click(within(viewer).getByRole('button', { name: '다음 사진' }));
+    await user.click(within(viewer).getByRole('button', { name: '다음 사진' }));
     expect(within(viewer).getByText('2 / 2')).toBeVisible();
     expect(window.history.length).toBe(before + 1);
     expect(window.location.pathname).toBe('/notices/2');
     window.history.back();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await waitForTopHeading('사용자 테스트 결과 제출')).toBeTruthy();
-    await userEvent.click(trigger);
-    await userEvent.click(await screen.findByRole('button', { name: '전체보기 뒤로가기' }));
+    await user.click(trigger);
+    await user.click(await screen.findByRole('button', { name: '전체보기 뒤로가기' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
+    await user.click(detail.getByRole('button', { name: '뒤로가기' }));
     expect(await waitForTopHeading('게시판')).toBeTruthy();
   }, 15000);
 
   it('공지 본문 사진은 browser forward와 화면 재생성 뒤에도 복원된다', async () => {
+    const user = userEvent.setup();
     server.use(
       http.get(`${apiBaseUrl}/api/posts/2`, () =>
         HttpResponse.json({
@@ -565,23 +346,19 @@ describe('Stackflow FSD 화면 연결', () => {
       ),
     );
     window.history.replaceState({}, '', '/notices/2');
-    const rendered = renderStack({ reducedMotion: true });
-    const detail = await waitForTopHeading('사용자 테스트 결과 제출');
-    await userEvent.click(detail.getByRole('button', { name: '본문 사진 전체보기' }));
-    const viewer = await screen.findByRole('dialog', { name: '이미지 전체보기' });
-    expect(within(viewer).getByText('1 / 2')).toBeVisible();
-
+    const rendered = renderStack();
+    const detail = within(await waitForTopHeading('사용자 테스트 결과 제출'));
+    await user.click(detail.getByRole('button', { name: '본문 사진 전체보기' }));
+    await findNoticeImageViewer();
     window.history.back();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     window.history.forward();
-    const restored = await screen.findByRole('dialog', { name: '이미지 전체보기' });
-    expect(within(restored).getByText('1 / 2')).toBeVisible();
+    await findNoticeImageViewer();
 
     rendered.unmount();
-    renderStack({ reducedMotion: true });
-    const remounted = await screen.findByRole('dialog', { name: '이미지 전체보기' });
-    expect(within(remounted).getByText('1 / 2')).toBeVisible();
-    await userEvent.click(within(remounted).getByRole('button', { name: '전체보기 뒤로가기' }));
+    renderStack();
+    const remounted = await findNoticeImageViewer();
+    await user.click(within(remounted).getByRole('button', { name: '전체보기 뒤로가기' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   }, 15000);
 
@@ -609,7 +386,7 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/?session=team&attendance=attended');
     renderStack();
 
-    const homeScreen = await waitForTopHeading('홈');
+    const homeScreen = within(await waitForTopHeading('홈'));
     expect(homeScreen.getByRole('heading', { name: '이번 주는 팀 세션이에요' })).toBeVisible();
     expect(homeScreen.getAllByText('출석').some(isVisible)).toBe(true);
 
@@ -617,7 +394,7 @@ describe('Stackflow FSD 화면 연결', () => {
     expect(await waitForTopHeading('알림')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '뒤로가기' }));
 
-    const restoredHome = await waitForTopHeading('홈');
+    const restoredHome = within(await waitForTopHeading('홈'));
     expect(restoredHome.getByRole('heading', { name: '이번 주는 팀 세션이에요' })).toBeVisible();
     await waitFor(() => {
       expect(`${window.location.pathname}${window.location.search}`).toBe(
@@ -631,15 +408,15 @@ describe('Stackflow FSD 화면 연결', () => {
     const opened: AnalyticsEvent[] = [];
     window.history.replaceState({}, '', '/alerts');
     renderStack({
-      reducedMotion: true,
       capture(event) {
         if (event.name === 'notification_opened') {
           opened.push(event);
+
           throw new Error('분석 전송 실패');
         }
       },
     });
-    const alerts = await waitForTopHeading('알림');
+    const alerts = within(await waitForTopHeading('알림'));
     const link = await alerts.findByRole('link', { name: /공지 알림: 새 공지가 올라왔어요/ });
     expect(opened).toEqual([]);
     await user.click(link);
@@ -658,7 +435,7 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/alerts');
     renderStack();
 
-    const alertsScreen = await waitForTopHeading('알림');
+    const alertsScreen = within(await waitForTopHeading('알림'));
     await user.click(alertsScreen.getByRole('link', { name: /^게시판$/ }));
     await waitFor(() => expect(window.location.pathname).toBe('/notices'));
     expect(await waitForTopHeading('게시판')).toBeTruthy();
@@ -678,23 +455,31 @@ describe('Stackflow FSD 화면 연결', () => {
   });
 
   it('공지 상세 조회 중 스켈레톤과 뒤로가기를 제공한다', async () => {
+    const user = userEvent.setup();
+    const detail = holdResponse();
     server.use(
       http.get(`${apiBaseUrl}/api/posts/2`, async () => {
-        await delay('infinite');
+        await detail.ready;
+
         return HttpResponse.json(memberNoticeDetailFixture);
       }),
     );
     window.history.replaceState({}, '', '/notices/2');
     renderStack();
 
-    expect(
-      await screen.findByRole('region', { name: '공지 상세를 불러오고 있어요' }),
-    ).toHaveAttribute('aria-busy', 'true');
-    await userEvent.click(screen.getByRole('button', { name: '뒤로가기' }));
-    expect(await waitForTopHeading('게시판')).toBeTruthy();
+    try {
+      expect(
+        await screen.findByRole('region', { name: '공지 상세를 불러오고 있어요' }),
+      ).toHaveAttribute('aria-busy', 'true');
+      await user.click(screen.getByRole('button', { name: '뒤로가기' }));
+      expect(await waitForTopHeading('게시판')).toBeTruthy();
+    } finally {
+      detail.release();
+    }
   });
 
   it('Structured Activity의 오류 재시도가 Query 오류를 초기화하고 상세를 복구한다', async () => {
+    const user = userEvent.setup();
     server.use(
       http.get(`${apiBaseUrl}/api/posts/2`, () => new HttpResponse(null, { status: 500 })),
     );
@@ -705,7 +490,7 @@ describe('Stackflow FSD 화면 연결', () => {
     server.use(
       http.get(`${apiBaseUrl}/api/posts/2`, () => HttpResponse.json(memberNoticeDetailFixture)),
     );
-    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    await user.click(screen.getByRole('button', { name: '다시 시도' }));
     expect(await waitForTopHeading('사용자 테스트 결과 제출')).toBeTruthy();
     expect(
       screen.queryByRole('region', { name: '공지 상세를 불러오고 있어요' }),
@@ -717,17 +502,18 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/notices/1');
     const detailRendered = renderStack();
 
-    const detailScreen = await waitForTopHeading('6주차 세션 안내');
+    const detailScreen = within(await waitForTopHeading('6주차 세션 안내'));
     await user.click(detailScreen.getByRole('button', { name: '뒤로가기' }));
     expect(await waitForTopHeading('게시판')).toBeTruthy();
     detailRendered.unmount();
   });
 
   it('출석 내역 직접 진입과 기존 mode query는 MY 복귀를 유지한다', async () => {
+    const user = userEvent.setup();
     window.history.replaceState({}, '', '/my/attendance?mode=none');
     const rendered = renderStack();
-    const attendance = await waitForTopHeading('출석 내역');
-    await userEvent.click(attendance.getByRole('button', { name: '뒤로가기' }));
+    const attendance = within(await waitForTopHeading('출석 내역'));
+    await user.click(attendance.getByRole('button', { name: '뒤로가기' }));
     expect(await screen.findByText('마이페이지')).toBeVisible();
     await waitFor(() => expect(window.location.pathname.replace(/\/+$/, '')).toBe('/my'));
     rendered.unmount();
@@ -738,7 +524,7 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/my/attendance/rules');
     renderStack();
 
-    const rulesScreen = await waitForTopHeading('출석 규칙');
+    const rulesScreen = within(await waitForTopHeading('출석 규칙'));
     await user.click(rulesScreen.getByRole('button', { name: '뒤로가기' }));
     await waitFor(() =>
       expect(window.location.pathname.replace(/\/+$/, '')).toBe('/my/attendance'),
@@ -754,36 +540,34 @@ describe('Stackflow FSD 화면 연결', () => {
     expect(screen.queryByRole('button', { name: '인증 사진 제출하기' })).not.toBeInTheDocument();
   });
 
-  it('가입 상태 직접 진입은 Login fallback과 가입 입력 흐름을 유지한다', async () => {
+  it('가입 상태에 직접 진입한 뒤 뒤로가면 로그인 화면으로 돌아간다', async () => {
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/signup/status');
-    const rendered = renderStack();
+    renderStack();
 
-    const statusScreen = await waitForTopHeading('운영진 승인을 기다리고 있어요...');
+    const statusScreen = within(await waitForTopHeading('운영진 승인을 기다리고 있어요...'));
     await user.click(statusScreen.getByRole('button', { name: '뒤로가기' }));
     await user.click(await screen.findByRole('button', { name: '로그인으로 돌아가기' }));
     await waitFor(() => expect(window.location.pathname.replace(/\/+$/, '')).toBe('/login'));
 
-    const loginScreen = await waitForTopHeading(/당신의 작은 아이디어가/);
+    const loginScreen = within(await waitForTopHeading(/당신의 작은 아이디어가/));
     await user.click(loginScreen.getByRole('button', { name: '애플로 계속하기' }));
     const dialog = await screen.findByRole('alertdialog', { name: '앗, 오류가 발생했어요!' });
     expect(within(dialog).getByText(/YAPP\+ 앱에서 이용할 수 있어요/)).toBeInTheDocument();
-
-    rendered.unmount();
-    window.history.replaceState({}, '', '/signup');
-    renderStack();
-    const signupScreen = await waitForTopHeading('이름을 입력해 주세요');
-    await user.type(signupScreen.getByRole('textbox', { name: '이름을 입력해 주세요' }), '홍길동');
-    await user.click(signupScreen.getByRole('button', { name: '다음' }));
-    expect(await waitForTopHeading('휴대폰 번호를 입력해 주세요')).toBeTruthy();
   });
 
   it('완료·개발 경로와 reduced motion 셸을 실제 화면에 연결한다', async () => {
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/signup/complete');
     const rendered = renderStack();
-    const completeScreen = await waitForTopHeading('회원가입을 완료했어요!');
-    await user.click(completeScreen.getByRole('link', { name: '시작하기' }));
+    const completeScreen = within(await waitForTopHeading('회원가입을 완료했어요!'));
+    const start = completeScreen.getByRole('link', { name: '시작하기' });
+    expect(start).toHaveAttribute('href', '/');
+    expect(completeScreen.getByRole('main').querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    await user.click(start);
     expect(await waitForTopHeading('홈')).toBeTruthy();
     rendered.unmount();
 
@@ -812,13 +596,13 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/schedule');
     const user = userEvent.setup();
     renderStack();
-    const schedule = await waitForTopHeading('일정');
+    const schedule = within(await waitForTopHeading('일정'));
     expect(await schedule.findByRole('list', { name: '세션 일정 목록' })).toBeVisible();
     const titles = schedule.getAllByRole('article').map((article) => article.textContent);
     await user.click(screen.getByRole('tab', { name: /^홈$/ }));
     await waitForTopHeading('홈');
     await user.click(screen.getByRole('tab', { name: /^일정$/ }));
-    const restored = await waitForTopHeading('일정');
+    const restored = within(await waitForTopHeading('일정'));
     expect(restored.getAllByRole('article').map((article) => article.textContent)).toEqual(titles);
     expect(window.location.pathname).toBe('/schedule');
   });
@@ -827,12 +611,13 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/signup');
     const user = userEvent.setup();
     renderStack();
-    const signup = await waitForTopHeading('이름을 입력해 주세요');
+    const signup = within(await waitForTopHeading('이름을 입력해 주세요'));
     const name = signup.getByRole('textbox', { name: '이름을 입력해 주세요' });
     await user.type(name, '김야뿌');
     await user.click(signup.getByRole('button', { name: '다음' }));
 
-    const phone = await screen.findByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' });
+    const phoneScreen = within(await waitForTopHeading('휴대폰 번호를 입력해 주세요'));
+    const phone = phoneScreen.getByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' });
     expect(phone).toHaveFocus();
     await user.click(screen.getByRole('button', { name: '뒤로가기' }));
 
@@ -846,7 +631,7 @@ describe('Stackflow FSD 화면 연결', () => {
     window.history.replaceState({}, '', '/signup');
     const user = userEvent.setup();
     renderStack();
-    const signup = await waitForTopHeading('이름을 입력해 주세요');
+    const signup = within(await waitForTopHeading('이름을 입력해 주세요'));
     await user.type(signup.getByRole('textbox', { name: '이름을 입력해 주세요' }), '김야뿌');
     await user.click(signup.getByRole('button', { name: '다음' }));
     await screen.findByRole('textbox', { name: '휴대폰 번호를 입력해 주세요' });
@@ -870,6 +655,8 @@ describe('Stackflow FSD 화면 연결', () => {
       'AttendanceRules',
       'AttendanceComplete',
       'Settings',
+      'TeamAttendanceGallery',
+      'TeamAttendanceFeed',
       'TeamAttendanceUpload',
       'TeamAttendanceError',
       'Login',
@@ -880,6 +667,12 @@ describe('Stackflow FSD 화면 연결', () => {
       'SignupComplete',
       'SignupUnregistered',
       'DevRoutes',
+      'FlashCreate',
+      'FlashDetail',
+      'StudyDetail',
+      'StudyCertCompose',
+      'StudyCertDetail',
+      'StudyCertEdit',
       'MoimPreview',
       'StudyDetailPreview',
       'StudyCertComposePreview',
@@ -898,1262 +691,4 @@ describe('Stackflow FSD 화면 연결', () => {
       'NotFound',
     ]);
   });
-});
-
-it('출석 시트를 뒤로가기로 닫고 다시 열면 입력을 초기화한다', async () => {
-  window.history.replaceState({}, '', '/?session=team');
-  const user = userEvent.setup();
-  renderStack();
-  const home = await waitForTopHeading('홈');
-  await user.click(home.getByRole('button', { name: '정기 세션 화면으로 전환' }));
-  await user.click(home.getByRole('button', { name: '출석하기' }));
-  const input = await screen.findByRole('textbox', { name: '출석 코드 1번째 자리' });
-  fireEvent.change(input, { target: { value: '7' } });
-  await waitFor(() => expect(window.location.pathname).toBe('/attendance/code'));
-  await waitFor(() =>
-    expect(document.querySelector('[data-global-transition-state]')).toHaveAttribute(
-      'data-global-transition-state',
-      'enter-done',
-    ),
-  );
-  window.history.back();
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  expect(window.location.pathname).toBe('/');
-  await user.click(home.getByRole('button', { name: '출석하기' }));
-  expect(await screen.findByRole('textbox', { name: '출석 코드 1번째 자리' })).toHaveValue('');
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  expect(window.location.pathname).toBe('/');
-}, 15000);
-
-it('기존 보고의 단계별 뒤로가기는 초안을 보존하고 조회 원본으로 돌아간다', async () => {
-  window.history.replaceState({}, '', '/attendance/report');
-  server.use(
-    http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
-      HttpResponse.json({
-        ...currentWeekFixture,
-        session: { ...currentWeekFixture.session, date: '2099-11-07', startTime: '13:30:00' },
-      }),
-    ),
-    http.get(`${apiBaseUrl}/api/attendance-reports/current-week`, () =>
-      HttpResponse.json({
-        reportId: 42,
-        types: ['LATE'],
-        type: 'LATE',
-        reason: '기존 사유',
-        submittedAt: null,
-      }),
-    ),
-  );
-  const user = userEvent.setup();
-  const capture = vi.fn<(event: AnalyticsEvent) => void>();
-  renderStack({ native: true, reducedMotion: true, capture });
-  const dialog = await screen.findByRole(
-    'dialog',
-    { name: '보고한 출결 사유예요' },
-    { timeout: 5000 },
-  );
-  dialog.style.transform = 'none';
-  await user.click(screen.getByRole('button', { name: '다시 보고하기' }));
-  await user.click(await screen.findByRole('button', { name: '다음' }));
-  const reason = await screen.findByRole('textbox', { name: '사유' });
-  await user.clear(reason);
-  await user.type(reason, '새 사유');
-  await user.click(screen.getByRole('button', { name: '이전' }));
-  await waitFor(() => expect(screen.getByRole('checkbox', { name: '지각' })).toBeChecked());
-  window.history.back();
-  expect(await screen.findByText('기존 사유')).toBeVisible();
-  await user.click(screen.getByRole('button', { name: '다시 보고하기' }));
-  await user.click(await screen.findByRole('button', { name: '다음' }));
-  expect(await screen.findByRole('textbox', { name: '사유' })).toHaveValue('새 사유');
-  expect(
-    capture.mock.calls
-      .map(([event]) => event)
-      .filter(({ name }) => name.startsWith('attendance_report_')),
-  ).toEqual([
-    {
-      name: 'attendance_report_reviewed',
-      properties: { session_id: String(currentWeekFixture.session.sessionId) },
-    },
-    {
-      name: 'attendance_report_form_viewed',
-      properties: { session_id: String(currentWeekFixture.session.sessionId), is_edit: true },
-    },
-    {
-      name: 'attendance_report_step_completed',
-      properties: {
-        session_id: String(currentWeekFixture.session.sessionId),
-        is_edit: true,
-        step: 'type',
-      },
-    },
-  ]);
-}, 15000);
-
-it.each([
-  ['앨범에서 선택하기', 'library'],
-  ['직접 사진 찍기', 'camera'],
-] as const)(
-  '반려 결과에서 %s 취소·재선택·재제출·홈 복귀를 연결한다',
-  async (label, source) => {
-    localStorage.clear();
-    vi.stubEnv('DEV', false);
-    vi.stubEnv('VITE_API_MOCKING', 'false');
-    photoBridge.pick.mockResolvedValueOnce({ status: 'CANCELLED' }).mockResolvedValueOnce({
-      status: 'SUCCESS',
-      photo: {
-        filename: 'team-attendance.jpg',
-        contentType: 'image/jpeg',
-        sizeBytes: 4,
-        width: 1,
-        height: 1,
-        base64: '/9j/2Q==',
-      },
-    });
-    let submitted = false;
-    let uploadedBytes = 0;
-    const requests: string[] = [];
-    const submitBody = vi.fn<(body: unknown) => void>();
-    const endpoint = `${apiBaseUrl}/api/sessions/42/team-attendance-photos`;
-    const teamSession = {
-      ...currentWeekFixture.session,
-      sessionId: 42,
-      type: 'TEAM',
-      date: koreanDateString(Date.now()),
-      endDate: koreanDateString(Date.now()),
-      dayOfWeek: 'THURSDAY',
-      startTime: '00:00',
-      endTime: '23:59:59',
-    };
-    server.use(
-      http.get(`${apiBaseUrl}/api/generations/current/sessions`, () =>
-        HttpResponse.json({ generationId: 28, generationNumber: 28, sessions: [teamSession] }),
-      ),
-      http.get(`${apiBaseUrl}/api/attendance-history`, () =>
-        HttpResponse.json({
-          summary: { totalSessionCount: 1, startedSessionCount: 1 },
-          nextCursor: null,
-          items: [
-            {
-              sessionId: 42,
-              sessionName: '팀 세션',
-              attendanceDetails: ['UNDECIDED'],
-              staffDecisionStatus: submitted ? 'PENDING' : 'REJECTED',
-            },
-          ],
-        }),
-      ),
-      http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
-        HttpResponse.json({
-          ...currentWeekFixture,
-          weekStartDate: teamSession.date,
-          weekEndDate: koreanDateString(Date.now() + 6 * 86_400_000),
-          session: {
-            ...teamSession,
-            attendanceStatus: submitted ? 'PENDING_APPROVAL' : 'REJECTED',
-            canSubmitTeamPhoto: !submitted,
-          },
-        }),
-      ),
-      http.get(endpoint, () =>
-        HttpResponse.json({
-          photo: submitted
-            ? {
-                photoId: 1,
-                teamId: 1,
-                teamName: 'Web 팀',
-                status: 'PENDING',
-                imageUrl: null,
-                imageUrlExpiresAt: null,
-                rejectionReason: null,
-                uploadedAt: '2026-11-24T05:00:00Z',
-                uploadedTime: '14:00',
-                submittedAt: '2026-11-24T05:00:00Z',
-                uploader: { userId: 1, name: '김야뿌' },
-                selectedMemberCount: 2,
-                selectedMe: true,
-              }
-            : {
-                photoId: 200,
-                teamId: 1,
-                teamName: 'Web 팀',
-                status: 'REJECTED',
-                imageUrl: null,
-                imageUrlExpiresAt: null,
-                rejectionReason: null,
-                uploadedAt: '2026-11-26T05:00:00Z',
-                uploadedTime: '14:00',
-                submittedAt: '2026-11-26T05:00:00Z',
-                uploader: { userId: 1, name: '김야뿌' },
-                selectedMemberCount: 2,
-                selectedMe: true,
-              },
-        }),
-      ),
-      http.post(`${endpoint}/presign`, () => {
-        requests.push('presign');
-        return HttpResponse.json({
-          imageKey: 'test-image',
-          uploadUrl: 'https://storage.test/team-photo',
-          signedHeaders: { 'Content-Type': 'image/jpeg' },
-          expiresAt: '2026-11-24T05:05:00Z',
-        });
-      }),
-      http.put('https://storage.test/team-photo', async ({ request }) => {
-        uploadedBytes = (await request.arrayBuffer()).byteLength;
-        requests.push('put');
-        return new HttpResponse(null, { status: 200 });
-      }),
-      http.post(endpoint, async ({ request }) => {
-        requests.push('submit');
-        submitBody(await request.json());
-        submitted = true;
-        return HttpResponse.json(
-          { photoId: 1, submittedAt: '2026-11-24T05:00:00Z', status: 'PENDING' },
-          { status: 201 },
-        );
-      }),
-    );
-    const user = userEvent.setup();
-    const events: AnalyticsEvent[] = [];
-    renderStack({
-      native: true,
-      staleTime: Infinity,
-      capture(event) {
-        if (event.name.startsWith('team_cert_')) {
-          events.push(event);
-          // 전송 오류가 사진 선택이나 접수 완료 화면 전환을 막지 않아야 한다.
-          throw new Error('전송 실패');
-        }
-      },
-    });
-    const result = await screen.findByRole(
-      'dialog',
-      { name: '팀 세션 인증이 반려됐어요' },
-      { timeout: 5000 },
-    );
-    await waitFor(() =>
-      expect(localStorage.getItem('yapp-plus:team-attendance:shown:v2:1')).toContain('200'),
-    );
-    result.style.transform = 'none';
-    await user.click(within(result).getByRole('button', { name: '다시 업로드하기' }));
-    await waitFor(() => expect(window.location.pathname).toBe('/team-attendance/guide'));
-    // happy-dom은 Drawer의 기본 transform을 계산하지 않는다.
-    (await screen.findByRole('dialog')).style.transform = 'none';
-    await user.click(await screen.findByRole('button', { name: label }));
-    await waitFor(() => expect(photoBridge.pick).toHaveBeenCalledTimes(1));
-    expect(window.location.pathname).toBe('/team-attendance/guide');
-    const started = { name: 'team_cert_started', properties: { session_id: '42' } };
-    expect(events).toStrictEqual([started]);
-    await user.click(await screen.findByRole('button', { name: label }));
-    await screen.findByRole('form', { name: '팀 인증 사진 제출' });
-    expect(events).toStrictEqual([started, started]);
-    expect(photoBridge.pick).toHaveBeenNthCalledWith(2, { source });
-    expect(requests).toEqual([]);
-    expect(screen.getByRole('checkbox', { name: /김야뿌/ })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: /김야뿌/ })).toBeDisabled();
-    await user.click(screen.getByRole('checkbox', { name: /강야뿌/ }));
-    await user.click(screen.getByRole('button', { name: '인증 사진 제출하기' }));
-    await waitFor(() => expect(requests).toEqual(['presign', 'put', 'submit']));
-    await waitFor(() =>
-      expect(document.querySelector('[data-global-transition-state]')).toHaveAttribute(
-        'data-global-transition-state',
-        'enter-done',
-      ),
-    );
-    expect(await screen.findByRole('heading', { name: '인증 사진을 올렸어요!' })).toBeVisible();
-    expect(requests).toEqual(['presign', 'put', 'submit']);
-    expect(uploadedBytes).toBe(4);
-    expect(submitBody).toHaveBeenCalledExactlyOnceWith({
-      imageKey: 'test-image',
-      selectedMembershipIds: [2, 1],
-    });
-    await user.click(screen.getByRole('link', { name: '확인' }));
-    const returnedHome = await waitForTopHeading('홈');
-    expect(await returnedHome.findByText('운영진이 확인하고 있어요')).toBeVisible();
-    expect(events).toStrictEqual([
-      started,
-      started,
-      {
-        name: 'team_cert_submitted',
-        properties: {
-          session_id: '42',
-          team_id: '1',
-          tagged_member_count: 2,
-          team_size: 2,
-          is_resubmission: true,
-          minutes_from_start: expect.any(Number),
-        },
-      },
-    ]);
-    expect(
-      screen.queryByRole('dialog', { name: '팀 세션 인증이 반려됐어요' }),
-    ).not.toBeInTheDocument();
-    expect(localStorage.getItem('yapp-plus:team-attendance:shown:v2:1')).toContain('200');
-    localStorage.clear();
-    expect(
-      returnedHome.queryByRole('button', { name: '인증 사진 업로드하기' }),
-    ).not.toBeInTheDocument();
-  },
-  15000,
-);
-
-it('팀원 조회 실패는 사진 선택을 유지한 채 화면 안 오류 UI로 교체하고 수동 재시도로 폼을 연다', async () => {
-  vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_API_MOCKING', 'false');
-  photoBridge.pick.mockResolvedValue({
-    status: 'SUCCESS',
-    photo: {
-      filename: 'team-attendance.jpg',
-      contentType: 'image/jpeg',
-      sizeBytes: 4,
-      width: 1,
-      height: 1,
-      base64: '/9j/2Q==',
-    },
-  });
-  server.use(
-    http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
-      HttpResponse.json({
-        ...currentWeekFixture,
-        session: {
-          ...currentWeekFixture.session,
-          sessionId: 42,
-          type: 'TEAM',
-          attendanceStatus: 'AVAILABLE',
-          canSubmitTeamPhoto: true,
-        },
-      }),
-    ),
-    http.get(`${apiBaseUrl}/api/sessions/42/team-members`, () =>
-      HttpResponse.json({ code: 'UNAVAILABLE' }, { status: 500 }),
-    ),
-  );
-  const user = userEvent.setup();
-  renderStack({ native: true, staleTime: Infinity });
-  const home = await waitForTopHeading('홈');
-  await user.click(await home.findByRole('button', { name: '인증 사진 업로드하기' }));
-  (await screen.findByRole('dialog')).style.transform = 'none';
-  await user.click(await screen.findByRole('button', { name: '앨범에서 선택하기' }));
-
-  expect(await screen.findByRole('heading', { name: '팀원을 불러오지 못했어요' })).toBeVisible();
-  expect(screen.getByRole('heading', { name: '팀 세션 인증' })).toBeVisible();
-  expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
-  expect(screen.queryByRole('form', { name: '팀 인증 사진 제출' })).not.toBeInTheDocument();
-  let release: (() => void) | undefined;
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  server.use(
-    http.get(`${apiBaseUrl}/api/sessions/42/team-members`, async () => {
-      await pending;
-      return HttpResponse.json(teamMembers);
-    }),
-  );
-  await user.click(screen.getByRole('button', { name: '팀원 다시 확인' }));
-  expect(await screen.findByRole('region', { name: '팀원을 불러오고 있어요' })).toHaveAttribute(
-    'aria-busy',
-    'true',
-  );
-  const previewUrl = screen.getByAltText('선택한 팀 인증 사진').getAttribute('src');
-  expect(screen.getByRole('button', { name: '뒤로가기' })).toBeEnabled();
-  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-  release?.();
-  expect(await screen.findByRole('form', { name: '팀 인증 사진 제출' })).toBeVisible();
-  expect(screen.getByAltText('선택한 팀 인증 사진')).toHaveAttribute('src', previewUrl);
-});
-
-it('팀 안내 시트는 사진 도구를 열기 전까지 홈 위에 유지한다', async () => {
-  window.history.replaceState({}, '', '/?session=team');
-  const user = userEvent.setup();
-  renderStack();
-  const home = await waitForTopHeading('홈');
-  await user.click(home.getByRole('button', { name: '인증 사진 올리기' }));
-  await screen.findByRole('button', { name: '앨범에서 선택하기' });
-  await waitFor(() => expect(window.location.pathname).toBe('/team-attendance/guide'));
-  await waitFor(() =>
-    expect(document.querySelector('[data-global-transition-state]')).toHaveAttribute(
-      'data-global-transition-state',
-      'enter-done',
-    ),
-  );
-  window.history.back();
-  await waitFor(() => expect(window.location.pathname).toBe('/'));
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-}, 15000);
-
-it('출결 보고 시트에서 실제 제출하면 홈으로 돌아가고 알림을 표시한다', async () => {
-  const sessionTimestamp = Date.now() + 86_400_000;
-  const weekStartDate = koreanDateString(sessionTimestamp);
-  server.use(
-    http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
-      HttpResponse.json({
-        ...currentWeekFixture,
-        weekStartDate,
-        weekEndDate: koreanDateString(sessionTimestamp + 6 * 86_400_000),
-        session: {
-          ...currentWeekFixture.session,
-          date: weekStartDate,
-          startTime: '23:59:59',
-        },
-      }),
-    ),
-  );
-  window.history.replaceState({}, '', '/attendance/report');
-  renderStack({ native: true });
-  fireEvent.click(await screen.findByRole('checkbox', { name: '결석' }, { timeout: 5000 }));
-  fireEvent.click(screen.getByRole('button', { name: '다음' }));
-  fireEvent.change(await screen.findByRole('textbox', { name: '사유' }), {
-    target: { value: '개인 일정' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: '제출하기' }));
-  expect(await screen.findByText('출결 보고를 완료했어요')).toBeVisible();
-  await waitFor(() => expect(window.location.pathname).toBe('/'));
-  await userEvent.click(screen.getByRole('button', { name: '확인' }));
-  await waitFor(() => expect(screen.queryByText('출결 보고를 완료했어요')).not.toBeInTheDocument());
-});
-
-it('일반 브라우저의 출결 보고 직접 진입은 목업 설정과 무관하게 로그인 안내를 표시한다', async () => {
-  window.history.replaceState({}, '', '/attendance/report');
-  renderStack();
-  expect(
-    await screen.findByText('YAPP+ 앱에 로그인한 후 사전 출결 보고를 할 수 있어요.'),
-  ).toBeVisible();
-  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-});
-
-it('일반 브라우저의 출석 시트 직접 진입에서는 로그인 안내와 비활성 제출을 제공한다', async () => {
-  vi.stubEnv('VITE_API_MOCKING', 'false');
-  window.history.replaceState({}, '', '/attendance/code');
-  renderStack();
-  expect(await screen.findByText('앱에 로그인한 후 출석해 주세요.')).toBeVisible();
-  expect(screen.getByRole('button', { name: '확인' })).toBeDisabled();
-});
-
-it.each([
-  { dev: true, mocking: 'false' },
-  { dev: false, mocking: 'true' },
-])('대상과 선택 사진 없는 팀 사진 URL은 환경에 관계없이 차단한다: %j', async ({ dev, mocking }) => {
-  vi.stubEnv('DEV', dev);
-  vi.stubEnv('VITE_API_MOCKING', mocking);
-  window.history.replaceState({}, '', '/team-attendance/upload');
-  renderStack();
-  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
-  expect(screen.queryByRole('button', { name: '인증 사진 선택' })).not.toBeInTheDocument();
-});
-
-it.each(['/team-attendance/complete', '/team-attendance/error', '/team-attendance/guide'])(
-  '대상·접수 정보 없는 경로 또는 개발용 오류 화면은 운영에서 차단한다: %s',
-  async (path) => {
-    vi.stubEnv('DEV', false);
-    window.history.replaceState({}, '', path);
-    renderStack();
-    expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
-  },
-);
-
-it('접수 정보 없는 완료 URL은 성공을 표시하지 않는다', async () => {
-  window.history.replaceState({}, '', '/team-attendance/complete');
-  renderStack();
-  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
-  expect(screen.queryByText('인증 사진을 올렸어요!')).not.toBeInTheDocument();
-});
-
-it('팀 인증 안내는 촬영 권한 거절 시 실패 안내와 분류만 기록한다', async () => {
-  vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_API_MOCKING', 'false');
-  window.history.replaceState({}, '', '/team-attendance/guide?sessionId=42');
-  photoBridge.pick.mockResolvedValue({
-    status: 'ERROR',
-    code: 'PERMISSION_DENIED',
-    canAskAgain: true,
-  });
-  const events: AnalyticsEvent[] = [];
-  renderStack({ native: true, capture: (event) => events.push(event) });
-  expect(await screen.findByRole('button', { name: '앨범에서 선택하기' })).toBeEnabled();
-  expect(screen.getByRole('button', { name: '직접 사진 찍기' })).toBeEnabled();
-  screen.getByRole('dialog').style.transform = 'none';
-  await userEvent.click(screen.getByRole('button', { name: '직접 사진 찍기' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('카메라 접근을 허용해 주세요');
-  expect(events.filter(({ name }) => name.startsWith('team_cert_'))).toStrictEqual([
-    { name: 'team_cert_started', properties: { session_id: '42' } },
-    { name: 'team_cert_upload_failed', properties: { error_type: 'permission_denied' } },
-  ]);
-});
-
-it.each([
-  { native: false, staticMode: 'false' },
-  { native: true, staticMode: 'true' },
-])(
-  '로그인하지 않은 브라우저 또는 정적 모드는 팀 안내 직접 진입을 차단한다: %j',
-  async ({ native, staticMode }) => {
-    vi.stubEnv('DEV', false);
-    vi.stubEnv('VITE_API_MOCKING', 'false');
-    vi.stubEnv('VITE_STATIC_CONTENT', staticMode);
-    window.history.replaceState({}, '', '/team-attendance/guide?sessionId=42');
-    renderStack({ native });
-    expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
-    expect(screen.queryByRole('button', { name: '앨범에서 선택하기' })).not.toBeInTheDocument();
-  },
-);
-
-it('운영 로그인 상태여도 접수 정보 없는 완료 단계는 성공을 표시하지 않는다', async () => {
-  vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_API_MOCKING', 'false');
-  window.history.replaceState({}, '', '/team-attendance/upload?sessionId=42&stage=complete');
-  renderStack({ native: true });
-  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
-  expect(screen.queryByText('인증 사진을 올렸어요!')).not.toBeInTheDocument();
-});
-
-it('프로덕션 회원은 커뮤니티 탭과 기존 직접 진입 주소를 사용할 수 있다', async () => {
-  vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_API_MOCKING', 'false');
-  window.history.replaceState({}, '', '/dining');
-  renderStack({ native: true });
-  await screen.findByRole('tablist', { name: '주요 메뉴' });
-  await waitFor(() => expect(window.location.pathname).toBe('/dining'));
-  expect(screen.getByRole('tab', { name: '커뮤니티' })).toBeVisible();
-  expect(screen.getByRole('tab', { name: '홈' })).toBeVisible();
-});
-
-it('모임 URL을 복원하고 하단 메뉴를 오가며 선택을 유지한다', async () => {
-  const diningRequests = vi.fn<() => Response>(() =>
-    HttpResponse.json({ items: [], nextCursor: null }),
-  );
-  server.use(http.get(`${apiBaseUrl}/api/afterparties`, diningRequests));
-  window.history.replaceState({}, '', '/dining?tab=moim');
-  renderStack({ reducedMotion: true });
-  expect(await screen.findByRole('radio', { name: '전체' }, { timeout: 10000 })).toBeChecked();
-  expect(diningRequests).not.toHaveBeenCalled();
-  expect(screen.getByRole('tab', { name: '모임' })).toHaveAttribute('aria-selected', 'true');
-  await userEvent.click(screen.getByRole('tab', { name: '홈' }));
-  await userEvent.click(screen.getByRole('tab', { name: '커뮤니티' }));
-  await waitFor(() => expect(window.location.search).toBe('?tab=moim'));
-  expect(screen.getByRole('radio', { name: '전체' })).toBeChecked();
-  await userEvent.click(screen.getByRole('tab', { name: '뒤풀이' }));
-  await waitFor(() => expect(window.location.search).toBe(''));
-});
-
-it('모임 검수 직접 진입은 개발 목록을 부모로 복원하고 메뉴에서 다시 진입한다', async () => {
-  window.history.replaceState({}, '', '/dev/moim');
-  renderStack({ reducedMotion: true });
-  let preview = await waitForTopHeading('모임 개발 검수');
-  await userEvent.click(preview.getByRole('radio', { name: '빈 데이터' }));
-  act(() => window.history.back());
-  const menu = await waitForTopHeading('개발용 화면 목록');
-  const entry = menu.getByRole('link', { name: '모임 개발 검수' });
-  expect(entry.getAttribute('href')?.replace(/\/$/, '')).toBe('/dev/moim');
-  await userEvent.click(entry);
-  preview = await waitForTopHeading('모임 개발 검수');
-  expect(preview.getByRole('radio', { name: '소모임 참여자' })).toBeChecked();
-  await userEvent.click(preview.getByRole('link', { name: '개발용 화면 목록으로' }));
-  await waitForTopHeading('개발용 화면 목록');
-  await waitFor(() => expect(window.location.pathname).toBe('/dev/routes'));
-});
-
-it('알 수 없는 커뮤니티 탭은 뒤풀이를 기본으로 사용한다', async () => {
-  window.history.replaceState({}, '', '/dining?tab=unknown');
-  renderStack({ reducedMotion: true });
-  expect(await screen.findByRole('tab', { name: '뒤풀이' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-  await waitFor(() => expect(window.location.search).toBe(''));
-});
-
-it('프로덕션 뒤풀이 상세 직접 진입도 목록으로 복귀한다', async () => {
-  vi.stubEnv('DEV', false);
-  window.history.replaceState({}, '', '/dining/1');
-  renderStack({ native: true });
-  const detail = await waitForTopHeading('참석 여부');
-  await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/dining'));
-  expect(screen.getByRole('tab', { name: '커뮤니티' })).toBeVisible();
-  expect(screen.getByRole('tab', { name: '홈' })).toBeVisible();
-});
-
-it('회식 신청 직접 진입은 실제 상세를 조회하고 뒤로가면 부모 상세로 복귀한다', async () => {
-  server.use(
-    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
-      HttpResponse.json({
-        afterpartyId: 42,
-        title: 'API 회식',
-        content: '회식 안내',
-        startsAt: '2026-12-01T10:00:00Z',
-        deadline: '2026-11-30T12:00:00Z',
-        state: 'OPEN',
-        response: 'UNANSWERED',
-        hyperlink: null,
-        settlementOpen: false,
-        attendingCount: null,
-      }),
-    ),
-  );
-  window.history.replaceState({}, '', '/dining/42/attendance');
-  renderStack();
-  const view = await waitForDiningSheet();
-  expect(await view.findByText(/기한이 지났어요/)).toBeVisible();
-  await userEvent.keyboard('{Escape}');
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
-  const detail = await waitForTopHeading('참석 여부');
-  expect(detail.getByRole('heading', { name: 'API 회식' })).toBeVisible();
-  expect(detail.queryByRole('button', { name: '제출하기' })).not.toBeInTheDocument();
-});
-
-it('정산 개발 화면에서 건수를 바꿔도 실제 회식 경로에 시나리오를 넣지 않는다', async () => {
-  window.history.replaceState({}, '', '/dev/dining-settlement');
-  renderStack();
-  expect(await screen.findByText('아직 정산이 없어요')).toBeVisible();
-  await userEvent.click(screen.getByRole('radio', { name: '2건' }));
-  expect(await screen.findByRole('heading', { name: '최야뿌님 정산' })).toBeVisible();
-  expect(window.location.pathname).toBe('/dev/dining-settlement');
-});
-
-it('운영에서는 정산 개발 화면을 노출하지 않는다', async () => {
-  vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_API_MOCKING', 'false');
-  window.history.replaceState({}, '', '/dev/dining-settlement');
-  renderStack({ native: true });
-  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
-  expect(screen.queryByRole('radio', { name: '2건' })).not.toBeInTheDocument();
-});
-
-it('운영 홈 배너에서 투표하고 돌아와도 배너를 유지하며 다시 누르면 응답 결과를 보여준다', async () => {
-  vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_API_MOCKING', 'false');
-  renderStack({ native: true, reducedMotion: true });
-  const banner = await screen.findByRole(
-    'link',
-    { name: '세션 뒤풀이 투표하기' },
-    { timeout: 5000 },
-  );
-  banner.focus();
-  await userEvent.keyboard('{Enter}');
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/1'));
-  let detail = await waitForTopHeading('참석 여부');
-  await userEvent.click(detail.getByRole('radio', { name: '참석' }));
-  await userEvent.click(detail.getByRole('button', { name: '제출하기' }));
-  expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
-  await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/'));
-  await userEvent.click(await screen.findByRole('link', { name: '세션 뒤풀이 투표하기' }));
-  detail = await waitForTopHeading('참석 여부');
-  expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
-  expect(detail.queryByRole('button', { name: '제출하기' })).not.toBeInTheDocument();
-  expect(detail.getByRole('link', { name: '수정' })).toBeVisible();
-});
-
-it('홈 회식 배너는 기존 상세로 이동하고 뒤로가면 홈 미리보기로 돌아온다', async () => {
-  window.history.replaceState({}, '', '/dev/home-dining');
-  renderStack();
-  const link = await screen.findByRole('link', { name: '세션 뒤풀이 투표하기' });
-  await userEvent.click(link);
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/1'));
-  const detail = await waitForTopHeading('참석 여부');
-  expect(detail.getByRole('heading', { name: '세션 뒤풀이' })).toBeVisible();
-  await userEvent.click(detail.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/dev/home-dining'));
-});
-
-it('운영에서는 홈 배너 개발 입력을 노출하지 않는다', async () => {
-  vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_API_MOCKING', 'false');
-  window.history.replaceState({}, '', '/dev/home-dining');
-  renderStack({ native: true });
-  expect(await screen.findByText('페이지를 찾을 수 없어요')).toBeVisible();
-  expect(screen.queryByRole('link', { name: '세션 뒤풀이 투표하기' })).not.toBeInTheDocument();
-});
-
-it('정산 명단 직접 진입과 개발 등록 링크가 같은 화면을 열고 상세로 복귀한다', async () => {
-  window.history.replaceState({}, '', '/dining/3/settlements/new');
-  const first = renderStack();
-  const roster = await waitForTopHeading('정산할 사람');
-  expect(await roster.findByRole('checkbox', { name: '서야뿌' })).toBeVisible();
-  await userEvent.click(roster.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
-  first.unmount();
-  window.history.replaceState({}, '', '/dev/dining-settlement');
-  renderStack();
-  await userEvent.click(await screen.findByRole('link', { name: '정산 추가하기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/3/settlements/new'));
-  expect(await screen.findByRole('checkbox', { name: '서야뿌' })).toBeVisible();
-});
-
-it('운영 로그인 회원은 정산 명단을 열고 상세로 복귀한다', async () => {
-  vi.stubEnv('DEV', false);
-  vi.stubEnv('VITE_API_MOCKING', 'false');
-  window.history.replaceState({}, '', '/dining/3/settlements/new');
-  renderStack({ native: true });
-  const page = await waitForTopHeading('정산할 사람');
-  expect(await page.findByRole('checkbox', { name: '서야뿌' })).toBeVisible();
-  await userEvent.click(page.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
-});
-
-it('정산 후보 조회에 실패한 채 나가면 작성 시작과 이탈을 기록하지 않는다', async () => {
-  server.use(
-    http.get(
-      `${apiBaseUrl}/api/afterparties/3/settlement-participants`,
-      () => new HttpResponse(null, { status: 503 }),
-    ),
-  );
-  window.history.replaceState({}, '', '/dining/3/settlements/new');
-  const events: string[] = [];
-  renderStack({ capture: (event) => events.push(event.name) });
-  const roster = await waitForTopHeading('정산할 사람');
-  await roster.findByRole('button', { name: '다시 시도' });
-  await userEvent.click(roster.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
-  expect(events.filter((name) => name.startsWith('settlement_create_'))).toEqual([]);
-});
-
-it('정산 금액 step에서 browser back으로 명단에 돌아와도 입력 초안을 유지한다', async () => {
-  window.history.replaceState({}, '', '/dining/3/settlements/new');
-  const events: AnalyticsEvent[] = [];
-  renderStack({ capture: (event) => events.push(event) });
-  const roster = await waitForTopHeading('정산할 사람');
-  await userEvent.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
-  await userEvent.click(roster.getByRole('button', { name: '다음' }));
-  const amount = await waitForTopHeading('정산하기');
-  await userEvent.type(amount.getByRole('textbox', { name: '총 금액' }), '2400');
-  act(() => window.history.back());
-  const restored = await waitForTopHeading('정산할 사람');
-  expect(restored.getByRole('checkbox', { name: '서야뿌' })).toBeChecked();
-  await userEvent.click(restored.getByRole('button', { name: '다음' }));
-  const again = await waitForTopHeading('정산하기');
-  expect(again.getByRole('textbox', { name: '총 금액' })).toHaveValue('2400');
-  expect(again.getByRole('textbox', { name: '1인 당 금액' })).toHaveValue('1200');
-  await userEvent.click(again.getByRole('button', { name: '뒤로가기' }));
-  const last = await waitForTopHeading('정산할 사람');
-  const abandoned = () => events.filter((event) => event.name === 'settlement_create_abandoned');
-  expect(abandoned()).toEqual([]);
-  await userEvent.click(last.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
-  expect(abandoned()).toEqual([
-    {
-      name: 'settlement_create_abandoned',
-      properties: { dining_id: '3', is_edit: false, step: 'amount' },
-    },
-  ]);
-});
-
-it('변경한 정산 명단에서도 browser back으로 확인 없이 상세로 돌아간다', async () => {
-  window.history.replaceState({}, '', '/dining/3/settlements/new');
-  const capture = vi.fn<(event: AnalyticsEvent) => void>();
-  renderStack({ capture, reducedMotion: true });
-  const roster = await waitForTopHeading('정산할 사람');
-  await userEvent.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
-  act(() => window.history.back());
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
-  expect(screen.queryByRole('dialog', { name: '정산 작성을 그만둘까요?' })).toBeNull();
-  expect(capture).toHaveBeenCalledWith({
-    name: 'settlement_create_abandoned',
-    properties: { dining_id: '3', is_edit: false, step: 'roster' },
-  });
-});
-
-it('수정 명단에서 돌아가도 확정·이탈을 기록하지 않고 실제 종료 때 명단 도달을 기록한다', async () => {
-  window.history.replaceState({}, '', '/my/settlements/4/7/edit');
-  const events: AnalyticsEvent[] = [];
-  renderStack({
-    capture: (event) => {
-      if (
-        event.name === 'settlement_create_abandoned' ||
-        event.name === 'settlement_roster_confirmed'
-      ) {
-        events.push(event);
-        throw new Error('분석 전송 실패');
-      }
-    },
-  });
-  const edit = await waitForTopHeading('정산 수정');
-  await userEvent.click(await edit.findByRole('button', { name: /정산할 사람/ }));
-  const roster = await waitForTopHeading('정산할 사람');
-  await roster.findByRole('combobox', { name: '기수' });
-  await userEvent.click(roster.getByRole('button', { name: '뒤로가기' }));
-  await waitForTopHeading('정산 수정');
-  expect(events).toEqual([]);
-  act(() => window.history.back());
-  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements/4/7'));
-  expect(events).toEqual([
-    {
-      name: 'settlement_create_abandoned',
-      properties: { dining_id: '4', is_edit: true, step: 'roster' },
-    },
-  ]);
-});
-
-it.each([false, true])(
-  '증빙 첨부 %s인 정산을 등록하면 완료 안내와 현황을 표시하고 수정 후에도 사진을 유지한다',
-  async (withProof) => {
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:settlement-proof');
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-    window.history.replaceState({}, '', '/dining/3/settlements/new');
-    const events: string[] = [];
-    renderStack({
-      capture: (event) => {
-        if (event.name.startsWith('settlement_') && event.name !== 'settlement_status_viewed') {
-          events.push(event.name);
-          throw new Error('분석 전송 실패');
-        }
-      },
-    });
-    const user = userEvent.setup();
-    const roster = await waitForTopHeading('정산할 사람');
-    await user.click(await roster.findByRole('checkbox', { name: '서야뿌' }));
-    await user.click(roster.getByRole('button', { name: '다음' }));
-    const amount = await waitForTopHeading('정산하기');
-    await user.type(amount.getByRole('textbox', { name: '총 금액' }), '2400');
-    await user.click(amount.getByRole('button', { name: '은행 선택: 미선택' }));
-    // happy-dom은 Drawer의 transform 계산을 구현하지 않으므로 키보드 선택으로 연결을 검증합니다.
-    (await screen.findByRole('button', { name: '토스뱅크' })).focus();
-    await user.keyboard('{Enter}');
-    await user.type(amount.getByRole('textbox', { name: '계좌번호' }), '001-234');
-    await user.type(amount.getByRole('textbox', { name: '예금주' }), '김야뿌');
-    if (withProof) {
-      await user.upload(
-        amount.getByLabelText('증빙 사진 선택'),
-        new File(['receipt'], 'receipt.png', { type: 'image/png' }),
-      );
-    }
-    expect(amount.queryByText('대표 사진') !== null).toBe(withProof);
-    await user.click(amount.getByRole('button', { name: '정산 요청하기 (1명)' }));
-    expect(await screen.findByText('1명에게 정산을 요청했어요.')).toBeVisible();
-    await waitFor(() => expect(window.location.pathname).toBe('/dining/3'));
-    const detail = await waitForTopHeading('참석 여부');
-    const list = within(await detail.findByRole('list', { name: '정산 목록' }));
-    expect(list.getByRole('heading', { name: '김야뿌님 정산' })).toBeVisible();
-    expect(list.getByText('총 2명')).toBeVisible();
-    expect(list.getByText('1,200원')).toBeVisible();
-    await user.click(list.getByRole('link', { name: '김야뿌님 정산' }));
-    const status = await waitForTopHeading('정산 현황');
-    expect(await status.findByText('1,200원 남았어요')).toBeVisible();
-    expect(status.queryByRole('button', { name: '증빙 사진 1 크게 보기' }) !== null).toBe(
-      withProof,
-    );
-    await user.click(status.getByRole('link', { name: '수정' }));
-    const edit = await waitForTopHeading('정산 수정');
-    const total = await edit.findByRole('textbox', { name: '총 금액' });
-    expect(total).toHaveValue('2400');
-    await user.clear(total);
-    await user.type(total, '3600');
-    await user.click(edit.getByRole('button', { name: '수정하기' }));
-    const updated = await waitForTopHeading('정산 현황');
-    expect(await updated.findByText('1,800원 남았어요')).toBeVisible();
-    expect(updated.queryByRole('button', { name: '증빙 사진 1 크게 보기' }) !== null).toBe(
-      withProof,
-    );
-    expect(events).toEqual([
-      'settlement_create_started',
-      'settlement_roster_confirmed',
-      'settlement_created',
-      'settlement_edit_started',
-      'settlement_edited',
-    ]);
-  },
-);
-
-it('송금 상세 직접 진입에서 상태를 변경하고 보낼 돈 목록으로 복귀한다', async () => {
-  window.history.replaceState({}, '', '/my/settlements/1');
-  renderStack();
-  const first = within(
-    await screen.findByRole('region', { name: '이야뿌님 정산' }, { timeout: 5000 }),
-  );
-  const page = await waitForTopHeading('뒤풀이 정산');
-  await userEvent.click(first.getByRole('button', { name: '송금했어요' }));
-  expect(await screen.findByText('1 / 2 완료')).toBeVisible();
-  await userEvent.click(page.getByRole('button', { name: '뒤로가기' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/my/settlements'));
-});
-
-it.each([
-  { path: '/my/settlements/4', title: '뒤풀이 정산' },
-  { path: '/my/settlements/4/5', title: '정산 현황' },
-  { path: '/my/settlements/4/7/edit', title: '정산 수정' },
-])('운영 정산 직접 진입도 인증 안내를 유지한다: $path', async ({ path, title }) => {
-  vi.stubEnv('DEV', false);
-  window.history.replaceState({}, '', path);
-  renderStack();
-  expect(
-    (
-      await screen.findAllByText(
-        path.endsWith('/edit')
-          ? 'YAPP+ 앱에 로그인한 후 정산을 수정할 수 있어요.'
-          : 'YAPP+ 앱에 로그인한 후 정산을 확인할 수 있어요.',
-      )
-    ).length,
-  ).toBeGreaterThan(0);
-  await waitForTopHeading(title);
-  expect(screen.queryByRole('button', { name: '송금했어요' })).toBeNull();
-});
-
-it.each([
-  { path: '/my/settlements/1', title: '뒤풀이 정산', content: '이야뿌님 정산' },
-  { path: '/my/settlements/4/5', title: '정산 현황', content: '내 정산' },
-  { path: '/my/settlements/4/7/edit', title: '정산 수정', content: '총 금액' },
-])('운영 로그인 회원은 정산 화면을 연다: $path', async ({ path, title, content }) => {
-  vi.stubEnv('DEV', false);
-  window.history.replaceState({}, '', path);
-  renderStack({ native: true });
-  expect(await screen.findByText(content)).toBeVisible();
-  await waitForTopHeading(title);
-});
-
-it('홈의 제출 사진은 browser back·상단 뒤로가기로 뷰어만 닫고 같은 홈을 유지한다', async () => {
-  const photo = {
-    ...fakeUserTeamPhotoDetailResponse(),
-    photoId: 123,
-    status: 'PENDING',
-    imageUrl: 'https://image.yapp.test/team.jpg',
-    uploader: { userId: 1, name: '김야뿌' },
-    uploadedTime: '14:00',
-    selectedMemberCount: 3,
-  };
-  server.use(
-    http.get(`${apiBaseUrl}/api/sessions/current-week`, () =>
-      HttpResponse.json({
-        ...currentWeekFixture,
-        session: {
-          ...currentWeekFixture.session,
-          sessionId: 42,
-          type: 'TEAM',
-          attendanceStatus: 'PENDING_APPROVAL',
-          canSubmitTeamPhoto: false,
-        },
-      }),
-    ),
-    http.get(`${apiBaseUrl}/api/sessions/42/team-attendance-photos`, () =>
-      HttpResponse.json({ photo }),
-    ),
-  );
-  renderStack({ native: true, reducedMotion: true, staleTime: Infinity });
-  const trigger = await screen.findByRole('button', { name: '제출한 팀 인증 사진 전체보기' });
-  const before = window.history.length;
-  await userEvent.click(trigger);
-  const viewer = await screen.findByRole('dialog', { name: '이미지 전체보기' });
-  expect(within(viewer).getByAltText('제출한 팀 인증 사진')).toHaveAttribute('src', photo.imageUrl);
-  await waitFor(() => expect(window.history.length).toBe(before + 1));
-  window.history.back();
-  await waitFor(() =>
-    expect(screen.queryByRole('dialog', { name: '이미지 전체보기' })).not.toBeInTheDocument(),
-  );
-  expect(window.location.pathname).toBe('/');
-  expect(screen.getByText('14:00 김야뿌 업로드 (참석 3명)')).toBeVisible();
-  window.history.forward();
-  await screen.findByRole('dialog', { name: '이미지 전체보기' });
-  await userEvent.click(screen.getByRole('button', { name: '전체보기 뒤로가기' }));
-  await waitFor(() =>
-    expect(screen.queryByRole('dialog', { name: '이미지 전체보기' })).not.toBeInTheDocument(),
-  );
-  expect(window.location.pathname).toBe('/');
-  expect(trigger).toBeVisible();
-});
-
-it('정산 증빙은 카드별 사진을 구분하고 이동·만료·뒤로가기·재열기를 연결한다', async () => {
-  server.use(
-    http.get(`${apiBaseUrl}/api/afterparties/1/settlements/:settlementId`, ({ params }) => {
-      const id = Number(params.settlementId);
-      return HttpResponse.json({
-        ...fakeSettlementDetailResponse(),
-        participantCount: 3,
-        debtorCount: 2,
-        paidCount: 0,
-        revision: 1,
-        settlementId: id,
-        creatorName: id === 1 ? '이야뿌' : '최야뿌',
-        bank: 'TOSS',
-        accountNumber: '1000-1234',
-        accountHolder: '정산자',
-        isMe: false,
-        myAmount: 1000,
-        paymentStatus: 'UNPAID',
-        photos: (id === 1 ? [1, 2, 3] : [1]).map((imageId) => ({
-          imageId,
-          readUrl: imageId === 3 ? null : `https://image.yapp.test/${id}/${imageId}.jpg`,
-          expiresAt: null,
-          retentionExpiresAt: null,
-        })),
-      });
-    }),
-  );
-  window.history.replaceState({}, '', '/my/settlements/1');
-  renderStack({ reducedMotion: true, staleTime: Infinity });
-  await waitForTopHeading('뒤풀이 정산');
-  const first = within(
-    await screen.findByRole('region', { name: '이야뿌님 정산' }, { timeout: 5000 }),
-  );
-  const second = within(await screen.findByRole('region', { name: '최야뿌님 정산' }));
-  const before = window.history.length;
-  await userEvent.click(first.getByRole('button', { name: '증빙 사진 3장 보기' }));
-  let viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
-  expect(viewer.getByAltText('증빙 사진 1')).toHaveAttribute(
-    'src',
-    'https://image.yapp.test/1/1.jpg',
-  );
-  await waitFor(() => expect(window.history.length).toBe(before + 1));
-  await userEvent.click(viewer.getByRole('button', { name: '다음 사진' }));
-  expect(viewer.getByText('2 / 3')).toBeVisible();
-  expect(viewer.getByAltText('증빙 사진 2')).toHaveAttribute(
-    'src',
-    'https://image.yapp.test/1/2.jpg',
-  );
-  await userEvent.click(viewer.getByRole('button', { name: '다음 사진' }));
-  expect(viewer.getByText('이미지를 표시하지 못했어요.')).toBeVisible();
-  expect(viewer.getByText('3 / 3')).toBeVisible();
-  expect(window.history.length).toBe(before + 1);
-  window.history.back();
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  expect(window.location.pathname).toBe('/my/settlements/1');
-  await userEvent.click(second.getByRole('button', { name: '증빙 사진 1장 보기' }));
-  viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
-  expect(viewer.getByAltText('증빙 사진 1')).toHaveAttribute(
-    'src',
-    'https://image.yapp.test/2/1.jpg',
-  );
-  await userEvent.click(viewer.getByRole('button', { name: '전체보기 뒤로가기' }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  await userEvent.click(first.getByRole('button', { name: '증빙 사진 3장 보기' }));
-  viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
-  expect(viewer.getByText('1 / 3')).toBeVisible();
-});
-
-it('기본 개발 응답으로 첫 투표·수정 취소·응답 수정을 이어서 검수한다', async () => {
-  window.history.replaceState({}, '', '/dining/1');
-  renderStack();
-  const user = userEvent.setup();
-  let detail = await waitForTopHeading('참석 여부');
-  await user.click(await detail.findByRole('radio', { name: '참석' }));
-  await user.click(detail.getByRole('button', { name: '제출하기' }));
-  expect(await detail.findByText('뒤풀이')).toBeVisible();
-  expect(detail.getByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
-  await user.click(detail.getByRole('link', { name: '수정' }));
-  let edit = await waitForDiningSheet();
-  await user.click(edit.getByRole('radio', { name: '불참' }));
-  await user.keyboard('{Escape}');
-  detail = await waitForTopHeading('참석 여부');
-  expect(detail.getByRole('region', { name: '참석 응답' })).toHaveTextContent('참석');
-  await user.click(detail.getByRole('link', { name: '수정' }));
-  edit = await waitForDiningSheet();
-  expect(await edit.findByRole('radio', { name: '참석' })).toBeChecked();
-  await user.click(edit.getByRole('radio', { name: '불참' }));
-  await user.click(edit.getByRole('button', { name: '수정' }));
-  detail = await waitForTopHeading('참석 여부');
-  expect(await detail.findByRole('region', { name: '참석 응답' })).toHaveTextContent('불참');
-});
-
-it('응답 수정 직접 진입은 저장 후 부모 상세와 최신 응답·완료 안내로 복귀한다', async () => {
-  let response = 'ATTENDING';
-  const deadline = new Date(Date.now() + 86_400_000).toISOString();
-  server.use(
-    http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, () =>
-      HttpResponse.json({ afterpartyId: 42, attendingCount: 7, items: [], nextCursor: null }),
-    ),
-    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
-      HttpResponse.json({
-        afterpartyId: 42,
-        title: '응답 수정 회식',
-        content: '안내',
-        startsAt: deadline,
-        deadline,
-        state: 'OPEN',
-        response,
-        hyperlink: null,
-        settlementOpen: false,
-        attendingCount: 7,
-      }),
-    ),
-    http.put(`${apiBaseUrl}/api/afterparties/42/response`, async ({ request }) => {
-      expect(await request.json()).toEqual({ response: 'NOT_ATTENDING' });
-      response = 'NOT_ATTENDING';
-      return HttpResponse.json({ response, respondedAt: new Date().toISOString() });
-    }),
-  );
-  window.history.replaceState({}, '', '/dining/42/attendance');
-  renderStack();
-  const edit = await waitForDiningSheet();
-  expect(await edit.findByRole('radio', { name: '참석' })).toBeChecked();
-  await userEvent.click(edit.getByRole('radio', { name: '불참' }));
-  await userEvent.click(edit.getByRole('button', { name: '수정' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
-  const detail = await waitForTopHeading('참석 여부');
-  expect(within(detail.getByRole('region', { name: '참석 응답' })).getByText('불참')).toBeVisible();
-  expect(screen.getByText('불참으로 수정했어요')).toBeVisible();
-});
-
-it('응답 수정의 뒤로가기·브라우저 뒤로가기는 저장하지 않고 기존 응답을 유지한다', async () => {
-  const deadline = new Date(Date.now() + 86_400_000).toISOString();
-  const save = vi.fn<() => Response>(() => HttpResponse.json({ respondedAt: null }));
-  server.use(
-    http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, () =>
-      HttpResponse.json({ afterpartyId: 42, attendingCount: 7, items: [], nextCursor: null }),
-    ),
-    http.get(`${apiBaseUrl}/api/afterparties/42`, () =>
-      HttpResponse.json({
-        afterpartyId: 42,
-        title: '수정 취소 회식',
-        content: '안내',
-        startsAt: deadline,
-        deadline,
-        state: 'OPEN',
-        response: 'ATTENDING',
-        hyperlink: null,
-        settlementOpen: false,
-        attendingCount: 7,
-      }),
-    ),
-    http.put(`${apiBaseUrl}/api/afterparties/42/response`, save),
-  );
-  window.history.replaceState({}, '', '/dining/42');
-  renderStack();
-  let detail = await waitForTopHeading('참석 여부');
-  await userEvent.click(detail.getByRole('link', { name: '수정' }));
-  let edit = await waitForDiningSheet();
-  await userEvent.click(edit.getByRole('radio', { name: '불참' }));
-  await userEvent.keyboard('{Escape}');
-  detail = await waitForTopHeading('참석 여부');
-  expect(within(detail.getByRole('region', { name: '참석 응답' })).getByText('참석')).toBeVisible();
-  await userEvent.click(detail.getByRole('link', { name: '수정' }));
-  edit = await waitForDiningSheet();
-  expect(await edit.findByRole('radio', { name: '참석' })).toBeChecked();
-  await userEvent.click(edit.getByRole('radio', { name: '불참' }));
-  act(() => window.history.back());
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/42'));
-  await waitForTopHeading('참석 여부');
-  expect(save).not.toHaveBeenCalled();
-});
-
-it('받을 돈 증빙은 선택한 사진부터 열고 전환·뒤로가기 후 명단 탭을 유지한다', async () => {
-  server.use(
-    http.get(`${apiBaseUrl}/api/afterparties/4/settlements/5`, () =>
-      HttpResponse.json({
-        ...fakeSettlementDetailResponse({ includeOptional: false }),
-        isMe: true,
-        photos: [1, 2, 3, 4, 5].map((imageId) => ({
-          imageId,
-          readUrl: imageId === 5 ? null : `https://image.yapp.test/${imageId}.jpg`,
-          expiresAt: null,
-          retentionExpiresAt: null,
-        })),
-      }),
-    ),
-  );
-  window.history.replaceState({}, '', '/my/settlements/4/5');
-  renderStack({ reducedMotion: true, staleTime: Infinity });
-  const page = await waitForTopHeading('정산 현황');
-  await userEvent.click(await page.findByRole('tab', { name: '송금 완료 19' }));
-  const before = window.history.length;
-  await userEvent.click(page.getByRole('button', { name: '증빙 사진 2 크게 보기' }));
-  const viewer = within(await screen.findByRole('dialog', { name: '이미지 전체보기' }));
-  expect(viewer.getByText('2 / 5')).toBeVisible();
-  expect(viewer.getByAltText('증빙 사진 2')).toHaveAttribute(
-    'src',
-    'https://image.yapp.test/2.jpg',
-  );
-  await waitFor(() => expect(window.history.length).toBe(before + 1));
-  await userEvent.click(viewer.getByRole('button', { name: '다음 사진' }));
-  expect(viewer.getByText('3 / 5')).toBeVisible();
-  expect(window.history.length).toBe(before + 1);
-  expect(window.location.href).not.toContain('image.yapp.test');
-  window.history.back();
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(window.location.pathname).toBe('/my/settlements/4/5');
-  expect(page.getByRole('tab', { name: '송금 완료 19' })).toHaveAttribute('aria-selected', 'true');
-  await userEvent.click(page.getByRole('button', { name: '증빙 사진 5 크게 보기' }));
-  expect(await screen.findByText('이미지를 표시하지 못했어요.')).toBeVisible();
-  await userEvent.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  await userEvent.click(page.getByRole('button', { name: '증빙 사진 1 크게 보기' }));
-  await userEvent.click(await screen.findByRole('button', { name: '전체보기 뒤로가기' }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  expect(page.getByRole('tab', { name: '송금 완료 19' })).toHaveAttribute('aria-selected', 'true');
-});
-
-/** 화면 이동 대신 열린 수정 모달 안에서 입력과 닫기 동작을 검증합니다. */
-async function waitForDiningSheet() {
-  const dialog = await screen.findByRole('dialog', { name: '참석 여부 수정' }, { timeout: 5000 });
-  // happy-dom에는 실제 레이아웃·전환이 없어 SEED의 초기 이동을 해제합니다.
-  dialog.style.transform = 'none';
-  return within(dialog);
-}
-
-it('저장 중 시트를 닫아도 늦은 응답이 뒤풀이 상세를 추가로 닫지 않는다', async () => {
-  let release: (() => void) | undefined;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const save = vi.fn<() => Promise<Response>>(async () => {
-    await gate;
-    return HttpResponse.json({ response: 'ATTENDING', respondedAt: new Date().toISOString() });
-  });
-  server.use(http.put(`${apiBaseUrl}/api/afterparties/1/response`, save));
-  window.history.replaceState({}, '', '/dining/1/attendance');
-  renderStack();
-  const view = await waitForDiningSheet();
-  await userEvent.click(await view.findByRole('radio', { name: '참석' }));
-  await userEvent.click(view.getByRole('button', { name: '제출하기' }));
-  await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
-  await userEvent.keyboard('{Escape}');
-  await waitFor(() => expect(window.location.pathname).toBe('/dining/1'));
-  await act(async () => {
-    release?.();
-    await gate;
-  });
-  await waitForTopHeading('참석 여부');
-  expect(window.location.pathname).toBe('/dining/1');
-});
-
-it('인증 상세 직접 진입 후 반응을 활동 목록에 반영하고 모임 목록까지 복귀한다', async () => {
-  const study = '/dev/moim/studies/preview-study';
-  window.history.replaceState({}, '', `${study}/certifications/post-5`);
-  renderStack({ reducedMotion: true });
-  const like = await screen.findByRole('button', { name: '좋아요 5' }, { timeout: 10000 });
-  await userEvent.click(like);
-  expect(screen.getByRole('button', { name: '좋아요 6', pressed: true })).toBeVisible();
-  act(() => window.history.back());
-  const activity = await waitForTopHeading('iOS 아키텍처 소모임');
-  await waitFor(() =>
-    expect(window.location.pathname + window.location.search).toBe(`${study}?tab=activity`),
-  );
-  const post = activity.getByRole('article', { name: /정야뿌님의 활동 인증/ });
-  expect(post).toHaveTextContent(/좋아요\s*6/);
-  act(() => window.history.back());
-  const list = await waitForTopHeading('모임 개발 검수');
-  await userEvent.click(list.getByRole('button', { name: /PM 주간 회고/ }));
-  await waitForTopHeading('PM 주간 회고');
-});
-
-it('커뮤니티 출처의 인증 상세는 활동과 모임 탭으로 복귀하며 반응을 유지한다', async () => {
-  vi.stubEnv('DEV', true);
-  const study = '/dev/moim/studies/preview-study';
-  window.history.replaceState({}, '', `${study}/certifications/post-5?source=community`);
-  renderStack({ reducedMotion: true });
-  const like = await screen.findByRole('button', { name: '좋아요 5' }, { timeout: 10000 });
-  await userEvent.click(like);
-  act(() => window.history.back());
-  const activity = await waitForTopHeading('iOS 아키텍처 소모임');
-  expect(activity.getByRole('article', { name: /정야뿌님의 활동 인증/ })).toHaveTextContent(
-    /좋아요\s*6/,
-  );
-  act(() => window.history.back());
-  expect(await screen.findByRole('radio', { name: '전체' })).toBeChecked();
-  expect(window.location.pathname + window.location.search).toBe('/dining?tab=moim');
-  await userEvent.click(screen.getByRole('button', { name: /iOS 아키텍처 소모임/ }));
-  await waitForTopHeading('iOS 아키텍처 소모임');
-  await userEvent.click(screen.getByRole('tab', { name: '활동 인증' }));
-  expect(await screen.findByRole('article', { name: /정야뿌님의 활동 인증/ })).toHaveTextContent(
-    /좋아요\s*6/,
-  );
-}, 30000);
-
-it.each([
-  'missing',
-  'preview-study/certifications/missing',
-  'weekly/certifications/post-5',
-  'preview-study/certifications/post-6/edit',
-])('유효하지 않은 소모임 경로 %s에서 목록 복귀를 제공한다', async (path) => {
-  window.history.replaceState({}, '', `/dev/moim/studies/${path}`);
-  renderStack({ reducedMotion: true });
-  const link = await screen.findByRole('link', { name: '모임 목록으로' }, { timeout: 10000 });
-  expect(link).toHaveAttribute('href', expect.stringMatching(/^\/dev\/moim\/?$/));
 });

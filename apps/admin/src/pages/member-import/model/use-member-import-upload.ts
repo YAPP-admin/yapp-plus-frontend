@@ -40,6 +40,7 @@ export function useMemberImportUpload() {
 
   function acceptFiles(acceptedEntries: FileEntry[]) {
     const file = acceptedEntries.at(0)?.file;
+
     if (file === undefined) {
       return;
     }

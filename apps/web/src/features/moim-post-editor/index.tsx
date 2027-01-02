@@ -4,23 +4,28 @@ import { AttachmentInput, VStack } from '@seed-design/react';
 import { attachmentInputItem } from '@seed-design/css/recipes/attachment-input-item';
 import { IconCameraFill, IconXmarkFill } from '@karrotmarket/react-monochrome-icon';
 import { Text, TextField, TextFieldTextarea } from '@yapp-plus/ui';
+import type { MoimPostPhoto } from './model/photo-reservation';
 import * as styles from './moim-post-editor.css';
 
-/** 사진의 File과 식별자는 화면 초안에만 보관하며 미리보기 URL은 포함하지 않습니다. */
-export type MoimPostPhoto = NonNullable<AttachmentInput.RootProps['acceptedFileEntries']>[number];
-/** 수정 시 유지할 기존 사진 뒤에 새 파일을 붙입니다. 기존 주소의 수명은 상위에서 관리합니다. */
+export { getPhotoValidationError, type MoimPostPhoto } from './model/photo-reservation';
+export { useMoimPhotoUpload } from './model/use-moim-photo-upload';
+
+/** 기존 사진의 참조와 표시 주소를 보존하고 뒤에 새 파일을 붙입니다. 주소의 수명은 상위에서 관리합니다. */
 export type MoimPostDraft = {
-  savedPhotos?: readonly { src: string; alt: string }[];
+  savedPhotos?: readonly { src: string; alt: string; reference?: string }[];
   photos: MoimPostPhoto[];
   body: string;
 };
+
 /** 검수 또는 소비 화면이 정한 필수 조건입니다. */
 export type MoimPostRequirements = { minPhotos: number; bodyRequired: boolean };
+
 /** 소비 화면이 검증 시점에 전달하는 필드별 오류입니다. */
 export type MoimPostErrors = { photos?: string; body?: string };
 
 const MAX_PHOTOS = 10;
 const SAVED_ITEM = attachmentInputItem({ type: 'image' });
+const EMPTY_ERRORS: MoimPostErrors = {};
 
 function photoCount(draft: MoimPostDraft) {
   return (draft.savedPhotos?.length ?? 0) + draft.photos.length;
@@ -47,7 +52,7 @@ export function MoimPostEditor({
   minPhotos,
   bodyRequired,
   bodyPlaceholder,
-  errors = {},
+  errors = EMPTY_ERRORS,
 }: MoimPostRequirements & {
   value: MoimPostDraft;
   onChange: (draft: MoimPostDraft) => void;
@@ -59,6 +64,7 @@ export function MoimPostEditor({
   const [selectionError, setSelectionError] = useState('');
   const saved = value.savedPhotos ?? [];
   const count = photoCount(value);
+
   return (
     <VStack gap="x7" minWidth="0">
       <VStack as="section" gap="x2" minWidth="0" aria-label="사진">

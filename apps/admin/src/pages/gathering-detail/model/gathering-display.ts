@@ -1,0 +1,60 @@
+/** 소모임 인증 현황 API 값을 화면 문구로 바꿉니다. 주차와 집계는 서버 값을 그대로 씁니다. */
+import { ApiError } from '@yapp-plus/api';
+
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function toKoreanDateTime(value: number) {
+  const parts = Object.fromEntries(
+    DATE_TIME_FORMAT.formatToParts(value).map(({ type, value: text }) => [type, text]),
+  );
+
+  return { date: `${parts.month}.${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
+/** API의 종료 시각은 기간에 포함되지 않으므로 그 직전 날짜를 마지막 날로 표시합니다. */
+export function formatPeriod(startsAt: string, endsAt: string) {
+  const start = toKoreanDateTime(Date.parse(startsAt)).date;
+  const lastDay = toKoreanDateTime(Date.parse(endsAt) - 1).date;
+
+  return `${start} – ${lastDay}`;
+}
+
+export function formatPostedAt(createdAt: string) {
+  const { date, time } = toKoreanDateTime(Date.parse(createdAt));
+
+  return `${date} ${time}`;
+}
+
+/** 이름이 삭제된 계정은 빈칸 대신 탈퇴 사용자로 표시합니다. */
+export function formatMemberName(name: string | null) {
+  return name ?? '탈퇴 사용자';
+}
+
+/** 다시 시도해도 결과가 같은 오류는 재시도를 제공하지 않으며, 서버 오류 원문은 노출하지 않습니다. */
+export function getGatheringError(
+  error: unknown,
+): { message: string; action: 'login' | null } | { action: 'retry'; message?: never } {
+  const status = error instanceof ApiError ? error.status : undefined;
+
+  if (status === 401) {
+    return { message: '로그인이 만료되었어요. 다시 로그인해 주세요.', action: 'login' };
+  }
+
+  // 400은 주소의 소모임 ID 형식이 잘못된 경우입니다.
+  if (status === 400 || status === 404) {
+    return { message: '소모임을 찾을 수 없어요.', action: null };
+  }
+
+  if (status === 409) {
+    return { message: '활동을 시작한 소모임만 인증 현황을 볼 수 있어요.', action: null };
+  }
+
+  return { action: 'retry' };
+}

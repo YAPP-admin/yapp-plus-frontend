@@ -1,4 +1,7 @@
 import type {
+  AdminGatheringCertificationRepresentativePostResponse,
+  AdminGatheringCertificationResponse,
+  AdminGatheringRowResponse,
   AdminGenerationListResponse,
   AdminMemberDetailResponse,
   AdminMemberListResponse,
@@ -29,6 +32,131 @@ export const adminGenerations = {
     { generationId: 32, generationNumber: 32, generationName: '32기' },
   ],
 } satisfies AdminGenerationListResponse;
+
+const gatheringDetails = {
+  capacity: null,
+  participationTarget: null,
+  currentWeekStatus: null,
+  openingGenerationId: 33,
+  description: null,
+  openChatUrl: null,
+  thumbnailReference: null,
+  thumbnailUrl: null,
+};
+
+export const adminGatherings = [
+  {
+    ...gatheringDetails,
+    id: 1,
+    title: 'iOS 아키텍처 소모임',
+    leaderName: '개발 모임장',
+    participantCount: 6,
+    status: 'ACTIVE',
+    participationTarget: {
+      generations: [
+        { generationId: 33, generationNumber: 33 },
+        { generationId: 32, generationNumber: 32 },
+      ],
+      memberCategories: ['PLAYER', 'ACTIVE_STAFF'],
+    },
+    currentWeekStatus: 'IN_PROGRESS',
+    createdAt: '2026-11-20T03:00:00Z',
+    recruitmentClosesAt: '2026-11-29T15:00:00Z',
+    startDate: '2026-11-30',
+    endDate: '2027-02-20',
+  },
+  {
+    ...gatheringDetails,
+    id: 2,
+    title: '주말 알고리즘 스터디',
+    leaderName: null,
+    participantCount: 4,
+    status: 'SCHEDULED',
+    createdAt: '2026-12-20T03:00:00Z',
+    recruitmentClosesAt: '2026-12-31T15:00:00Z',
+    startDate: '2027-01-01',
+    endDate: '2027-02-20',
+  },
+  {
+    ...gatheringDetails,
+    id: 3,
+    title: '디자인 시스템 읽기 모임',
+    leaderName: '개발 회원 A',
+    participantCount: 5,
+    status: 'ENDED',
+    createdAt: '2026-08-20T03:00:00Z',
+    recruitmentClosesAt: '2026-08-31T15:00:00Z',
+    startDate: '2026-09-01',
+    endDate: '2026-11-30',
+  },
+] satisfies AdminGatheringRowResponse[];
+
+export const adminGatheringCertification = {
+  gatheringId: 1,
+  title: 'iOS 아키텍처 소모임',
+  activityStartedAt: '2026-11-29T15:00:00Z',
+  activityEndsAt: '2027-02-20T15:00:00Z',
+  leaderName: '개발 모임장',
+  participantCount: 6,
+  completedWeekCount: 2,
+  countedWeekCount: 3,
+  currentWeekStatus: 'IN_PROGRESS',
+  participationTarget: {
+    generations: [
+      { generationId: 33, generationNumber: 33 },
+      { generationId: 32, generationNumber: 32 },
+    ],
+    memberCategories: ['PLAYER', 'ACTIVE_STAFF'],
+  },
+  weeks: [
+    {
+      week: 4,
+      startsAt: '2026-12-20T15:00:00Z',
+      endsAt: '2026-12-27T15:00:00Z',
+      status: 'IN_PROGRESS',
+      post: null,
+    },
+    {
+      week: 3,
+      startsAt: '2026-12-13T15:00:00Z',
+      endsAt: '2026-12-20T15:00:00Z',
+      status: 'COMPLETED',
+      post: { id: 302, authorName: '개발 회원 A', createdAt: '2026-12-19T13:10:00Z' },
+    },
+    {
+      week: 2,
+      startsAt: '2026-12-06T15:00:00Z',
+      endsAt: '2026-12-13T15:00:00Z',
+      status: 'COMPLETED',
+      post: { id: 301, authorName: null, createdAt: '2026-12-13T12:02:00Z' },
+    },
+    {
+      week: 1,
+      startsAt: '2026-11-29T15:00:00Z',
+      endsAt: '2026-12-06T15:00:00Z',
+      status: 'NOT_CERTIFIED',
+      post: null,
+    },
+  ],
+} satisfies AdminGatheringCertificationResponse;
+
+const mockPhoto = (color: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="100%" height="100%" fill="${color}"/></svg>`)}`;
+
+/** 글이 있는 모든 주차에 같은 본문·사진·댓글을 사용합니다. */
+export const adminGatheringPostContent = {
+  body: '이번 주는 의존성 규칙을 읽고 정리했어요.\n다음 주에는 예제를 함께 만들어요.',
+  photoUrls: [mockPhoto('#8fb3a5'), mockPhoto('#a5a8c9')],
+  likeCount: 4,
+  commentCount: 2,
+  comments: [
+    { id: 2, authorName: '개발 모임장', body: '좋네요! 다음 주에 같이 얘기해요.' },
+    { id: 1, authorName: null, body: '저도 읽어볼게요.' },
+  ],
+} satisfies Omit<
+  AdminGatheringCertificationRepresentativePostResponse,
+  'id' | 'authorName' | 'createdAt'
+>;
 
 export const adminAfterparties = [
   {
@@ -385,6 +513,8 @@ export const adminTeamMemberCandidates = candidateNames.map((name, index) => {
     position,
     assigned: teamId !== null,
     currentTeam: team === undefined || teamId === null ? null : { teamId, name: team.name },
+    userId: 1000 + membershipId,
+    memberCategory: 'PLAYER',
   } satisfies TeamMemberCandidateResponse;
 });
 
@@ -479,6 +609,7 @@ export const currentWeek = {
     endTime: '18:00:00',
     type: 'REGULAR',
     location: '개발용 교육장',
+    attendanceDisplayStatus: null,
     attendanceStatus: 'AVAILABLE',
     canSubmitTeamPhoto: false,
   },

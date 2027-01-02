@@ -69,6 +69,7 @@ describe('브라우저 예시 세션 서비스 경계', () => {
       });
 
       const created = await service.createSession(input);
+
       // 화면과 서비스 진입점이 같은 브라우저 저장소를 공유하는지 확인합니다.
       const sameService = await import('~/features/session-management');
 

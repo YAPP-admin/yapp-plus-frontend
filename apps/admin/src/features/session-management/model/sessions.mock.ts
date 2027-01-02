@@ -103,8 +103,10 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
         failure.sessionId === sessionId &&
         failure.membershipId === membershipId,
     );
+
     if (index >= 0) {
       failures.splice(index, 1);
+
       throw new Error('모의 요청에 실패했습니다. 다시 시도해 주세요.');
     }
   }
@@ -112,18 +114,22 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
   function getContext(sessionId: string) {
     const session = sessions.find((entry) => entry.id === sessionId);
     const members = attendanceBySession.get(sessionId);
+
     if (!session || !members) {
       throw new Error('출석을 조회할 세션을 찾을 수 없습니다.');
     }
+
     return { session, members };
   }
 
   function getMember(sessionId: string, membershipId: string) {
     const context = getContext(sessionId);
     const member = context.members.find((entry) => entry.membershipId === membershipId);
+
     if (!member) {
       throw new Error('출결을 변경할 회원을 찾을 수 없습니다.');
     }
+
     return { ...context, member };
   }
 
@@ -139,12 +145,14 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
     getSessionAttendance(id: string) {
       const { session, members } = getContext(id);
       checkFailure('read', id);
+
       return structuredClone({ session: createMockAttendanceSession(session, members), members });
     },
 
     getAttendanceCode(sessionId: string): AttendanceCodeViewModel {
       getContext(sessionId);
       checkFailure('codeRead', sessionId);
+
       return structuredClone(
         attendanceCodesBySession.get(sessionId) ?? {
           state: 'notIssued',
@@ -161,6 +169,7 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
       attendanceCodeRevisions.set(sessionId, revision);
       const code = issueMockAttendanceCode(revision, new Date());
       attendanceCodesBySession.set(session.id, code);
+
       return structuredClone(code);
     },
 
@@ -168,6 +177,7 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
       const { session } = getContext(sessionId);
       checkFailure('codeReissue', sessionId);
       const current = attendanceCodesBySession.get(sessionId);
+
       if (!current || current.state === 'notIssued') {
         throw new Error('발급된 출석 코드가 없습니다. 먼저 출석 코드를 발급해 주세요.');
       }
@@ -175,44 +185,53 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
       attendanceCodeRevisions.set(sessionId, revision);
       const code = issueMockAttendanceCode(revision, new Date());
       attendanceCodesBySession.set(session.id, code);
+
       return structuredClone(code);
     },
 
     getTeamReviews(sessionId: string) {
       const { session } = getContext(sessionId);
+
       if (session.type !== 'team') {
         throw new Error('팀 세션의 사진 검수만 조회할 수 있습니다.');
       }
       checkFailure('teamRead', sessionId);
+
       return structuredClone(teamReviewsBySession.get(sessionId) ?? []);
     },
 
     updateTeamPhotoReview(sessionId: string, input: TeamDecisionInput) {
       const decision = teamDecisionInputSchema.parse(input);
       const { session } = getContext(sessionId);
+
       if (session.type !== 'team') {
         throw new Error('팀 세션의 사진 검수만 변경할 수 있습니다.');
       }
+
       if (closedSessions.has(sessionId)) {
         throw new Error('마감된 세션은 사진 검수를 변경할 수 없습니다.');
       }
       checkFailure('teamDecision', sessionId, decision.photoId);
       const reviews = teamReviewsBySession.get(sessionId) ?? [];
       const review = reviews.find((entry) => entry.photo?.photoId === decision.photoId);
+
       if (!review?.photo) {
         throw new Error('검수할 사진을 찾을 수 없습니다.');
       }
       review.reviewState = decision.decision === 'approve' ? 'approved' : 'rejected';
       review.decisionDraft = null;
+
       return structuredClone(review);
     },
 
     closeAttendance(sessionId: string) {
       const { session, members } = getContext(sessionId);
       checkFailure('close', sessionId);
+
       if (closedSessions.has(sessionId)) {
         throw new Error('이미 마감된 세션입니다.');
       }
+
       if (
         session.type === 'team' &&
         (teamReviewsBySession.get(sessionId) ?? []).some(
@@ -224,6 +243,7 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
       members.forEach((member) => {
         if (member.attendance.status !== 'undecided') {
           member.isEditable = false;
+
           return;
         }
         const after = attendanceResultSchema.parse({
@@ -252,12 +272,14 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
         pending: summary.undecided,
         reported: summary.reported,
       };
+
       return structuredClone({ session: createMockAttendanceSession(session, members), members });
     },
 
     cancelAttendance(sessionId: string) {
       const context = getContext(sessionId);
       checkFailure('cancel', sessionId);
+
       if (!closedSessions.has(sessionId)) {
         throw new Error('마감된 세션만 취소할 수 있습니다.');
       }
@@ -265,6 +287,7 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
       context.members.forEach((member) => {
         member.isEditable = true;
       });
+
       return structuredClone({
         session: createMockAttendanceSession(context.session, context.members),
         members: context.members,
@@ -274,6 +297,7 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
     getAttendanceHistory(sessionId: string, membershipId: string) {
       getMember(sessionId, membershipId);
       checkFailure('history', sessionId, membershipId);
+
       return structuredClone(
         (historyBySession.get(sessionId) ?? []).filter(
           (entry) => entry.membershipId === membershipId,
@@ -284,6 +308,7 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
     updateMemberAttendance(sessionId: string, input: AttendanceEditInput) {
       const edit = attendanceEditInputSchema.parse(input);
       const { session, members, member } = getMember(sessionId, edit.membershipId);
+
       if (closedSessions.has(sessionId)) {
         throw new Error('마감된 세션은 출결을 변경할 수 없습니다.');
       }
@@ -295,6 +320,7 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
         before.penaltyCategory === edit.penaltyCategory &&
         before.durationBand === edit.durationBand &&
         before.reason === edit.reason;
+
       if (unchanged) {
         return structuredClone(member);
       }
@@ -330,22 +356,26 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
         },
         ...(historyBySession.get(sessionId) ?? []),
       ]);
+
       return structuredClone(member);
     },
 
     updateMemberBadge(sessionId: string, input: BadgeEditInput) {
       const edit = badgeEditInputSchema.parse(input);
       const { member } = getMember(sessionId, edit.membershipId);
+
       if (closedSessions.has(sessionId)) {
         throw new Error('마감된 세션은 명찰을 변경할 수 없습니다.');
       }
       checkFailure('badge', sessionId, edit.membershipId);
+
       if (member.badge.verified !== edit.verified) {
         member.badge = {
           verified: edit.verified,
           verifiedAt: edit.verified ? new Date().toISOString() : null,
         };
       }
+
       return structuredClone(member);
     },
 
@@ -382,12 +412,14 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
           : [],
       );
       sessions = [...sessions, session];
+
       return sessionSchema.parse(session);
     },
 
     /** 입력 전체를 교체하되 기존 식별자와 출석 집계는 보존합니다. */
     updateSession(id: string, input: CreateSessionInput): Session {
       const previous = sessions.find((session) => session.id === id);
+
       if (!previous) {
         throw new Error('수정할 세션을 찾을 수 없습니다.');
       }
@@ -398,6 +430,7 @@ export function createSessionStore(initialSessions: readonly Session[] = fixture
         attendance: previous.attendance,
       });
       sessions = sessions.map((session) => (session.id === id ? updated : session));
+
       return sessionSchema.parse(updated);
     },
 
@@ -426,5 +459,6 @@ export function getBrowserSessionStore() {
   }
 
   browserStore ??= createSessionStore();
+
   return browserStore;
 }

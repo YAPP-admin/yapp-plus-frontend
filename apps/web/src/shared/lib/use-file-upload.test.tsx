@@ -27,6 +27,7 @@ it('파일은 캐시에 저장하지 않고 인증 없는 PUT에 서명 헤더�
   });
   put.mockImplementationOnce((_url, options) => {
     notifyStarted?.();
+
     return new Promise((_resolve, reject) => {
       options?.signal?.addEventListener('abort', () => reject(new Error('민감한 전송 정보')));
     });

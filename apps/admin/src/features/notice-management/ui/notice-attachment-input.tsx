@@ -37,6 +37,7 @@ export function NoticeAttachmentInput({
   const [errors, setErrors] = useState<string[]>([]);
   const imageValidation = useMutation({
     mutationFn: validateNoticeAttachmentImages,
+
     // 로컬 이미지 확인은 네트워크 연결 여부와 무관하게 실행한다.
     networkMode: 'always',
     onSuccess: ({ accepted, rejected }, candidates) => {
@@ -72,12 +73,22 @@ export function NoticeAttachmentInput({
       if (error) {
         setErrors([error]);
       }
+
       return false;
     }
 
     setErrors([]);
+
     return true;
   }
+
+  const errorCounts = new Map<string, number>();
+  const errorItems = errors.map((message) => {
+    const count = (errorCounts.get(message) ?? 0) + 1;
+    errorCounts.set(message, count);
+
+    return { message, key: `${message}-${count}` };
+  });
 
   return (
     <Field.Root invalid={errors.length > 0}>
@@ -116,8 +127,8 @@ export function NoticeAttachmentInput({
       {errors.length > 0 && (
         <Field.ErrorMessage asChild>
           <ul id={`${inputId}-errors`} role="alert" className={styles.errors}>
-            {errors.map((error, index) => (
-              <li key={`${index}-${error}`}>{error}</li>
+            {errorItems.map(({ message, key }) => (
+              <li key={key}>{message}</li>
             ))}
           </ul>
         </Field.ErrorMessage>

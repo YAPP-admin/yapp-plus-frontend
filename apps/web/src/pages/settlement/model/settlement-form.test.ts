@@ -5,6 +5,7 @@ import { settlementAccountHolderSchema, settlementAccountNumberSchema } from './
 it('계좌번호는 trim 후 1~50자의 숫자·하이픈 문자열로 보존한다', () => {
   expect(settlementAccountNumberSchema.parse(' 001-23 ')).toBe('001-23');
   expect(settlementAccountNumberSchema.safeParse('0'.repeat(50)).success).toBe(true);
+
   for (const value of ['', ' ', '1'.repeat(51), '123a', '12 34']) {
     expect(settlementAccountNumberSchema.safeParse(value).success).toBe(false);
   }

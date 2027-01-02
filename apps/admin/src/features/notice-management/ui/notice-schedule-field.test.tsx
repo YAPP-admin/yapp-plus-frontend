@@ -21,6 +21,7 @@ function setup(type: 'date' | 'time', initial: string) {
       />
     </OverlayProvider>,
   );
+
   return { user: userEvent.setup(), onChange };
 }
 
@@ -55,7 +56,7 @@ it('시간을 TimePicker에서 키보드로 선택한다', async () => {
 
   minute.focus();
   await user.keyboard('{ArrowDown}');
-  await waitFor(() => expect(minute).toHaveAttribute('aria-valuenow', '59'));
+  await waitFor(() => expect(minute).toHaveValue(59));
   await user.click(screen.getByRole('button', { name: '확인' }));
 
   expect(onChange).toHaveBeenCalledWith('23:59');

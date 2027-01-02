@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { memberNoticeListInfiniteQueryOptions } from '@/features/member-notice';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { NoticesPage } from './notices-page';
 
 vi.mock('@/app/navigation/activity-link', () => ({
@@ -41,6 +42,7 @@ beforeEach(() => {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         observer.trigger = () => callback([{ isIntersecting: true }]);
       }
+
       observe = vi.fn<() => void>();
       disconnect = () => {
         observer.trigger = undefined;
@@ -66,11 +68,13 @@ function renderPage() {
     </QueryClientProvider>
   );
   const view = render(content(true));
+
   return { client, ...view, setActive: (active: boolean) => view.rerender(content(active)) };
 }
 
 function ControlledNotices() {
   const [category, setCategory] = useState<'ALL' | 'SESSION' | 'ASSIGNMENT' | 'OPERATION'>('ALL');
+
   return <NoticesPage category={category} onCategoryChange={setCategory} />;
 }
 
@@ -95,13 +99,51 @@ it('탭 전환 시 유형별 API 결과를 새로 표시한다', async () => {
   expect(within(list).queryByText('6주차 세션 안내')).not.toBeInTheDocument();
 });
 
-it('관찰 지점에서 다음 페이지를 이어 붙인다', async () => {
+it('분류 탭에서는 당겨도 갱신하지 않고 빈 본문에서는 갱신한다', async () => {
+  const read = vi.fn<() => Response>(() =>
+    HttpResponse.json({ totalPostCount: 0, items: [], nextCursor: null }),
+  );
+  server.use(http.get(`${apiBaseUrl}/api/posts`, read));
+  const { client } = renderPage();
+  const empty = await screen.findByText('아직 작성된 공지사항이 없어요');
+  pullToRefresh(screen.getByRole('tab', { name: '전체' }));
+  expect(client.isFetching()).toBe(0);
+  pullToRefresh(empty);
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+});
+
+it('추가 조회 후 당기면 첫 페이지부터 새 커서를 따라 기존 세 페이지를 갱신한다', async () => {
   renderPage();
   await screen.findByText('6주차 세션 안내');
   act(() => observer.trigger?.());
   expect(await screen.findByText('5주차 세션 안내')).toBeVisible();
   act(() => observer.trigger?.());
-  await waitFor(() => expect(screen.getByText('3주차 세션 안내')).toBeVisible());
+  const last = await screen.findByText('3주차 세션 안내');
+  const cursors: (string | null)[] = [];
+  server.use(
+    http.get(`${apiBaseUrl}/api/posts`, ({ request }) => {
+      cursors.push(new URL(request.url).searchParams.get('cursor'));
+      const postId = cursors.length;
+
+      return HttpResponse.json({
+        totalPostCount: 3,
+        items: [
+          {
+            postId,
+            title: `새 공지 ${postId}`,
+            createdDate: '2026-11-07',
+            type: 'SESSION',
+            daysUntilDeadline: null,
+          },
+        ],
+        nextCursor: postId < 3 ? `next-${postId}` : null,
+      });
+    }),
+  );
+  pullToRefresh(screen.getByRole('list', { name: '공지사항 목록' }));
+  expect(await screen.findByText('새 공지 3')).toBeVisible();
+  expect(last).not.toBeInTheDocument();
+  expect(cursors).toEqual([null, 'next-1', 'next-2']);
 });
 
 it('초기 조회 오류를 ResultSection의 재시도로 복구한다', async () => {
@@ -154,6 +196,7 @@ it('다음 페이지 일반 오류는 기존 공지를 유지하고 수동 재�
   server.use(
     http.get(`${apiBaseUrl}/api/posts`, ({ request }) => {
       calls += 1;
+
       if (!new URL(request.url).searchParams.has('cursor')) {
         return HttpResponse.json({
           totalPostCount: 2,
@@ -169,9 +212,11 @@ it('다음 페이지 일반 오류는 기존 공지를 유지하고 수동 재�
           nextCursor: 'next',
         });
       }
+
       if (fail) {
         return HttpResponse.error();
       }
+
       return HttpResponse.json({
         totalPostCount: 2,
         items: [

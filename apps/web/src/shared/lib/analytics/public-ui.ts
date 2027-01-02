@@ -69,14 +69,17 @@ const stateAttributes = new Set([
   'data-seed-platform',
   'data-stackflow-component-name',
 ]);
+
 /** 동일 출처의 public/images 경로만 허용합니다. 외부·서명 URL·query는 제외합니다. */
 function isPublicImage(value: string): boolean {
   try {
     const origin = globalThis.location?.origin;
+
     if (!origin) {
       return false;
     }
     const url = new URL(value, origin);
+
     return (
       url.origin === origin &&
       !url.search &&
@@ -93,31 +96,38 @@ function isPublicImage(value: string): boolean {
 /** 개인정보가 들어갈 수 있는 속성을 제거하고 화면 표현·상태 값만 보존합니다. */
 export function maskReplayAttribute(name: string, value: string): string {
   const key = name.toLowerCase();
+
   // 녹화기가 스타일시트 본문을 담는 속성은 화면 재현을 위해 보존합니다.
   if (key === '_csstext') {
     return value;
   }
+
   if (key === 'rel' && value === 'stylesheet') {
     return value;
   }
+
   if (key === 'class') {
     return value
       .split(/\s+/)
       .filter((token) => !token.startsWith('language-'))
       .join(' ');
   }
+
   if (key === 'src') {
     return isPublicImage(value) ? value : '';
   }
+
   if (key === 'id' && /^(?:mask|clip|stroke)\d+_[a-z0-9_]+$/i.test(value)) {
     return value;
   }
+
   if (
     (key === 'clip-path' || key === 'mask') &&
     /^url\(#(?:mask|clip|stroke)\d+_[a-z0-9_]+\)$/i.test(value)
   ) {
     return value;
   }
+
   if (/^rr_(?:width|height|left|top|position|display)$/.test(key)) {
     return /^(?:-?\d+(?:\.\d+)?px|static|relative|absolute|fixed|sticky|block|inline|inline-block|flex|grid|none)$/.test(
       value,
@@ -125,6 +135,7 @@ export function maskReplayAttribute(name: string, value: string): string {
       ? value
       : '';
   }
+
   if (stateAttributes.has(key)) {
     return /^(?:|true|false|open|closed|checked|unchecked|indeterminate|active|inactive|on|off|page|step|loaded|error|system|light|dark|light-only|dark-only|ios|android|AppScreen)$/.test(
       value,
@@ -132,12 +143,15 @@ export function maskReplayAttribute(name: string, value: string): string {
       ? value
       : '';
   }
+
   if (presentationAttributes.has(key)) {
     return /^[a-zA-Z0-9\s.,%#()+-]*$/.test(value) ? value : '';
   }
+
   if (key === 'style') {
     // 인라인 스타일은 레이아웃 재현에 사용하므로 원본을 보존합니다.
     return value;
   }
+
   return '';
 }

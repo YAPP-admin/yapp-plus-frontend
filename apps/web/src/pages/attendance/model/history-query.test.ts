@@ -1,6 +1,6 @@
 import { InfiniteQueryObserver } from '@tanstack/react-query';
 import { createAppQueryClient } from '@/app/providers';
-import { find8InfiniteQueryKey, type AttendanceHistoryResponse } from '@yapp-plus/api/generated';
+import { find10InfiniteQueryKey, type AttendanceHistoryResponse } from '@yapp-plus/api/generated';
 import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
 import { apiBaseUrl, server } from '../../../mocks/server';
@@ -35,10 +35,11 @@ it('생성 key·cursor 생략·안전한 ID 검증을 유지한다', async () =>
   server.use(
     http.get(url, ({ request }) => {
       expect(new URL(request.url).searchParams.has('cursor')).toBe(false);
+
       return HttpResponse.json({ ...page(), items: [{ ...page().items[0], sessionId: 42 }] });
     }),
   );
-  expect(historyQueryOptions().queryKey).toEqual(find8InfiniteQueryKey());
+  expect(historyQueryOptions().queryKey).toEqual(find10InfiniteQueryKey());
   const data = await createAppQueryClient().fetchInfiniteQuery(historyQueryOptions());
   expect(data.pages[0]?.items[0]?.sessionId).toBe(42);
 });
@@ -46,12 +47,15 @@ it('서버의 다음 커서로 3페이지 조회·전체 재조회하고 null에
   server.use(
     http.get(url, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
+
       if (cursor === null) {
         return HttpResponse.json(page(1, 'A'));
       }
+
       if (cursor === 'A') {
         return HttpResponse.json(page(2, 'B'));
       }
+
       return HttpResponse.json({
         ...page(3),
         summary: { totalSessionCount: 13, startedSessionCount: 8 },

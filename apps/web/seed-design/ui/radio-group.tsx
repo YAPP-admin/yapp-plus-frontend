@@ -18,6 +18,7 @@ import * as React from 'react';
 
 export type RadioGroupProps = {
   label?: React.ReactNode;
+
   /**
    * @default "medium"
    */

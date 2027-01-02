@@ -48,6 +48,7 @@ export function TeamAttendanceUploadPage(props: Props) {
   const active = useScreenActiveContext();
   const { phase, session } = useNativeAuthSession();
   const { selectedPhoto } = useTeamAttendancePhotoDraft();
+
   return active && selectedPhoto ? (
     <PhotoForm
       key={`${phase}:${session?.sessionId ?? 'browser'}:${session?.userId}:${props.target.sessionId}`}
@@ -75,6 +76,7 @@ function PhotoForm({ target, photo, previewUrl, onSubmitted }: Props & TeamAtten
       aria-label="팀 인증 사진 제출"
       onSubmit={(event) => {
         event.preventDefault();
+
         if (!isPhotoSubmissionFormDisabled) {
           void form.handleSubmit();
         }
@@ -84,6 +86,9 @@ function PhotoForm({ target, photo, previewUrl, onSubmitted }: Props & TeamAtten
 
       <VStack as="main" gap="x5" className={body}>
         <Text as="p">{target.teamName} 팀원과 함께 찍은 사진을 제출해요.</Text>
+        <Text as="p" className={memberDescription}>
+          운영진이 승인한 사진은 현재 기수 활동회원과 활동 운영진이 볼 수 있어요.
+        </Text>
         <ImageFrame src={previewUrl} alt="선택한 팀 인증 사진" className={imagePreview} />
 
         {/* 팀원 선택 섹션 */}

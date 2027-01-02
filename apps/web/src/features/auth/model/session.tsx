@@ -2,10 +2,24 @@
 
 import type { AuthResult, AuthSession } from '@yapp-plus/app-bridge';
 import { queryOptions, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { getNativeSession, isNativeWebView } from './native-auth';
 import { nativeAuthClientOptions } from './native-auth-client';
-import { nativeSessionQueryKey, readAuthSession } from './operations';
+import {
+  getStartupAuthRestore,
+  nativeSessionQueryKey,
+  restoreNativeSession,
+  subscribeStartupAuthRestore,
+  type StartupAuthRestore,
+} from './operations';
 import { isAuthenticationRequiredResult } from './auth-error';
 import { applyAccountBoundary } from './account';
 
@@ -30,6 +44,9 @@ type NativeAuthSessionContextValue = Readonly<{
   unsupported: boolean;
   canRetry: boolean;
   isRecovering: boolean;
+
+  /** 사용자가 시작한 인증이나 뒤늦은 복원 응답을 제외한 최초 실행 정보입니다. */
+  startupRestore: StartupAuthRestore;
   retry: () => void;
 }>;
 
@@ -40,6 +57,7 @@ const browserContext: NativeAuthSessionContextValue = {
   unsupported: false,
   canRetry: false,
   isRecovering: false,
+  startupRestore: { destination: 'excluded', hadFailure: false },
   retry: () => {},
 };
 
@@ -51,8 +69,11 @@ const canRecover = (result: AuthResult | undefined): boolean =>
   result.code !== 'UNSUPPORTED' &&
   result.retryable;
 
-/** 최초 세션 조회 뒤에는 사용자가 요청할 때만 다시 조회합니다. */
+/** 최초 세션 조회 뒤에는 사용자가 요청할 때만 다시 조회합니다.
+ * 브라우저 여부는 provider 수명 동안 고정되며 인증 작업이 이 공용 키를 공유합니다.
+ */
 export const nativeSessionQueryOptions = (isNative: boolean) =>
+  // oxlint-disable-next-line query/exhaustive-deps
   queryOptions<AuthResult>({
     queryKey: nativeSessionQueryKey,
     queryFn: async ({ client, signal }) => {
@@ -60,7 +81,7 @@ export const nativeSessionQueryOptions = (isNative: boolean) =>
         return { status: 'SIGNED_OUT' } satisfies AuthResult;
       }
 
-      return readAuthSession(client, signal, getNativeSession);
+      return restoreNativeSession(client, signal, (attempt) => getNativeSession(attempt, signal));
     },
     retry: false,
     networkMode: 'always',
@@ -100,6 +121,7 @@ const resultToState = (
       if (isAuthenticationRequiredResult(result)) {
         return { phase: 'AUTH_REQUIRED' };
       }
+
       return { phase: 'UNAVAILABLE' };
     case 'UNAVAILABLE':
       return { phase: 'UNAVAILABLE' };
@@ -120,6 +142,10 @@ export function NativeAuthSessionProvider({ children }: { children: ReactNode })
   const client = useQueryClient();
   const [isNative] = useState(() => isNativeWebView());
   const query = useSuspenseQuery(nativeSessionQueryOptions(isNative));
+  const startupRestore = useSyncExternalStore(
+    useCallback((listener) => subscribeStartupAuthRestore(client, listener), [client]),
+    () => getStartupAuthRestore(client),
+  );
   const state = isNative
     ? (resultToState(query.data) ?? { phase: 'UNAVAILABLE' as const })
     : { phase: 'BROWSER' as const };
@@ -134,34 +160,32 @@ export function NativeAuthSessionProvider({ children }: { children: ReactNode })
     }
   }, [client, query.data, state.phase]);
 
-  return (
-    <NativeAuthSessionContext
-      value={{
-        isNative,
-        phase: state.phase,
-        session: state.session,
-        reviewStatus: state.reviewStatus,
-        reviewTransition: state.reviewTransition,
-        apiOptions: nativeAuthClientOptions(state.session, client),
-        unsupported:
-          (query.data.status === 'UNAVAILABLE' || query.data.status === 'ERROR') &&
-          query.data.code === 'UNSUPPORTED',
-        canRetry: isNative && canRecover(query.data),
-        isRecovering: query.isFetching,
-        retry: () => {
-          if (isNative && canRecover(query.data)) {
-            void query.refetch().catch(() => {
-              // 인증 작업이 조회를 취소한 경우 해당 작업의 결과를 기다립니다.
-            });
-          }
-        },
-      }}
-    >
-      {children}
-    </NativeAuthSessionContext>
-  );
+  const { data, isFetching, refetch } = query;
+  const { phase, session, reviewStatus, reviewTransition } = state;
+  const contextValue = {
+    isNative,
+    phase,
+    session,
+    reviewStatus,
+    reviewTransition,
+    apiOptions: nativeAuthClientOptions(session, client),
+    unsupported:
+      (data.status === 'UNAVAILABLE' || data.status === 'ERROR') && data.code === 'UNSUPPORTED',
+    canRetry: isNative && canRecover(data),
+    isRecovering: isFetching,
+    startupRestore: isNative ? startupRestore : browserContext.startupRestore,
+    retry: () => {
+      if (isNative && canRecover(data)) {
+        void refetch().catch(() => {
+          // 인증 작업이 조회를 취소한 경우 해당 작업의 결과를 기다립니다.
+        });
+      }
+    },
+  };
+
+  return <NativeAuthSessionContext value={contextValue}>{children}</NativeAuthSessionContext>;
 }
 
 /** 로그인·가입·계정 변경 화면이 native 세션 결과를 반영할 때 사용하는 상태입니다. */
 export const useNativeAuthSession = (): NativeAuthSessionContextValue =>
-  useContext(NativeAuthSessionContext);
+  use(NativeAuthSessionContext);

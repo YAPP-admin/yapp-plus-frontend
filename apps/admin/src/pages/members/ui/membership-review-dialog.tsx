@@ -101,9 +101,11 @@ export function MembershipReviewDialog({
     },
     onError: async (error) => {
       const failure = toMembershipReviewFailure(error);
+
       if (failure.code === 'MEMBER_CONFLICT' || failure.status === 409) {
         await queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
         onConflict();
+
         return;
       }
       setActionError(getSaveErrorMessage(error));
@@ -118,9 +120,11 @@ export function MembershipReviewDialog({
     },
     onError: async (error) => {
       const failure = toMembershipReviewFailure(error);
+
       if (failure.code === 'MEMBER_CONFLICT' || failure.status === 409) {
         await queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
         onConflict();
+
         return;
       }
       setActionError(getSaveErrorMessage(error));
@@ -180,8 +184,10 @@ export function MembershipReviewDialog({
         }}
         onSubmit={() => {
           setActionError(undefined);
+
           if (effectiveGenerationId === undefined) {
             setActionError('기수를 선택해 주세요.');
+
             return;
           }
           approve.mutate({
@@ -231,8 +237,10 @@ export function MembershipReviewDialog({
       }}
       onConnect={() => {
         setActionError(undefined);
+
         if (effectiveGenerationId === undefined || selectedCandidateId === undefined) {
           setActionError('연결할 명단 회원을 선택해 주세요.');
+
           return;
         }
         approve.mutate({
@@ -452,6 +460,7 @@ function CandidateListContent({
   if (pending) {
     return <output className={styles.loading}>후보 회원을 불러오는 중입니다.</output>;
   }
+
   if (error) {
     return (
       <p className={styles.error} role="alert">
@@ -459,9 +468,11 @@ function CandidateListContent({
       </p>
     );
   }
+
   if (candidates === undefined || candidates.length === 0) {
     return <p className={styles.error}>일치하는 후보 회원이 없어요.</p>;
   }
+
   return (
     <ul className={styles.candidateList}>
       {candidates.map((candidate) => (
@@ -622,6 +633,7 @@ function RejectionDialog({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAttempted(true);
+
     if (!isValid) {
       return;
     }
@@ -703,6 +715,7 @@ function getGenerationOptions(
   if (generations !== undefined && generations.length > 0) {
     return generations;
   }
+
   return fallbackGenerationId === undefined
     ? []
     : [
@@ -716,6 +729,7 @@ function getGenerationOptions(
 
 function getInitialPosition(detail: MemberDetailResponse): ApprovalPosition {
   const position = detail.memberships.find((membership) => membership.position !== null)?.position;
+
   return position !== null && position !== undefined && approvalPositionOptions.includes(position)
     ? position
     : 'WEB';
@@ -723,12 +737,15 @@ function getInitialPosition(detail: MemberDetailResponse): ApprovalPosition {
 
 function getSaveErrorMessage(error: unknown) {
   const failure = toMembershipReviewFailure(error);
+
   if (failure.status === 400 || failure.code === 'INVALID_MEMBER_REQUEST') {
     return failure.message ?? '입력값을 확인해 주세요.';
   }
+
   if (failure.status === 401) {
     return '로그인이 만료되었어요. 다시 로그인해 주세요.';
   }
+
   return '가입 심사를 처리하지 못했어요. 다시 시도해 주세요.';
 }
 
@@ -744,13 +761,16 @@ function getRejectionValidationMessage(reason: string) {
   if (reason.length === 0) {
     return '거절 사유를 입력해 주세요.';
   }
+
   if (reason.length > rejectionReasonMaxLength) {
     return '거절 사유는 최대 2,000자까지 입력해 주세요.';
   }
+
   return undefined;
 }
 
 function getOptionalTrimmedValue(value: string | null) {
   const trimmed = value?.trim();
+
   return trimmed === undefined || trimmed.length === 0 ? undefined : trimmed;
 }

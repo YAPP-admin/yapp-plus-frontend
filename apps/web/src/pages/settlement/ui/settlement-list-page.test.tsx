@@ -1,6 +1,7 @@
 /** 사용자별 분류·회식 합산·독립 필터·빈 상태와 키보드 탭 선택을 검증합니다. */
 import { type ReactNode, useState } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import {
@@ -11,7 +12,9 @@ import {
 import { ErrorState } from '@/shared/ui/error-state';
 import { SettlementListPage } from './settlement-list-page';
 
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({
     children,
@@ -74,7 +77,8 @@ const ENTRIES: readonly SettlementListEntry[] = [
   },
 ];
 function Draft() {
-  const [selection, setSelection] = useState(parseSettlementListSelection({}));
+  const [selection, setSelection] = useState(() => parseSettlementListSelection({}));
+
   return (
     <SettlementListPage
       entries={ENTRIES}
@@ -125,7 +129,7 @@ it('탭마다 필터를 보존하고 키보드로 탭을 선택한다', async ()
   render(<Draft />);
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: '미송금' }));
-  expect(screen.queryByRole('heading', { name: '완료한 회식' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: '완료한 회식' })).not.toBeInTheDocument();
   screen.getByRole('tab', { name: /보낼 돈/ }).focus();
   await user.keyboard('{ArrowRight}{Enter}');
   expect(screen.getByRole('tab', { name: '받을 돈' })).toHaveAttribute('aria-selected', 'true');
@@ -140,20 +144,30 @@ it('탭마다 필터를 보존하고 키보드로 탭을 선택한다', async ()
   expect(screen.getByRole('button', { name: '정산 완료' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-it('빈 입력은 가짜 금액이나 카드를 만들지 않는다', () => {
+it('헤더·탭·필터에서는 갱신하지 않고 빈 정산 목록을 당겨 갱신한다', async () => {
+  const refresh = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
   render(
     <SettlementListPage
       entries={[]}
       userId={1}
       selection={parseSettlementListSelection({})}
       onSelectionChange={vi.fn<(value: unknown) => void>()}
+      onRefresh={refresh}
     />,
   );
-  expect(screen.getByText('해당하는 정산이 없어요.')).toBeVisible();
-  expect(screen.queryByRole('list')).toBeNull();
+  const empty = screen.getByText('해당하는 정산이 없어요.');
+  expect(empty).toBeVisible();
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  pullToRefresh(screen.getByRole('heading', { name: '뒤풀이 정산' }));
+  pullToRefresh(screen.getByRole('tab', { name: '보낼 돈' }));
+  pullToRefresh(screen.getByRole('button', { name: '미송금' }));
+  expect(refresh).not.toHaveBeenCalled();
+  pullToRefresh(empty);
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
 });
 
 it('조회 오류는 빈 결과와 추가 목록 대신 표시하고 탭·필터와 재시도는 유지한다', async () => {
+  const user = userEvent.setup();
   const retry = vi.fn<() => void>();
   render(
     <SettlementListPage
@@ -164,15 +178,15 @@ it('조회 오류는 빈 결과와 추가 목록 대신 표시하고 탭·필터
       emptyMessage="빈 결과 안내"
       errorFallback={<ErrorState variant="page" title="정산 목록 조회 실패" onRetry={retry} />}
     >
-      <button>더 보기</button>
+      <button type="button">더 보기</button>
     </SettlementListPage>,
   );
   expect(screen.getByRole('heading', { name: '뒤풀이 정산' })).toBeVisible();
   expect(screen.getByRole('tab', { name: '보낼 돈' })).toBeVisible();
   expect(screen.getByRole('group', { name: '정산 상태' })).toBeVisible();
-  expect(screen.queryByText('빈 결과 안내')).toBeNull();
-  expect(screen.queryByRole('list')).toBeNull();
-  expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  expect(screen.queryByText('빈 결과 안내')).not.toBeInTheDocument();
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(retry).toHaveBeenCalledOnce();
 });

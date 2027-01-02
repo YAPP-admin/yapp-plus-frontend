@@ -19,6 +19,7 @@ export function getFieldErrorMessage(errors: readonly unknown[]) {
       if (typeof error === 'object' && error !== null && 'message' in error) {
         return String(error.message);
       }
+
       return String(error);
     })
     .join(' ');
@@ -108,6 +109,7 @@ export function SessionAddressField({
   inputRef: Ref<HTMLInputElement>;
 }) {
   const [cleared, setCleared] = useState(false);
+
   return (
     <div className={addressStyles.root}>
       {roadAddress && (

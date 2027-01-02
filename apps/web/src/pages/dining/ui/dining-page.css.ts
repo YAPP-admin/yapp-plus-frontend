@@ -148,7 +148,8 @@ export const calendarIcon = style({
 });
 
 export const detailPage = style({
-  minHeight: '100%',
+  height: '100%',
+  minHeight: 0,
 });
 
 export const detailHeader = style({

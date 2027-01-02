@@ -13,7 +13,9 @@ import { DiningDetailPage } from './dining-detail-page';
 
 const observer = vi.hoisted(() => ({ trigger: undefined as (() => void) | undefined }));
 vi.mock('@stackflow/react', () => ({ useActivity: () => ({ isActive: true }) }));
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({ children }: { children: React.ReactNode }) => (
     <a href="/attendance">{children}</a>
@@ -74,6 +76,7 @@ function mount(
       <DiningDetailPage diningId="42" settlements={ended ? [] : undefined} />
     </QueryClientProvider>,
   );
+
   return dining;
 }
 beforeEach(() => {
@@ -85,6 +88,7 @@ beforeEach(() => {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         observer.trigger = () => callback([{ isIntersecting: true }]);
       }
+
       observe = vi.fn<() => void>();
       disconnect = () => {
         observer.trigger = undefined;
@@ -163,6 +167,7 @@ it('빈 명단과 소속 누락은 서버 값에 맞게 표시한다', async () 
 });
 
 it('초기 조회 실패는 응답 요약을 유지하고 명단 영역만 재시도한다', async () => {
+  const user = userEvent.setup();
   server.use(
     http.get(
       `${apiBaseUrl}/api/afterparties/42/attendees`,
@@ -175,23 +180,27 @@ it('초기 조회 실패는 응답 요약을 유지하고 명단 영역만 재�
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, () => HttpResponse.json(page())),
   );
-  await userEvent.click(retry);
+  await user.click(retry);
   expect(await screen.findByText('김야뿌')).toBeVisible();
 });
 
 it('무한 스크롤의 다음 페이지 실패는 기존 명단을 보존하고 같은 커서로 재시도한다', async () => {
+  const user = userEvent.setup();
   let fail = true;
   const cursors: (string | null)[] = [];
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
       cursors.push(cursor);
+
       if (!cursor) {
         return HttpResponse.json(page([first], 'tail'));
       }
+
       if (fail) {
         return new HttpResponse(null, { status: 503 });
       }
+
       return HttpResponse.json(page([second], null));
     }),
   );
@@ -203,14 +212,17 @@ it('무한 스크롤의 다음 페이지 실패는 기존 명단을 보존하고
   expect(screen.getByText('김야뿌')).toBeVisible();
   expect(screen.getAllByRole('listitem')).toHaveLength(1);
   fail = false;
-  await userEvent.click(screen.getByRole('button', { name: '명단 다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
   expect(await screen.findByText('이야뿌')).toBeVisible();
-  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  const rows = within(screen.getByRole('list', { name: '참석 회원' })).getAllByRole('listitem');
+  expect(rows).toHaveLength(2);
   expect(screen.getByRole('heading', { name: '참석 12명' })).toBeVisible();
-  const secondRow = screen.getByText('이야뿌').closest('li');
+  const secondRow = rows[1];
+
   if (!secondRow) {
     throw new Error('추가 참석자 행이 필요합니다.');
   }
+  expect(within(secondRow).getByText('이야뿌')).toBeVisible();
   expect(within(secondRow).queryByText(/팀|Designer/)).not.toBeInTheDocument();
   expect(cursors).toEqual([null, 'tail', 'tail']);
 });
@@ -223,6 +235,7 @@ it('명단 로딩은 Suspense 스켈레톤을 표시하고 응답 결과를 가�
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/42/attendees`, async () => {
       await pending;
+
       return HttpResponse.json(page());
     }),
   );

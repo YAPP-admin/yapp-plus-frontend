@@ -1,4 +1,4 @@
-/** 실제 브리지의 알림 초기 상태와 ack 입력 검증을 SDK 없이 검증합니다. */
+/** 실제 브리지의 초기 상태와 입력 처리를 SDK 없이 검증합니다. */
 import { describe, expect, it, vi } from 'vitest';
 import type { AppBridgeState } from '@yapp-plus/app-bridge';
 import { nativeAppBridge, pushNotificationState } from '../bridge';
@@ -23,12 +23,33 @@ vi.mock('@webview-bridge/react-native', () => ({
 vi.mock('react-native', () => ({ AppState: { currentState: 'active' } }));
 vi.mock('react-native-safe-area-context', () => ({ initialWindowMetrics: null }));
 vi.mock('../auth/native-auth-runtime', () => ({ authActions: {} }));
+vi.mock('../monitoring', () => ({
+  flushStartupTiming: () => undefined,
+  logStartupStatus: () => undefined,
+  reportStartupTiming: () => undefined,
+}));
+// 알림 브리지 테스트에서는 개발 진단의 Expo 네이티브 의존성을 실행하지 않습니다.
+vi.mock('../monitoring/local-startup', () => ({
+  localStartupRecorder: {
+    recordTiming: () => undefined,
+    recordStatus: () => undefined,
+    finish: () => undefined,
+  },
+}));
 vi.mock('../location/native-location-runtime', () => ({ locationActions: {} }));
 vi.mock('../clipboard/copy-clipboard', () => ({
   copyClipboard: vi.fn<(text: string) => Promise<void>>(),
 }));
 vi.mock('../photo/native-photo-runtime', () => ({ photoActions: {} }));
 vi.mock('./native-registration-sync', () => ({ notificationSettingsActions: {} }));
+
+it('문서 세대 발급 전에는 계측 신호를 받아도 브리지 상태를 바꾸지 않는다', async () => {
+  const initial = nativeAppBridge.getState();
+  expect(initial.startupDocumentId).toBeNull();
+  await initial.reportScreenReady({ documentId: '1', screen: 'home' });
+  await initial.reportStartupIssue({ documentId: '', stage: 'auth', outcome: 'failure' });
+  expect(nativeAppBridge.getState()).toBe(initial);
+});
 
 describe('알림 브리지 처리 확인', () => {
   it('초기 상태는 대기 없음·revision 0이다', () => {

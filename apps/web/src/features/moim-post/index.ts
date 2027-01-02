@@ -3,6 +3,7 @@ export { MoimPost, type MoimPostData, type MoimPostProps } from './ui/moim-post'
 export { MoimPostReactions, type MoimPostReactionsProps } from './ui/post-reactions';
 export {
   MoimPostComments,
+  MoimPostCommentsLoading,
   type MoimPostComment,
   type MoimPostCommentsProps,
 } from './ui/post-comments';

@@ -3,31 +3,29 @@
 import type { ExpoConfig } from 'expo/config';
 import { existsSync } from 'node:fs';
 
-const variant = process.env.APP_VARIANT ?? 'production';
+const env: Record<string, string | undefined> = process.env;
+const variant = env.APP_VARIANT ?? 'production';
 if (variant !== 'production' && variant !== 'dev') {
   throw new Error('APP_VARIANT는 production 또는 dev여야 합니다.');
 }
 const isDev = variant === 'dev';
 const bundleIdentifier = isDev ? 'org.yapp.yappplus.dev' : 'org.yapp.yappplus';
 const apiBaseUrl = isDev
-  ? (process.env.API_BASE_URL ?? '')
+  ? (env.API_BASE_URL ?? '')
   : 'https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com';
 const googleIosClientId: string = isDev
-  ? (process.env.GOOGLE_IOS_CLIENT_ID ?? '')
+  ? (env.GOOGLE_IOS_CLIENT_ID ?? '')
   : '47093355379-s1gkq650qpgjhvsb2bev9h4na5mlmnsi.apps.googleusercontent.com';
 const googleWebClientId: string = isDev
-  ? (process.env.GOOGLE_WEB_CLIENT_ID ?? '')
+  ? (env.GOOGLE_WEB_CLIENT_ID ?? '')
   : '47093355379-bl1tgba0nj3sn5610bn01aeqc7mm4ljb.apps.googleusercontent.com';
-const mobileWebUrl = process.env.MOBILE_WEB_URL;
+const mobileWebUrl = env.MOBILE_WEB_URL;
 const configuredWebUrl = typeof mobileWebUrl === 'string' ? mobileWebUrl.trim() : '';
-const firebaseIosConfig = process.env.FIREBASE_IOS_GOOGLE_SERVICES_FILE;
+const firebaseIosConfig = env.FIREBASE_IOS_GOOGLE_SERVICES_FILE;
 const firebaseIosConfigFile =
   typeof firebaseIosConfig === 'string' ? firebaseIosConfig.trim() : undefined;
-const isTestFlightBuild = ['testflight', 'testflight-dev'].includes(
-  process.env.EAS_BUILD_PROFILE ?? '',
-);
-const apnsEnvironment =
-  process.env.APNS_ENVIRONMENT ?? (isTestFlightBuild ? 'production' : 'development');
+const isTestFlightBuild = ['testflight', 'testflight-dev'].includes(env.EAS_BUILD_PROFILE ?? '');
+const apnsEnvironment = env.APNS_ENVIRONMENT ?? (isTestFlightBuild ? 'production' : 'development');
 
 const isHttpsUrl = (value: string): boolean => {
   try {
@@ -71,7 +69,7 @@ const config: ExpoConfig = {
   // Expo Router의 앱 URL과 iOS Bundle ID를 같은 안정 식별자로 유지합니다.
   scheme: bundleIdentifier,
   // 새 운영 바이너리의 출시 버전입니다.
-  version: '1.0.12',
+  version: '1.0.13',
   runtimeVersion: {
     policy: 'fingerprint',
   },
@@ -104,7 +102,18 @@ const config: ExpoConfig = {
       },
     ],
     'expo-secure-store',
-    'expo-splash-screen',
+    [
+      'expo-splash-screen',
+      {
+        ios: {
+          image: './assets/splash.png',
+          backgroundColor: '#FF6600',
+          resizeMode: 'cover',
+          // 그라데이션을 화면 전체에 표시합니다. Expo SDK 갱신 시 옵션 지원 여부를 확인합니다.
+          enableFullScreenImage_legacy: true,
+        },
+      },
+    ],
     '@react-native-firebase/app',
     '@react-native-firebase/messaging',
     [

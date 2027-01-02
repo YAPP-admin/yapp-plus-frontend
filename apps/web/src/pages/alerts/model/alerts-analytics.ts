@@ -29,6 +29,7 @@ export function createInAppNotificationOpenedEvent(
 /** 목록에서 한 번 호출하고 반환된 함수를 이동 가능한 항목의 클릭에 연결합니다. */
 export function useInAppNotificationAnalytics() {
   const client = useQueryClient();
+
   return (item: NoticeAlert) => {
     captureAnalyticsEvent(client, createInAppNotificationOpenedEvent(item));
   };

@@ -14,6 +14,7 @@ const csv = (name: string, memberName: string) =>
 
 function wrapper({ children }: PropsWithChildren) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 

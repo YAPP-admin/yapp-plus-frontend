@@ -42,6 +42,18 @@ VITE_API_MOCKING=true mise exec -- node --run dev:web
 모킹은 생성 client의 base URL을 기준으로 구성합니다. 주소를 바꿀 때는 worker 초기화 전에
 client 설정을 적용하고 페이지를 새로고침합니다.
 
+## 팀 세션 인증 모아보기 검수
+
+다음 명령으로 홈 배너, 인증 목록과 상세 피드를 합성 데이터로 확인합니다.
+
+```sh
+VITE_API_MOCKING=true mise exec -- node --run dev:web
+```
+
+홈 배너 시연은 `http://localhost:3000/?teamGalleryPreview=1`에서 이번 주 팀 세션을
+합성합니다. 해당 모킹은 서버 API를 변경하지 않습니다. 모아보기 접근 권한과 사진 공개는
+서버가 검증합니다.
+
 ## 초기화 실패와 worker 갱신
 
 준비 안내가 오류 안내로 바뀌면 개발자 도구의 오류와 `/mockServiceWorker.js` 응답을 확인합니다.
@@ -62,14 +74,74 @@ mise exec -- pnpm --filter @yapp-plus/web exec msw init public --save
 mise exec -- pnpm --filter @yapp-plus/web test
 ```
 
-[vitest.setup.ts](vitest.setup.ts)가 [테스트 서버](src/mocks/server.ts)를 시작하고,
-각 테스트 전에 생성 client를 `https://api.yapp.test`로 설정합니다.
+기본 명령은 두 Vitest 프로젝트를 함께 실행합니다.
+
+- `unit`은 DOM, API 클라이언트 설정, MSW가 필요 없는 순수 함수와 스키마 테스트를
+  `.unit.test.ts`로 작성할 때 사용합니다. Node.js에서 공통 초기화 없이 실행합니다.
+- `integration`은 나머지 테스트를 happy-dom에서 실행합니다. 화면을 렌더링하지 않아도
+  MSW나 브라우저 API를 쓰면 기존 `.test.ts` 또는 `.test.tsx` 이름을 유지합니다.
+
+`integration`에서는 [vitest.setup.ts](vitest.setup.ts)가 [테스트 서버](src/mocks/server.ts)를 시작하고,
+각 테스트 전에 상태가 있는 핸들러를 새로 만들고 생성 기본 응답만 재사용합니다. 생성 client를 `https://api.yapp.test`로 설정합니다.
 테스트 종료 후 기존 렌더 cleanup과 `resetHandlers`를 실행하고 파일 종료 시 서버를 닫습니다.
 브라우저 플래그나 별도의 `listen` 호출은 필요하지 않습니다.
 
 실제 기능 테스트에서 앱의 `server`와 `apiBaseUrl`을 import하고 `server.use`로 응답을 바꿉니다.
 응답 타입·생성 handler 사용 예시는 [API 패키지 README](../../packages/api/README.md)를 참고합니다.
 모킹 자체를 위한 별도 테스트는 추가하지 않습니다.
+
+응답 순서나 로딩 상태를 검증할 때는 [holdResponse](src/shared/testing/hold-response.ts)의
+`ready`를 핸들러에서 기다리고, 필요한 상태를 확인한 후 `release()`로 응답을 보냅니다.
+디바운스·타임아웃은 `vi.useFakeTimers()`로 제어하고 React에서는
+`await act(() => vi.advanceTimersByTimeAsync(ms))`로 진행합니다.
+이때 사용자 입력에는 `userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync })`를 쓰고
+종료 시 `vi.useRealTimers()`로 복구합니다. 날짜만 고정할 때는 `Date`만 모킹합니다.
+
+## 번들 크기 측정
+
+CI Verify 빌드의 manifest로 정적 진입 JS와 전체 JS의 개별 gzip 크기 합계와 파일 수를
+Actions Summary에 기록합니다. 동적 진입점은 정적 진입 파일을 이미 받은 상태에서 필요한 JS를
+각각 표시합니다. 서로 다른 진입점이 공유 파일을 포함하므로 행을 합산하지 않습니다.
+Entry와 기존 공통 Activities 단일 파일 크기도 별도로 표시합니다.
+
+main의 정상 측정값을 Actions 캐시에 저장합니다. PR은 base commit, main push는 이전 commit을
+우선 비교하고 기록이 없으면 최근 main 기록을 사용합니다. 캐시가 없으면 현재 값만 표시합니다.
+내부 빌드는 Doppler 개발 설정에서 모임 미리보기와 Sentry를 끄고, 외부 fork는 공개 API 설정을
+사용합니다. 두 빌드의 기준은 구분하며 외부 fork에는 별도 기준이 없으면 현재 값만 표시합니다.
+환경 변수의 변경 여부를 자동으로 확인하지 않으므로 설정이 바뀐 경우 비교 결과를 해석할 때
+고려합니다. Node·Vite 버전은 측정 결과에 표시합니다.
+같은 저장소의 PR에는 정적 진입과 전체 JS의 gzip 크기·파일 수, 비교 기준과 상세 보고서 링크를
+자동 댓글 한 개로 갱신합니다. 외부 fork와 main 푸시에는 Actions Summary만 남깁니다.
+캐시 만료, 측정·댓글 오류와 크기 증가는 CI를 차단하지 않습니다.
+
+로컬에서는 회원 웹을 측정 플래그로 빌드하고 스크립트를 실행합니다.
+
+```sh
+WEB_BUNDLE_REPORT=true VITE_ENABLE_MOIM_PREVIEW=false VITE_SENTRY_ENABLED=false \
+  mise exec -- pnpm --filter @yapp-plus/web build
+mise exec -- node apps/web/scripts/report-bundle-size.ts --output /tmp/web-bundle.json
+mise exec -- node apps/web/scripts/report-bundle-size.ts --baseline /tmp/web-bundle.json
+```
+
+같은 설정의 빌드만 비교합니다. 정적 진입 파일과 동적 청크의 의존성은 빌드 결과에서 계산한
+값이며, 실제 화면별 요청과 전송량은 인증 상태·탐색 경로·브라우저 캐시에 따라 달라집니다.
+
+## Sentry 실행 환경 구분
+
+회원 웹의 오류 이벤트 태그와 성능 span 속성 `client_type`은 앱 WebView에서 `webview`,
+일반 브라우저에서 `browser`입니다. 원본 User-Agent는 이 구분을 위해 전송하지 않습니다.
+Sentry Explore에서 `environment:production client_type:webview`로 앱 성능을 조회하고,
+일반 브라우저는 `client_type:browser`로 조회합니다. LCP는 여기에
+`span.op:ui.webvital.lcp`를 추가합니다. 실제 검색 가능 여부와 최초 적용 릴리즈는 배포 후
+확인하며, 속성이 없는 이전 데이터는 구분되지 않습니다.
+
+수집 제어에는 Sentry의 `dataCollection`과 Replay 설정을 사용합니다. 앱에서 오류·로그·URL을
+다시 정제하지 않습니다. Console 인자, 오류 문구, scope와 URL에 개인정보나 인증값을 넣지 않습니다.
+생성 API 오류는 `api_endpoint` 템플릿으로 비교합니다. HTTP span의 `url.path`에는 실제 ID가 남을 수 있습니다.
+
+Replay는 SDK 기본값으로 선택지 문구와 입력값을 마스킹하고 미디어를 차단합니다.
+Replay의 `networkDetailAllowUrls` 기본값은 빈 배열이므로 요청·응답 본문은 수집하지 않습니다.
+URL을 추가하면 기본적으로 본문도 기록되며 `dataCollection.httpBodies`로 차단되지 않습니다.
 
 ## 검증과 제한
 

@@ -1,7 +1,10 @@
 'use client';
 
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
+import { useHomeRefresh } from '../model/use-home-refresh';
 import { CurrentWeekCard } from './current-week-card';
 import { HomeDiningBanner } from './home-dining-banner';
+import { HomeTeamAttendanceBanner } from './home-team-attendance-banner';
 
 import { IconLocationpinFill } from '@karrotmarket/react-monochrome-icon';
 import {
@@ -19,7 +22,8 @@ import {
 } from '@seed-design/react';
 import { ActionButton, Badge } from '@yapp-plus/ui';
 import { useFlow } from '@stackflow/react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import type { CurrentWeekSessionResponse } from '@yapp-plus/api/generated';
 import { Image } from '@/app/navigation/image';
 import { TabLink } from '@/app/navigation/tab-link';
 import { useNativeAuthSession } from '@/features/auth';
@@ -85,24 +89,26 @@ function getReportCardCopy(canOpenReport: boolean, hasNoSession: boolean) {
   if (canOpenReport && hasNoSession) {
     return { actionLabel: '출결 보고 · 보고할 세션 없음', subtitle: '보고할 세션 없음' };
   }
+
   if (canOpenReport) {
     return { actionLabel: '출결 보고하기', subtitle: '보고하기' };
   }
+
   return { actionLabel: '출결 보고 준비 중', subtitle: '준비 중' };
 }
 
 function AttendanceReportQuickCard({
   canOpenReport,
+  week,
   onOpenReport,
 }: {
   canOpenReport: boolean;
+  week: Pick<UseQueryResult<CurrentWeekSessionResponse>, 'data' | 'isSuccess'>;
   onOpenReport: () => void;
 }) {
   const active = useScreenActiveContext();
-  const { apiOptions } = useNativeAuthSession();
-  const week = useQuery({ ...currentWeekQueryOptions(apiOptions), enabled: canOpenReport });
   const handleOpenReport = useAttendanceReportStart(week.data?.session, onOpenReport);
-  const hasNoSession = week.isSuccess && week.data.session === null;
+  const hasNoSession = week.isSuccess && week.data?.session === null;
   const disabled = !canOpenReport || hasNoSession;
   const shouldShowHelpBubble =
     !disabled && active && week.data && isAttendanceReportHelpBubbleOpen(week.data);
@@ -167,13 +173,20 @@ export function HomePage({
 }: {
   initialSession?: 'team';
   initialAttendance?: 'attended';
+
   /** 개발 미리보기용 뒤풀이입니다. 생략하면 운영 목록에서 배너를 선택합니다. */
   dining?: { id: string; title: string };
 } = {}) {
   const flow = useFlow();
-  const { isNative } = useNativeAuthSession();
+  const { isNative, phase, apiOptions } = useNativeAuthSession();
   const canPreview = import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true';
   const canOpenReport = !staticContentEnabled() && isNative;
+  const week = useQuery({
+    ...currentWeekQueryOptions(apiOptions),
+    enabled: canOpenReport || phase === 'SIGNED_IN',
+  });
+  const canRefreshWeek = phase === 'SIGNED_IN' || (phase === 'BROWSER' && canPreview);
+  const refreshHome = useHomeRefresh(canRefreshWeek ? week.refetch : undefined);
   const [internalSessionMode, setInternalSessionMode] = useState<'team' | 'offline' | null>(null);
   const showDemo =
     canPreview && Boolean(internalSessionMode ?? initialSession ?? initialAttendance);
@@ -263,17 +276,17 @@ export function HomePage({
     );
   }
 
-  return (
+  const contentView = (
     <VStack as="main" className={container}>
       <h1 className={srOnly} data-analytics-public>
         홈
       </h1>
-      {!showDemo && !staticContentEnabled() && <TeamAttendanceResult />}
 
       <VStack gap="x10" className={content}>
         <VStack as="section" gap="x2_5" aria-label="세션 및 바로가기">
           <div className={diningSessionGroup}>
             <HomeDiningBanner preview={dining} />
+            <HomeTeamAttendanceBanner week={week} />
             {showDemo ? (
               <div className={sessionCard}>
                 <div className={sessionHeader}>
@@ -309,6 +322,7 @@ export function HomePage({
                 <div className={calendarWeek} aria-label="주간 일정">
                   {weekSchedule.map((item) => {
                     const isAttended = item.isToday && attendanceState === 'attended';
+
                     return (
                       <div key={item.day} className={calendarDayItem}>
                         <span className={calendarDayLabel}>{item.day}</span>
@@ -365,6 +379,7 @@ export function HomePage({
             <VStack className={quickCardCol}>
               <AttendanceReportQuickCard
                 canOpenReport={canOpenReport}
+                week={week}
                 onOpenReport={handleOpenReport}
               />
             </VStack>
@@ -374,5 +389,17 @@ export function HomePage({
         <WeeklyNotices />
       </VStack>
     </VStack>
+  );
+
+  return (
+    <>
+      {!showDemo && !staticContentEnabled() && <TeamAttendanceResult week={week} />}
+      <ScreenPullToRefresh
+        onRefresh={refreshHome}
+        disabled={showDemo || staticContentEnabled() || !!dining}
+      >
+        {contentView}
+      </ScreenPullToRefresh>
+    </>
   );
 }

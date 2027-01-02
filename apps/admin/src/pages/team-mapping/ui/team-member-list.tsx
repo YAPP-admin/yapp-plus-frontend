@@ -23,6 +23,7 @@ type TeamMemberListProps = {
 
 function getTeamMemberLabel(snapshot: TeamMappingSnapshot, activityId: string): string {
   const member = getMemberByActivityId(snapshot, activityId);
+
   return member === undefined
     ? '회원 확인 필요'
     : `${member.name} · ${teamMappingPartLabels[member.part]}`;
@@ -43,6 +44,7 @@ export function TeamMemberList({
       {team.memberActivityIds.map((activityId) => {
         const selection = getSelection(activityId);
         const member = getMemberByActivityId(snapshot, activityId);
+
         return (
           <HStack
             as="li"

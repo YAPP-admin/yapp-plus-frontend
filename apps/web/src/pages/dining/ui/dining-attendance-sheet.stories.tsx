@@ -15,6 +15,7 @@ function AttendancePreview({
 }) {
   const [open, setOpen] = useState(true);
   const [response, setResponse] = useState(initialResponse);
+
   return (
     <VStack align="center" justify="center" minHeight="100vh">
       <ActionButton

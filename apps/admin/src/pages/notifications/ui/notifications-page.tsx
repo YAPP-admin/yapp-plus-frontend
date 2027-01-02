@@ -21,6 +21,7 @@ import { NotificationSendDialog } from './notification-send-dialog';
 import * as styles from './notifications-page.css';
 
 const historyColumns = ['내용', '대상', '발송 시각', '상태'] as const;
+const EMPTY_NOTIFICATIONS: readonly NotificationHistoryItem[] = [];
 
 export type NotificationsViewProps = {
   notifications?: readonly NotificationHistoryItem[];
@@ -39,9 +40,11 @@ function getStatusBadgeClass(tone: ReturnType<typeof getNotificationStatus>['ton
   if (tone === 'scheduled') {
     return styles.statusBadgeScheduled;
   }
+
   if (tone === 'failed') {
     return styles.statusBadgeFailed;
   }
+
   return styles.statusBadgeCompleted;
 }
 
@@ -153,7 +156,7 @@ export function NotificationsPage() {
 }
 
 export function NotificationsView({
-  notifications = [],
+  notifications = EMPTY_NOTIFICATIONS,
   isLoading = false,
   errorMessage,
   onRetry,
@@ -175,6 +178,7 @@ export function NotificationsView({
     }
 
     const sentinel = document.querySelector('[data-notification-load-more]');
+
     if (!(sentinel instanceof HTMLElement)) {
       return undefined;
     }
@@ -185,6 +189,7 @@ export function NotificationsView({
       }
     });
     observer.observe(sentinel);
+
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, onLoadMore]);
 
@@ -246,6 +251,7 @@ export function NotificationsView({
       <>
         {visibleNotifications.map((notification) => {
           const status = getNotificationStatus(notification.status);
+
           return (
             <tr key={notification.id} className={styles.tableRow}>
               <td className={`${styles.tableCell} ${styles.contentCell}`}>

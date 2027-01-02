@@ -1,7 +1,7 @@
 /** 회원관리 화면이 사용하는 생성 SDK Query 옵션을 조합합니다. */
 import {
-  detail1Options,
-  list10InfiniteOptions,
+  detail2Options,
+  list13InfiniteOptions,
   teamOptionsOptions,
   type AdminMemberListResponse,
 } from '@yapp-plus/api/generated';
@@ -13,6 +13,7 @@ function parseTeamId(value: string | number | undefined) {
     return undefined;
   }
   const teamId = Number(value);
+
   return Number.isInteger(teamId) && teamId > 0 ? teamId : undefined;
 }
 
@@ -22,7 +23,7 @@ export function memberListQueryOptions(generationId: number, search: MemberSearc
     position: search.part === 'all' ? undefined : API_POSITION_BY_MEMBER_PART[search.part],
     teamId: parseTeamId(search.team),
   };
-  const generated = list10InfiniteOptions({ path: { generationId }, query });
+  const generated = list13InfiniteOptions({ path: { generationId }, query });
 
   return {
     ...generated,
@@ -36,5 +37,5 @@ export function memberTeamOptionsQueryOptions(generationId: number) {
 }
 
 export function memberDetailQueryOptions(generationId: number, memberId: number) {
-  return detail1Options({ path: { generationId, memberId } });
+  return detail2Options({ path: { generationId, memberId } });
 }

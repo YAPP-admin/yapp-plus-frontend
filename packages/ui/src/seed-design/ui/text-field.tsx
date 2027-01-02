@@ -21,6 +21,7 @@ export type TextFieldProps = Omit<
   'prefix' | 'onValueChange' | 'asChild'
 > & {
   label?: React.ReactNode;
+
   /**
    * @default "medium"
    */
@@ -48,103 +49,99 @@ export type TextFieldProps = Omit<
 /**
  * @see https://seed-design.io/react/components/text-field-input
  */
-export const TextField = React.forwardRef<HTMLDivElement, TextFieldProps>(
-  (
-    {
-      prefix,
-      prefixIcon,
-      suffix,
-      suffixIcon,
-      label,
-      labelWeight,
-      indicator,
-      description,
-      errorMessage,
-      hideCharacterCount,
-      children,
+export const TextField = ({
+  ref,
+  prefix,
+  prefixIcon,
+  suffix,
+  suffixIcon,
+  label,
+  labelWeight,
+  indicator,
+  description,
+  errorMessage,
+  hideCharacterCount,
+  children,
 
-      // field props
-      required,
-      disabled,
-      invalid,
-      readOnly,
-      name,
+  // field props
+  required,
+  disabled,
+  invalid,
+  readOnly,
+  name,
 
-      showRequiredIndicator,
+  showRequiredIndicator,
 
-      // useTextFieldWithGraphemes params
-      value,
-      defaultValue,
-      onValueChange,
-      maxGraphemeCount,
+  // useTextFieldWithGraphemes params
+  value,
+  defaultValue,
+  onValueChange,
+  maxGraphemeCount,
 
-      fieldRef,
+  fieldRef,
 
-      ...otherProps
-    },
-    ref,
-  ) => {
-    const { textFieldRootProps, counterProps } = useTextFieldWithGraphemes({
-      value,
-      defaultValue,
-      onValueChange,
-      maxGraphemeCount,
-    });
+  ...otherProps
+}: React.PropsWithoutRef<TextFieldProps> & React.RefAttributes<HTMLDivElement>) => {
+  const { textFieldRootProps, counterProps } = useTextFieldWithGraphemes({
+    value,
+    defaultValue,
+    onValueChange,
+    maxGraphemeCount,
+  });
 
-    const renderHeader = label ?? indicator;
-    const renderDescription = Boolean(description);
-    const renderErrorMessage = Boolean(errorMessage && invalid);
-    const renderGraphemeCount = !hideCharacterCount && maxGraphemeCount !== undefined;
-    const renderFooter = renderDescription || renderErrorMessage || renderGraphemeCount;
+  const renderHeader = label ?? indicator;
+  const renderDescription = Boolean(description);
+  const renderErrorMessage = Boolean(errorMessage && invalid);
+  const renderGraphemeCount = !hideCharacterCount && maxGraphemeCount !== undefined;
+  const renderFooter = renderDescription || renderErrorMessage || renderGraphemeCount;
 
-    return (
-      <SeedField.Root
-        required={required}
-        disabled={disabled}
-        invalid={invalid}
-        readOnly={readOnly}
-        name={name}
-        ref={fieldRef}
-      >
-        {renderHeader && (
-          <SeedField.Header>
-            <SeedField.Label weight={labelWeight}>
-              {label}
-              {showRequiredIndicator && <SeedField.RequiredIndicator />}
-              {indicator && <SeedField.IndicatorText>{indicator}</SeedField.IndicatorText>}
-            </SeedField.Label>
-          </SeedField.Header>
-        )}
-        <SeedTextField.Root ref={ref} {...otherProps} {...textFieldRootProps}>
-          {prefixIcon && <SeedTextField.PrefixIcon svg={prefixIcon} />}
-          {prefix && <SeedTextField.PrefixText>{prefix}</SeedTextField.PrefixText>}
-          {children}
-          {suffix && <SeedTextField.SuffixText>{suffix}</SeedTextField.SuffixText>}
-          {suffixIcon && <SeedTextField.SuffixIcon svg={suffixIcon} />}
-        </SeedTextField.Root>
-        {renderFooter && (
-          <SeedField.Footer>
-            {renderDescription &&
-              (renderErrorMessage ? (
-                <VisuallyHidden asChild>
-                  <SeedField.Description>{description}</SeedField.Description>
-                </VisuallyHidden>
-              ) : (
+  return (
+    <SeedField.Root
+      required={required}
+      disabled={disabled}
+      invalid={invalid}
+      readOnly={readOnly}
+      name={name}
+      ref={fieldRef}
+    >
+      {renderHeader && (
+        <SeedField.Header>
+          <SeedField.Label weight={labelWeight}>
+            {label}
+            {showRequiredIndicator && <SeedField.RequiredIndicator />}
+            {indicator && <SeedField.IndicatorText>{indicator}</SeedField.IndicatorText>}
+          </SeedField.Label>
+        </SeedField.Header>
+      )}
+      <SeedTextField.Root ref={ref} {...otherProps} {...textFieldRootProps}>
+        {prefixIcon && <SeedTextField.PrefixIcon svg={prefixIcon} />}
+        {prefix && <SeedTextField.PrefixText>{prefix}</SeedTextField.PrefixText>}
+        {children}
+        {suffix && <SeedTextField.SuffixText>{suffix}</SeedTextField.SuffixText>}
+        {suffixIcon && <SeedTextField.SuffixIcon svg={suffixIcon} />}
+      </SeedTextField.Root>
+      {renderFooter && (
+        <SeedField.Footer>
+          {renderDescription &&
+            (renderErrorMessage ? (
+              <VisuallyHidden asChild>
                 <SeedField.Description>{description}</SeedField.Description>
-              ))}
-            {renderErrorMessage && (
-              <SeedField.ErrorMessage>
-                <PrefixIcon svg={<IconExclamationmarkCircleFill />} />
-                {errorMessage}
-              </SeedField.ErrorMessage>
-            )}
-            {renderGraphemeCount && <SeedField.CharacterCount {...counterProps} />}
-          </SeedField.Footer>
-        )}
-      </SeedField.Root>
-    );
-  },
-);
+              </VisuallyHidden>
+            ) : (
+              <SeedField.Description>{description}</SeedField.Description>
+            ))}
+          {renderErrorMessage && (
+            <SeedField.ErrorMessage>
+              <PrefixIcon svg={<IconExclamationmarkCircleFill />} />
+              {errorMessage}
+            </SeedField.ErrorMessage>
+          )}
+          {renderGraphemeCount && <SeedField.CharacterCount {...counterProps} />}
+        </SeedField.Footer>
+      )}
+    </SeedField.Root>
+  );
+};
 TextField.displayName = 'TextField';
 
 export type TextFieldInputProps = SeedTextField.InputProps;

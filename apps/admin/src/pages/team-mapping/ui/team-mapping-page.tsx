@@ -128,15 +128,15 @@ export function TeamMappingPage({
   function openCreateDialog() {
     onCreateTeam?.();
     overlay.open(({ unmount }) => (
-      <TeamMappingDraftContext.Provider value={draft}>
+      <TeamMappingDraftContext value={draft}>
         <TeamCreateDialog snapshot={workingSnapshot} onClose={unmount} onCreateAsync={createTeam} />
-      </TeamMappingDraftContext.Provider>
+      </TeamMappingDraftContext>
     ));
   }
 
   function openEditDialog(team: TeamMappingTeam) {
     overlay.open(({ unmount }) => (
-      <TeamMappingDraftContext.Provider value={draft}>
+      <TeamMappingDraftContext value={draft}>
         <TeamCreateDialog
           snapshot={workingSnapshot}
           team={team}
@@ -149,15 +149,16 @@ export function TeamMappingPage({
             setLocalSnapshotSource(snapshot);
           }}
         />
-      </TeamMappingDraftContext.Provider>
+      </TeamMappingDraftContext>
     ));
   }
 
   function openTeamDetail(team: TeamMappingTeam) {
     onTeamSelect?.(team);
+
     if (onTeamSelect === undefined) {
       overlay.open(({ unmount }) => (
-        <TeamMappingDraftContext.Provider value={draft}>
+        <TeamMappingDraftContext value={draft}>
           <TeamDetailPanel
             snapshot={workingSnapshot}
             team={team}
@@ -169,7 +170,7 @@ export function TeamMappingPage({
             }}
             onDelete={onDeleteTeam === undefined ? undefined : () => onDeleteTeam(team)}
           />
-        </TeamMappingDraftContext.Provider>
+        </TeamMappingDraftContext>
       ));
     }
   }
@@ -252,42 +253,40 @@ export function TeamMappingPage({
           />
         </section>
       ) : (
-        <>
-          <section className={styles.teamListSection} aria-labelledby="team-mapping-list-title">
-            <div className={styles.listHeader}>
-              <div>
-                <h2 id="team-mapping-list-title" className={styles.listTitle}>
-                  팀 목록
-                </h2>
-                <p className={styles.listSummary}>
-                  총 {workingSnapshot.teams.length}팀 · {assignedMemberCount}명 배정 ·{' '}
-                  {filterCounts.unassigned}명 미배정
-                </p>
-              </div>
-              <div className={styles.listActions}>
-                <ActionButton
-                  type="button"
-                  variant="neutralSolid"
-                  aria-label="팀 만들기"
-                  onClick={openCreateDialog}
-                >
-                  팀 만들기
-                </ActionButton>
-              </div>
+        <section className={styles.teamListSection} aria-labelledby="team-mapping-list-title">
+          <div className={styles.listHeader}>
+            <div>
+              <h2 id="team-mapping-list-title" className={styles.listTitle}>
+                팀 목록
+              </h2>
+              <p className={styles.listSummary}>
+                총 {workingSnapshot.teams.length}팀 · {assignedMemberCount}명 배정 ·{' '}
+                {filterCounts.unassigned}명 미배정
+              </p>
             </div>
-            {search.filter === 'unassigned' && (
-              <section className={styles.unassignedSummary} aria-label="미배정 회원 요약">
-                <h3 className={styles.unassignedSummaryTitle}>
-                  미배정 회원 {filterCounts.unassigned}명
-                </h3>
-                <p className={styles.unassignedSummaryDescription}>
-                  아직 팀에 배정되지 않은 회원이 있어요.
-                </p>
-              </section>
-            )}
-            {renderTeamContent()}
-          </section>
-        </>
+            <div className={styles.listActions}>
+              <ActionButton
+                type="button"
+                variant="neutralSolid"
+                aria-label="팀 만들기"
+                onClick={openCreateDialog}
+              >
+                팀 만들기
+              </ActionButton>
+            </div>
+          </div>
+          {search.filter === 'unassigned' && (
+            <section className={styles.unassignedSummary} aria-label="미배정 회원 요약">
+              <h3 className={styles.unassignedSummaryTitle}>
+                미배정 회원 {filterCounts.unassigned}명
+              </h3>
+              <p className={styles.unassignedSummaryDescription}>
+                아직 팀에 배정되지 않은 회원이 있어요.
+              </p>
+            </section>
+          )}
+          {renderTeamContent()}
+        </section>
       )}
     </main>
   );

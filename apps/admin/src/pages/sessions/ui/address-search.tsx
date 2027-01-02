@@ -37,6 +37,7 @@ export function AddressSearch({ value, onSelect, disabled = false, inputRef }: P
   const options = addressSearchQueryOptions(conditions);
   const query = useQuery({ ...options, enabled: options.enabled && !!keyword && !disabled });
   const loading = !!keyword && (keyword !== searchKeyword || query.isFetching);
+
   // 새 결과가 올 때까지 목록을 유지하되 조회 중 선택과 페이지 이동은 막습니다.
   const data =
     keyword && !query.isError && query.data?.status === 'success' ? query.data.data : undefined;
@@ -57,6 +58,7 @@ export function AddressSearch({ value, onSelect, disabled = false, inputRef }: P
                 value={field.state.value}
                 onValueChange={(text) => {
                   field.handleChange(text);
+
                   if (!text.trim()) {
                     setConditions({ keyword: '', page: 1 });
                   }
@@ -140,6 +142,7 @@ export function AddressSearch({ value, onSelect, disabled = false, inputRef }: P
                 const selected =
                   value?.lookupReference.buildingManagementNumber ===
                   item.lookupReference.buildingManagementNumber;
+
                 return (
                   <li key={item.lookupReference.buildingManagementNumber}>
                     <button

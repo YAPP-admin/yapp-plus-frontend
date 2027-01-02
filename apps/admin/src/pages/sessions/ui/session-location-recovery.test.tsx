@@ -118,6 +118,7 @@ it('건물별 결과를 키보드로 선택하고 검색어를 보존하며 장�
   await user.type(searchbox, '백범로31길 21');
   const resultList = await screen.findByRole('list', { name: '주소 검색 결과' });
   expect(within(resultList).getAllByRole('button')).toHaveLength(4);
+
   for (const name of buildings) {
     expect(
       within(resultList).getByRole('button', { name: `${name} ${roadAddress} 선택` }),

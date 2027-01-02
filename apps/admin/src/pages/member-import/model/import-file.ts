@@ -46,17 +46,20 @@ let xlsxModulePromise: Promise<XlsxModule> | undefined;
 
 function loadPapaModule() {
   papaModulePromise ??= import('papaparse');
+
   return papaModulePromise;
 }
 
 /** XLS/XLSX 파일을 선택한 순간에만 Excel 파서를 불러온다. */
 function loadXlsxModule() {
   xlsxModulePromise ??= import('xlsx');
+
   return xlsxModulePromise;
 }
 
 function extensionOf(fileName: string) {
   const dot = fileName.lastIndexOf('.');
+
   return dot === -1 ? '' : fileName.slice(dot).toLowerCase();
 }
 
@@ -69,9 +72,11 @@ function hasValidHeader(row: readonly string[]) {
 
 function removeTrailingLineRecord(rows: readonly string[][], text: string) {
   const last = rows.at(-1);
+
   if (text.endsWith('\n') && last?.length === 1 && last[0] === '') {
     return rows.slice(0, -1);
   }
+
   return rows;
 }
 
@@ -80,12 +85,15 @@ function toCellText(value: unknown) {
   if (value === null || value === undefined) {
     return '';
   }
+
   if (typeof value === 'string') {
     return value;
   }
+
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
     return String(value);
   }
+
   return '';
 }
 
@@ -97,9 +105,11 @@ async function parseCsvRows(file: File) {
     dynamicTyping: false,
     skipEmptyLines: false,
   });
+
   if (result.errors.length > 0) {
     throw new MemberImportFileError('parse-failed', 'CSV 파일을 읽지 못했어요.');
   }
+
   return removeTrailingLineRecord(result.data, text);
 }
 
@@ -108,11 +118,13 @@ async function parseSpreadsheetRows(file: File) {
   const xlsx = await loadXlsxModule();
   const workbook = xlsx.read(await file.arrayBuffer(), { type: 'array', raw: false });
   const firstSheetName = workbook.SheetNames.at(0);
+
   if (firstSheetName === undefined) {
     throw new MemberImportFileError('empty', '헤더가 없는 파일이에요.');
   }
 
   const worksheet = workbook.Sheets[firstSheetName];
+
   if (worksheet === undefined) {
     throw new MemberImportFileError('parse-failed', 'Excel 파일을 읽지 못했어요.');
   }
@@ -123,21 +135,25 @@ async function parseSpreadsheetRows(file: File) {
     defval: '',
     blankrows: true,
   });
+
   return rows.map((row) => row.map(toCellText));
 }
 
 /** CSV·XLS·XLSX 파일을 헤더·원본 행 번호만 가진 읽기 결과로 변환한다. */
 export async function parseMemberImportFile(file: File): Promise<ParsedMemberImportFile> {
   const extension = extensionOf(file.name);
+
   if (!SUPPORTED_IMPORT_FILE_EXTENSIONS.has(extension)) {
     throw new MemberImportFileError(
       'unsupported-type',
       'CSV, XLS, XLSX 파일만 업로드할 수 있어요.',
     );
   }
+
   if (file.size > MAX_IMPORT_FILE_BYTES) {
     throw new MemberImportFileError('too-large', '파일 크기는 10MB 이하만 업로드할 수 있어요.');
   }
+
   if (file.size === 0) {
     throw new MemberImportFileError('empty', '빈 파일은 업로드할 수 없어요.');
   }
@@ -145,9 +161,11 @@ export async function parseMemberImportFile(file: File): Promise<ParsedMemberImp
   try {
     const rows = extension === '.csv' ? await parseCsvRows(file) : await parseSpreadsheetRows(file);
     const header = rows.at(0);
+
     if (header === undefined || header.length === 0) {
       throw new MemberImportFileError('empty', '헤더가 없는 파일이에요.');
     }
+
     if (!hasValidHeader(header)) {
       throw new MemberImportFileError(
         'invalid-header',
@@ -164,6 +182,7 @@ export async function parseMemberImportFile(file: File): Promise<ParsedMemberImp
     if (error instanceof MemberImportFileError) {
       throw error;
     }
+
     throw new MemberImportFileError(
       'parse-failed',
       '파일을 읽지 못했어요. 파일을 다시 확인해 주세요.',

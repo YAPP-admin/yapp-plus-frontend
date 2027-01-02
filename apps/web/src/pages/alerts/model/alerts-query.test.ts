@@ -21,6 +21,7 @@ const item = {
   afterpartyId: null,
   title: null,
   settlementKind: null,
+  impromptuId: null,
 } as const;
 const page = (id = 1, nextCursor: string | null = null): UserNotificationListResponse => ({
   items: [{ ...item, id }],
@@ -32,6 +33,7 @@ describe('alertsInfiniteQueryOptions', () => {
     server.use(
       http.get(url, ({ request }) => {
         expect(new URL(request.url).searchParams.has('cursor')).toBe(false);
+
         return HttpResponse.json(page(42));
       }),
     );
@@ -45,6 +47,7 @@ describe('alertsInfiniteQueryOptions', () => {
     server.use(
       http.get(url, ({ request }) => {
         const cursor = new URL(request.url).searchParams.get('cursor');
+
         return HttpResponse.json(cursor === null ? page(1, 'next') : page(2));
       }),
     );
@@ -87,6 +90,7 @@ it.each([true, false])('푸시 갱신은 화면 활성=%s일 때만 즉시 재�
   server.use(
     http.get(url, () => {
       requests += 1;
+
       return HttpResponse.json(page(requests));
     }),
   );

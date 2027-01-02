@@ -14,6 +14,7 @@ function getShellClassName(plain: boolean, hasNavigation: boolean) {
   if (plain) {
     return shell;
   }
+
   return hasNavigation ? shellWithNavigation : shell;
 }
 
@@ -25,9 +26,11 @@ function getHeaderClassName(
   if (customHeader) {
     return customHeaderContainer;
   }
+
   if (plain || borderlessHeader) {
     return headerPlain;
   }
+
   return header;
 }
 
@@ -37,12 +40,14 @@ function getGridRows(
   navigation: ReactNode | undefined,
 ) {
   if (customHeader === null) {
-    return navigation ? '1fr auto' : '1fr';
+    return navigation ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr)';
   }
+
   if (navigation && !plain) {
-    return 'auto 1fr auto';
+    return 'auto minmax(0, 1fr) auto';
   }
-  return 'auto 1fr';
+
+  return 'auto minmax(0, 1fr)';
 }
 
 /** 셸은 투명하게 두어 상위 화면의 배경을 드러내고 헤더·본문·하단 탐색을 배치합니다. */
@@ -56,14 +61,18 @@ export function PageShell({
   header: customHeader,
 }: {
   children: ReactNode;
+
   /** 화면별 높이·스크롤 배치를 조정합니다. */
   className?: string;
   navigation?: ReactNode;
   backButton?: ReactNode;
+
   /** 인증 화면용입니다. YAPP+ 문구와 구분선을 숨기고 흰색 배경을 사용합니다. */
   plain?: boolean;
+
   /** 헤더 구분선을 숨깁니다. */
   borderlessHeader?: boolean;
+
   /** 커스텀 헤더입니다. null을 전달하면 헤더 영역을 숨깁니다. */
   header?: ReactNode;
 }) {

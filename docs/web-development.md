@@ -83,15 +83,26 @@ apps/web/
 지연하고 이후 마운트를 유지해 입력·DOM·스크롤을 보존합니다.
 하단 메뉴와 본문은 controlled SEED Tabs로 연결합니다. 클릭의 URL 탐색은 `TabLink`가 소유하고,
 방향키·Home·End 선택은 `TabsActivity`의 `replaceStep`으로 연결합니다. 선택 상태의 기준은
-Stackflow step params이며 별도 로컬 선택 상태를 만들지 않습니다. 링크에는 href와 수정키 클릭
-동작을 유지하고, 선택된 탭과 본문은 `tab`·`tabpanel` 관계로 연결합니다. 알림 화면의 하단 메뉴는
+Stackflow step params이며 별도 로컬 선택 상태를 만들지 않습니다. 클릭 시 SEED 선택 처리와 링크
+탐색이 중복 실행되지 않게 합니다. 링크의 href와 수정키 클릭 동작을 유지하고, 선택된 탭과 본문은
+`tab`·`tabpanel` 관계로 연결합니다. 알림 화면의 하단 메뉴는
 선택된 탭 없이 일반 복귀 링크를 제공합니다.
 
-하단 탭 이동은 애니메이션 없이 즉시 선택을 바꿉니다. 헤더와 하단 메뉴는 고정하고 각 패널이
-스크롤을 소유합니다. 비활성 본문은 즉시 `inert`로
+하단 탭 이동은 애니메이션 없이 즉시 선택을 바꿉니다. 헤더와 하단 메뉴는 고정하고 각 패널의
+본문이 독립적으로 스크롤합니다. 비활성 본문은 즉시 `inert`로
 전환합니다. 탭 본문 Query는 마운트를 유지해 cache 무효화와 window focus 재조회 정책을 그대로
-적용합니다. 화면 활성 상태와 탭 선택을 결합한 `ScreenActiveContext`로 무한 목록 observer만
-해제합니다. 복귀 시 stale 재조회와 오류 복구 정책을 유지합니다.
+적용합니다. 화면 활성 상태와 탭 선택을 결합한 `ScreenActiveContext`로 무한 목록 observer와 당기기 동작을
+제어합니다. 탭 전환과 뒤로가기는 재조회를 일으키지 않습니다. 숨겨진 동안 푸시를 받은 알림함과
+삭제가 확인된 소모임 활동 목록은 무효화만 하고 직접 당기거나 앱이 전면에 돌아올 때 갱신합니다.
+
+[당겨서 새로고침](../specs/047-member-pull-to-refresh/spec.md)을 지원하는 본문은
+`ScreenPullToRefresh`의 SEED Root가 스크롤을 소유합니다. 고정 헤더는 `header`로 전달하고 분류 탭은
+새로고침 영역 밖에 둡니다. 정산 현황과 소모임 상세는 고정 헤더 아래 상단 정보와 탭 본문을
+하나의 새로고침 영역으로 묶습니다. 화면은 `onRefresh`를 전달하고
+가로 스크롤과 입력 영역에는 `PullToRefresh.preventPull`을 지정합니다. 선택한 필터와 ID로
+조회에 쓰인 키를 생성해 `invalidateQueries({ queryKey, exact: true })` 완료까지 기다립니다.
+무한 목록의 기존 페이지를 지우지 않습니다. 마운트된 다른 탭과 인증 세션까지 갱신되지 않게
+전체 캐시 또는 활성 Query 전체를 무효화하지 않습니다.
 게시판처럼 한 화면 안의 분류 탭은 본문을 움직이지 않고 하단 인디케이터만 전환합니다.
 `fixed` 다이얼로그는 Portal로 렌더링해 페이지 레이아웃에 종속되지 않게 합니다.
 테스트에서는 탭 탐색·활성 상태를 검증하고, 실제 스크롤 배치는 브라우저와 WebView에서 별도로
@@ -198,28 +209,15 @@ export { HomePage } from './ui/home-page';
 
 페이지 전용 이벤트는 `pages/<화면>/model`에 둡니다. 순수 함수의 반환 타입에 이벤트 이름과
 필수 속성을 명시합니다. 입력은 이미 검증된 조회 결과에서 필요한 필드만 받습니다.
-뒤풀이 상세에서는 서버의 조사 상태를 그대로 쓰고, 알 수 없는 진입 경로는 생략합니다.
+[뒤풀이 상세](../apps/web/src/pages/dining/model/dining-analytics.ts)는 서버 조사 상태와 본인 응답을 사용하고, 출처는 실제 링크에서 전달한 값만 허용합니다.
+조회 성공과 오류 처리가 끝난 위치에 `useDiningExposure(query.data, source)`를 연결합니다.
 
 ```ts
-type DiningExposureInput = Required<Pick<AppAfterpartyDetailResponse, 'afterpartyId' | 'state'>>;
-type DiningViewedEvent = {
-  name: 'dining_viewed';
-  properties: { dining_id: string; survey_status: DiningExposureInput['state'] };
-};
-
-function createDiningViewedEvent(dining: DiningExposureInput): DiningViewedEvent {
-  return {
-    name: 'dining_viewed',
-    properties: { dining_id: String(dining.afterpartyId), survey_status: dining.state },
-  };
-}
-
-function useDiningExposure(dining: DiningExposureInput) {
-  useScreenExposure(() => createDiningViewedEvent(dining));
+function useDiningExposure(dining: DiningExposureInput, source?: DiningSource) {
+  useScreenExposure(() => createDiningViewedEvent(dining, Date.now(), source));
 }
 ```
 
-화면에서는 조회 성공과 오류 처리가 끝난 위치에 `useDiningExposure(query.data)`를 연결합니다.
 `useScreenExposure`가 화면 활성 상태와 앱 전면 상태를 구독합니다. 같은 구간의 재조회는
 추가로 기록하지 않고, 다음 노출에서 최신 입력을 읽습니다. 화면별로 구독이나 중복 방지용
 상태를 만들지 않습니다. 일정의 정상 빈 목록은 노출에 포함합니다. 출석 점수가 미제공인 경우처럼
@@ -287,7 +285,7 @@ Next.js 호환 router를 만들지 않습니다.
 - 하단 메뉴는 `TabLink`와 `replaceStep`으로 현재 Tabs Activity를 갱신합니다. 탭 이동은 browser
   history에 쌓지 않고 애니메이션을 실행하지 않습니다.
 - 일반 Activity의 push·replace·pop은 AppScreen의 플랫폼별 전환을 사용합니다. `animate: false`는
-  여러 동작을 하나의 탭 전환으로 합치는 등 의도가 명확한 경로에만 사용합니다.
+  여러 동작을 하나의 탭 전환으로 합치는 등 의도가 명확하고 테스트된 경로에만 사용합니다.
 - URL로 복원해야 하는 조회 조건은 Activity params에 포함합니다. history-sync가 기록을 완료한 뒤
   canonical URL을 조정해야 할 때만 `src/app/navigation` 훅 또는 Stackflow plugin 안에서
   `window.history`를 직접 수정합니다.
@@ -321,25 +319,15 @@ Tabs Activity의 panel은 SEED가 첫 방문 이후 마운트를 유지합니다
 
 ## 화면 작업 시작 순서
 
-화면을 시작하기 전에 [제품 맥락](./mission.md)에서 대상 사용자와 기능 범위를 확인하고,
-연결된 기획 원문에서 화면 정책과 필요한 상태를 확인합니다. 그 다음 아래 순서로 작업합니다.
+`apps/web/src/pages/<화면>/ui`에서 화면을 만들고 스타일과 테스트는 화면 가까이에 둡니다.
+Activity는 화면의 공개 `index.ts`를 가져옵니다. 하단 메뉴나 인증 화면의 공통 레이아웃은
+`src/app/layouts`에서 조합합니다.
 
-1. `apps/web/src/pages/<화면>/ui`에 화면 진입 컴포넌트를 만듭니다.
-2. 이미 `packages/ui`에 있는 공용 컴포넌트와 SEED 토큰을 먼저 조합합니다.
-3. 화면 전용 스타일과 테스트를 컴포넌트 옆에 둡니다.
-4. 다른 화면에서도 같은 사용자 행동이 필요해졌을 때만 `features/<기능>`으로 분리합니다.
-5. 작업 중인 화면을 웹 브라우저와 WebView에서 확인하고 관련 테스트·웹 타입 검사를 실행합니다.
-
-현재 웹 앱을 단독으로 실행하려면 저장소 루트에서 다음 명령을 사용합니다.
+저장소 루트에서 웹 앱을 실행합니다.
 
 ```sh
 mise exec -- node --run dev:web
 ```
-
-페이지를 추가할 때는 `apps/web/src/pages/<화면>`에 화면을 작성하고, `stackflow/src/stack.tsx`에
-Activity의 typed params, URL과 `defaultHistory`를 등록합니다. 하단 메뉴나 인증 화면의 공통
-레이아웃은 `src/app/layouts`에서 조합하고, Activity에서는 화면 슬라이스의 공개 `index.ts`만
-가져옵니다.
 
 ## SEED와 공용 UI 사용
 
@@ -372,17 +360,20 @@ CLI 생성 결과는 React 19 계약과 기존 공개 API를 덮어쓰지 않는
 ## 브라우저와 WebView 확인
 
 `apps/web`은 일반 브라우저와 `apps/mobile`의 WebView에서 같은 화면을 렌더링합니다.
-브라우저 전용 전역 객체나 모바일 앱 내부 파일을 화면에서 직접 import하지 않습니다. 네이티브
-기능이 필요하면 `@yapp-plus/app-bridge`의 공개 web 진입점과 기존 Provider를 확인합니다.
+렌더링 중 브라우저 전용 전역 객체를 직접 읽지 않습니다. 네이티브 기능이 필요하면
+`@yapp-plus/app-bridge/web`의 공개 진입점과 기존 Provider를 사용합니다.
 
 모바일 화면에서 다음을 확인합니다.
 
+- 핵심 문구와 접근성 이름이 명세에 맞는지
 - safe-area 안쪽에 콘텐츠가 배치되는지
 - 작은 화면에서 가로 스크롤이나 텍스트 잘림이 없는지
 - 키보드·터치 입력과 `:focus-visible` 상태가 동작하는지
 - 시스템 라이트·다크 모드에서 SEED 색상 토큰의 대비가 유지되는지
 
-탐색 변경은 자동 테스트에서 URL·query·browser back·`defaultHistory`와 탭 상태 복원을 확인합니다.
+탐색 변경은 URL·query·browser back·`defaultHistory`와 탭 상태 복원으로 검증합니다. Stackflow
+내부 DOM에 기대지 않습니다. Link mock은 `activityName`, `activityParams` 같은 전용 prop을 소비하고
+HTML prop만 DOM에 전달합니다.
 iOS Simulator에서는 일반 화면과 입력 화면의 edge swipe, 회전과 safe-area를 확인합니다. 실제 iOS
 기기와 Android Native에서만 확인할 항목은
 [WebView와 Native 탐색 계약](./webview-navigation-contract.md)의 검증 책임 구분을 따릅니다.
@@ -390,23 +381,13 @@ iOS Simulator에서는 일반 화면과 입력 화면의 edge swipe, 회전과 s
 화면 정책에 없는 로딩·오류·빈 상태를 임의로 확정하지 않습니다. 필요한 상태가 불분명하면
 기획 원문에 질문을 남기고, 구현에서는 확인된 상태와 기존 컴포넌트 계약만 반영합니다.
 
-## AI와 함께 작업할 때
+검증 시점은 [루트 검증 기준](../AGENTS.md#검증)을 따릅니다. 관련 테스트와 웹 타입 검사는
+저장소 루트에서 실행합니다. 번들·라우팅·빌드 설정 변경에는 필요에 따라 웹 빌드를 확인합니다.
 
-AI에게 화면 구현을 맡길 때는 [제품 맥락](./mission.md), 이 가이드, 관련 기획 링크와
-참고할 기존 화면 경로를 함께 제공합니다. 요청에는 화면 경로, 사용 가능한 공용 컴포넌트,
-확인된 상태, 실행할 검증 명령을 적습니다.
-
-AI가 만든 변경은 다음 순서로 확인합니다.
-
-1. 새 파일이 올바른 페이지 슬라이스에 있고 import 방향을 지키는지 확인합니다.
-2. `@yapp-plus/ui`와 SEED 토큰을 사용하며 임의의 UI·토큰 복제가 없는지 확인합니다.
-3. 화면 테스트와 브라우저 확인으로 핵심 문구·접근성 이름·레이아웃을 확인합니다.
-4. 관련 테스트와 웹 타입 검사를 실행하고 새 실행·캐시 재사용을 구분합니다. pre-push는 기존 전체
-   타입 검사만 실행하고 전체 `check`·`build`는 CI에서 확인합니다. 로컬 전체
-   검사는 광범위한 변경이나 CI 실패 재현에 필요할 때만 실행합니다.
-
-AI에게 제품 정책이나 출시 범위를 추측하게 하지 않습니다. 확인되지 않은 상태·API·공용
-패키지를 만들지 말고, 불확실한 부분은 구현 전에 표시하도록 요청합니다.
+```sh
+mise exec -- pnpm --filter @yapp-plus/web exec vitest run <관련-테스트-경로>
+mise exec -- pnpm --filter @yapp-plus/web typecheck
+```
 
 ## 참고 자료
 

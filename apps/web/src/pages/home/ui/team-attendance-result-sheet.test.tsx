@@ -13,9 +13,12 @@ async function setup(result: TeamAttendanceResult = FIXTURES[0].result) {
   const events: string[] = [];
   function Harness() {
     const [open, setOpen] = useState(false);
+
     return (
       <>
-        <button onClick={() => setOpen(true)}>결과 열기</button>
+        <button type="button" onClick={() => setOpen(true)}>
+          결과 열기
+        </button>
         <TeamAttendanceResultSheet
           result={result}
           open={open}
@@ -36,8 +39,10 @@ async function setup(result: TeamAttendanceResult = FIXTURES[0].result) {
   const trigger = screen.getByRole('button', { name: '결과 열기' });
   await user.click(trigger);
   const dialog = await screen.findByRole('dialog');
+
   // happy-dom은 시트 진입 애니메이션을 재생하지 않으므로 최종 위치에서 사용자 행동을 검증합니다.
   dialog.style.transform = 'none';
+
   return { user, dialog, trigger, events, container };
 }
 

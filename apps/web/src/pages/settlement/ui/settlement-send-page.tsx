@@ -1,13 +1,14 @@
-import { useScreenExposure } from '@/shared/lib/analytics/use-screen-exposure';
+/** 회식 한 건의 송금 대상과 잔액을 조회합니다. 통합 목록 조회와 완료 날짜 복원은 별도 계약입니다. */
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { HStack, VStack, Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
-/** 회식 한 건의 송금 대상과 잔액을 조회합니다. 통합 목록 조회와 완료 날짜 복원은 별도 계약입니다. */
 import { Suspense } from 'react';
 import { ActionButton, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
 import { useNativeAuthSession } from '@/features/auth';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
+import { useSettlementListExposure } from '../model/use-settlement-exposure';
 import { useSettlementSend } from '../model/use-settlement-send';
 import { SettlementSendSkeleton } from './settlement-send-skeleton';
 import { SettlementSendCard } from './settlement-send-card';
@@ -22,6 +23,7 @@ export function SettlementSendPage({ diningId }: { diningId: string }) {
   const canQuery =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
+
   return (
     <Box as="main" className={styles.page}>
       <Grid as="header" className={header}>
@@ -48,42 +50,19 @@ export function SettlementSendPage({ diningId }: { diningId: string }) {
 }
 
 function SettlementSendContent({ diningId }: { diningId: number }) {
-  const { settlementListQuery, payableSettlements, hasSettlementDetailError } =
-    useSettlementSend(diningId);
-  const remainingAmount = payableSettlements.reduce(
-    (amount, settlement) =>
-      amount + (settlement.paymentStatus === 'UNPAID' ? settlement.myAmount : 0),
-    0,
-  );
-  const unpaidSettlements = payableSettlements.filter(
-    (settlement) => settlement.paymentStatus === 'UNPAID',
-  );
-  useScreenExposure(
-    settlementListQuery.isError || hasSettlementDetailError
-      ? null
-      : {
-          name: 'settlement_list_viewed',
-          properties: settlementListQuery.hasNextPage
-            ? {}
-            : {
-                pending_count: unpaidSettlements.length,
-                pending_amount: remainingAmount,
-              },
-        },
-  );
-  const paidSettlementCount = payableSettlements.filter(
-    (settlement) => settlement.paymentStatus === 'PAID',
-  ).length;
-  return (
+  const send = useSettlementSend(diningId);
+  useSettlementListExposure(send);
+  const { settlementListQuery, payableSettlements, paymentSummary } = send;
+  const content = (
     <VStack className={styles.body}>
       <VStack as="section" className={styles.section} aria-label="송금 요약">
         <Text textStyle="t5Medium" color="fg.neutralMuted">
           {settlementListQuery.hasNextPage ? '불러온 정산의 남은 금액' : '남은 금액'}
         </Text>
         <HStack className={styles.row}>
-          <Text textStyle="t8Bold">{remainingAmount.toLocaleString('ko-KR')}원</Text>
+          <Text textStyle="t8Bold">{paymentSummary.pendingAmount.toLocaleString('ko-KR')}원</Text>
           <Text textStyle="t4Regular" color="fg.neutralSubtle">
-            {paidSettlementCount} / {payableSettlements.length} 완료
+            {paymentSummary.paidCount} / {payableSettlements.length} 완료
           </Text>
         </HStack>
         <HStack className={styles.callout}>
@@ -114,12 +93,19 @@ function SettlementSendContent({ diningId }: { diningId: number }) {
       {settlementListQuery.hasNextPage && (
         <ActionButton
           loading={settlementListQuery.isFetchingNextPage}
+          disabled={settlementListQuery.isFetching}
           onClick={() => void settlementListQuery.fetchNextPage()}
         >
           정산 더 보기
         </ActionButton>
       )}
     </VStack>
+  );
+
+  return (
+    <ScreenPullToRefresh onRefresh={send.refresh} disabled={send.saving}>
+      {content}
+    </ScreenPullToRefresh>
   );
 }
 

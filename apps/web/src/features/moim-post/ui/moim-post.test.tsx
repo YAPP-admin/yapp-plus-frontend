@@ -1,4 +1,5 @@
 /** 공개 진입점에서 두 종류의 게시물 표시와 사진·상세·슬롯의 독립 동작을 검증합니다. */
+import { PullToRefresh } from '@seed-design/react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
@@ -38,13 +39,30 @@ it.each([0, 1, 2, 3, 10])('사진 %i장의 목록에서 미리보기와 남은 �
   expect(screen.queryByText(/^\+\d+$/)?.textContent).toBe(count > 2 ? `+${count - 2}` : undefined);
 });
 
+it('미리보기 범위를 넘어선 전체 장수를 표시하고 사진을 표시할 수 없어도 상세는 열린다', async () => {
+  const user = userEvent.setup();
+  const open = vi.fn<(postId: string) => void>();
+  const post = { ...POST, photos: PHOTOS.slice(0, 3), photoCount: 10 };
+  const { rerender } = render(<MoimPost post={post} variant="list" onOpenPost={open} />);
+  expect(screen.getByText('+8')).toBeVisible();
+  rerender(<MoimPost post={{ ...post, photos: [] }} variant="list" onOpenPost={open} />);
+  expect(screen.getByText('사진 10장')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: /상세 보기/ }));
+  expect(open).toHaveBeenCalledExactlyOnceWith(post.id);
+});
+
 it('인증 상세에 주차와 긴 본문, 반응 수를 보이고 키보드로 선택한 사진을 연다', async () => {
   const user = userEvent.setup();
   render(<MoimPost post={POST} variant="detail" />);
   const article = screen.getByRole('article', { name: '김야뿌님의 활동 인증' });
+
   for (const label of [POST.createdAtLabel, POST.body, '6주차', '좋아요 4', '댓글 3']) {
     expect(article).toHaveTextContent(label);
   }
+  const [preventPullAttribute] = Object.keys(PullToRefresh.preventPull);
+  expect(article.querySelector(`[${preventPullAttribute}]`)).toContainElement(
+    screen.getByRole('button', { name: /1번째 사진 크게 보기/ }),
+  );
   await user.tab();
   await user.keyboard('{ArrowRight}{Enter}');
   const dialog = within(screen.getByRole('dialog'));
@@ -56,6 +74,7 @@ it('인증 상세에 주차와 긴 본문, 반응 수를 보이고 키보드로 
 });
 
 it('번개 기록은 본문과 주차 없이 표시하고 허용된 본인 글에만 관리 슬롯을 넣는다', async () => {
+  const user = userEvent.setup();
   const { studyId: _studyId, weekId: _weekId, weekLabel, ...common } = POST;
   const post: MoimPostData = {
     ...common,
@@ -86,6 +105,6 @@ it('번개 기록은 본문과 주차 없이 표시하고 허용된 본인 글�
   );
   expect(screen.queryByText('내 글 관리')).not.toBeInTheDocument();
   view.rerender(<MoimPost variant="detail" post={{ ...post, isMine: true }} {...slots} />);
-  await userEvent.click(screen.getByRole('button', { name: '내 글 관리' }));
+  await user.click(screen.getByRole('button', { name: '내 글 관리' }));
   expect(onManage).toHaveBeenCalledTimes(1);
 });

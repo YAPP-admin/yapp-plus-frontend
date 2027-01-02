@@ -7,6 +7,7 @@ import { teamAttendanceTargetSchema, type TeamAttendanceReceipt } from '@/featur
 import { useActivity, useActivityParams, useStepFlow, useFlow } from '@stackflow/react';
 import { teamPhotoDevelopmentEnabled } from './team-photo-development';
 import { ActivityScreen } from './activity-screen';
+import { StartupContentScope } from '../startup-screen';
 import { useSignupFunnel } from './use-signup-funnel';
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon, Snackbar, useSnackbarAdapter } from '@yapp-plus/ui';
@@ -84,7 +85,6 @@ const CommunityMoim =
     : null;
 
 export function TabsActivity() {
-  const flow = useFlow();
   const activityParams = useActivityParams<'Tabs'>();
   const activity = useActivity();
   const tabsStep = useStepFlow('Tabs');
@@ -115,18 +115,23 @@ export function TabsActivity() {
         }}
       >
         <TabPanel tab="home" active={activeTab === 'home'}>
-          <HomePage
-            initialSession={
-              import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true'
-                ? tabsState.session
-                : undefined
-            }
-            initialAttendance={
-              import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true'
-                ? tabsState.attendance
-                : undefined
-            }
-          />
+          <StartupContentScope
+            activityId={activity.id}
+            active={activity.isTop && activeTab === 'home'}
+          >
+            <HomePage
+              initialSession={
+                import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true'
+                  ? tabsState.session
+                  : undefined
+              }
+              initialAttendance={
+                import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true'
+                  ? tabsState.attendance
+                  : undefined
+              }
+            />
+          </StartupContentScope>
         </TabPanel>
         <TabPanel tab="schedule" active={activeTab === 'schedule'}>
           <SchedulePage />
@@ -148,11 +153,7 @@ export function TabsActivity() {
             moimContent={
               CommunityMoim ? (
                 <Suspense fallback={null}>
-                  <CommunityMoim
-                    onSelectStudy={(studyId) =>
-                      flow.push('StudyDetailPreview', { studyId, source: 'community' })
-                    }
-                  />
+                  <CommunityMoim />
                 </Suspense>
               ) : undefined
             }
@@ -184,6 +185,7 @@ function readTabsParams(params: unknown): TabsState {
   const initialTab = 'initialTab' in params ? params.initialTab : undefined;
   const noticeCategory = 'noticeCategory' in params ? params.noticeCategory : undefined;
   const communityTab = 'communityTab' in params ? params.communityTab : undefined;
+
   return {
     ...(isTabName(initialTab) ? { initialTab } : {}),
     session: 'session' in params && params.session === 'team' ? params.session : undefined,
@@ -226,9 +228,11 @@ export function AttendanceRulesActivity() {
 
 export function AttendanceCompleteActivity() {
   const confirmed = useAttendanceConfirmation();
+
   if (confirmed === null) {
     return <NotFoundActivity />;
   }
+
   return (
     <ActivityScreen title="출석 완료" showBack={false} preventSwipeBack>
       <PageShell header={null} plain>
@@ -274,6 +278,7 @@ export function TeamAttendanceUploadActivity() {
   ) {
     return <NotFoundActivity />;
   }
+
   if (isSubmissionComplete) {
     return receipt ? (
       <ActivityScreen title="팀 세션 인증 완료" preventSwipeBack>
@@ -283,6 +288,7 @@ export function TeamAttendanceUploadActivity() {
       <NotFoundActivity />
     );
   }
+
   return activity.isTop && selectedPhoto ? (
     <ActivityScreen title="팀 세션 인증 사진 올리기" preventSwipeBack>
       <LocalErrorBoundary fallbackRender={renderTeamMembersError}>
@@ -354,6 +360,7 @@ export function TeamAttendanceErrorActivity() {
   if (!teamPhotoDevelopmentEnabled()) {
     return <NotFoundActivity />;
   }
+
   return (
     <ActivityScreen title="팀 세션 인증 오류">
       <TeamAttendanceErrorPage />
@@ -363,13 +370,16 @@ export function TeamAttendanceErrorActivity() {
 
 export function LoginActivity() {
   const { error } = useActivityParams<'Login'>();
+  const activity = useActivity();
 
   return (
     <ActivityScreen title="로그인" showBack={false} preventSwipeBack>
       <NativeAuthRedirect target="TABS" when="SIGNED_IN" />
       <NativeAuthRedirect target="REVIEW" when="REVIEW_REQUIRED" />
       <AuthLayout>
-        <LoginPage initialError={error === 'true'} />
+        <StartupContentScope activityId={activity.id} active={activity.isTop}>
+          <LoginPage initialError={error === 'true'} />
+        </StartupContentScope>
       </AuthLayout>
     </ActivityScreen>
   );
@@ -474,6 +484,7 @@ export function DevRoutesActivity() {
 
 export function DiningListActivity() {
   const [communityTab, setCommunityTab] = useState<CommunityTab>('dining');
+
   return (
     <ActivityScreen title="뒤풀이">
       <PageShell header={null}>
@@ -484,11 +495,12 @@ export function DiningListActivity() {
 }
 
 export function DiningDetailActivity() {
-  const { diningId } = useActivityParams<'DiningDetail'>();
+  const { diningId, source } = useActivityParams<'DiningDetail'>();
+
   return (
     <ActivityScreen title="뒤풀이" snackbarPosition="safeArea">
       <PageShell header={null} plain>
-        <DiningDetailPage diningId={diningId} />
+        <DiningDetailPage diningId={diningId} source={source} />
       </PageShell>
     </ActivityScreen>
   );
@@ -506,6 +518,7 @@ export function DiningAttendanceActivity() {
       flow.pop();
     }
   };
+
   return (
     <DiningAttendancePage
       diningId={diningId}
@@ -547,11 +560,13 @@ export function SettlementCreateActivity() {
   const activity = useActivity();
   const stepFlow = useStepFlow('SettlementCreate');
   const params = activity.steps.filter((item) => item.id !== activity.id).at(-1)?.params;
+
   // URL 직접 진입은 명단부터 시작하고, 이 Activity에서 추가한 step만 금액 화면으로 복원합니다.
   const step =
     params && typeof params === 'object' && 'step' in params && params.step === 'amount'
       ? 'amount'
       : 'roster';
+
   return (
     <ActivityScreen title={step === 'roster' ? '정산할 사람' : '정산하기'} preventSwipeBack>
       <PageShell header={null} plain>
@@ -577,6 +592,7 @@ export function SettlementCreateActivity() {
 /** 로그인 회원의 회식별 송금 조회·상태 변경을 연결합니다. */
 export function SettlementSendActivity() {
   const { diningId, imageId } = useActivityParams<'SettlementSend'>();
+
   return (
     <ActivityScreen
       title="뒤풀이 정산"
@@ -593,6 +609,7 @@ export function SettlementSendActivity() {
 /** 정산자용 현황을 열고 기존 진입 화면의 탐색 이력을 유지합니다. */
 export function SettlementStatusActivity() {
   const { diningId, settlementId, imageId } = useActivityParams<'SettlementStatus'>();
+
   return (
     <ActivityScreen
       title="정산 현황"
@@ -618,6 +635,7 @@ export function SettlementEditActivity() {
     params && typeof params === 'object' && 'step' in params && params.step === 'roster'
       ? 'roster'
       : 'amount';
+
   return (
     <ActivityScreen title="정산 수정" preventSwipeBack>
       <PageShell header={null} plain>
@@ -647,6 +665,7 @@ export function SettlementListActivity() {
   const activity = useActivity();
   const steps = useStepFlow('SettlementList');
   const selection = parseSettlementListSelection(activity.steps.at(-1)?.params ?? activity.params);
+
   return (
     <ActivityScreen title="뒤풀이 정산">
       <PageShell header={null} plain>

@@ -8,14 +8,15 @@ type Props = {
   comment: MoimPostComment;
   highlighted: boolean;
   editDisabled: boolean;
-  onStartEdit: (id: string) => void;
-  onDeleteComment: (id: string) => void;
+  onStartEdit?: (id: string) => void;
+  onDeleteComment?: (id: string) => void;
 };
 
 function revealComment(element: HTMLElement | null) {
   element?.scrollIntoView({ block: 'nearest' });
 }
 
+/** 본인 댓글의 두 버튼을 유지하고 서버 권한과 처리기 유무에 따라 각각 활성화합니다. */
 export function MoimPostCommentItem({
   comment,
   highlighted,
@@ -23,8 +24,19 @@ export function MoimPostCommentItem({
   onStartEdit,
   onDeleteComment,
 }: Props) {
-  const canEdit = comment.isMine && comment.canEdit;
-  const canDelete = comment.isMine && comment.canDelete;
+  const canEdit = comment.canEdit && !editDisabled && !!onStartEdit;
+  const canDelete = comment.canDelete && !!onDeleteComment;
+  const deleteButton = (
+    <button
+      type="button"
+      className={styles.commentAction}
+      disabled={!canDelete}
+      aria-label={`${comment.author.name} ${comment.body} 댓글 삭제`}
+    >
+      삭제
+    </button>
+  );
+
   return (
     <HStack
       as="li"
@@ -48,35 +60,26 @@ export function MoimPostCommentItem({
         </HStack>
         <Text as="p" textStyle="t4Regular" className={styles.body}>
           {comment.body}
+          {comment.edited && (
+            <Text as="span" textStyle="t2Regular" color="fg.neutralSubtle">
+              {' (수정됨)'}
+            </Text>
+          )}
         </Text>
-        {(canEdit || canDelete) && (
+        {comment.isMine && (
           <HStack gap="x2">
-            {canEdit && (
-              <button
-                type="button"
-                className={styles.commentAction}
-                disabled={editDisabled}
-                aria-label={`${comment.author.name} ${comment.body} 댓글 수정`}
-                onClick={() => {
-                  if (canEdit && !editDisabled) {
-                    onStartEdit(comment.id);
-                  }
-                }}
-              >
-                수정
-              </button>
-            )}
-            {canDelete && (
+            <button
+              type="button"
+              className={styles.commentAction}
+              disabled={!canEdit}
+              aria-label={`${comment.author.name} ${comment.body} 댓글 수정`}
+              onClick={() => onStartEdit?.(comment.id)}
+            >
+              수정
+            </button>
+            {canDelete ? (
               <AlertDialog.Root>
-                <AlertDialog.Trigger asChild>
-                  <button
-                    type="button"
-                    className={styles.commentAction}
-                    aria-label={`${comment.author.name} ${comment.body} 댓글 삭제`}
-                  >
-                    삭제
-                  </button>
-                </AlertDialog.Trigger>
+                <AlertDialog.Trigger asChild>{deleteButton}</AlertDialog.Trigger>
                 <Portal>
                   <AlertDialog.Positioner className={styles.dialogPositioner}>
                     <AlertDialog.Backdrop />
@@ -99,11 +102,7 @@ export function MoimPostCommentItem({
                               type="button"
                               variant="criticalSolid"
                               size="medium"
-                              onClick={() => {
-                                if (canDelete) {
-                                  onDeleteComment(comment.id);
-                                }
-                              }}
+                              onClick={() => onDeleteComment(comment.id)}
                             >
                               삭제
                             </ActionButton>
@@ -114,6 +113,8 @@ export function MoimPostCommentItem({
                   </AlertDialog.Positioner>
                 </Portal>
               </AlertDialog.Root>
+            ) : (
+              deleteButton
             )}
           </HStack>
         )}

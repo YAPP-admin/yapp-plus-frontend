@@ -1,4 +1,5 @@
 import { memberSchema, type MemberPart } from './member';
+
 // 사용하지 않는 운영 빌드에서 합성 입력 생성까지 제거할 수 있도록 부수 효과를 격리한다.
 function createMemberFixtures() {
   // 실제 회원 정보를 사용하지 않는 고정 합성 입력이다.

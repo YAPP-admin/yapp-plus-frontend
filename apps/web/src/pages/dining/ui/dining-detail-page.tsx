@@ -1,14 +1,18 @@
 /** 서버에서 조회한 뒤풀이 정보와 본인 응답을 표시합니다. */
 'use client';
 
-import { useDiningExposure } from '../model/dining-analytics';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
+import { useDiningExposure, type DiningSource } from '../model/dining-analytics';
 import { BackButton } from '@/app/navigation/back-button';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { DiningSettlementSection, type DiningSettlementSummary } from './dining-settlement-section';
-import { DiningLiveSettlements } from './dining-live-settlements';
+import { DiningLiveSettlements, refreshDiningSettlements } from './dining-live-settlements';
 import { Text } from '@yapp-plus/ui';
 import { Box, HStack, VStack } from '@seed-design/react';
-import { useDiningDetail } from '../model/dining-query';
+import { isDiningSurveyOpen } from '../model/dining-model';
+import { useDiningAccess, useDiningDetail } from '../model/dining-query';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
+import { attendeesInfiniteQueryKey, respondMutationKey } from '@yapp-plus/api/generated';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningResponseForm } from './dining-response-form';
 import { DiningAttendeeList } from './dining-attendee-list';
@@ -26,9 +30,11 @@ import { detailPage, page } from './dining-page.css';
 /** 서버 응답을 기준으로 미응답 투표와 응답 결과·정산 영역을 표시합니다. */
 export function DiningDetailPage({
   diningId,
+  source,
   settlements,
 }: {
   diningId: string;
+  source?: DiningSource;
   settlements?: readonly DiningSettlementSummary[];
 }) {
   const backButton = (
@@ -38,13 +44,14 @@ export function DiningDetailPage({
       iconOnly
     />
   );
+
   return (
     <VStack as="main" className={[page, detailPage].join(' ')}>
       <DiningQueryBoundary
         diningId={diningId}
         fallbackHeader={<DiningHeader title="뒤풀이" backButton={backButton} />}
       >
-        <DiningDetailContent diningId={diningId} settlements={settlements} />
+        <DiningDetailContent diningId={diningId} source={source} settlements={settlements} />
       </DiningQueryBoundary>
     </VStack>
   );
@@ -52,32 +59,43 @@ export function DiningDetailPage({
 
 function DiningDetailContent({
   diningId,
+  source,
   settlements,
 }: {
   diningId: string;
+  source?: DiningSource;
   settlements?: readonly DiningSettlementSummary[];
 }) {
+  const client = useQueryClient();
+  const { apiOptions } = useDiningAccess();
+  const saving = useIsMutating({ mutationKey: respondMutationKey(apiOptions) }) > 0;
   const query = useDiningDetail(diningId);
   const dining = query.data;
-  useDiningExposure(dining);
+  useDiningExposure(dining, source);
   const { settlementOpen } = dining;
-  const canRespond = dining.state === 'OPEN' && Date.parse(dining.deadline) > query.dataUpdatedAt;
+  const backButton = (
+    <BackButton
+      fallbackActivityName="Tabs"
+      fallbackActivityParams={{ initialTab: 'community' }}
+      iconOnly
+    />
+  );
+  const canRespond = isDiningSurveyOpen(dining, query.dataUpdatedAt);
   const showResponseForm = !settlementOpen && canRespond && dining.response === 'UNANSWERED';
-  return (
-    <DiningPageFrame
-      dining={dining}
-      backButton={
-        <BackButton
-          fallbackActivityName="Tabs"
-          fallbackActivityParams={{ initialTab: 'community' }}
-          iconOnly
-        />
-      }
-      now={query.dataUpdatedAt}
-      navigationTitle="참석 여부"
-      showDeadlineBadge={canRespond || settlementOpen}
-      deadlineLabel={showResponseForm || settlementOpen ? '마감 기한' : '조사 기한'}
-      settlementOpen={settlementOpen}
+  async function refresh() {
+    const path = { afterpartyId: Number(diningId) };
+    await Promise.all([
+      settlements === undefined && refreshDiningSettlements(client, path.afterpartyId, apiOptions),
+      query.refetch(),
+      !settlementOpen &&
+        dining.response !== 'UNANSWERED' &&
+        client.invalidateQueries({ queryKey: attendeesInfiniteQueryKey({ path }), exact: true }),
+    ]);
+  }
+  const header = (
+    <DiningHeader
+      title="참석 여부"
+      backButton={backButton}
       action={
         !settlementOpen && canRespond && dining.response !== 'UNANSWERED' ? (
           <ActivityLink
@@ -89,6 +107,15 @@ function DiningDetailContent({
           </ActivityLink>
         ) : undefined
       }
+    />
+  );
+  const content = (
+    <DiningPageFrame
+      dining={dining}
+      now={query.dataUpdatedAt}
+      showDeadlineBadge={canRespond || settlementOpen}
+      deadlineLabel={showResponseForm || settlementOpen ? '마감 기한' : '조사 기한'}
+      settlementOpen={settlementOpen}
     >
       {showResponseForm && <DiningResponseForm diningId={diningId} deadline={dining.deadline} />}
       {!settlementOpen && !showResponseForm && dining.response === 'UNANSWERED' && (
@@ -151,5 +178,11 @@ function DiningDetailContent({
         />
       )}
     </DiningPageFrame>
+  );
+
+  return (
+    <ScreenPullToRefresh header={header} onRefresh={refresh} disabled={saving}>
+      {content}
+    </ScreenPullToRefresh>
   );
 }

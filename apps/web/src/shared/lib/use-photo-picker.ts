@@ -50,22 +50,25 @@ function failureMessage(failure: Extract<PickPhotosResult, { status: 'ERROR' }>)
     case 'UNSUPPORTED':
       break;
   }
+
   return '사진을 준비하지 못했어요. 다시 시도해 주세요.';
 }
 
 /** 구버전 앱의 단일 선택을 지원합니다. 취소·실패·unmount 이후 응답은 기존 사진을 바꾸지 않습니다. */
 export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | void) {
-  const mounted = useRef(false);
+  const mountedRef = useRef(false);
   useEffect(() => {
-    mounted.current = true;
+    mountedRef.current = true;
+
     return () => {
-      mounted.current = false;
+      mountedRef.current = false;
     };
   }, []);
   const mutation = useMutation({
     networkMode: 'always',
     mutationFn: async (input: PickPhotosInput): Promise<string | null> => {
       let result: PickPhotosResult;
+
       if (!isPhotoPickerSupported() && input.maxFiles === 1) {
         const legacy = await pickAttendancePhoto({ source: input.source });
         result =
@@ -75,17 +78,22 @@ export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | vo
       } else {
         result = await pickPhotos(input);
       }
-      if (!mounted.current || result.status === 'CANCELLED') {
+
+      if (!mountedRef.current || result.status === 'CANCELLED') {
         return null;
       }
+
       if (result.status === 'ERROR') {
         throw new PhotoPickerError(result.code, failureMessage(result));
       }
+
       try {
         const files = result.photos.map((photo) => {
           const bytes = Uint8Array.from(atob(photo.base64), (char) => char.charCodeAt(0));
+
           return new File([bytes], photo.filename, { type: photo.contentType });
         });
+
         if (files.length) {
           await onPrepared(files);
         }
@@ -97,11 +105,13 @@ export function usePhotoPicker(onPrepared: (files: File[]) => Promise<void> | vo
         );
       }
       const failure = result.failures[0];
+
       return failure
         ? `${result.failures.length}장의 사진을 추가하지 못했어요. ${failureMessage({ status: 'ERROR', code: failure })}`
         : null;
     },
   });
+
   return {
     isPending: mutation.isPending,
     error: mutation.error?.message ?? mutation.data ?? null,

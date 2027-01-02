@@ -1,4 +1,4 @@
-/** 증빙은 SEED의 80px 썸네일을 사용하고, 가로 목록과 확대 이미지의 넘침만 조정합니다. */
+/** 기존 증빙과 새로 선택한 사진에 같은 크기의 썸네일을 적용합니다. */
 import { vars } from '@seed-design/css/vars';
 import { globalStyle, style } from '@vanilla-extract/css';
 
@@ -7,21 +7,31 @@ export const row = style({
   padding: `${vars.$dimension.x1} ${vars.$dimension.x1} ${vars.$dimension.x1} 0`,
 });
 export const preview = style({
-  position: 'static',
-  width: '100%',
-  height: 'auto',
-  maxHeight: '65dvh',
-  objectFit: 'contain',
+  // 확대 화면에서는 썸네일의 삭제 버튼용 마스크와 잘라내기를 해제합니다.
+  selectors: {
+    '&&': {
+      width: '100%',
+      height: 'auto',
+      minHeight: 0,
+      maxHeight: '65dvh',
+      objectFit: 'contain',
+      borderRadius: 0,
+      maskImage: 'none',
+    },
+  },
 });
 
-export const savedThumbnail = style({
+export const thumbnail = style({
   display: 'grid',
   placeItems: 'center',
-  width: 80,
-  height: 80,
-  border: 0,
-  padding: 0,
-  borderRadius: vars.$radius.r3,
+  selectors: {
+    '&&': {
+      width: 80,
+      height: 80,
+      padding: 0,
+      borderRadius: vars.$radius.r3,
+    },
+  },
   overflow: 'hidden',
   background: vars.$color.bg.neutralWeak,
 });
@@ -50,4 +60,4 @@ export const savedRemove = style({
   color: vars.$color.fg.onNeutralSolid,
 });
 
-globalStyle(`${savedThumbnail} > img`, { objectFit: 'cover' });
+globalStyle(`${thumbnail} > img`, { objectFit: 'cover' });

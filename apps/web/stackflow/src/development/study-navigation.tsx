@@ -1,12 +1,5 @@
 /** DEV 전용 모임 탐색에서만 인증 결과와 검수 조건을 공유합니다. */
-import {
-  createContext,
-  useContext,
-  useEffectEvent,
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, use, useEffectEvent, useEffect, useState, type ReactNode } from 'react';
 import { useActivity, useActivityParams, useFlow, useStack, useStepFlow } from '@stackflow/react';
 import { SnackbarProvider, useSnackbarAdapter } from '@yapp-plus/ui';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
@@ -15,7 +8,6 @@ import { StudyDetailPage, studyDetailFixture } from '@/pages/study-detail';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { TabLink } from '@/app/navigation/tab-link';
 import { ActivityScreen } from '../activities/activity-screen';
-import { commentSnackbarRegionStyle } from './moim-post-reactions-preview';
 import { getPreviewItems } from './moim-list-preview';
 import { DEFAULT_MOIM_SCENARIO, type MoimPreviewScenario } from './moim-preview-scenarios';
 import { CertScreen, certificationWeeks, useCertData, type Screen } from './study-cert-preview';
@@ -27,14 +19,17 @@ function useSession() {
     setScenario(next);
     data.clear();
   }
+
   return { scenario, reset, data };
 }
-const Session = createContext<ReturnType<typeof useSession> | null>(null);
+const SessionContext = createContext<ReturnType<typeof useSession> | null>(null);
 export function useStudySession() {
-  const session = useContext(Session);
+  const session = use(SessionContext);
+
   if (!session) {
     throw new Error('모임 검수 상태가 없습니다.');
   }
+
   return session;
 }
 export function StudyProvider({ children }: { children: ReactNode }) {
@@ -46,7 +41,6 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     activities.some((a) => a.name === 'MoimPreview' && !a.transitionState.startsWith('exit')) &&
     current?.params.source !== 'community';
   const session = isPanel ? panelSession : communitySession;
-  const detail = activities.some((a) => a.isTop && a.name === 'StudyCertDetailPreview');
   const active = activities.some(
     (a) => a.name === 'MoimPreview' && !a.transitionState.startsWith('exit'),
   );
@@ -65,12 +59,11 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       clearCommunity();
     }
   }, [communityActive]);
+
   return (
-    <Session value={session}>
-      <SnackbarProvider regionStyle={detail ? commentSnackbarRegionStyle : SNACKBAR_REGION_STYLE}>
-        {children}
-      </SnackbarProvider>
-    </Session>
+    <SessionContext value={session}>
+      <SnackbarProvider regionStyle={SNACKBAR_REGION_STYLE}>{children}</SnackbarProvider>
+    </SessionContext>
   );
 }
 function Missing({ source }: { source?: 'community' }) {
@@ -99,6 +92,7 @@ export function StudyDetailPreview() {
   const item = getPreviewItems(scenario.data).find(
     (row) => row.type === 'study' && row.id === studyId,
   );
+
   if (!item) {
     return <Missing source={source === 'community' ? source : undefined} />;
   }
@@ -120,6 +114,7 @@ export function StudyDetailPreview() {
     recruitment: item.recruitment,
     participants,
   };
+
   return (
     <ActivityScreen title={study.title}>
       <StudyDetailPage
@@ -139,12 +134,14 @@ export function StudyDetailPreview() {
 }
 export function StudyCertComposePreview() {
   const { studyId, weekId = 'week-6', source } = useActivityParams<'StudyCertComposePreview'>();
+
   return (
     <Connected studyId={studyId} source={source} target={{ kind: 'compose', studyId, weekId }} />
   );
 }
 export function StudyCertDetailPreview() {
   const { studyId, postId, source } = useActivityParams<'StudyCertDetailPreview'>();
+
   return <Connected studyId={studyId} source={source} target={{ kind: 'detail', postId }} />;
 }
 export function StudyCertEditPreview() {
@@ -152,6 +149,7 @@ export function StudyCertEditPreview() {
   const parent = useStack()
     .activities.filter((a) => !a.transitionState.startsWith('exit'))
     .at(-2);
+
   return (
     <Connected
       studyId={studyId}
@@ -187,6 +185,7 @@ function Connected({
     'postId' in target
       ? data.posts.find((p) => p.studyId === studyId && p.id === target.postId)
       : undefined;
+
   if (
     (target.kind !== 'list' && (!main || ('postId' in target && !post))) ||
     (target.kind === 'edit' && (!post?.isMine || !post.canEdit)) ||
@@ -214,6 +213,7 @@ function Connected({
         postId: next.postId,
         ...(source === 'community' ? { source } : {}),
       };
+
       if (target.kind !== 'edit') {
         flow.push('StudyCertDetailPreview', params);
       } else if (target.fromDetail) {
@@ -235,6 +235,7 @@ function Connected({
       noticeAdapter={snackbar}
     />
   );
+
   return target.kind === 'list' ? (
     content
   ) : (

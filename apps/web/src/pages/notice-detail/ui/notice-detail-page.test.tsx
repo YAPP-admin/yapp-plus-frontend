@@ -1,5 +1,6 @@
 /** 공지 상세의 실제 조회·오류 복구·읽기 전용 동작을 검증한다. */
 import { Suspense, useState } from 'react';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { NoticeDetailLoading } from './notice-detail-loading';
 import { NoticeDetailError } from './notice-detail-error';
@@ -19,6 +20,7 @@ import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/ana
 vi.mock('../model/use-notice-image-viewer', () => ({
   useNoticeImageViewer: () => {
     const [imageId, setImageId] = useState<string | null>(null);
+
     return { imageId, onSelect: setImageId, onClose: () => setImageId(null) };
   },
 }));
@@ -40,7 +42,7 @@ afterEach(() => {
 
 function renderPage(noticeId = '2') {
   const client = createAppQueryClient();
-  const rendered = render(
+  const view = render(
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
         <LocalErrorBoundary
@@ -55,8 +57,20 @@ function renderPage(noticeId = '2') {
       </NativeAuthSessionProvider>
     </QueryClientProvider>,
   );
-  return { client, ...rendered };
+
+  return { client, ...view };
 }
+
+it('헤더를 제외한 본문에서만 공지를 새로고침한다', async () => {
+  const { client } = renderPage();
+  const title = await screen.findByRole('heading', { name: '사용자 테스트 결과 제출' });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  pullToRefresh(screen.getByRole('button', { name: '뒤로가기' }));
+  expect(invalidate).not.toHaveBeenCalled();
+  pullToRefresh(title);
+  expect(invalidate).toHaveBeenCalledOnce();
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+});
 
 it('API 공지의 Markdown·제출 안내·첨부 이미지를 표시한다', async () => {
   // fixture 마감일의 하루 전으로 고정해 실제 날짜에 따라 D-day가 바뀌지 않게 합니다.
@@ -74,6 +88,7 @@ it('API 공지의 Markdown·제출 안내·첨부 이미지를 표시한다', as
     'https://example.com/submissions',
   );
   expect(screen.getByRole('heading', { level: 2, name: '제출 안내' })).toBeVisible();
+
   // DOM 테스트 환경은 이미지 파일을 로드하지 않으므로 브라우저의 load 이벤트를 전달한다.
   fireEvent.load(screen.getByAltText('assignment-guide.png'));
   expect(screen.getByRole('img', { name: 'assignment-guide.png' })).toHaveAttribute(
@@ -137,6 +152,7 @@ it('읽음 저장 성공 뒤 서버 읽음 상태를 다시 조회하고 인원 
     http.put(`${apiBaseUrl}/api/posts/2/read`, () => {
       requestSpy();
       read = true;
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -170,12 +186,14 @@ it('저장 중 연속 클릭해도 읽음 PUT 요청은 한 번만 보낸다', a
     http.put(`${apiBaseUrl}/api/posts/2/read`, async () => {
       requestCount += 1;
       await response;
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
   renderPage();
 
   const button = await screen.findByRole('button', { name: '확인했어요' });
+
   try {
     await user.click(button);
     await waitFor(() => expect(requestCount).toBe(1));
@@ -198,6 +216,7 @@ it('이미 읽은 공지는 완료 버튼을 활성 상태로 표시하고 재�
     ),
     http.put(`${apiBaseUrl}/api/posts/2/read`, () => {
       requestSpy();
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -219,6 +238,7 @@ it('오프라인에서는 확인 버튼을 비활성화하고 읽음 PUT을 예�
   server.use(
     http.put(`${apiBaseUrl}/api/posts/2/read`, () => {
       requestSpy();
+
       return new HttpResponse(null, { status: 204 });
     }),
   );
@@ -264,6 +284,7 @@ it('읽음 저장 뒤 상세 재조회가 실패해도 확인 상태와 본문�
   server.use(
     http.get(`${apiBaseUrl}/api/posts/2`, () => {
       detailRequests += 1;
+
       return detailRequests === 1
         ? HttpResponse.json(memberNoticeDetailFixture)
         : HttpResponse.json({ code: 'FAILED' }, { status: 503 });
@@ -346,6 +367,7 @@ it('잘못된 ID는 네트워크 요청 없이 오류 콘텐츠를 표시한다'
 });
 
 it('본문과 첨부 이미지를 순서대로 하나의 전체보기에서 탐색한다', async () => {
+  const user = userEvent.setup();
   server.use(
     http.get(`${apiBaseUrl}/api/posts/2`, () =>
       HttpResponse.json({
@@ -355,26 +377,28 @@ it('본문과 첨부 이미지를 순서대로 하나의 전체보기에서 탐�
     ),
   );
   renderPage();
-  await userEvent.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
+  await user.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
   const dialog = await screen.findByRole('dialog', { name: '이미지 전체보기' });
   expect(within(dialog).getByText('1 / 2')).toBeVisible();
   expect(within(dialog).getByRole('img', { name: '본문 사진', hidden: true })).toHaveAttribute(
     'src',
     'https://example.com/body.png',
   );
-  await userEvent.click(within(dialog).getByRole('button', { name: '다음 사진' }));
+  await user.click(within(dialog).getByRole('button', { name: '다음 사진' }));
   expect(within(dialog).getByText('2 / 2')).toBeVisible();
   expect(
     within(dialog).getByRole('img', { name: 'assignment-guide.png', hidden: true }),
   ).toHaveAttribute('src', 'https://images.example.com/notice-1.png');
-  await userEvent.click(within(dialog).getByRole('button', { name: '전체보기 뒤로가기' }));
+  await user.click(within(dialog).getByRole('button', { name: '전체보기 뒤로가기' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog', { name: '이미지 전체보기' })).not.toBeInTheDocument(),
   );
 });
 
 it('첨부 키가 본문 접두사와 같아도 본문과 첨부를 구분한다', async () => {
+  const user = userEvent.setup();
   const image = memberNoticeDetailFixture.images[0];
+
   if (!image) {
     throw new Error('첨부 이미지 fixture가 필요합니다.');
   }
@@ -388,9 +412,9 @@ it('첨부 키가 본문 접두사와 같아도 본문과 첨부를 구분한다
     ),
   );
   renderPage();
-  await userEvent.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
+  await user.click(await screen.findByRole('button', { name: '본문 사진 전체보기' }));
   const dialog = await screen.findByRole('dialog', { name: '이미지 전체보기' });
   expect(within(dialog).getByText('1 / 2')).toBeVisible();
-  await userEvent.click(within(dialog).getByRole('button', { name: '다음 사진' }));
+  await user.click(within(dialog).getByRole('button', { name: '다음 사진' }));
   expect(within(dialog).getByText('2 / 2')).toBeVisible();
 });

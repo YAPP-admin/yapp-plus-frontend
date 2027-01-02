@@ -105,7 +105,7 @@ main 구현을 그대로 사용한다. HTTP 401 복구도 readAuthSession의 세
 사용자 리뷰에 따라 홈·일정·세션 조회의 동시 실행을 허용한다. native의 single-flight와
 sessionId/tokenVersion 검사로 토큰 갱신 중복을 처리한다. 수동 복귀 Effect·조회 취소·
 Suspense 대기는 추가하지 않는다. 홈·일정은 앱 QueryClient의 기본 mount/focus/reconnect
-재조회를 사용하며 stale일 때만 실행한다. 홈의 주 경계 예외는 유지한다.
+재조회를 사용하며 stale일 때만 실행한다. 주 경계 예외는 [당겨서 새로고침](../047-member-pull-to-refresh/spec.md)에서 제거했다.
 정상 native 세션은 focus 시 always로 재확인하고, 복구 가능한 오류는 기존 5초 stale 간격을
 사용한다. 인증 진행·가입 대기·미지원 상태는 focus 강제 재조회에서 제외한다.
 BFCache 이전 화면 비노출과 선행 세션 확인은 이 방식의 보장 범위가 아니다.

@@ -6,6 +6,7 @@ import { memberPreviewAfterMapping } from '~/features/member-management/fixtures
 import { MemberEditDialog } from './member-edit-dialog';
 
 const member = memberPreviewAfterMapping.members.at(0);
+
 if (member === undefined) {
   throw new Error('회원 fixture가 비어 있습니다.');
 }
@@ -35,6 +36,7 @@ function openDialog() {
       </button>
     </OverlayProvider>,
   );
+
   return { user, onClose };
 }
 

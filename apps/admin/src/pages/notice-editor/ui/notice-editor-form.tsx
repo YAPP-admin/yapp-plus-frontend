@@ -104,9 +104,11 @@ async function getSha256Base64(file: File) {
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
   const bytes = new Uint8Array(digest);
   let binary = '';
+
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
   }
+
   return btoa(binary);
 }
 
@@ -124,6 +126,7 @@ async function uploadImages(
     while (nextIndex < entries.length) {
       const index = nextIndex++;
       const entry = entries[index];
+
       if (!entry) {
         continue;
       }
@@ -149,6 +152,7 @@ async function uploadImages(
         headers: result.signedHeaders,
         body: entry.file,
       });
+
       if (!upload.ok) {
         throw new Error(`이미지 업로드 실패 (${upload.status})`);
       }
@@ -165,6 +169,7 @@ async function uploadImages(
   }
 
   await Promise.all(Array.from({ length: Math.min(5, entries.length) }, () => worker()));
+
   return keys.filter((key): key is string => Boolean(key));
 }
 
@@ -194,6 +199,7 @@ export function NoticeEditorForm({ notice }: { notice?: AdminPostDetailResponse 
     setSaveError(undefined);
     const hasBody = body.trim().length > 0;
     setBodyError(!hasBody);
+
     if (!hasBody || checkingImages || pending) {
       return;
     }
@@ -238,6 +244,7 @@ export function NoticeEditorForm({ notice }: { notice?: AdminPostDetailResponse 
           render: () => <Snackbar variant="critical" message="존재하지 않는 공지입니다." />,
         });
         void router.navigate({ to: '/notices', search: {} });
+
         return;
       }
 
@@ -278,6 +285,7 @@ export function NoticeEditorForm({ notice }: { notice?: AdminPostDetailResponse 
           errorId={bodyError ? `${bodyId}-error` : undefined}
           onMarkdownChange={(value) => {
             setBody(value);
+
             if (bodyError) {
               setBodyError(value.trim().length === 0);
             }

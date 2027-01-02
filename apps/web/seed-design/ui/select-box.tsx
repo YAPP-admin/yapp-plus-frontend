@@ -27,6 +27,7 @@ import * as React from 'react';
 
 export type RadioSelectBoxRootProps = {
   label?: React.ReactNode;
+
   /**
    * @default "medium"
    */
@@ -160,6 +161,7 @@ RadioSelectBoxRadiomark.displayName = 'RadioSelectBoxRadiomark';
 
 export type CheckSelectBoxGroupProps = {
   label?: React.ReactNode;
+
   /**
    * @default "medium"
    */

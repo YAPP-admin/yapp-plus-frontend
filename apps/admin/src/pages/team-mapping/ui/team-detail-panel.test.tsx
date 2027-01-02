@@ -8,6 +8,7 @@ import { TeamDetailPanel } from './team-detail-panel';
 
 function renderPanel(teamId = 'team-01') {
   const team = teamMappingDraftFixture.teams.find((candidate) => candidate.id === teamId);
+
   if (team === undefined) {
     throw new Error(`테스트 팀을 찾을 수 없습니다: ${teamId}`);
   }
@@ -22,6 +23,7 @@ function renderPanel(teamId = 'team-01') {
 function renderPanelWithClose() {
   const onClose = vi.fn<() => void>();
   const team = teamMappingDraftFixture.teams[0];
+
   if (team === undefined) {
     throw new Error('테스트 팀을 찾을 수 없습니다.');
   }
@@ -31,6 +33,7 @@ function renderPanelWithClose() {
       <TeamDetailPanel snapshot={teamMappingDraftFixture} team={team} onClose={onClose} />
     </OverlayProvider>,
   );
+
   return onClose;
 }
 
@@ -72,6 +75,7 @@ it('기존 팀원을 다른 팀으로 이동 예정으로 지정하고 전체 �
     hidden: true,
   });
   const pocketOption = pocketOptions.at(-1);
+
   if (pocketOption === undefined) {
     throw new Error('이동 대상 팀 옵션을 찾을 수 없습니다.');
   }
@@ -96,6 +100,7 @@ it('마지막 팀원 이동·제외는 차단하고 사유를 표시한다', asy
     hidden: true,
   });
   const excludeOption = excludeOptions.at(-1);
+
   if (excludeOption === undefined) {
     throw new Error('팀 제외 옵션을 찾을 수 없습니다.');
   }

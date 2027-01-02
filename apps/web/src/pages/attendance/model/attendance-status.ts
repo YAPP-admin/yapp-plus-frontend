@@ -30,9 +30,11 @@ const decisions = {
 };
 export function attendanceLabels(item: AttendanceHistoryItemResponse) {
   const details = item.attendanceDetails.filter((detail) => detail !== 'UNDECIDED');
+
   if (details.length) {
     return details.map((detail) => ({ detail, label: labels[detail] }));
   }
+
   return [
     {
       detail: 'UNDECIDED' as const,

@@ -19,13 +19,17 @@ const BODY = {
 function mount(editing?: { settlementId: number; expectedRevision: number }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const events: AnalyticsEvent[] = [];
-  configureAnalyticsCapture(client, (event) => events.push(event));
-  const result = renderHook(() => useSettlementSubmission(3, { baseUrl: apiBaseUrl }, editing), {
+  const capture = vi.fn<(event: AnalyticsEvent) => void>((event) => {
+    events.push(event);
+  });
+  configureAnalyticsCapture(client, capture);
+  const utils = renderHook(() => useSettlementSubmission(3, { baseUrl: apiBaseUrl }, editing), {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
-  return { ...result, client, events };
+
+  return { ...utils, client, events, capture };
 }
 const body = () => ({ ...BODY, recipientUserIds: [...BODY.recipientUserIds] });
 
@@ -46,6 +50,7 @@ it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 �
         checksumSha256: checksum,
       });
       calls.push('presign');
+
       return HttpResponse.json({
         imageId: 7,
         uploadUrl: 'https://upload.yapp.test/proof',
@@ -58,18 +63,21 @@ it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 �
       expect(request.headers.get('x-amz-checksum-sha256')).toBe(checksum);
       expect(await request.text()).toBe('photo');
       calls.push('put');
+
       return new HttpResponse(null, { status: 200 });
     }),
     http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, async ({ request }) => {
       expect(await request.json()).toEqual({ ...body(), imageIds: [7] });
       calls.push('create');
+
       return HttpResponse.json(
         { settlementId: 9, isMe: true, myAmount: 0, paymentStatus: null, statusChangedAt: null },
         { status: 201 },
       );
     }),
   );
-  const { result, client } = mount();
+  const { result, client, events, capture } = mount();
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
   const key = listQueryKey({ baseUrl: apiBaseUrl, path: { afterpartyId: 3 } });
   client.setQueryData(key, { items: [], nextCursor: null });
   await act(async () =>
@@ -78,6 +86,8 @@ it('사진 checksum·서명 헤더를 사용해 PUT 후 생성하고 목록을 �
     ),
   );
   expect(calls).toEqual(['presign', 'put', 'create']);
+  expect(events.map((event) => event.name)).toEqual(['settlement_created']);
+  expect(capture).toHaveBeenCalledBefore(invalidate);
   expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 });
 
@@ -91,6 +101,7 @@ it('사진 업로드 실패에서는 정산 생성을 호출하지 않고 재시
     ),
     http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, () => {
       created = true;
+
       return HttpResponse.json({
         settlementId: 1,
         isMe: true,
@@ -128,6 +139,7 @@ it.each(['checksum_failed', 'presign_failed'])(
   async (errorType) => {
     const { result, events } = mount({ settlementId: 7, expectedRevision: 1 });
     const file = new File(['x'], 'r.png', { type: 'image/png' });
+
     if (errorType === 'checksum_failed') {
       vi.spyOn(file, 'arrayBuffer').mockRejectedValue(new Error('사진 읽기 실패'));
     } else {
@@ -180,7 +192,7 @@ it.each([400, 503])('생성 HTTP %s 응답은 거절과 불확실한 접수를 �
   expect(result.current.error).not.toBeNull();
 });
 
-it.each(['presign', 'create'])(
+it.each(['presign', 'create', 'update'])(
   '%s 응답 대기 중 이탈하면 후속 요청과 성공 처리를 하지 않는다',
   async (stage) => {
     let notifyStarted: (() => void) | undefined;
@@ -195,10 +207,12 @@ it.each(['presign', 'create'])(
     server.use(
       http.post(`${apiBaseUrl}/api/afterparties/3/settlement-images/presign`, async () => {
         calls.push('presign');
+
         if (stage === 'presign') {
           notifyStarted?.();
           await response;
         }
+
         return HttpResponse.json({
           imageId: 7,
           uploadUrl: 'https://upload.yapp.test/cancel',
@@ -208,19 +222,36 @@ it.each(['presign', 'create'])(
       }),
       http.put('https://upload.yapp.test/cancel', () => {
         calls.push('put');
+
         return new HttpResponse(null, { status: 200 });
       }),
       http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, async () => {
         calls.push('create');
         notifyStarted?.();
         await response;
+
         return HttpResponse.json(
           { settlementId: 9, isMe: true, myAmount: 0, paymentStatus: null, statusChangedAt: null },
           { status: 201 },
         );
       }),
+      http.put(`${apiBaseUrl}/api/afterparties/3/settlements/9`, async () => {
+        calls.push('update');
+        notifyStarted?.();
+        await response;
+
+        return HttpResponse.json({
+          settlementId: 9,
+          isMe: true,
+          myAmount: 0,
+          paymentStatus: null,
+          statusChangedAt: null,
+        });
+      }),
     );
-    const { result, unmount, client, events } = mount();
+    const { result, unmount, client, events } = mount(
+      stage === 'update' ? { settlementId: 9, expectedRevision: 1 } : undefined,
+    );
     await act(async () => {
       const pending = result.current.submit(body(), [
         { id: 'proof', file: new File(['x'], 'r.png', { type: 'image/png' }), status: 'pending' },
@@ -230,7 +261,7 @@ it.each(['presign', 'create'])(
       releaseResponse?.();
       expect(await pending).toBe(false);
     });
-    expect(calls).toEqual(stage === 'presign' ? ['presign'] : ['presign', 'put', 'create']);
+    expect(calls).toEqual(stage === 'presign' ? ['presign'] : ['presign', 'put', stage]);
     expect(events).toEqual([]);
     client.clear();
   },
@@ -241,6 +272,7 @@ it('저장 응답의 계약 오류는 중복 요청을 막고 확인을 안내�
   server.use(
     http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, () => {
       calls += 1;
+
       return HttpResponse.json({ settlementId: 9 }, { status: 201 });
     }),
   );
@@ -283,7 +315,7 @@ it.each(['presign', 'create'] as const)(
       http.put('https://upload.yapp.test/proof', upload),
       http.post(`${apiBaseUrl}/api/afterparties/3/settlements`, create),
     );
-    const { result } = mount();
+    const { result, events } = mount();
     const file = new File(['photo'], 'receipt.png', { type: 'image/png' });
     await act(async () =>
       expect(await result.current.submit(body(), [{ id: 'proof', file, status: 'pending' }])).toBe(
@@ -291,6 +323,16 @@ it.each(['presign', 'create'] as const)(
       ),
     );
     expect(result.current.error).toBe('투표가 마감된 후 정산할 수 있어요.');
+    expect(events).toStrictEqual(
+      stage === 'presign'
+        ? []
+        : [
+            {
+              name: 'settlement_submit_failed',
+              properties: { dining_id: '3', is_edit: false, error_type: 'conflict' },
+            },
+          ],
+    );
     expect(upload).toHaveBeenCalledTimes(stage === 'presign' ? 0 : 1);
     expect(create).toHaveBeenCalledTimes(stage === 'presign' ? 0 : 1);
   },
@@ -301,6 +343,7 @@ it('기존 정산 사진 예약에는 정산 ID를 전달한다', async () => {
   server.use(
     http.post(`${apiBaseUrl}/api/afterparties/3/settlement-images/presign`, async ({ request }) => {
       requestBody = await request.json();
+
       return new HttpResponse(null, { status: 503 });
     }),
   );

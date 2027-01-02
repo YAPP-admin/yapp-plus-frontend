@@ -34,6 +34,7 @@ type Example = keyof typeof examples;
 /** 입력 조건은 검수 가정이며 예시 변경 시 초안과 오류를 폐기합니다. */
 export function MoimPostEditorPreview() {
   const [example, setExample] = useState<Example>('required');
+
   return (
     <VStack as="section" aria-label="사진·본문 입력 검수" gap="x4">
       <Text as="h2" textStyle="t5Bold">
@@ -62,6 +63,7 @@ function EditorExample({ example }: { example: Example }) {
   const [errors, setErrors] = useState<MoimPostErrors>({});
   const [checked, setChecked] = useState(false);
   const requirements = examples[example];
+
   return (
     <VStack gap="x4">
       <MoimPostEditor
@@ -70,6 +72,7 @@ function EditorExample({ example }: { example: Example }) {
         errors={errors}
         onChange={(next) => {
           setDraft(next);
+
           if (checked) {
             setErrors(validateMoimPostDraft(next, requirements));
           }

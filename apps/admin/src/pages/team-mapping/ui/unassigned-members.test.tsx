@@ -2,17 +2,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+import { findOpenOption } from '~/shared/testing/find-open-option';
 import { teamMappingBeforeFixture, teamMappingDraftFixture } from '~/features/team-management';
 import { UnassignedMembers } from './unassigned-members';
-
-async function findOpenOption(name: string) {
-  const options = await screen.findAllByRole('option', { name });
-  const option = options.find((candidate) => candidate.closest('[data-hidden]') === null);
-  if (option === undefined) {
-    throw new Error(`${name} 옵션을 찾을 수 없습니다.`);
-  }
-  return option;
-}
 
 it('미배정 회원을 표시하고 개별 배정 예정과 취소를 제공한다', async () => {
   const user = userEvent.setup();

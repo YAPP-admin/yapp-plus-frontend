@@ -6,15 +6,17 @@ import { style } from '@vanilla-extract/css';
 export const tabRoot = style({
   display: 'flex',
   flexDirection: 'column',
-  flex: '1 1 auto',
+  flex: '1 1 0',
+  minHeight: 0,
   width: '100%',
 });
 
-/** 본문 스크롤은 상위 메뉴 패널이 소유하고 빈 상태는 남은 높이를 채운다. */
+/** 본문 스크롤은 탭 아래의 새로고침 영역이 소유하고 빈 상태는 남은 높이를 채운다. */
 export const tabContent = style({
   display: 'flex',
   flexDirection: 'column',
-  flex: '1 1 auto',
+  flex: '1 1 0',
+  minHeight: 0,
   overflow: 'visible',
 });
 
@@ -22,10 +24,11 @@ export const tabList = style({
   display: 'flex',
   alignItems: 'center',
   gap: vars.$dimension.x4,
-  width: '100%',
+  width: 'auto',
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
   boxSizing: 'border-box',
   margin: 0,
+  marginInline: vars.$dimension.x5,
   padding: 0,
   listStyle: 'none',
   boxShadow: 'none',

@@ -15,22 +15,26 @@ export function useAttendanceCodeExposure(
 ) {
   const client = useQueryClient();
   const screenActive = useScreenActiveContext();
-  const recorded = useRef(false);
+  const recordedRef = useRef(false);
+
   return useCallback(
     (node: HTMLElement | null) => {
       if (!open) {
-        recorded.current = false;
+        recordedRef.current = false;
         onClosed();
+
         return () => {};
       }
+
       if (!node || !session || !screenActive) {
         return () => {};
       }
+
       return observeAppForeground((foreground) => {
-        if (!foreground || recorded.current) {
+        if (!foreground || recordedRef.current) {
           return;
         }
-        recorded.current = true;
+        recordedRef.current = true;
         captureAnalyticsEvent(client, createAttendanceCodeOpenedEvent(session, Date.now()));
       });
     },

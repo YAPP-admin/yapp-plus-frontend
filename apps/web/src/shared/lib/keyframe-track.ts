@@ -16,6 +16,7 @@ export function keyframeTrack(
       times.map((time, index) => {
         const segmentEase = typeof ease === 'string' ? ease : ease[index];
         const isLast = index === times.length - 1;
+
         return [
           `${Number((time * 100).toFixed(2))}%`,
           {

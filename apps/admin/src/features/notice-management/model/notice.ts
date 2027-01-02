@@ -16,12 +16,16 @@ export const membershipSchema = z.enum(['active', 'regular', 'completed']);
 export const memberSchema = z.object({
   /** 회원 식별자. 대상 선정과 읽음 기록을 연결하는 키다. */
   id: z.string().min(1),
+
   /** 읽음 현황 표에 표시할 회원 이름. */
   name: z.string().min(1),
+
   /** 회원 기수. 예: 30은 30기를 뜻하며 양의 정수로 저장한다. */
   cohort: z.number().int().positive(),
+
   /** 회원 직군. 제출 공지의 직군별 대상 선정과 읽음 표에 사용한다. */
   job: noticeJobSchema,
+
   /** 회원 구분. 일반 공지의 대상 선정 및 제출 공지의 활동회원 제한에 사용한다. */
   membership: membershipSchema,
 });
@@ -41,6 +45,7 @@ const submissionAudience = z.union([
 const methodSchema = z.object({
   /** 제출 방법의 표시 이름. 예: 과제 제출 폼. */
   name: z.string().trim().min(1),
+
   /** 제출 주소 입력값. 공백만 제거하고 URL 형식·프로토콜은 검사하지 않는다. */
   url: z.string().trim().min(1),
 });
@@ -49,8 +54,10 @@ const methodSchema = z.object({
 const noticeAttachmentSchema = z.object({
   /** 수정과 미리보기 목록에서 항목을 구분한다. */
   id: z.string().min(1),
+
   /** 미리보기와 상세 화면에 표시할 원래 파일명이다. */
   name: z.string().min(1),
+
   /** 실제 이미지 데이터와 MIME 타입·크기를 가진 불변 객체다. */
   blob: z.instanceof(Blob),
 });
@@ -60,8 +67,10 @@ export type NoticeAttachment = z.infer<typeof noticeAttachmentSchema>;
 const common = {
   /** 목록·상세에 표시하는 제목. 앞뒤 공백 제거 후 1~60자다. */
   title: z.string().trim().min(1).max(60),
+
   /** 서식이 포함된 Tiptap JSON 본문. 편집기가 만든 JSON을 그대로 보존하고 빈 본문만 거절한다. */
   bodyDocument: noticeDocumentSchema,
+
   /** 첨부가 없는 기존 공지는 생략할 수 있다. 파일 검증은 선택 단계에서 수행한다. */
   attachments: noticeAttachmentSchema.array().max(MAX_NOTICE_ATTACHMENTS).optional(),
 };
@@ -70,21 +79,27 @@ const common = {
 export const noticeContentSchema = z.discriminatedUnion('category', [
   z.object({
     ...common,
+
     /** 일반 공지 종류: session 세션, operation 운영. */
     category: z.enum(['session', 'operation']),
+
     /** 전체 회원 또는 활동·정·수료회원 중 하나를 선택한다. */
     audience: generalAudience,
   }),
   z.object({
     ...common,
+
     /** 제출 공지임을 나타내며 제출 전용 입력을 활성화하는 구분값이다. */
     category: z.literal('submission'),
+
     /** 활동회원 전체(all) 또는 하나 이상의 직군 배열. 전체와 개별 직군은 함께 선택할 수 없다. */
     audience: submissionAudience,
+
     /** 제출 공지에만 저장하는 마감과 필수 제출 방법. */
     submission: z.object({
       /** 마감 시각. 한국 시간 입력을 UTC ISO 문자열로 변환한 값이다. */
       deadlineAt: z.iso.datetime(),
+
       /** 제출 방법 이름·주소. 이름과 주소를 모두 입력해야 한다. */
       method: methodSchema,
     }),
@@ -96,6 +111,7 @@ const koreanDeadlineSchema = z
   .object({
     /** 한국 시간 기준 마감 날짜. YYYY-MM-DD 형식이다. */
     date: z.iso.date(),
+
     /** 한국 시간 기준 마감 시각. HH:mm 형식이며 초는 입력하지 않는다. */
     time: z.iso.time({ precision: -1 }),
   })
@@ -108,22 +124,28 @@ const methodInputSchema = methodSchema;
 export const noticeInputSchema = z.discriminatedUnion('category', [
   z.object({
     ...common,
+
     /** 일반 공지 종류: session 세션, operation 운영. */
     category: z.enum(['session', 'operation']),
+
     /** 전체 회원 또는 활동·정·수료회원 중 하나를 선택한다. */
     audience: generalAudience,
   }),
   z.object({
     ...common,
+
     /** 제출 공지임을 나타내며 제출 전용 입력을 활성화하는 구분값이다. */
     category: z.literal('submission'),
+
     /** 활동회원 전체(all) 또는 하나 이상의 직군 배열. 전체와 개별 직군은 함께 선택할 수 없다. */
     audience: submissionAudience,
+
     /** 폼에서 받은 필수 제출 정보. 변환 후에는 저장 모델의 필드 형태를 따른다. */
     submission: z
       .object({
         /** 날짜·시간 입력을 받아 UTC 마감 시각으로 변환한다. */
         deadline: koreanDeadlineSchema,
+
         /** 이름·주소 입력을 받아 필수 제출 방법 객체로 변환한다. */
         method: methodInputSchema,
       })
@@ -139,10 +161,13 @@ export const noticeSchema = noticeContentSchema.and(
   z.object({
     /** 공지 식별자. 상세·수정 경로 및 저장소 조회에 사용한다. */
     id: z.string().min(1),
+
     /** 최초 작성 시각의 UTC ISO 문자열. 수정해도 유지하며 최신순 정렬에 사용한다. */
     createdAt: z.iso.datetime(),
+
     /** 회원 ID별 최초 확인 시각. 값이 null이면 미열람이다. */
     readAtByMemberId: readRecordsSchema,
+
     /** 목록 카드에 표시할 미답변 질문 수. 새 공지는 0으로 시작한다. */
     unansweredCount: z.number().int().nonnegative(),
   }),

@@ -26,6 +26,7 @@ export const bankTrigger = style({
   },
 });
 export const bankPlaceholder = style({ color: vars.$color.fg.placeholder });
+
 // safe area가 없는 브라우저에서도 카드 하단을 띄우고, 목록만 내부에서 스크롤합니다.
 export const bankSheet = style({
   marginInline: vars.$dimension.x2_5,

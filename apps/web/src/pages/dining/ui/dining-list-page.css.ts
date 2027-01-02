@@ -3,7 +3,7 @@ import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
 
 export const page = style({
-  minHeight: '100%',
+  height: '100%',
   background: vars.$color.bg.layerDefault,
   color: vars.$color.fg.neutral,
 });
@@ -12,7 +12,7 @@ export const listPage = style({
   display: 'flex',
   flexDirection: 'column',
   flexGrow: 1,
-  minHeight: '100%',
+  minHeight: 0,
 });
 
 export const communityHeader = style({ padding: '20px 20px 0' });
@@ -51,6 +51,7 @@ export const communityTab = style({
 });
 
 export const communityPanel = style({
+  minHeight: 0,
   display: 'flex',
   flexDirection: 'column',
   flexGrow: 1,

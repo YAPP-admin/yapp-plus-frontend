@@ -28,6 +28,7 @@ const { queryKey } = notificationAnalyticsOptions;
 async function markStage(input: MarkNotificationAnalyticsInput) {
   try {
     const bridge = getAppBridge();
+
     if (
       bridge.isNativeMethodAvailable('markNotificationAnalytics') &&
       bridge.store.getState().notificationOpen?.eventId === input.eventId
@@ -44,6 +45,7 @@ function propertiesFor({ analytics: info, destination }: NotificationOpen) {
   const postId = info?.postId;
   const matches =
     destination.type !== 'POST' || postId?.replace(/^0+/, '') === String(destination.postId);
+
   return {
     channel: 'push',
     ...(info?.source !== undefined && { notification_type: info.source }),
@@ -63,23 +65,28 @@ export function syncNotificationAnalytics(
   arrived: boolean,
 ) {
   let state = client.getQueryData(queryKey);
+
   if (open && open.eventId !== state?.eventId) {
     const { eventId, destination, analyticsStage } = open;
     const properties = propertiesFor(open);
     state = { eventId };
+
     if (analyticsStage !== 'viewed') {
       state.pending = { destination, properties };
     }
     client.setQueryData(queryKey, state);
+
     if (!analyticsStage) {
       captureAnalyticsEvent(client, { name: 'notification_opened', properties });
       void markStage({ eventId, stage: 'opened' });
     }
   }
   const pending = state?.pending;
+
   if (!state || !pending || pending.activityId === activityId) {
     return;
   }
+
   if (pending.activityId !== undefined) {
     client.setQueryData(queryKey, { eventId: state.eventId });
   } else if (arrived) {
@@ -95,6 +102,7 @@ export function recordNotificationDestination(
 ) {
   const state = client.getQueryData(queryKey);
   const pending = state?.pending;
+
   if (
     state?.eventId !== eventId ||
     !pending?.activityId ||
@@ -102,6 +110,7 @@ export function recordNotificationDestination(
   ) {
     return;
   }
+
   if (
     pending.destination.type === 'POST' &&
     (destination.type !== 'POST' || pending.destination.postId !== destination.postId)

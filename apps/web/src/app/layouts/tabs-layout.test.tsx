@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TabPanel, TabsLayout } from './tabs-layout';
 import { PageShell } from './page-shell';
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { use, useEffect, useState, type ReactNode } from 'react';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { tabNames, type TabName } from '../navigation/tab';
 import userEvent from '@testing-library/user-event';
@@ -12,9 +12,11 @@ function tabHref(tab: string) {
   if (tab === 'home') {
     return '/';
   }
+
   if (tab === 'community') {
     return '/dining';
   }
+
   return `/${tab}`;
 }
 
@@ -59,7 +61,8 @@ function PanelView({ active, children }: { active: 'home' | 'schedule'; children
 }
 
 function ActiveProbe({ tab }: { tab: TabName }) {
-  const active = useContext(ScreenActiveContext);
+  const active = use(ScreenActiveContext);
+
   return <input aria-label={`${tab} 입력`} data-active={active} defaultValue={tab} />;
 }
 
@@ -196,8 +199,10 @@ describe('TabsLayout', () => {
       const [value, setValue] = useState('');
       useEffect(() => {
         start();
+
         return stop;
       }, []);
+
       return (
         <input
           aria-label="작성 중인 내용"

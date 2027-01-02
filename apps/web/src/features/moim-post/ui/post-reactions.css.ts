@@ -9,6 +9,7 @@ const { $color: color, $dimension: space } = vars;
 export const like = style({
   position: 'relative',
   display: 'flex',
+
   // 인접한 댓글 수를 덮지 않고 터치 영역만 확장합니다.
   '::after': { content: '""', position: 'absolute', inset: '-12px -8px' },
   ':disabled': { cursor: 'default' },
@@ -34,6 +35,7 @@ export const section = style({
   color: color.fg.neutral,
 });
 export const inset = style({ paddingInline: space.x4 });
+
 // 등록한 댓글이 하단 입력창과 완료 스낵바에 가려지지 않도록 스크롤 여유를 둡니다.
 export const comment = style({
   scrollMarginBottom: 'calc(8rem + var(--safe-area-inset-bottom, 0px))',
@@ -88,22 +90,22 @@ export const form = style({
 export const field = style({
   selectors: {
     '&&': {
-      minHeight: space.x10,
-      borderRadius: vars.$radius.full,
+      minHeight: space.x12,
+      borderRadius: vars.$radius.r6,
       backgroundColor: color.bg.neutralWeak,
       boxShadow: 'none',
     },
-    '&&[data-multiline]': { borderRadius: vars.$radius.r3 },
+    '&&[data-multiline]': { borderRadius: vars.$radius.r4 },
   },
 });
-const typography = { fontSize: vars.$fontSize.t4, lineHeight: vars.$lineHeight.t4 };
+const typography = { fontSize: vars.$fontSize.t5, lineHeight: vars.$lineHeight.t5 };
 export const input = style({
   selectors: {
     '&&&': {
       ...typography,
-      minHeight: space.x10,
+      minHeight: space.x12,
       maxHeight: '120px',
-      paddingBlock: space.x2_5,
+      paddingBlock: space.x3,
       overflowY: 'auto',
     },
     '&&&::placeholder': typography,
@@ -111,7 +113,7 @@ export const input = style({
 });
 export const send = style({
   selectors: {
-    '&&': { padding: 0, borderRadius: vars.$radius.full, flexShrink: 0 },
+    '&&': { height: space.x12, padding: 0, borderRadius: vars.$radius.full, flexShrink: 0 },
     '&&:disabled': {
       '@media': {
         '(prefers-color-scheme: dark)': { filter: 'grayscale(1) invert(1) brightness(3)' },

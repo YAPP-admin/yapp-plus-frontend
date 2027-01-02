@@ -1,8 +1,9 @@
 import { queryOptions } from '@tanstack/react-query';
 import { getStaticNotice, staticContentEnabled } from '@/features/static-content';
+
 /** 생성 상세 API 응답을 화면이 안전하게 소비하는 공지 상세 모델로 검증·변환한다. */
 import {
-  detail4Options,
+  detail5Options,
   zUserPostDetailResponse,
   zUserPostImageResponse,
 } from '@yapp-plus/api/generated';
@@ -15,6 +16,7 @@ export function noticeIdFromParam(value: string): number | undefined {
   }
 
   const id = Number(value);
+
   return Number.isSafeInteger(id) && id > 0 ? id : undefined;
 }
 
@@ -38,13 +40,14 @@ export const noticeDetailSchema = zUserPostDetailResponse.extend({
 /** 인증 옵션과 검증기를 생성 detail query에 결합한다. */
 export function memberNoticeDetailQueryOptions(
   postId: number,
-  options?: Omit<Parameters<typeof detail4Options>[0], 'path'>,
+  options?: Omit<Parameters<typeof detail5Options>[0], 'path'>,
 ) {
-  const generated = detail4Options({
+  const generated = detail5Options({
     ...options,
     path: { postId },
     responseTransformer: (data: unknown) => noticeDetailSchema.parseAsync(data),
   });
+
   return staticContentEnabled()
     ? queryOptions({
         ...generated,
@@ -62,9 +65,11 @@ export function noticeDeadlineLabel(deadlineDate: string, now = Date.now()) {
   const difference = Math.round(
     (koreanTimestamp(deadlineDate) - koreanTimestamp(koreanDateString(now))) / 86_400_000,
   );
+
   if (difference === 0) {
     return 'D-day';
   }
+
   return difference > 0 ? `D-${difference}` : `D+${-difference}`;
 }
 

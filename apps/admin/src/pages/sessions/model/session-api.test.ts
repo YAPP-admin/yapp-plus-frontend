@@ -31,6 +31,7 @@ const CREATE_VARIABLES = {
 
 function executeCreate(variables = CREATE_VARIABLES) {
   const queryClient = new QueryClient();
+
   return queryClient
     .getMutationCache()
     .build(queryClient, createSessionMutationOptions)
@@ -39,6 +40,7 @@ function executeCreate(variables = CREATE_VARIABLES) {
 
 function executeUpdateRequest() {
   const queryClient = new QueryClient();
+
   return queryClient
     .getMutationCache()
     .build(queryClient, updateSessionMutationOptions)
@@ -50,6 +52,7 @@ function executeUpdateRequest() {
 
 function executeDeleteRequest() {
   const queryClient = new QueryClient();
+
   return queryClient
     .getMutationCache()
     .build(queryClient, deleteSessionMutationOptions)
@@ -69,6 +72,7 @@ it('기수 경로와 유형별 전체 본문을 보내고 생성된 세션 ID를
       async ({ params, request }) => {
         requestedGenerationId = String(params.generationId);
         requestedBody = await request.json();
+
         return HttpResponse.json({ sessionId: 301 }, { status: 201 });
       },
     ),
@@ -96,6 +100,7 @@ it.each([400, 401, 404, 409])('HTTP %i 실패를 자동 재시도하지 않는�
   server.use(
     http.post(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       requestCount += 1;
+
       return HttpResponse.json({ code: 'PRIVATE_CODE', message: 'private' }, { status });
     }),
   );
@@ -111,6 +116,7 @@ it('기본 online 모드에서는 오프라인 요청을 보류하고 연결 뒤
   server.use(
     http.post(`${apiBaseUrl}/api/admin/generations/:generationId/sessions`, () => {
       requestCount += 1;
+
       return HttpResponse.json({ sessionId: 301 }, { status: 201 });
     }),
   );
@@ -140,6 +146,7 @@ it('수정할 세션 ID와 전체 본문을 보내고 204 응답을 완료로 �
       async ({ params, request }) => {
         requestedPath = `${String(params.generationId)}/${String(params.sessionId)}`;
         requestedBody = await request.json();
+
         return new HttpResponse(null, { status: 204 });
       },
     ),
@@ -159,6 +166,7 @@ it.each([
   server.use(
     http.put(`${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId`, () => {
       requestCount += 1;
+
       return HttpResponse.json({ code, message: 'private' }, { status });
     }),
   );
@@ -178,6 +186,7 @@ it('삭제할 기수와 세션 경로만 보내고 204 응답을 완료로 처�
       async ({ params, request }) => {
         requestedPath = `${String(params.generationId)}/${String(params.sessionId)}`;
         requestedBody = await request.text();
+
         return new HttpResponse(null, { status: 204 });
       },
     ),
@@ -196,6 +205,7 @@ it.each([
   server.use(
     http.delete(`${apiBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId`, () => {
       requestCount += 1;
+
       return HttpResponse.json({ code, message: 'private' }, { status });
     }),
   );

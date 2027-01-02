@@ -10,8 +10,10 @@ export function getSessionMapUrl(
 ): string | null {
   const address = location.roadAddress?.trim();
   const parsed = COORDINATES.safeParse(location);
+
   if (!address || !parsed.success) {
     return null;
   }
+
   return `https://m.map.kakao.com/scheme/search?q=${encodeURIComponent(address)}&p=${parsed.data.latitude},${parsed.data.longitude}`;
 }

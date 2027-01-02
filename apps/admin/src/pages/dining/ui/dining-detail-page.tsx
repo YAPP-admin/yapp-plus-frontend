@@ -60,6 +60,7 @@ function DiningDetailContent({
   if (detail.isPending) {
     return <p className={styles.loading}>뒤풀이 정보를 불러오는 중입니다.</p>;
   }
+
   if (detail.error || detail.data === undefined) {
     return (
       <DetailError
@@ -158,12 +159,14 @@ function RecipientsSection({
   query: ReturnType<typeof useDiningDetailQueries>['recipients'];
   onResponseFilterChange: (filter: DiningResponseFilter) => void;
 }) {
+  const { query: recipientsQuery, items } = query;
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = query;
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = recipientsQuery;
   const canFetchNextPage = hasNextPage && !isFetchingNextPage;
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
+
     if (!sentinel || !canFetchNextPage) {
       return undefined;
     }
@@ -176,18 +179,20 @@ function RecipientsSection({
       { rootMargin: '320px' },
     );
     observer.observe(sentinel);
+
     return () => observer.disconnect();
   }, [canFetchNextPage, fetchNextPage]);
 
   let content: ReactNode;
-  if (query.isPending) {
+
+  if (recipientsQuery.isPending) {
     content = <p className={styles.loading}>전체 명단을 불러오는 중입니다.</p>;
-  } else if (query.error && query.items.length === 0) {
+  } else if (recipientsQuery.error && items.length === 0) {
     content = (
       <SectionError
-        message={getAfterpartyApiErrorMessage(query.error, 'recipients')}
-        onRetry={() => void query.refetch()}
-        loading={query.isFetching}
+        message={getAfterpartyApiErrorMessage(recipientsQuery.error, 'recipients')}
+        onRetry={() => void recipientsQuery.refetch()}
+        loading={recipientsQuery.isFetching}
       />
     );
   } else {
@@ -222,7 +227,7 @@ function RecipientsSection({
             </tr>
           </thead>
           <tbody>
-            {query.items.map((member, index) => (
+            {items.map((member, index) => (
               <RecipientRow
                 key={member.recipientId ?? `${member.userId ?? 'unknown'}-${index}`}
                 member={member}
@@ -230,16 +235,16 @@ function RecipientsSection({
             ))}
           </tbody>
         </table>
-        {query.items.length === 0 ? <p className={styles.emptyState}>응답자가 없습니다.</p> : null}
-        {query.error && query.items.length > 0 ? (
+        {items.length === 0 ? <p className={styles.emptyState}>응답자가 없습니다.</p> : null}
+        {recipientsQuery.error && items.length > 0 ? (
           <SectionError
-            message={getAfterpartyApiErrorMessage(query.error, 'recipients')}
-            onRetry={() => void query.fetchNextPage()}
-            loading={query.isFetching}
+            message={getAfterpartyApiErrorMessage(recipientsQuery.error, 'recipients')}
+            onRetry={() => void recipientsQuery.fetchNextPage()}
+            loading={recipientsQuery.isFetching}
           />
         ) : null}
         <div ref={sentinelRef} aria-hidden="true" />
-        {query.isFetchingNextPage ? (
+        {recipientsQuery.isFetchingNextPage ? (
           <p className={styles.loading}>다음 명단을 불러오는 중입니다.</p>
         ) : null}
       </div>
@@ -362,9 +367,11 @@ function percentage(count: number | undefined, total: number | undefined) {
   if (count == null || total == null) {
     return '-';
   }
+
   if (total === 0) {
     return '0%';
   }
+
   return `${Math.round((count / total) * 100)}%`;
 }
 
@@ -372,12 +379,15 @@ function responseLabelFor(response: 'UNANSWERED' | 'ATTENDING' | 'NOT_ATTENDING'
   if (response === 'ATTENDING') {
     return '참석';
   }
+
   if (response === 'NOT_ATTENDING') {
     return '불참';
   }
+
   if (response === 'UNANSWERED') {
     return '미응답';
   }
+
   return '기타';
 }
 
@@ -385,17 +395,21 @@ function responseClassName(response: 'UNANSWERED' | 'ATTENDING' | 'NOT_ATTENDING
   if (response === 'ATTENDING') {
     return styles.attending;
   }
+
   if (response === 'NOT_ATTENDING') {
     return styles.declined;
   }
+
   return styles.unanswered;
 }
 
 function teamLabel(value: string | null) {
   const trimmed = value?.trim();
+
   if (trimmed === undefined || trimmed.length === 0) {
     return '팀 미배정';
   }
+
   return trimmed;
 }
 
@@ -403,6 +417,7 @@ function renderGroupsContent(groups: ReturnType<typeof useDiningDetailQueries>['
   if (groups.isPending) {
     return <p className={styles.loading}>팀별 응답을 불러오는 중입니다.</p>;
   }
+
   if (groups.error) {
     return (
       <SectionError
@@ -413,6 +428,7 @@ function renderGroupsContent(groups: ReturnType<typeof useDiningDetailQueries>['
     );
   }
   const groupItems = groups.data?.groups ?? [];
+
   return (
     <div className={styles.tableRegion}>
       <table className={`${styles.table} ${styles.teamTable}`}>

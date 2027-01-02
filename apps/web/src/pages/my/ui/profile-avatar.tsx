@@ -6,6 +6,7 @@ import { avatarFrame, placeholder } from './my-loading.css';
 /** src를 key로 마운트해 이전 이미지의 로딩·실패 상태가 새 캐릭터로 이어지지 않게 합니다. */
 export function ProfileAvatar({ src }: { src: string }) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
+
   return (
     <Avatar.Root
       size="64"

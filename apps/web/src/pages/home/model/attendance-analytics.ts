@@ -33,9 +33,11 @@ export function getAttendanceAnalyticsProperties(
   now: number,
 ): AttendanceAnalyticsProperties {
   const properties = { session_id: String(sessionId) };
+
   if (session?.sessionId !== sessionId) {
     return properties;
   }
+
   try {
     return {
       ...properties,
@@ -65,6 +67,7 @@ export function createAttendanceSubmittedEvent(
   isSuccess: boolean,
 ): AttendanceSubmittedEvent {
   const { session_id, minutes_from_start } = properties;
+
   return {
     name: 'attendance_submitted',
     properties: {

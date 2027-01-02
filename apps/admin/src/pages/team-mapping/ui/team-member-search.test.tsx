@@ -19,6 +19,7 @@ function renderSearch(
       onRemove={onRemove}
     />,
   );
+
   return { onSelect, onRemove };
 }
 

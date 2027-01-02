@@ -55,7 +55,13 @@ describe('installSafeAreaBridge', () => {
         notificationRevision: 0,
       },
       timeout: 180_000,
-      throwOnError: ['getSafeAreaInsets', 'copyClipboard', 'openAppSettings'],
+      throwOnError: [
+        'getSafeAreaInsets',
+        'copyClipboard',
+        'openAppSettings',
+        'reportScreenReady',
+        'reportStartupIssue',
+      ],
     });
   });
 

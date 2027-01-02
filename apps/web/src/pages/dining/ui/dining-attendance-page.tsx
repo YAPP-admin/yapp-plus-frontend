@@ -7,6 +7,7 @@ import {
   type BottomSheetRootProps,
 } from '@yapp-plus/ui';
 import { useId, type ReactNode } from 'react';
+import { isDiningSurveyOpen } from '../model/dining-model';
 import { useDiningDetail } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningResponseForm } from './dining-response-form';
@@ -33,6 +34,7 @@ export function DiningAttendanceSheet({
 }: DiningAttendanceSheetProps) {
   const titleId = useId();
   const descriptionId = useId();
+
   return (
     <BottomSheetRoot {...props}>
       <BottomSheetContent
@@ -89,7 +91,8 @@ function DiningAttendanceContent({
 }) {
   const query = useDiningDetail(diningId);
   const dining = query.data;
-  const canRespond = dining.state === 'OPEN' && Date.parse(dining.deadline) > query.dataUpdatedAt;
+  const canRespond = isDiningSurveyOpen(dining, query.dataUpdatedAt);
+
   return canRespond ? (
     <DiningResponseForm
       key={diningId}

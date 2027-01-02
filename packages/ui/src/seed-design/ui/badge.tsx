@@ -24,36 +24,40 @@ export type BadgeProps = Omit<SeedBadge.RootProps, 'asChild' | 'children' | 'pre
   actionProps?: BadgeActionProps;
 };
 
-export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
-  ({ children, prefix, actionProps, ...props }, ref) => {
-    let actionElement: React.ReactElement | null = null;
-    let renderAction: BadgeActionProps['render'];
+export const Badge = ({
+  ref,
+  children,
+  prefix,
+  actionProps,
+  ...props
+}: React.PropsWithoutRef<BadgeProps> & React.RefAttributes<HTMLSpanElement>) => {
+  let actionElement: React.ReactElement | null = null;
+  let renderAction: BadgeActionProps['render'];
 
-    if (actionProps) {
-      const { render, ...seedActionProps } = actionProps;
-      renderAction = render;
-      actionElement = (
-        <SeedBadge.Action {...seedActionProps}>
-          <Icon size="full" svg={<IconILowercaseSerifCircleLine />} />
-        </SeedBadge.Action>
-      );
-    }
-    const renderedAction =
-      actionElement && renderAction ? renderAction(actionElement) : actionElement;
-
-    return (
-      <SeedBadge.Root ref={ref} {...props}>
-        {prefix == null ? null : (
-          <SeedBadge.Prefix>
-            <Icon size="full" svg={prefix} />
-          </SeedBadge.Prefix>
-        )}
-        <SeedBadge.Label>{children}</SeedBadge.Label>
-        {renderedAction}
-      </SeedBadge.Root>
+  if (actionProps) {
+    const { render, ...seedActionProps } = actionProps;
+    renderAction = render;
+    actionElement = (
+      <SeedBadge.Action {...seedActionProps}>
+        <Icon size="full" svg={<IconILowercaseSerifCircleLine />} />
+      </SeedBadge.Action>
     );
-  },
-);
+  }
+  const renderedAction =
+    actionElement && renderAction ? renderAction(actionElement) : actionElement;
+
+  return (
+    <SeedBadge.Root ref={ref} {...props}>
+      {prefix == null ? null : (
+        <SeedBadge.Prefix>
+          <Icon size="full" svg={prefix} />
+        </SeedBadge.Prefix>
+      )}
+      <SeedBadge.Label>{children}</SeedBadge.Label>
+      {renderedAction}
+    </SeedBadge.Root>
+  );
+};
 Badge.displayName = 'Badge';
 
 /**

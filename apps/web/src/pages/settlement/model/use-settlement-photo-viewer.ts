@@ -9,6 +9,7 @@ export function useSettlementPhotoViewer(settlementId: number): ImageViewerNavig
   const flow = useStepFlow('SettlementSend');
   const imageId =
     activity.isActive && params.imageId?.startsWith(`${settlementId}:`) ? params.imageId : null;
+
   return {
     imageId,
     onSelect: (id) => {

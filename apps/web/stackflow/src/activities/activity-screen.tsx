@@ -1,4 +1,5 @@
 import { useActivity } from '@stackflow/react';
+import { PullToRefresh } from '@seed-design/react';
 import { vars } from '@seed-design/css/vars';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -33,6 +34,7 @@ export function ActivityScreen({
 }: {
   children: ReactNode;
   preventSwipeBack?: boolean;
+
   /** 전체보기 중 현재 화면의 스크롤 위치를 보존하며 배경 스크롤만 잠급니다. */
   scrollLocked?: boolean;
   showBack?: boolean;
@@ -50,6 +52,7 @@ export function ActivityScreen({
   useEffect(() => {
     const layer = layerRef.current;
     const start = startRef.current;
+
     if (!isTop || !layer || !start) {
       return () => {};
     }
@@ -57,12 +60,20 @@ export function ActivityScreen({
       ([entry]) => {
         if (entry) {
           // 위로 당기는 바운스는 아래쪽 콘텐츠로 이동한 스크롤과 구분합니다.
-          setAtTop(entry.boundingClientRect.top >= (entry.rootBounds?.top ?? 0));
+          const body = [
+            ...layer.querySelectorAll<HTMLElement>('[data-screen-pull-to-refresh]'),
+          ].find((element) => !element.closest('[hidden], [inert]'));
+          setAtTop(
+            body
+              ? body.scrollTop <= 0
+              : entry.boundingClientRect.top >= (entry.rootBounds?.top ?? 0),
+          );
         }
       },
       { root: layer, threshold: [0, 1] },
     );
     observer.observe(start);
+
     return () => observer.disconnect();
   }, [isTop]);
 
@@ -85,6 +96,15 @@ export function ActivityScreen({
           <AppBar className={`${statusBar} ${backgroundClassName}`} aria-hidden="true" />
           <AppScreenContent
             ref={layerRef}
+            {...(scrollLocked && PullToRefresh.preventPull)}
+            onScrollCapture={(event) => {
+              if (
+                event.target instanceof HTMLElement &&
+                event.target.hasAttribute('data-screen-pull-to-refresh')
+              ) {
+                setAtTop(event.target.scrollTop <= 0);
+              }
+            }}
             className={`${scrollLayer} ${backgroundClassName} ${scrollLocked ? lockedScrollLayer : ''}`}
           >
             <span ref={startRef} className={scrollStart} aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { HttpResponse, http } from 'msw';
 import { expect, it } from 'vitest';
-import { create4Mutation } from '@yapp-plus/api/generated';
+import { create7Mutation } from '@yapp-plus/api/generated';
 import { apiBaseUrl, server } from '~/mocks/server';
 
 const variables = {
@@ -24,6 +24,7 @@ it('공지 작성은 생성 SDK의 Markdown 본문·대상·idempotency key를 �
     http.post(`${apiBaseUrl}/api/admin/generations/:generationId/posts`, async ({ request }) => {
       requestedBody = await request.json();
       idempotencyKey = request.headers.get('Idempotency-Key') ?? '';
+
       return HttpResponse.json({ postId: 101 }, { status: 201 });
     }),
   );
@@ -31,7 +32,7 @@ it('공지 작성은 생성 SDK의 Markdown 본문·대상·idempotency key를 �
   const client = new QueryClient();
   const result = await client
     .getMutationCache()
-    .build(client, { ...create4Mutation(), retry: false })
+    .build(client, { ...create7Mutation(), retry: false })
     .execute(variables);
 
   expect(result).toEqual({ postId: 101 });

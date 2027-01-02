@@ -9,6 +9,7 @@ export function AttendanceQueryError({
   retryLabel: string;
 }) {
   const { resetBoundary } = useErrorBoundary();
+
   return (
     <ErrorState
       variant="section"

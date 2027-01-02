@@ -4,17 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { OverlayProvider } from 'overlay-kit';
 import { expect, it, vi } from 'vitest';
 import { TeamLeaveDialog } from './team-leave-dialog';
-import { useTeamLeaveGuard } from './use-team-leave-guard';
+import { createTeamLeaveGuard } from './create-team-leave-guard';
 
 function GuardHarness({ dirty, onLeave }: { dirty: boolean; onLeave: () => void }) {
-  const { requestLeave } = useTeamLeaveGuard({ dirty, onLeave });
+  const { requestLeave } = createTeamLeaveGuard({ dirty, onLeave });
 
   return (
-    <>
-      <button type="button" onClick={requestLeave}>
-        닫기
-      </button>
-    </>
+    <button type="button" onClick={requestLeave}>
+      닫기
+    </button>
   );
 }
 

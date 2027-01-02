@@ -64,17 +64,17 @@ function NoticesData({
   category,
   generationId,
 }: Pick<Props, 'category'> & { generationId: number }) {
-  const noticeList = useAdminNoticeListQuery(generationId, category);
+  const { query, notices, totalPostCount } = useAdminNoticeListQuery(generationId, category);
 
   return (
     <NoticeList
       category={category}
       generationId={generationId}
-      notices={noticeList.notices}
-      totalPostCount={noticeList.totalPostCount}
-      hasNextPage={noticeList.hasNextPage}
-      isFetchingNextPage={noticeList.isFetchingNextPage}
-      onFetchNextPage={() => void noticeList.fetchNextPage()}
+      notices={notices}
+      totalPostCount={totalPostCount}
+      hasNextPage={query.hasNextPage}
+      isFetchingNextPage={query.isFetchingNextPage}
+      onFetchNextPage={() => void query.fetchNextPage()}
     />
   );
 }

@@ -23,6 +23,7 @@ export function installApiDiagnostics() {
     }
     const validation = error instanceof ZodError;
     let kind: ApiDiagnostic['kind'] = 'request';
+
     if (response && !response.ok) {
       kind = 'http';
     } else if (validation) {
@@ -31,8 +32,9 @@ export function installApiDiagnostics() {
     diagnostics.set(error, {
       kind,
       method: options.method ?? 'UNKNOWN',
+
       // SDK의 경로 템플릿을 사용하므로 path 파라미터·query·origin은 포함하지 않습니다.
-      endpoint: options.url.split(/[?#]/)[0] ?? '/api/:path',
+      endpoint: options.url,
       status: response?.status,
       ...(validation
         ? {
@@ -46,12 +48,14 @@ export function installApiDiagnostics() {
           }
         : {}),
     });
+
     return error;
   });
+
   return () => client.interceptors.error.eject(id);
 }
 
-/** 공통 전송 필터에서만 읽으며 일반 오류와 정적 콘텐츠 오류에는 API 정보를 만들지 않습니다. */
+/** 생성 SDK가 처리한 동일한 오류 객체에만 요청 진단을 연결합니다. */
 export function getApiDiagnostic(error: unknown) {
   return error instanceof Error ? diagnostics.get(error) : undefined;
 }

@@ -16,6 +16,7 @@ import { teamPhotoDevelopmentEnabled } from './team-photo-development';
 export function AttendanceCodeActivity() {
   const { isActive } = useActivity();
   const flow = useFlow();
+
   return (
     <AttendanceCodeSheet
       open={isActive}
@@ -34,6 +35,7 @@ export function AttendanceReportActivity() {
   const flow = useFlow();
   const snackbar = useSnackbarAdapter();
   const funnel = useAttendanceReportFunnel();
+
   return (
     <AttendanceReportSheet
       open={isActive}
@@ -87,6 +89,7 @@ function readAttendanceReportStep(params: unknown): AttendanceReportStep {
       return params.step;
     }
   }
+
   return 'entry';
 }
 
@@ -104,6 +107,7 @@ export function TeamAttendanceGuideActivity() {
       flow.replace('TeamAttendanceUpload', { sessionId });
     },
   });
+
   if (
     !sessionId ||
     staticContentEnabled() ||
@@ -111,6 +115,7 @@ export function TeamAttendanceGuideActivity() {
   ) {
     return <NotFoundActivity />;
   }
+
   return (
     <TeamGuideSheet
       open={isActive}

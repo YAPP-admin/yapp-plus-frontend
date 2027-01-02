@@ -1,8 +1,25 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./packages/config/oxlint/base.json"],
+  "jsPlugins": [
+    { "name": "expo", "specifier": "eslint-plugin-expo" },
+    { "name": "react-native", "specifier": "@react-native/eslint-plugin" },
+    { "name": "stylistic", "specifier": "@stylistic/eslint-plugin" },
+    { "name": "query", "specifier": "@tanstack/eslint-plugin-query" },
+    { "name": "router", "specifier": "@tanstack/eslint-plugin-router" },
+    { "name": "testing-library", "specifier": "eslint-plugin-testing-library" },
+    { "name": "jest-dom", "specifier": "eslint-plugin-jest-dom" },
+    { "name": "react-naming", "specifier": "eslint-plugin-react-naming-convention" },
+    { "name": "react-x", "specifier": "eslint-plugin-react-x" },
+    { "name": "react-web-api", "specifier": "eslint-plugin-react-web-api" },
+    { "name": "no-unsanitized", "specifier": "eslint-plugin-no-unsanitized" }
+  ],
   "options": {
-    "typeAware": true
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "settings": {
+    "testing-library/utils-module": "@testing-library/react"
   },
   "ignorePatterns": [
     ".agents/**",
@@ -23,6 +40,189 @@
   ],
   "overrides": [
     {
+      "files": ["apps/mobile/{app,src}/**/*.{js,jsx,ts,tsx,mjs,cjs}"],
+      "rules": {
+        "expo/no-dynamic-env-var": "error",
+        "expo/no-env-var-destructuring": "error",
+        "expo/use-dom-exports": "error",
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "react-native/**",
+                  "!react-native/asset-registry",
+                  "!react-native/react-private-interface",
+                  "!react-native/setup-env"
+                ],
+                "message": "React Native의 공개 진입점에서 가져와 주세요."
+              }
+            ]
+          }
+        ],
+        "react-native/platform-colors": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/web/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/admin/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "packages/ui/**/*.{js,jsx,ts,tsx,mjs,cjs}"
+      ],
+      "rules": {
+        "stylistic/lines-around-comment": [
+          "error",
+          {
+            "beforeBlockComment": true,
+            "beforeLineComment": true,
+            "allowBlockStart": true,
+            "allowClassStart": true,
+            "allowObjectStart": true,
+            "allowArrayStart": true,
+            "allowInterfaceStart": true,
+            "allowTypeStart": true,
+            "allowEnumStart": true,
+            "allowModuleStart": true
+          }
+        ],
+        "stylistic/lines-between-class-members": [
+          "error",
+          "always",
+          { "exceptAfterSingleLine": true }
+        ],
+        "stylistic/max-statements-per-line": ["error", { "max": 1 }],
+        "stylistic/no-mixed-operators": [
+          "error",
+          { "groups": [["&&", "||"]], "allowSamePrecedence": true }
+        ],
+        "stylistic/padding-line-between-statements": [
+          "error",
+          {
+            "blankLine": "always",
+            "prev": "*",
+            "next": ["return", "throw", "try", "switch", "for", "while", "do", "if"]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/web/stackflow/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/admin/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "packages/ui/src/**/*.{js,jsx,ts,tsx,mjs,cjs}"
+      ],
+      "rules": {
+        "no-unsanitized/method": "error",
+        "no-unsanitized/property": "error",
+        "react/button-has-type": "error",
+        "react/jsx-no-useless-fragment": "error",
+        "react-naming/context-name": "error",
+        "react-naming/id-name": "error",
+        "react-naming/ref-name": "error",
+        "react-x/no-create-ref": "error",
+        "react-x/no-nested-lazy-component-declarations": "error",
+        "react-web-api/no-leaked-event-listener": "error",
+        "react-web-api/no-leaked-intersection-observer": "error",
+        "react-web-api/no-leaked-interval": "error",
+        "react-web-api/no-leaked-resize-observer": "error",
+        "react-web-api/no-leaked-timeout": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/web/**/*.{spec,test}.{js,jsx,ts,tsx}",
+        "apps/admin/**/*.{spec,test}.{js,jsx,ts,tsx}",
+        "packages/ui/**/*.{spec,test}.{js,jsx,ts,tsx}"
+      ],
+      "rules": {
+        "testing-library/await-async-events": "error",
+        "testing-library/await-async-queries": "error",
+        "testing-library/await-async-utils": "error",
+        "testing-library/no-await-sync-events": ["error", { "eventModules": ["fire-event"] }],
+        "testing-library/no-await-sync-queries": "error",
+        "testing-library/no-debugging-utils": "error",
+        "testing-library/no-dom-import": ["error", "react"],
+        "testing-library/no-global-regexp-flag-in-query": "error",
+        "testing-library/no-manual-cleanup": "error",
+        "testing-library/no-promise-in-fire-event": "error",
+        "testing-library/no-render-in-lifecycle": "error",
+        "testing-library/no-unnecessary-act": "error",
+        "testing-library/no-wait-for-multiple-assertions": "error",
+        "testing-library/no-wait-for-side-effects": "error",
+        "testing-library/no-wait-for-snapshot": "error",
+        "testing-library/prefer-find-by": "error",
+        "testing-library/prefer-presence-queries": "error",
+        "testing-library/prefer-query-by-disappearance": "error",
+        "testing-library/prefer-screen-queries": "error",
+        "testing-library/prefer-user-event": "error",
+        "testing-library/prefer-user-event-setup": "error",
+        "testing-library/render-result-naming-convention": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/web/**/*.{spec,test}.{js,jsx,ts,tsx}",
+        "apps/admin/**/*.{spec,test}.{js,jsx,ts,tsx}",
+        "packages/ui/**/*.{spec,test}.{js,jsx,ts,tsx}"
+      ],
+      "excludeFiles": ["apps/web/**/*.unit.test.ts", "apps/admin/**/*.unit.test.ts"],
+      "rules": {
+        "jest-dom/prefer-checked": "error",
+        "jest-dom/prefer-empty": "error",
+        "jest-dom/prefer-enabled-disabled": "error",
+        "jest-dom/prefer-focus": "error",
+        "jest-dom/prefer-in-document": "error",
+        "jest-dom/prefer-to-have-attribute": "error",
+        "jest-dom/prefer-to-have-class": "error",
+        "jest-dom/prefer-to-have-style": "error",
+        "jest-dom/prefer-to-have-text-content": "error",
+        "jest-dom/prefer-to-have-value": "error"
+      }
+    },
+    {
+      "files": ["apps/web/**/*.{spec,test}.{js,jsx,ts,tsx}"],
+      "rules": {
+        "vitest/expect-expect": [
+          "error",
+          {
+            "assertFunctionNames": [
+              "expect",
+              "expectTypeOf",
+              "assert",
+              "assertType",
+              "expectControlEnabled"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/admin/src/**/*.{js,jsx,ts,tsx,mjs,cjs}"],
+      "rules": {
+        "router/create-route-property-order": "error",
+        "router/no-unselected-router-state": "error",
+        "router/route-param-names": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/web/stackflow/src/**/*.{js,jsx,ts,tsx,mjs,cjs}",
+        "apps/admin/src/**/*.{js,jsx,ts,tsx,mjs,cjs}"
+      ],
+      "rules": {
+        "query/exhaustive-deps": "error",
+        "query/infinite-query-property-order": "error",
+        "query/mutation-property-order": "error",
+        "query/no-rest-destructuring": "error",
+        "query/no-unstable-deps": "error",
+        "query/prefer-query-options": "error",
+        "query/stable-query-client": "error"
+      }
+    },
+    {
       "files": ["apps/web/**/*.{js,jsx,ts,tsx,mjs,cjs}"],
       "plugins": [
         "eslint",
@@ -33,8 +233,33 @@
         "promise",
         "react",
         "jsx-a11y",
-        "vitest"
+        "vitest",
+        "jsdoc"
       ]
+    },
+    {
+      "files": ["**/*.config.{js,ts,mjs,cjs}", "apps/mobile/scripts/**/*.ts"],
+      "plugins": [
+        "eslint",
+        "typescript",
+        "unicorn",
+        "oxc",
+        "import",
+        "promise",
+        "react",
+        "jsx-a11y",
+        "vitest",
+        "jsdoc",
+        "node"
+      ],
+      "rules": {
+        "node/global-require": "error",
+        "node/handle-callback-err": "error",
+        "node/no-exports-assign": "error",
+        "node/no-mixed-requires": "error",
+        "node/no-new-require": "error",
+        "node/no-path-concat": "error"
+      }
     },
     {
       "files": ["**/*.{spec,test}.{js,jsx,ts,tsx}"],

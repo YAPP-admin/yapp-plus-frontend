@@ -11,6 +11,7 @@ function GalleryExample() {
     ...image,
     readUrl: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800',
   }));
+
   return (
     <NoticeGallery
       markdown={

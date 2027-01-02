@@ -12,12 +12,14 @@ import { useNativeSignOutMutation, type NativeAuthCallbacks } from './mutations'
 /** 실제 문의 링크를 활성화한 화면을 기록합니다. 링크 이동은 브라우저에 맡깁니다. */
 export function useSupportContact(source: SupportSource) {
   const client = useQueryClient();
+
   return () => captureAuthEvent(client, createSupportContactClickedEvent(source));
 }
 
 /** 폼이 이름 검증을 통과할 때마다 완료를 기록하고 휴대폰 번호 단계로 이동합니다. */
 export function useCompleteSignupName(onPhoneStep: () => void) {
   const client = useQueryClient();
+
   return () => {
     captureAuthEvent(client, createSignupStepCompletedEvent('name'));
     onPhoneStep();
@@ -28,6 +30,7 @@ export function useCompleteSignupName(onPhoneStep: () => void) {
 export function useSettingsSignOutMutation(callbacks: NativeAuthCallbacks = {}) {
   const client = useQueryClient();
   const signOut = useNativeSignOutMutation(callbacks);
+
   return {
     isPending: signOut.isPending,
     confirm: () => {

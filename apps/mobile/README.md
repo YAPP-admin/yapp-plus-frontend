@@ -107,6 +107,27 @@ update는 거부한다. 새 네이티브 구성이 포함되면 기존 앱은 �
 이전 OTA 또는 수정 IPA로 복구한다.
 준비 항목과 운영 버전 유지 절차는 [Dev 설정 계획](../../specs/032-environment-delivery/dev-mobile-config.md)을 따른다.
 
+## 개발용 시작 계측 기록
+
+기존 시작 계측의 구간과 상태를 로컬에서 확인할 때만 Dev 개발 빌드에
+`EXPO_PUBLIC_PERF_TEST=true`를 설정한다. `APP_VARIANT=dev`, 개발 빌드의 `__DEV__`, 진단 옵션이 모두
+참일 때만 활성화하며, 일반 개발 및 운영 빌드에서는 파일을 기록하지 않는다. 환경 변수는 공개 설정이므로
+비밀번호나 토큰을 넣지 않는다. 기존 Dev API·웹 설정을 준비한 뒤 로컬 Metro를 시작할 때 다음처럼 지정한다.
+
+```sh
+mise exec -- doppler run --project yapp-plus --config dev \
+  --only-secrets API_BASE_URL,MOBILE_WEB_URL,GOOGLE_IOS_CLIENT_ID,GOOGLE_WEB_CLIENT_ID \
+  -- env APP_VARIANT=dev EXPO_PUBLIC_PERF_TEST=true \
+  pnpm --filter @yapp-plus/mobile exec expo start --dev-client --localhost
+```
+
+시작 관찰이 끝나면 앱의 캐시 디렉터리에 `yapp-startup-measurement.json`을 기록한다. 측정 구간 이름,
+경과 시간, 시도 유형, 단계와 상태만 포함하고 URL·인증 정보는 기록하지 않는다. 저장 실패는 화면 동작과
+기존 Sentry 수집에 전파하지 않는다. 이 파일은 이후 실행에서 덮어쓰지만 실행 전에 자동 삭제되지는 않는다.
+새 결과와 이전 결과를 혼동하지 않도록 테스트 전용 기기에서 앱 프로세스를 종료한 뒤 이 측정 파일 하나만
+삭제하고, 매 실행 후 새 파일이 생성되지 않으면 계측 누락으로 기록한다. 인증 정보와 웹 캐시는 삭제하지 않는다.
+실패·누락을 포함한 반복 실행과 집계는 별도 도구가 필요하다. Debug·시뮬레이터 값은 실기기 성능 기준이 아니다.
+
 ## 최초 준비
 
 EAS 계정에 로그인한 뒤, 현재 설정이 조직의 기존 Expo 프로젝트를 가리키는지 확인한다. 이미
@@ -324,6 +345,12 @@ OTA 수신을 확인한 뒤 테스트 일정·대상 runtime·복구할 업데�
 
 ## 검증
 
+네이티브 실행 코드에서 Expo 공개 환경 변수는 `process.env.EXPO_PUBLIC_이름`처럼 정적으로
+접근하고 React Native는 공개 진입점에서 가져온다. 린트는 일부 잘못된 접근을 검사하지만 Expo
+환경 변수 규칙은 변수 선언 밖의 동적 접근이나 구조 분해 대입을 모두 검출하지 못하므로 코드
+리뷰에서도 확인한다. React Native 내부 경로의 정적 import, 타입 import와 문자열 동적 import는
+제한한다.
+
 모바일 설정 또는 의존성을 바꾸면 다음을 실행한다.
 
 ```sh
@@ -385,31 +412,11 @@ PR은 생성하지 않으며, 이 워크플로를 필수 병합 검사로 등록
 
 Firebase 푸시 SDK·설정이 추가된 앱 runtime은 1.0.6이다. 1.0.5 기반과 구분하며 새 빌드가 필요하다.
 
-## Expo 버전 검사 임시 예외
+## Expo 버전 검사
 
-운영 API 주소 긴급 복구에서는 설치된 React Native `0.88.1`을 유지한다. CI의 Expo 권장 버전이
-`0.88.2`로 바뀌어 발생한 버전 경고만 `expo.install.exclude`의 `react-native@0.88.2`로
-임시 제외한다. 새 네이티브 빌드에서 React Native 업데이트를 검증할 때 이 예외를 제거한다.
-이 설정은 기존 기기의 OTA runtime 호환성을 보장하지 않으므로 배포 시 별도로 확인한다.
-
-기존 1.0.8 설치본의 네이티브 의존성을 유지하기 위해 Expo Doctor가 권장한 업데이트를
-이번에는 적용하지 않는다. package.json의 `expo.install.exclude`는 아래 권장 범위의
-버전 경고만 임시 제외한다. 나머지 Doctor 검사와 pnpm 공급망 정책은 유지한다.
-
-| 패키지             | 유지하는 lockfile 버전 | 제외하는 권장 범위 |
-| ------------------ | ---------------------- | ------------------ |
-| expo               | 58.0.26                | ~58.1.0            |
-| expo-crypto        | 58.0.8                 | ~58.0.9            |
-| expo-dev-client    | 58.0.21                | ~58.0.22           |
-| expo-file-system   | 58.0.14                | ~58.0.15           |
-| expo-location      | 58.0.22                | ~58.0.23           |
-| expo-router        | 58.0.32                | ~58.0.33           |
-| expo-splash-screen | 58.0.14                | ~58.0.15           |
-| expo-updates       | 58.0.22                | ~58.0.23           |
-
-exclude의 버전 범위는 설치 버전이 아닌 Expo가 제안하는 권장 범위에 적용된다. 다음
-네이티브 업데이트에서 의존성을 함께 검증할 때 이 8개 예외를 제거한다. 앱 버전과 runtime은
-1.0.8을 유지한다. 예외 적용은 기존 설치본의 OTA·실기기 검증을 대신하지 않는다.
+Expo SDK 58의 권장 패치를 적용하고 기존 설치본의 runtime 유지를 위해 둔
+`expo.install.exclude`를 제거했다. 네이티브 의존성 변경은 새 Dev TestFlight 빌드에서
+검증하며, 기존 설치본의 OTA 수신 여부는 runtime fingerprint로 확인한다.
 
 ## 클립보드 브리지 runtime 1.0.10
 

@@ -16,7 +16,7 @@ import {
 import * as styles from './team-create-dialog.css';
 import { TeamMemberSearch } from './team-member-search';
 import { useTeamMappingDraft } from './team-mapping-draft-context';
-import { useTeamLeaveGuard } from './use-team-leave-guard';
+import { createTeamLeaveGuard } from './create-team-leave-guard';
 
 /** 생성 모달의 초안 변경을 부모에 전달하는 입력 계약이다. */
 type TeamCreateDialogProps = {
@@ -69,6 +69,7 @@ function getFieldErrorMessage(errors: readonly unknown[]): string | undefined {
       if (typeof error === 'object' && error !== null && 'message' in error) {
         return String(error.message);
       }
+
       return String(error);
     })
     .join(' ');
@@ -107,9 +108,11 @@ export function TeamCreateDialog({
     onSubmit: async ({ value }) => {
       setSubmitError(undefined);
       setIsSubmitting(true);
+
       try {
         if (team !== undefined) {
           const hasDestinationTeamChanges = Object.keys(destinationTeamIds).length > 0;
+
           if (onUpdateAsync === undefined) {
             if (hasDestinationTeamChanges) {
               onUpdate?.(team, value, destinationTeamIds);
@@ -121,11 +124,13 @@ export function TeamCreateDialog({
           } else {
             await onUpdateAsync(team, value);
           }
+
           if (onUpdateAsync === undefined && onUpdate === undefined) {
             return;
           }
           setCreateDirty(false);
           onClose();
+
           return;
         }
 
@@ -149,7 +154,7 @@ export function TeamCreateDialog({
     },
   });
   const dirty = useStore(form.store, (state) => !state.isDefaultValue);
-  const { requestLeave } = useTeamLeaveGuard({
+  const { requestLeave } = createTeamLeaveGuard({
     dirty,
     onLeave: () => {
       setCreateDirty(false);
@@ -157,6 +162,7 @@ export function TeamCreateDialog({
     },
   });
   let submitLabel = '팀 만들기';
+
   if (isEdit) {
     submitLabel = '수정하기';
   } else if (onCreateAsync === undefined) {
@@ -237,11 +243,13 @@ export function TeamCreateDialog({
                   {(field) => {
                     const selectedMembers = field.state.value.flatMap((activityId) => {
                       const member = getMemberByActivityId(snapshot, activityId);
+
                       return member === undefined ? [] : [member];
                     });
                     const partCounts = selectedMembers.reduce<Record<TeamMappingPart, number>>(
                       (counts, member) => {
                         counts[member.part] += 1;
+
                         return counts;
                       },
                       {
@@ -289,6 +297,7 @@ export function TeamCreateDialog({
                               if (!(activityId in current)) {
                                 return current;
                               }
+
                               return Object.fromEntries(
                                 Object.entries(current).filter(([key]) => key !== activityId),
                               );
@@ -302,6 +311,7 @@ export function TeamCreateDialog({
                               if (!(activityId in current)) {
                                 return current;
                               }
+
                               return Object.fromEntries(
                                 Object.entries(current).filter(([key]) => key !== activityId),
                               );

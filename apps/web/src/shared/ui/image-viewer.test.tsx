@@ -12,6 +12,21 @@ const ITEMS: ImageViewerItem[] = [
   { id: 'second', src: 'https://images.example.com/second.png', alt: '두 번째 사진' },
 ];
 
+it('보호 사진을 녹화에서 제외하고 조회 결과가 사라지면 즉시 숨긴다', () => {
+  const navigation = {
+    imageId: 'first',
+    onSelect: vi.fn<(id: string) => void>(),
+    onClose: vi.fn<() => void>(),
+  };
+  const { rerender } = render(<ImageViewer items={ITEMS} navigation={navigation} privateContent />);
+  const dialog = screen.getByRole('dialog', { name: '이미지 전체보기' });
+  expect(dialog).toHaveAttribute('data-analytics-private', 'true');
+  expect(dialog).toHaveAttribute('data-sentry-block', 'true');
+  expect(within(dialog).getByAltText('첫 사진')).toHaveAttribute('referrerpolicy', 'no-referrer');
+  rerender(<ImageViewer items={[]} navigation={navigation} privateContent />);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
 function Gallery({
   items = ITEMS,
   onMenuChange,
@@ -21,6 +36,7 @@ function Gallery({
 }) {
   const [imageId, setImageId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <>
       <button type="button" onClick={() => setImageId(items[0]?.id ?? null)}>
@@ -87,12 +103,13 @@ it('사진 실패 후에도 이동하고 조회 결과에서 사진이 사라지
 });
 
 it('한 장의 만료 사진도 닫을 수 있고 Escape 닫기 요청을 화면에 전달한다', async () => {
+  const user = userEvent.setup();
   render(<Gallery items={[{ id: 'expired', src: null, alt: '만료 사진' }]} />);
-  await userEvent.click(screen.getByRole('button', { name: '사진 열기' }));
+  await user.click(screen.getByRole('button', { name: '사진 열기' }));
   const dialog = screen.getByRole('dialog');
   expect(screen.queryByRole('button', { name: '다음 사진' })).not.toBeInTheDocument();
   expect(dialog).toHaveAttribute('aria-modal', 'true');
-  await userEvent.keyboard('{Escape}');
+  await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
@@ -176,8 +193,9 @@ it.each([
   '/relative',
   'invalid-url',
 ])('허용하지 않은 링크에는 케밥을 제공하지 않는다: %s', async (href) => {
+  const user = userEvent.setup();
   render(<Gallery items={[{ id: 'unsafe', src: null, alt: '사진', href }]} />);
-  await userEvent.click(screen.getByRole('button', { name: '사진 열기' }));
+  await user.click(screen.getByRole('button', { name: '사진 열기' }));
   expect(screen.queryByRole('button', { name: '이미지 메뉴' })).not.toBeInTheDocument();
 });
 
@@ -186,6 +204,7 @@ it('상단 뒤로가기와 메뉴 오버레이는 메뉴 닫기 요청을 한 �
   const user = userEvent.setup();
   render(<Gallery items={LINKED_ITEMS} onMenuChange={onMenuChange} />);
   await user.click(screen.getByRole('button', { name: '사진 열기' }));
+
   for (const control of ['전체보기 뒤로가기', '이미지 메뉴 닫기']) {
     await user.click(screen.getByRole('button', { name: '이미지 메뉴' }));
     await screen.findByRole('menu');

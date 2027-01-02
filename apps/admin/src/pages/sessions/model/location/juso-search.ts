@@ -62,14 +62,17 @@ export async function searchAddresses(
     signal,
   );
   const { errorCode } = envelopeSchema.parse(payload).results.common;
+
   if (errorCode !== '0') {
     // 공급자의 오류 메시지는 화면에 직접 노출하지 않습니다.
     return { status: 'service-error', code: errorCode };
   }
   const { common, juso } = responseSchema.parse(payload).results;
+
   if (common.currentPage !== page) {
     throw new Error('요청한 페이지와 주소 검색 응답이 일치하지 않습니다.');
   }
+
   return {
     status: 'success',
     data: {

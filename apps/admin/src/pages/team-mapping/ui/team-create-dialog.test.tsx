@@ -61,6 +61,7 @@ it('팀명과 팀원 필수 조건을 검증하고 만들기를 비활성화한�
 it('기존 팀을 열면 값을 채운 수정 모달에서 저장할 수 있다', async () => {
   const user = userEvent.setup();
   const team = teamMappingDraftFixture.teams[0];
+
   if (team === undefined) {
     throw new Error('수정할 팀 fixture를 찾을 수 없습니다.');
   }
@@ -127,6 +128,8 @@ it('한글 조합 중 Enter는 입력을 방해하지 않는다', async () => {
   const nameInput = await screen.findByRole('textbox', { name: '팀명' });
   const event = createEvent.keyDown(nameInput, { key: 'Enter', isComposing: true });
 
+  // 조합 중인 Enter의 기본 동작 취소 여부를 직접 확인합니다.
+  // oxlint-disable-next-line testing-library/prefer-user-event
   fireEvent(nameInput, event);
 
   expect(event.defaultPrevented).toBe(false);

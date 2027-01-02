@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { IconDot3VerticalLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon } from '@yapp-plus/ui';
 import { getPositionProfileImage } from '@/shared/lib/position-profile-image';
-import { MoimPost, type MoimPostData } from '..';
+import { MoimPost, MoimPostDeleteDialog, type MoimPostData } from '..';
 
 const PHOTOS = Array.from({ length: 10 }, (_, index) => ({
   src: '/images/home/team-session-sample-photo.png',
@@ -43,9 +43,11 @@ const FLASH: MoimPostData = {
 
 function Example({ post, detail = false }: { post: MoimPostData; detail?: boolean }) {
   const [opened, setOpened] = useState(false);
+
   if (!detail && !opened) {
     return <MoimPost post={post} variant="list" onOpenPost={() => setOpened(true)} />;
   }
+
   return (
     <>
       {opened && (
@@ -70,6 +72,11 @@ const meta = { title: '웹/모임/게시물', component: Example } satisfies Met
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Certification: Story = { args: { post: STUDY } };
+export const CertificationPreview: Story = {
+  name: '활동 목록 · 미리보기 3장과 전체 10장',
+  args: { post: { ...STUDY, photos: PHOTOS.slice(0, 3), photoCount: 10 } },
+  render: ({ post }) => <MoimPost post={post} variant="list" />,
+};
 export const Detail: Story = {
   args: { post: { ...STUDY, photos: PHOTOS.slice(0, 3) }, detail: true },
 };
@@ -91,4 +98,19 @@ export const TenPhotos: Story = {
       body: '함께 읽고 토론한 내용을 기록했어요.\n다음 주에 다시 만나요! '.repeat(15).slice(0, 500),
     },
   },
+};
+
+export const Deleting: Story = {
+  name: '활동 인증 삭제 중',
+  args: { post: STUDY },
+  render: () => (
+    <MoimPostDeleteDialog
+      postId={STUDY.id}
+      title="활동 인증을 삭제할까요?"
+      open
+      isPending
+      onDeletePost={() => {}}
+      onCancel={() => {}}
+    />
+  ),
 };

@@ -9,6 +9,7 @@ export function ErrorIllustration() {
   const [elapsed, setElapsed] = useState(0);
   useLayoutEffect(() => {
     const startedAt = performance.now();
+
     return () => {
       if (active) {
         const visibleDuration = performance.now() - startedAt;
@@ -18,8 +19,8 @@ export function ErrorIllustration() {
   }, [active]);
   const motionStyle = { animationDelay: `${-elapsed}ms` };
 
+  // SEED의 display:none은 CSS 모션을 취소하므로, 복귀 시 누적 시간에서 새 타임라인을 시작한다.
   return (
-    // SEED의 display:none은 CSS 모션을 취소하므로, 복귀 시 누적 시간에서 새 타임라인을 시작한다.
     <svg
       key={String(active)}
       className={frame}

@@ -30,6 +30,7 @@ export function TabLink({ children, onClick, params, tab, ...props }: TabLinkPro
 
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     onClick?.(event);
+
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -44,12 +45,15 @@ export function TabLink({ children, onClick, params, tab, ...props }: TabLinkPro
     }
 
     event.preventDefault();
+
     // 현재 메뉴를 다시 누르는 동작은 무시하되 수정키·새 창 링크는 위에서 그대로 허용합니다.
     if (props['aria-current'] === 'page' && params === undefined) {
       return;
     }
+
     if (currentActivity.name === 'Tabs') {
       replaceTabStep();
+
       return;
     }
 
@@ -60,6 +64,7 @@ export function TabLink({ children, onClick, params, tab, ...props }: TabLinkPro
         replaceTabStep();
         resolve();
       });
+
       return;
     }
 

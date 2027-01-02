@@ -20,6 +20,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+
   return render(
     <QueryClientProvider client={client}>
       <MemberImportPage
@@ -32,6 +33,7 @@ function renderPage() {
 
 function renderApiPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
   return render(
     <QueryClientProvider client={client}>
       <MemberImportPage generationId={33} currentGeneration={33} />
@@ -41,6 +43,7 @@ function renderApiPage() {
 
 function csvFile() {
   const existingMember = memberPreviewAfterMapping.members[0];
+
   if (existingMember === undefined) {
     throw new Error('중복 검토에 필요한 회원 fixture가 없습니다.');
   }
@@ -101,6 +104,7 @@ it('API 검증이 끝난 유효한 행이 있으면 회원 명단 반영 버튼�
       `${apiBaseUrl}/api/admin/generations/:generationId/roster-registrations`,
       async ({ request }) => {
         requestBodies.push(await request.json());
+
         return HttpResponse.json(
           {
             registrationId: 9001,
@@ -156,6 +160,7 @@ it('유효한 CSV를 선택한 뒤 현재 기수 사전 명단의 모든 cursor�
     http.get(`${apiBaseUrl}/api/admin/generations/:generationId/roster-entries`, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
       cursors.push(cursor);
+
       if (cursor === null) {
         return HttpResponse.json({
           items: [
@@ -172,6 +177,7 @@ it('유효한 CSV를 선택한 뒤 현재 기수 사전 명단의 모든 cursor�
           nextCursor: 'next-page',
         });
       }
+
       return HttpResponse.json({ items: [], nextCursor: null });
     }),
   );

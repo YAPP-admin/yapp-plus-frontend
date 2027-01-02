@@ -8,23 +8,33 @@ import { PageShell } from '@/app/layouts/page-shell';
 import { link } from '@/shared/ui/page-links.css';
 import { ActivityScreen } from '../activities/activity-screen';
 import { MoimListPreview } from './moim-list-preview';
+import { FlashDetailPreview } from './flash-detail-preview';
 import { StudyCertPreview } from './study-cert-preview';
 import { MoimPreviewPanel } from './moim-preview-panel';
 import { MoimPostEditorPreview } from './moim-post-editor-preview';
 import { MoimPostReactionsPreview } from './moim-post-reactions-preview';
 import {
   DEFAULT_MOIM_SCENARIO,
+  getFlashParticipation,
   MOIM_PREVIEW_SCENARIOS,
+  type FlashData,
   type MoimPreviewScenario,
 } from './moim-preview-scenarios';
 
-const FLASH_ROLE_LABELS = { host: '방장 (참여자)', visitor: '비참여자', participant: '참여자' };
 const formatActionAvailability = (allowed: boolean) => (allowed ? '가능' : '불가');
+const renderDefaultMoimPreview = (scenario: MoimPreviewScenario) => (
+  <>
+    <MoimListPreview scenario={scenario} />
+    {renderScenarioSummary(scenario)}
+    {scenario.data.kind === 'study' && <StudyCertPreview study={scenario.data} />}
+  </>
+);
 
 /** 직접 진입의 부모는 route가 복원하며 일반 링크로 개발 목록에 복귀할 수 있습니다. */
 export function MoimPreview() {
   const flow = useFlow();
   const session = useStudySession();
+
   return (
     <ActivityScreen title="모임 개발 검수">
       <PageShell header={null} plain>
@@ -57,19 +67,14 @@ export function MoimPreview() {
 /** 하위 검수 UI는 예시를 props로 받습니다. 전환·초기화 시 하위 로컬 상태를 모두 폐기합니다. */
 export function MoimPreviewContent({
   onScenario,
-  renderPreview = (scenario) => (
-    <>
-      <MoimListPreview scenario={scenario} />
-      {renderScenarioSummary(scenario)}
-      {scenario.data.kind === 'study' && <StudyCertPreview study={scenario.data} />}
-    </>
-  ),
+  renderPreview = renderDefaultMoimPreview,
 }: {
   onScenario?: (scenario: MoimPreviewScenario) => void;
   renderPreview?: (scenario: MoimPreviewScenario) => ReactNode;
 }) {
   const [scenario, setScenario] = useState<MoimPreviewScenario>(DEFAULT_MOIM_SCENARIO);
   const [revision, setRevision] = useState(0);
+
   return (
     <VStack as="main" gap="x6" width="full">
       <VStack gap="x2" px="x5">
@@ -86,14 +91,21 @@ export function MoimPreviewContent({
           selectedId={scenario.id}
           onSelectScenario={(id) => {
             const next = MOIM_PREVIEW_SCENARIOS.find((item) => item.id === id);
+
             if (next && next.id !== scenario.id) {
               setScenario(next);
               onScenario?.(next);
             }
           }}
           onReset={() => {
+            const initial = MOIM_PREVIEW_SCENARIOS.find((item) => item.id === scenario.id);
+
+            if (!initial) {
+              return;
+            }
             setRevision((value) => value + 1);
-            onScenario?.(scenario);
+            setScenario(initial);
+            onScenario?.(initial);
           }}
         />
       </Box>
@@ -110,6 +122,12 @@ export function MoimPreviewContent({
       </VStack>
       <Fragment key={`${scenario.id}:${revision}`}>
         {renderPreview(scenario)}
+        {scenario.data.kind === 'flash' && (
+          <FlashDetailPreview
+            data={scenario.data}
+            onChange={(data) => setScenario({ ...scenario, data })}
+          />
+        )}
         <Box px="x5">
           <MoimPostEditorPreview />
         </Box>
@@ -123,7 +141,7 @@ function renderScenarioSummary({ data, viewerId }: MoimPreviewScenario) {
   return (
     <VStack as="section" px="x5" gap="x2" aria-label="검수 데이터">
       <Text as="h2" textStyle="t5Bold">
-        초기 데이터와 행동
+        현재 데이터와 행동
       </Text>
       <Text as="p">가상 회원: {viewerId}</Text>
       {data.kind === 'empty' ? (
@@ -139,16 +157,25 @@ function renderScenarioSummary({ data, viewerId }: MoimPreviewScenario) {
               <Text as="p">인증 작성: {formatActionAvailability(data.canCreateCertification)}</Text>
             </>
           ) : (
-            <>
-              <Text as="p">역할: {FLASH_ROLE_LABELS[data.role]}</Text>
-              <Text as="p">모집: {data.recruitment === 'open' ? '모집 중' : '마감'}</Text>
-              <Text as="p">참여: {formatActionAvailability(data.canJoin)}</Text>
-              <Text as="p">참여 취소: {formatActionAvailability(data.canCancelParticipation)}</Text>
-              <Text as="p">수동 마감: {formatActionAvailability(data.canCloseRecruitment)}</Text>
-            </>
+            <FlashSummary data={data} />
           )}
         </>
       )}
     </VStack>
+  );
+}
+
+function FlashSummary({ data }: { data: FlashData }) {
+  const { isHost, isParticipating, canJoin, canCancelParticipation } = getFlashParticipation(data);
+  const memberRole = isParticipating ? '참여자' : '비참여자';
+
+  return (
+    <>
+      <Text as="p">역할: {isHost ? '방장 (참여자)' : memberRole}</Text>
+      <Text as="p">모집: {data.recruitment === 'open' ? '모집 중' : '마감'}</Text>
+      <Text as="p">참여: {formatActionAvailability(canJoin)}</Text>
+      <Text as="p">참여 취소: {formatActionAvailability(canCancelParticipation)}</Text>
+      <Text as="p">수동 마감: {formatActionAvailability(data.canCloseRecruitment)}</Text>
+    </>
   );
 }

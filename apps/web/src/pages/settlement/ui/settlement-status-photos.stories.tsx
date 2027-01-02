@@ -6,6 +6,7 @@ import { SettlementStatusPhotos } from './settlement-status-photos';
 function Photos({ count = 5, expired = false, broken = false }) {
   const [imageId, setImageId] = useState<string | null>(null);
   const failedUrl = broken ? '/missing-settlement-proof.jpg' : null;
+
   return (
     <SettlementStatusPhotos
       settlementId={5}

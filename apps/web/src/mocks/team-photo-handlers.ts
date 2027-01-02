@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 /** 정상·확정 실패·결과 불명을 테스트 입력으로 선택한다. 사진 바이트는 저장하지 않는다. */
 export function createTeamPhotoHandlers(base: string, state: string | null = null) {
   const endpoint = `${base}/api/sessions/:sessionId/team-attendance-photos`;
+
   return [
     http.post(`${endpoint}/presign`, () =>
       HttpResponse.json({
@@ -21,9 +22,11 @@ export function createTeamPhotoHandlers(base: string, state: string | null = nul
       if (state === 'unknown') {
         return HttpResponse.error();
       }
+
       if (state === 'rejected') {
         return HttpResponse.json({}, { status: 409 });
       }
+
       return HttpResponse.json(
         { photoId: 1, status: 'PENDING', submittedAt: new Date().toISOString() },
         { status: 201 },

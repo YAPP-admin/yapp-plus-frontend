@@ -1,6 +1,6 @@
 /** 실제 Stackflow에 브리지 상태를 공급해 푸시 탐색·중복·인증 대기를 검증합니다. */
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import type * as BridgeWeb from '@yapp-plus/app-bridge/web';
 import type * as AuthFeature from '@/features/auth';
@@ -8,7 +8,7 @@ import type { MarkNotificationAnalyticsInput, NotificationOpen } from '@yapp-plu
 import { http, HttpResponse } from 'msw';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { Suspense } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createAppQueryClient } from '@/app/providers';
 import { alertsInfiniteQueryOptions } from '@/pages/alerts';
 import { createStackflowApp } from './stack';
@@ -36,12 +36,14 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
       getState: () => native.snapshot,
       subscribe: (listener: () => void) => {
         native.listeners.add(listener);
+
         return () => native.listeners.delete(listener);
       },
     },
     acknowledgeNotificationOpen: native.ack,
     markNotificationAnalytics: ({ eventId, stage }: MarkNotificationAnalyticsInput) => {
       const open = native.snapshot.notificationOpen;
+
       if (open?.eventId === eventId) {
         native.snapshot = {
           ...native.snapshot,
@@ -49,6 +51,7 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
         };
         native.listeners.forEach((listener) => listener());
       }
+
       return Promise.resolve();
     },
   }),
@@ -56,16 +59,19 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => ({
 
 vi.mock('@/features/auth', async (importOriginal) => {
   const { useSyncExternalStore } = await import('react');
+
   return {
     ...(await importOriginal<typeof AuthFeature>()),
     useNativeAuthSession: () => {
       const phase = useSyncExternalStore(
         (listener) => {
           native.authListeners.add(listener);
+
           return () => native.authListeners.delete(listener);
         },
         () => native.phase,
       );
+
       return {
         isNative: true,
         phase,
@@ -78,6 +84,11 @@ vi.mock('@/features/auth', async (importOriginal) => {
 
 const popstateListeners: EventListenerOrEventListenerObject[] = [];
 const addWindowListener = window.addEventListener.bind(window);
+
+// 실행 순서에 따라 첫 알림 단언이 Stack의 지연 로딩 비용을 떠안지 않도록 합니다.
+beforeAll(async () => {
+  await Promise.all([import('./activities/activities'), import('./development/study-navigation')]);
+});
 
 beforeEach(() => {
   native.phase = 'SIGNED_IN';
@@ -106,6 +117,7 @@ afterEach(() => {
 const publish = (notificationOpen: NotificationOpen | null, notificationRevision = 0) => {
   act(() => {
     native.snapshot = { notificationOpen, notificationRevision };
+
     for (const listener of native.listeners) {
       listener();
     }
@@ -131,13 +143,14 @@ function renderStack() {
     </QueryClientProvider>
   );
   const view = render(tree());
+
   return { ...view, actions, client, events };
 }
 
 it('수신만으로 이동하지 않고 탭은 알림함으로 이동한 뒤 ack한다', async () => {
   renderStack();
-  // 첫 Stack의 lazy 모듈 로딩까지 기다린 뒤 알림 구독 동작을 검증합니다.
-  await waitFor(() => expect(native.listeners.size).toBe(1), { timeout: 10000 });
+
+  await waitFor(() => expect(native.listeners.size).toBe(1));
 
   publish(null, 1);
   expect(window.location.pathname).toBe('/');
@@ -146,7 +159,7 @@ it('수신만으로 이동하지 않고 탭은 알림함으로 이동한 뒤 ack
   publish({ eventId: 'open-1', destination: { type: 'ALERTS' } }, 1);
   await waitFor(() => expect(native.ack).toHaveBeenCalledWith({ eventId: 'open-1' }));
   expect(window.location.pathname).toBe('/alerts');
-}, 15000);
+});
 
 const alerts: NotificationOpen = {
   eventId: 'settlement',
@@ -162,13 +175,13 @@ function changePhase(phase: string) {
 
 it('처리 확인 후 일시 인증 오류가 나도 전면 복귀 시 정산 푸시의 알림함 도달을 기록한다', async () => {
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-  const { events, findByText } = renderStack();
+  const { events } = renderStack();
   publish(alerts);
   await waitFor(() => expect(native.ack).toHaveBeenCalled());
   publish(null);
   changePhase('UNAVAILABLE');
   changePhase('SIGNED_IN');
-  await findByText('내일 오후 2시, 정기 세션이 열려요.');
+  await screen.findByText('내일 오후 2시, 정기 세션이 열려요.');
   expect(events.map((e) => e.name)).toEqual(['notification_opened']);
   visibility.mockReturnValue('visible');
   act(() => {
@@ -202,7 +215,7 @@ it('처리 확인 전 인증 복구와 WebView 재생성이 이어져도 열기�
   first.unmount();
   const second = renderStack();
   await waitFor(() => expect(native.ack).toHaveBeenCalledTimes(3));
-  await second.findByText('내일 오후 2시, 정기 세션이 열려요.');
+  await screen.findByText('내일 오후 2시, 정기 세션이 열려요.');
   expect(second.events).toEqual([]);
 });
 
@@ -226,9 +239,9 @@ it('조회 실패로 화면을 표시하지 못하면 도달은 제외한다', a
       HttpResponse.json({ code: 'FAILED' }, { status: 503 }),
     ),
   );
-  const { events, findByRole } = renderStack();
+  const { events } = renderStack();
   publish(alerts);
-  await findByRole('alert');
+  await screen.findByRole('alert');
   expect(events.map((e) => e.name)).toEqual(['notification_opened']);
 });
 
@@ -244,6 +257,7 @@ it('인증 복원 전 탭을 보존하고 준비 후 공지 상세로 이동한�
 
   act(() => {
     native.phase = 'SIGNED_IN';
+
     for (const listener of native.authListeners) {
       listener();
     }
@@ -304,6 +318,7 @@ it('잘못된 이동 대상은 무시하고 로그아웃하면 브리지 구독�
 
   act(() => {
     native.phase = 'SIGNED_OUT';
+
     for (const listener of native.authListeners) {
       listener();
     }

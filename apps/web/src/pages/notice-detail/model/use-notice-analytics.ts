@@ -11,7 +11,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
   useNotificationDestination({ type: 'POST', postId });
   const client = useQueryClient();
   const active = useScreenActiveContext();
-  const reading = useRef<{
+  const readingRef = useRef<{
     opened: boolean;
     elapsed: number;
     started: number | null;
@@ -22,13 +22,14 @@ export function useNoticeAnalytics(postId: number, category: string) {
     started: null,
     bottom: false,
   });
+
   // 일반 재렌더로 구독·시간 구간을 재시작하지 않도록 DOM callback만 안정화한다.
   const endRef = useCallback(
     (node: HTMLElement | null) => {
       if (!node || !active) {
         return () => {};
       }
-      const state = reading.current;
+      const state = readingRef.current;
       const pause = () => {
         if (state.started !== null) {
           state.elapsed += performance.now() - state.started;
@@ -45,12 +46,15 @@ export function useNoticeAnalytics(postId: number, category: string) {
             });
       const unsubscribe = observeAppForeground((foreground) => {
         observer?.disconnect();
+
         if (!foreground) {
           pause();
+
           return;
         }
         state.started = performance.now();
         observer?.observe(node);
+
         if (!state.opened) {
           state.opened = true;
           captureAnalyticsEvent(client, {
@@ -59,6 +63,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
           });
         }
       });
+
       return () => {
         unsubscribe();
         observer?.disconnect();
@@ -69,7 +74,8 @@ export function useNoticeAnalytics(postId: number, category: string) {
   );
 
   const confirmRead = () => {
-    const state = reading.current;
+    const state = readingRef.current;
+
     if (state.started === null) {
       return;
     }
@@ -84,7 +90,7 @@ export function useNoticeAnalytics(postId: number, category: string) {
     });
   };
   const clickLink = (linkType: 'content' | 'submission') => {
-    if (reading.current.started === null) {
+    if (readingRef.current.started === null) {
       return;
     }
     captureAnalyticsEvent(client, {
@@ -100,16 +106,19 @@ export function useNoticeAnalytics(postId: number, category: string) {
       if (event.button !== 0 && event.button !== 1) {
         return;
       }
+
       if (event.target instanceof Element && event.target.closest('a[href]')) {
         clickLink('content');
       }
     };
     node.addEventListener('click', onClick);
     node.addEventListener('auxclick', onClick);
+
     return () => {
       node.removeEventListener('click', onClick);
       node.removeEventListener('auxclick', onClick);
     };
   };
+
   return { endRef, contentRef, confirmRead, clickLink };
 }

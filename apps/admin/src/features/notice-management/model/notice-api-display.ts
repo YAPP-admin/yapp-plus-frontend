@@ -21,6 +21,7 @@ export function toNoticeCategory(type: string): NoticeContent['category'] {
   if (type === 'SESSION') {
     return 'session';
   }
+
   return type === 'ASSIGNMENT' ? 'submission' : 'operation';
 }
 

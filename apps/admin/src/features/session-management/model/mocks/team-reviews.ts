@@ -18,6 +18,7 @@ export function createMockTeamReviews(
 
   return [...grouped.entries()].map(([teamId, teamMembers], index) => {
     let reviewState: 'pending' | 'approved' | 'rejected' | 'notSubmitted' = 'notSubmitted';
+
     if (index === 0) {
       reviewState = 'pending';
     } else if (index === 1) {
@@ -26,6 +27,7 @@ export function createMockTeamReviews(
       reviewState = 'rejected';
     }
     const teamName = `개발용 팀 ${index + 1}`;
+
     if (reviewState === 'notSubmitted') {
       return {
         teamId,
@@ -38,6 +40,7 @@ export function createMockTeamReviews(
     }
 
     const photoId = `${session.id}-${teamId}-photo`;
+
     return {
       teamId,
       teamName,

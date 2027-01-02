@@ -55,13 +55,14 @@ it('safeArea를 확보하고 실제 스크롤 영역의 시작점에 따라 tone
         notify = callback;
         root = options.root;
       }
+
       observe = observe;
       disconnect = disconnect;
     },
   );
   const { unmount, rerender } = render(
     <ActivityScreen title="홈" background="layerBasement">
-      <button>화면 동작</button>
+      <button type="button">화면 동작</button>
     </ActivityScreen>,
   );
   expect(screen.getByTestId('screen')).toHaveAttribute('data-offset', 'safeArea');
@@ -70,6 +71,7 @@ it('safeArea를 확보하고 실제 스크롤 영역의 시작점에 따라 tone
   expect(screen.getByTestId('screen')).toHaveClass(screenBasement);
   expect(screen.getByTestId('screen')).toHaveAttribute('data-tone', 'transparent');
   const target = observe.mock.calls[0]?.[0];
+
   if (!target) {
     throw new Error('관찰할 시작점이 없습니다.');
   }
@@ -97,10 +99,12 @@ it('safeArea를 확보하고 실제 스크롤 영역의 시작점에 따라 tone
   expect(screen.getByTestId('screen')).toHaveAttribute('data-tone', 'transparent');
   act(() => notify([{ ...entry, boundingClientRect: new DOMRect(0, 80, 1, 1) }]));
   expect(screen.getByTestId('screen')).toHaveAttribute('data-tone', 'transparent');
+
   for (const id of ['screen', 'scroll-layer', 'status-bar']) {
     expect(screen.getByTestId(id)).toHaveClass(screenBasement);
   }
   rerender(<ActivityScreen title="일정">일정</ActivityScreen>);
+
   for (const id of ['screen', 'scroll-layer', 'status-bar']) {
     expect(screen.getByTestId(id)).toHaveClass(screenClass);
   }
@@ -122,13 +126,12 @@ it('하단 메뉴가 없는 화면의 스낵바는 safe area 바로 위에 표�
     </ActivityScreen>,
   );
 
-  const snackbarRegion = document.querySelector('.seed-snackbar-region');
+  const snackbarRegion = screen.getByRole('region');
   expect(snackbarRegion).toHaveStyle({
     bottom: 'calc(env(safe-area-inset-bottom, 0px) + var(--seed-dimension-x4))',
   });
-  expect(snackbarRegion).toHaveAttribute(
-    'style',
-    expect.stringContaining('--snackbar-region-offset: var(--seed-dimension-x4)'),
+  expect(snackbarRegion.style.getPropertyValue('--snackbar-region-offset')).toBe(
+    'var(--seed-dimension-x4)',
   );
 });
 
@@ -142,17 +145,13 @@ it('하단 메뉴가 있는 화면의 스낵바는 본문 폭과 메뉴 위 여�
   );
   render(<ActivityScreen title="홈">홈</ActivityScreen>);
 
-  const region = document.querySelector('.seed-snackbar-region');
+  const region = screen.getByRole('region');
   expect(region).toHaveStyle({
     bottom: 'calc(env(safe-area-inset-bottom, 0px) + 70px)',
+    maxWidth: '480px',
   });
-  expect(region).toHaveAttribute('style', expect.stringContaining('max-width: 480px'));
-  expect(region).toHaveAttribute(
-    'style',
-    expect.stringContaining('padding-inline: var(--seed-dimension-x4)'),
-  );
-  expect(region).toHaveAttribute(
-    'style',
-    expect.stringContaining('--snackbar-region-offset: 70px'),
-  );
+
+  // 계산된 값과 별개로 인라인 스타일의 토큰 연결을 확인합니다.
+  expect(region.style.getPropertyValue('padding-inline')).toBe('var(--seed-dimension-x4)');
+  expect(region.style.getPropertyValue('--snackbar-region-offset')).toBe('70px');
 });

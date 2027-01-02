@@ -2,7 +2,7 @@ import type * as Bridge from '@yapp-plus/app-bridge/web';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Auth from '@/features/auth';
 import { SettingsPage } from './settings-page';
@@ -45,6 +45,7 @@ function renderSettingsPage(failCapture = false) {
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(queryClient, (event) => {
     events.push(event);
+
     if (failCapture) {
       throw new Error('전송 실패');
     }
@@ -54,6 +55,7 @@ function renderSettingsPage(failCapture = false) {
       <SettingsPage />
     </QueryClientProvider>,
   );
+
   return events;
 }
 
@@ -77,7 +79,7 @@ describe('SettingsPage', () => {
     expect(screen.getByText('회원 탈퇴')).toBeInTheDocument();
     const logoutButton = screen.getByRole('button', { name: '로그아웃' });
     expect(logoutButton).toBeInTheDocument();
-    expect(logoutButton.closest('main')).toBeNull();
+    expect(screen.getByRole('main')).not.toContainElement(logoutButton);
   });
 
   it('브라우저에서는 공개 약관 문서를 새 탭으로 연다', () => {
@@ -108,46 +110,42 @@ describe('SettingsPage', () => {
     }
   });
 
-  it('회원 탈퇴 클릭 시 SEED 다이얼로그가 열리고 탈퇴하기 클릭 시 로그인으로 이동한다', () => {
+  it('회원 탈퇴 클릭 시 SEED 다이얼로그가 열리고 탈퇴하기 클릭 시 로그인으로 이동한다', async () => {
+    const user = userEvent.setup();
     renderSettingsPage();
 
     const withdrawBtn = screen.getByRole('button', { name: /회원 탈퇴/i });
-    fireEvent.click(withdrawBtn);
+    await user.click(withdrawBtn);
 
     expect(screen.getByRole('alertdialog', { name: '정말 탈퇴하시겠어요?' })).toBeInTheDocument();
     expect(screen.getByText('탈퇴하시면 모든 정보가 삭제돼요.')).toBeInTheDocument();
 
     const confirmWithdrawBtn = screen.getByRole('button', { name: '탈퇴하기' });
-    fireEvent.click(confirmWithdrawBtn);
+    await user.click(confirmWithdrawBtn);
 
     expect(navigation.push).toHaveBeenCalledWith('Login', {});
   });
 
-  it('회원 탈퇴 팝업을 취소하면 닫고 로그인으로 이동하지 않는다', () => {
+  it('회원 탈퇴 팝업을 취소하면 닫고 로그인으로 이동하지 않는다', async () => {
+    const user = userEvent.setup();
     renderSettingsPage();
 
-    fireEvent.click(screen.getByRole('button', { name: /회원 탈퇴/i }));
-    fireEvent.click(screen.getByRole('button', { name: '취소' }));
+    await user.click(screen.getByRole('button', { name: /회원 탈퇴/i }));
+    await user.click(screen.getByRole('button', { name: '취소' }));
 
     expect(screen.queryByRole('heading', { name: '정말 탈퇴하시겠어요?' })).not.toBeInTheDocument();
     expect(navigation.push).not.toHaveBeenCalled();
   });
 
-  it('로그아웃 클릭 시 SEED 다이얼로그가 열리고 로그아웃 확인 클릭 시 로그인으로 이동한다', () => {
+  it('로그아웃 클릭 시 SEED 다이얼로그가 열리고 로그아웃 확인 클릭 시 로그인으로 이동한다', async () => {
+    const user = userEvent.setup();
     const events = renderSettingsPage();
 
     const logoutTrigger = screen.getByRole('button', { name: '로그아웃' });
-    fireEvent.click(logoutTrigger);
+    await user.click(logoutTrigger);
 
-    expect(screen.getByRole('alertdialog', { name: '로그아웃 할까요?' })).toBeInTheDocument();
-
-    // 다이얼로그 내부의 로그아웃 확인 버튼
-    const dialogConfirmBtns = screen.getAllByRole('button', { name: '로그아웃' });
-    const confirmBtn = dialogConfirmBtns[dialogConfirmBtns.length - 1];
-    expect(confirmBtn).toBeDefined();
-    if (confirmBtn) {
-      fireEvent.click(confirmBtn);
-    }
+    const dialog = screen.getByRole('alertdialog', { name: '로그아웃 할까요?' });
+    await user.click(within(dialog).getByRole('button', { name: '로그아웃' }));
 
     expect(navigation.push).toHaveBeenCalledWith('Login', {});
     expect(events).toEqual([]);
@@ -172,11 +170,12 @@ describe('SettingsPage', () => {
     },
   );
 
-  it('로그아웃 팝업을 취소하면 닫고 로그인으로 이동하지 않는다', () => {
+  it('로그아웃 팝업을 취소하면 닫고 로그인으로 이동하지 않는다', async () => {
+    const user = userEvent.setup();
     renderSettingsPage();
 
-    fireEvent.click(screen.getByRole('button', { name: '로그아웃' }));
-    fireEvent.click(screen.getByRole('button', { name: '취소' }));
+    await user.click(screen.getByRole('button', { name: '로그아웃' }));
+    await user.click(screen.getByRole('button', { name: '취소' }));
 
     expect(screen.queryByRole('heading', { name: '로그아웃 할까요?' })).not.toBeInTheDocument();
     expect(navigation.push).not.toHaveBeenCalled();

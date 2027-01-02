@@ -99,7 +99,8 @@ Dev는 `fingerprint` 정책으로 전환한다. 운영 `appVersion`·버전 `1.0
 기존 Dev 앱도 새 정책을 내장한 IPA를 설치해야 한다.
 
 `native-snapshot.ts`와 `delivery-policy.ts`는 운영 PR의 appVersion 검사에만 사용한다.
-운영 EAS 설정은 base·testflight만 추출하며 별도의 EAS 설정 구조 검사는 추가하지 않는다.
+운영 EAS 설정은 base·testflight만 추출한다. 추출에 필요한 루트와 build의 객체 형태만 검사하며
+프로필의 세부 유효성 검사는 EAS가 담당한다.
 Dev 자동 OTA는 CI의 기존 모바일 영향 판정·검증 성공 후 공통 게시 workflow로 연결한다.
 실기기 검증은 별도로 진행하며 실패분은 재실행 또는 최신 main의 수동 update로 처리한다.
 운영은 후속 1.0.11 바이너리 심사·출시 때 정책 전환을 검토한다.

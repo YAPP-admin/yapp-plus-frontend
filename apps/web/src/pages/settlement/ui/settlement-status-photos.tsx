@@ -31,6 +31,7 @@ export function SettlementStatusPhotos({
     alt: `증빙 사진 ${index + 1}`,
     aspectRatio: photo.readUrl ? imageStates[photo.readUrl]?.ratio : undefined,
   }));
+
   return (
     <ImageViewerGroup>
       {items.length > 0 && (
@@ -38,6 +39,7 @@ export function SettlementStatusPhotos({
           {items.map((item) => {
             const orientation = (item.aspectRatio ?? 1) > 1 ? 'landscape' : 'portrait';
             const failed = item.src && imageStates[item.src]?.failed;
+
             return (
               <ActionButton
                 key={item.id}
@@ -65,6 +67,7 @@ export function SettlementStatusPhotos({
                         onLoad={(event) => {
                           const { naturalWidth, naturalHeight } = event.currentTarget;
                           const src = item.src;
+
                           if (src && naturalHeight > 0) {
                             setImageStates((states) => ({
                               ...states,
@@ -74,6 +77,7 @@ export function SettlementStatusPhotos({
                         }}
                         onError={() => {
                           const src = item.src;
+
                           if (src) {
                             setImageStates((states) => ({ ...states, [src]: { failed: true } }));
                           }

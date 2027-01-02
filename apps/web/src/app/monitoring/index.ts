@@ -1,18 +1,9 @@
 /** 웹 앱에서만 Sentry를 초기화하고 예상 밖 오류를 비동기로 전달합니다. */
 import * as Sentry from '@sentry/react';
+import { isYappPlusWebViewUserAgent } from '@yapp-plus/app-bridge';
+import { PRIVATE_PHOTO_PATH, PRIVATE_TEAM_PHOTO_PATH } from '@/shared/lib/analytics/privacy';
 import { installApiDiagnostics } from './api-errors';
-import {
-  createWebEventFilter,
-  normalizeMonitoringUrl,
-  readWebMonitoringConfig,
-  scrubWebBreadcrumb,
-} from './policy';
-import {
-  scrubReplayEvent,
-  scrubWebLog,
-  scrubWebSpan,
-  webPrivacyIntegration,
-} from './observability';
+import { readWebMonitoringConfig, webErrorContext } from './policy';
 
 let initialized = false;
 
@@ -21,30 +12,42 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
   if (initialized) {
     return;
   }
+
   try {
     const config = readWebMonitoringConfig(env);
+
     if (!config) {
       return;
     }
+    const clientType = isYappPlusWebViewUserAgent(globalThis.navigator?.userAgent)
+      ? 'webview'
+      : 'browser';
+    const protectGatheringPhotos =
+      config.environment === 'development' && (import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED);
+    const privatePaths = [
+      PRIVATE_TEAM_PHOTO_PATH,
+      ...(protectGatheringPhotos ? [PRIVATE_PHOTO_PATH] : []),
+    ];
+    const isPrivatePhoto = (url: string) => privatePaths.some((path) => url.includes(path));
     Sentry.init({
       ...config,
-      integrations: (defaults) => [
-        ...defaults.filter((integration) => !['Console', 'Dedupe'].includes(integration.name)),
-        webPrivacyIntegration(),
+      initialScope: {
+        tags: { app: 'web', runtime: 'browser', client_type: clientType },
+        attributes: { client_type: clientType },
+      },
+      ignoreSpans: privatePaths,
+      beforeBreadcrumb: (crumb) =>
+        typeof crumb.data?.url === 'string' && isPrivatePhoto(crumb.data.url) ? null : crumb,
+      integrations: [
         Sentry.browserTracingIntegration({
-          beforeStartSpan: (options) => ({
-            ...options,
-            name: normalizeMonitoringUrl(window.location.pathname),
-          }),
+          shouldCreateSpanForRequest: (url) => !isPrivatePhoto(url),
         }),
         Sentry.browserProfilingIntegration(),
         Sentry.replayIntegration({
-          maskAllText: true,
-          maskAllInputs: true,
-          blockAllMedia: true,
-          networkCaptureBodies: false,
-          networkDetailAllowUrls: [],
-          beforeAddRecordingEvent: scrubReplayEvent,
+          beforeAddRecordingEvent: (event) =>
+            event.data.tag === 'performanceSpan' && isPrivatePhoto(event.data.payload.description)
+              ? null
+              : event,
         }),
       ],
       tracesSampleRate: 1,
@@ -53,17 +56,6 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
       profileLifecycle: 'trace',
       replaysSessionSampleRate: 1,
       replaysOnErrorSampleRate: 1,
-      sendClientReports: false,
-      beforeSendLog: scrubWebLog,
-      beforeSendMetric: () => null,
-      beforeSendSpan: scrubWebSpan,
-      beforeBreadcrumb: scrubWebBreadcrumb,
-      maxBreadcrumbs: 50,
-      beforeSend: createWebEventFilter({
-        ...config,
-        pathname: () => window.location.pathname,
-        online: () => navigator.onLine,
-      }),
       dataCollection: {
         userInfo: false,
         cookies: false,
@@ -82,13 +74,14 @@ export function initializeWebMonitoring(env: Record<string, unknown>) {
   }
 }
 
-/** 원본 응답·입력값을 첨부하지 않으며 예상된 실패 제외는 공통 beforeSend에서 처리합니다. */
+/** 오류별 진단 정보만 추가하고 전송과 중복 처리는 SDK에 맡깁니다. */
 export function reportWebError(error: unknown) {
   if (!initialized) {
     return;
   }
+
   try {
-    Sentry.captureException(error);
+    Sentry.captureException(error, webErrorContext(error));
   } catch {
     // 수집 실패를 제품 실패로 재전파하거나 재귀적으로 보고하지 않습니다.
   }

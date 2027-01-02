@@ -1,5 +1,5 @@
 /** 팀 매핑 화면의 생성·상세·미배정 초안 dirty 상태를 한 곳에서 관리한다. */
-import { createContext, useContext, useReducer, type ReactNode } from 'react';
+import { createContext, use, useReducer, type ReactNode } from 'react';
 
 type TeamMappingDraftState = {
   createDirty: boolean;
@@ -65,14 +65,12 @@ export function TeamMappingDraftProvider({ children }: { children: ReactNode }) 
     resetDraft: () => dispatch({ type: 'reset' }),
   };
 
-  return (
-    <TeamMappingDraftContext.Provider value={value}>{children}</TeamMappingDraftContext.Provider>
-  );
+  return <TeamMappingDraftContext value={value}>{children}</TeamMappingDraftContext>;
 }
 
 /** 현재 팀 매핑 초안 상태를 읽는다. Provider 밖에서는 no-op 기본값을 사용한다. */
 export function useTeamMappingDraft() {
-  return useContext(TeamMappingDraftContext);
+  return use(TeamMappingDraftContext);
 }
 
 export { TeamMappingDraftContext };

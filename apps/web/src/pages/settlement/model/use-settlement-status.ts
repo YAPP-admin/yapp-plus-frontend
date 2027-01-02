@@ -1,11 +1,10 @@
 /** 정산자용 수금 요약과 상태별 납부 명단을 생성 API로 조회하고 경계에서 검증합니다. */
-import { useInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { infiniteQueryOptions, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ApiError } from '@yapp-plus/api';
 import {
   summaryOptions,
-  detailOptions,
-  detail5Options,
+  detail1Options,
+  detail6Options,
   zSettlementDetailResponse,
   zAppAfterpartyDetailResponse,
   recipientsInfiniteOptions,
@@ -13,8 +12,7 @@ import {
   zSettlementPeopleResponse,
   zSettlementPersonResponse,
 } from '@yapp-plus/api/generated';
-import { isAuthenticationError, useNativeAuthSession } from '@/features/auth';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { useNativeAuthSession } from '@/features/auth';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 
 const DINING_SCHEMA = zAppAfterpartyDetailResponse.required({
@@ -47,32 +45,39 @@ const PEOPLE_SCHEMA = zSettlementPeopleResponse.extend({
     .array(),
 });
 
-/** 일반 재조회 실패는 마지막 성공 데이터를 유지하고 인증·권한 오류만 경계로 전달합니다. */
+/** 재조회 실패에는 마지막 성공 데이터를 유지하고 인증 오류는 복구 경로로 전달합니다. */
 export function useSettlementStatus(afterpartyId: number, settlementId: number) {
   const { apiOptions } = useNativeAuthSession();
+  const client = useQueryClient();
   const summaryQuery = useSuspenseQuery({
     ...summaryOptions({ ...apiOptions, path: { afterpartyId, settlementId } }),
     select: (data: unknown) => SUMMARY_SCHEMA.parse(data),
   });
   const diningQuery = useSuspenseQuery({
-    ...detail5Options({ ...apiOptions, path: { afterpartyId } }),
+    ...detail6Options({ ...apiOptions, path: { afterpartyId } }),
     select: (data: unknown) => DINING_SCHEMA.parse(data),
   });
   const detailQuery = useSuspenseQuery({
-    ...detailOptions({ ...apiOptions, path: { afterpartyId, settlementId } }),
+    ...detail1Options({ ...apiOptions, path: { afterpartyId, settlementId } }),
     select: (data: unknown) => DETAIL_SCHEMA.parse(data),
   });
-  useRefetchOnScreenReturn(summaryQuery);
-  useRefetchOnScreenReturn(diningQuery);
-  useRefetchOnScreenReturn(detailQuery);
-  useThrowQueryError(summaryQuery);
-  useThrowQueryError(diningQuery);
-  useThrowQueryError(detailQuery);
-  return { summaryQuery, diningQuery, detailQuery };
+  useThrowQueryError([summaryQuery, diningQuery, detailQuery]);
+  async function refresh(paymentStatus: 'PAID' | 'UNPAID') {
+    const options = { ...apiOptions, path: { afterpartyId, settlementId } };
+    const keys = [
+      summaryOptions(options).queryKey,
+      detail6Options({ ...apiOptions, path: { afterpartyId } }).queryKey,
+      detail1Options(options).queryKey,
+      recipientsInfiniteOptions({ ...options, query: { paymentStatus } }).queryKey,
+    ];
+    await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey, exact: true })));
+  }
+
+  return { summaryQuery, diningQuery, detailQuery, refresh };
 }
 
-/** 선택한 상태의 명단만 조회합니다. 더 보기 실패에도 이미 읽은 명단을 유지합니다. */
-export function useSettlementRecipients(
+/** 수금 현황과 편집에서 동일한 명단 캐시와 커서를 사용합니다. */
+export function useSettlementRecipientOptions(
   afterpartyId: number,
   settlementId: number,
   paymentStatus: 'PAID' | 'UNPAID',
@@ -80,20 +85,12 @@ export function useSettlementRecipients(
   const { apiOptions } = useNativeAuthSession();
   const path = { afterpartyId, settlementId };
   const options = recipientsInfiniteOptions({ ...apiOptions, path, query: { paymentStatus } });
-  const recipientsQuery = useInfiniteQuery({
+
+  return infiniteQueryOptions({
     ...options,
+    queryFn: typeof options.queryFn === 'function' ? options.queryFn : undefined,
     initialPageParam: { path, query: { paymentStatus } },
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     select: (data) => data.pages.flatMap((page) => PEOPLE_SCHEMA.parse(page).items),
   });
-  useRefetchOnScreenReturn(recipientsQuery);
-  const error = recipientsQuery.error;
-  useThrowQueryError({
-    error:
-      isAuthenticationError(error) || (error instanceof ApiError && error.status === 403)
-        ? error
-        : null,
-    isFetching: recipientsQuery.isFetching,
-  });
-  return recipientsQuery;
 }

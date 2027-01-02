@@ -8,7 +8,7 @@ Ky 클라이언트·SDK·타입·Zod·TanStack Query 옵션·MSW 핸들러·Fake
 
 ```sh
 mise exec -- pnpm install --frozen-lockfile
-OPENAPI_INPUT=https://44nk4mnqi7.execute-api.ap-northeast-2.amazonaws.com/v3/api-docs \
+OPENAPI_INPUT=https://vko4mtd7l4.execute-api.ap-northeast-2.amazonaws.com/v3/api-docs \
   mise exec -- pnpm --filter @yapp-plus/api generate
 mise exec -- node --run check
 ```
@@ -29,23 +29,23 @@ Zod resolver는 int64를 안전한 정수 `number`로 검증하고 명세의 범
 
 ## 공개 진입점
 
-| 진입점                           | 용도                                             |
-| -------------------------------- | ------------------------------------------------ |
-| `@yapp-plus/api/generated`       | client, SDK, 타입, Zod, Query 옵션               |
-| `@yapp-plus/api/generated/msw`   | 생성된 `handle*` 함수와 `createMswHandlers`      |
-| `@yapp-plus/api/generated/faker` | 생성된 `fake*` factory                           |
-| `@yapp-plus/api/mocks`           | `createApiMockHandlers`, `onUnhandledApiRequest` |
+| 진입점                           | 용도                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------- |
+| `@yapp-plus/api/generated`       | client, SDK, 타입, Zod, Query 옵션                                              |
+| `@yapp-plus/api/generated/msw`   | 생성된 `handle*` 함수와 `createMswHandlers`                                     |
+| `@yapp-plus/api/generated/faker` | 생성된 `fake*` factory                                                          |
+| `@yapp-plus/api/mocks`           | `createApiMockHandlers`, `createApiMockHandlerFactory`, `onUnhandledApiRequest` |
 
 일반 `generated` 진입점에는 Faker·MSW·고정 응답을 export하지 않습니다.
 제품 코드는 SDK를 사용하고, 모킹 진입점은 개발 초기화나 테스트에서만 사용합니다.
-현재 관리자 기수 목록 조회 함수는 `list2`(`GET /api/admin/generations`)이고, 기수별 세션 목록 조회
+현재 관리자 기수 목록 조회 함수는 `list9`(`GET /api/admin/generations`)이고, 기수별 세션 목록 조회
 함수는 `find2`이다. 회원 팀 사진 조회는 `find1`, 팀원 조회는 `find5`, 이번 주 세션 조회는 `find6`이다.
 실제 API 경로는 생성 SDK의 주석에서 확인할 수 있다.
 
 ```ts
-import { list2Options } from '@yapp-plus/api/generated';
+import { list9Options } from '@yapp-plus/api/generated';
 
-const options = list2Options();
+const options = list9Options();
 ```
 
 ## 모의 응답 구성
@@ -83,6 +83,11 @@ Faker는 요청마다 seed 107과 기준 날짜 `2026-10-26T00:00:00Z`의 독립
 공용 JSON 응답은 Zod 검증 실패 시 501로 처리하고 검증에 성공한 원래 데이터를 반환합니다. 스키마 자체가 잘못됐다면 fixture로 숨기지 말고 명세를 수정합니다.
 
 ## 기능 테스트에서 응답 변경
+
+독립 서버에는 `createApiMockHandlers(baseUrl, options)`를 사용합니다.
+같은 서버에서 테스트마다 내역을 비울 때는 파일당 한 번 `createApiMockHandlerFactory(baseUrl, options)`를
+호출하고 반환된 함수를 매 테스트에서 실행합니다. 직접 작성한 응답이 생성 응답보다 우선하며
+생성 응답만 재사용합니다. 생성 응답에는 테스트 사이에 유지할 변경 가능한 상태를 두지 않습니다.
 
 두 앱의 Vitest setup이 서버 시작·테스트별 핸들러 초기화·종료를 관리합니다.
 테스트마다 생성 client의 base URL을 `https://api.yapp.test`로 설정합니다.
@@ -145,3 +150,9 @@ ApiError만 import하면 등록 부수 효과가 없다. 현재 패키지는 sid
 setup이 제거되지 않는다. 추후 sideEffects를 제한하면 ./src/setup.ts를 반드시 보존 대상으로 지정한다.
 
 2026-12-08 개발 서버 명세 스냅샷(SHA-256 `0e3f9e39c2779f297a6fdf03fc9557f5e80d87f1d8ab73ce4f372a7ad6d94374`)으로 재생성했다. 개발 명세의 기본 서버 URL은 개발 서버이며 앱은 환경별 API 주소를 별도로 설정한다. 운영 배포 전 서버 계약 호환성을 확인한다.
+
+2026-12-21 개발 서버 명세 스냅샷(SHA-256 `0aaa17985ded367dd7b8e368046b4d14cfd15695b49c102556370b866d748cae`)으로 재생성했다. 소모임 회원 API 13개와 어드민 API 2개가 추가되어 기존 일부 생성 함수 이름이 바뀌었다. 신규 소모임 성공 mock은 각 연동 작업에서 추가한다.
+
+2026-12-22 개발 명세 스냅샷(SHA-256 `0b5ea282e50c810a09e17e82125d273d9671ae53bcc39a3620b6a55d2536b6c8`)으로 재생성했다. 팀 세션 사진 조회 3개와 어드민 소모임 3개 계약을 포함하며, 기존 생성 함수 15개의 호출부를 경로 기준으로 맞췄다. [YAP-235](https://linear.app/yappplus/issue/YAP-235)
+
+2027-01-01 개발 명세 스냅샷(SHA-256 `d50cb6f10c830a40f4b2fb295860330298c6a9d2541c420a8644da6650d9fd83`)으로 재생성했다. 번개 회원 API 14개와 어드민 API 4개가 추가됐고 기존 138개 경로·메서드 중 37개의 생성 함수명이 바뀌었다. 모임 목록은 `AppGatheringCard`의 `type`으로 두 카드 유형을 구분한다. 알림의 `impromptuId`는 번개 일정과 무관한 경우에도 null로 제공해야 하므로 운영 배포 전 서버 호환성을 확인한다.

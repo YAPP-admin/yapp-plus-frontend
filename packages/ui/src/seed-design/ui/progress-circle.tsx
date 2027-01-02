@@ -13,14 +13,17 @@ export type ProgressCircleProps = Omit<SeedProgressCircle.RootProps, 'children' 
 /**
  * @see https://seed-design.io/react/components/progress-circle
  */
-export const ProgressCircle = React.forwardRef<SVGSVGElement, ProgressCircleProps>((props, ref) => {
+export const ProgressCircle = ({
+  ref,
+  ...props
+}: React.PropsWithoutRef<ProgressCircleProps> & React.RefAttributes<SVGSVGElement>) => {
   return (
     <SeedProgressCircle.Root ref={ref} {...props}>
       <SeedProgressCircle.Track />
       <SeedProgressCircle.Range />
     </SeedProgressCircle.Root>
   );
-});
+};
 
 ProgressCircle.displayName = 'ProgressCircle';
 

@@ -1,19 +1,19 @@
 import { useEffect } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { list9InfiniteOptions } from '@yapp-plus/api/generated';
+import { list12InfiniteOptions } from '@yapp-plus/api/generated';
 
 type UseMemberImportRosterQueryOptions = {
   generationId: number;
   enabled: boolean;
 };
 
-/** 현재 기수의 사전 명단을 생성 SDK의 커서 옵션으로 마지막 페이지까지 조회한다. */
+/** 현재 기수의 사전 명단을 마지막 페이지까지 조회하고 원본 조회 상태와 평탄화된 명단을 반환한다. */
 export function useMemberImportRosterQuery({
   generationId,
   enabled,
 }: UseMemberImportRosterQueryOptions) {
   const query = useInfiniteQuery({
-    ...list9InfiniteOptions({ path: { generationId } }),
+    ...list12InfiniteOptions({ path: { generationId } }),
     enabled,
     initialPageParam: { path: { generationId } },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
@@ -27,7 +27,7 @@ export function useMemberImportRosterQuery({
   }, [enabled, fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   return {
-    ...query,
+    query,
     rosterEntries: query.data?.pages.flatMap((page) => page.items) ?? [],
     isFetchingAllPages: enabled && (query.isPending || query.isFetching || query.hasNextPage),
   };

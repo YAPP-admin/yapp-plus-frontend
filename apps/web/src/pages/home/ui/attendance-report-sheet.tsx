@@ -75,11 +75,13 @@ type AttendanceReportSheetProps = BottomSheetRootProps & {
 
 function validateReportType(value: AttendanceReportInput['types']) {
   const parsed = attendanceReportInputSchema.shape.types.safeParse(value);
+
   return parsed.success ? undefined : parsed.error.issues[0]?.message;
 }
 
 function validateReportReason(value: string) {
   const parsed = attendanceReportInputSchema.shape.reason.safeParse(value);
+
   return parsed.success ? undefined : (parsed.error.issues[0]?.message ?? '사유를 확인해 주세요.');
 }
 
@@ -102,6 +104,7 @@ export function AttendanceReportSheet({
       </ReportSheetShell>
     );
   }
+
   if (!isNative) {
     return (
       <ReportSheetShell {...props} step={step}>
@@ -240,6 +243,7 @@ function AttendanceReportContent({
       </ReportSheetShell>
     );
   }
+
   if (!report.reportable) {
     return (
       <ReportSheetShell {...props} step={step}>
@@ -271,6 +275,7 @@ function AttendanceReportContent({
       return;
     }
     await form.validateField('types', 'submit');
+
     if (form.getFieldMeta('types')?.isValid) {
       onTypeValidated();
     } else {
@@ -280,6 +285,7 @@ function AttendanceReportContent({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+
     if (!report.pending) {
       setSubmissionMessage('');
       void form.handleSubmit();
@@ -314,6 +320,7 @@ function AttendanceReportContent({
           >
             {(field) => {
               const error = field.state.meta.errors[0];
+
               return (
                 <VStack as="fieldset" gap="x3" className={reportTypeGroup}>
                   <legend className={srOnly}>출결 유형</legend>
@@ -334,6 +341,7 @@ function AttendanceReportContent({
                       }}
                       onCheckedChange={(checked) => {
                         let types = field.state.value.filter((type) => type !== value);
+
                         if (checked) {
                           types =
                             value === 'ABSENT'
@@ -373,6 +381,7 @@ function AttendanceReportContent({
           <form.Subscribe selector={(state) => state.values.types}>
             {(types) => {
               const selected = REPORT_TYPES.filter(({ value }) => types.includes(value));
+
               return (
                 <VStack gap="x1_5" width="full">
                   <h2 id={titleId} className={sheetTitle}>
@@ -396,6 +405,7 @@ function AttendanceReportContent({
           >
             {(field) => {
               const error = field.state.meta.errors[0];
+
               return (
                 <VStack gap="x2" width="full">
                   <TextField
@@ -537,15 +547,19 @@ export function AttendanceReportSummary({
 
 function formatRelativeTime(value: string): string {
   const elapsed = Math.max(0, Date.now() - Date.parse(value));
+
   if (elapsed < 60_000) {
     return '방금';
   }
+
   if (elapsed < 3_600_000) {
     return `${Math.floor(elapsed / 60_000)}분 전`;
   }
+
   if (elapsed < 86_400_000) {
     return `${Math.floor(elapsed / 3_600_000)}시간 전`;
   }
+
   return `${Math.floor(elapsed / 86_400_000)}일 전`;
 }
 

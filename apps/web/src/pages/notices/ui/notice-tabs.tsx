@@ -26,6 +26,7 @@ export function NoticeTabs({ selected, onSelect, children }: NoticeTabsProps) {
       value={selected}
       onValueChange={(value) => {
         const category = NOTICE_CATEGORIES.find(({ id }) => id === value);
+
         if (category) {
           onSelect(category.id);
         }

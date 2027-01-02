@@ -1,15 +1,6 @@
 import { vars } from '@seed-design/css/vars';
 import { style } from '@vanilla-extract/css';
 
-export const container = style({
-  display: 'flex',
-  flexDirection: 'column',
-  width: '100%',
-  minHeight: '100dvh',
-  boxSizing: 'border-box',
-  background: vars.$color.bg.layerDefault,
-});
-
 export const header = style({
   display: 'flex',
   alignItems: 'center',

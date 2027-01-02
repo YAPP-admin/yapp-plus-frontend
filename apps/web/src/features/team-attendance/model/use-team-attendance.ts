@@ -32,6 +32,7 @@ export function useTeamAttendance(
 ) {
   const queryClient = useQueryClient();
   const { submitPhoto } = usePhotoSubmission(apiOptions);
+
   // 화면 이탈 시 HTTP와 후속 요청을 중단하고 성공·결과 불명 뒤 재전송을 막는다.
   const controllerRef = useRef<AbortController | null>(null);
   const submission = useMutation<
@@ -42,10 +43,12 @@ export function useTeamAttendance(
     retry: false,
     networkMode: 'always',
     gcTime: 0,
+
     // 사진 파일 대신 onSubmit에서 시작한 제출의 완료만 기다린다.
     mutationFn: async ({ request, signal }) => {
       const receipt = await request;
       signal.throwIfAborted();
+
       return receipt;
     },
     onError: (error, { signal }) => {
@@ -130,6 +133,7 @@ export function useTeamAttendance(
     form,
     receipt: submission.data ?? null,
     isPending: submission.isPending,
+
     // 인증 오류는 AuthErrorBoundary가 소유하고, 폼에는 재제출 가능한 로컬 오류만 남깁니다.
     error: submission.error instanceof SubmissionError ? submission.error : null,
   };

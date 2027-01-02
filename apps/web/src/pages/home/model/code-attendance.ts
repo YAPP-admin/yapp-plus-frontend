@@ -16,7 +16,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
-  find8QueryKey,
+  find10QueryKey,
   mineQueryKey,
   verifyMutation,
   verifyMutationKey,
@@ -41,6 +41,7 @@ export function useAttendanceConfirmation() {
     filters: { mutationKey: verifyMutationKey(), status: 'success' },
     select: ({ state }) => getConfirmationSessionId(state.context),
   });
+
   return confirmations.at(-1) ?? null;
 }
 
@@ -49,6 +50,7 @@ function getConfirmationSessionId(context: unknown): number | null {
     return context;
   }
   const parsed = z.object({ sessionId: z.number() }).safeParse(context);
+
   return parsed.success ? parsed.data.sessionId : null;
 }
 
@@ -129,6 +131,7 @@ const getLocationAssessmentError = (
   }
 
   const unreachable: never = assessment;
+
   return unreachable;
 };
 
@@ -151,6 +154,7 @@ const getLocationFailureError = (failure: LocationFailure): AttendanceFlowError 
     APP_INACTIVE: '앱을 연 상태에서 다시 시도해 주세요.',
     LOCATION_UNAVAILABLE: '현재 위치를 확인하지 못했어요. 다시 시도해 주세요.',
   };
+
   return new AttendanceFlowError('LOCATION', messages[failure.code]);
 };
 
@@ -159,12 +163,14 @@ const getAttendanceErrorCode = (error: unknown): string | null => {
   const parsed = zErrorResponse
     .pick({ code: true })
     .safeParse(error instanceof ApiError ? error.body : error);
+
   return parsed.success ? parsed.data.code : null;
 };
 
 /** 출석 API의 성공 응답 구조와 실제 인증 완료 여부를 검증합니다. */
 const validateSuccessfulAttendanceResponse = async (value: unknown): Promise<void> => {
   const response = await zVerifyAttendanceCodeResponse.parseAsync(value);
+
   if (!response.verified) {
     throw new AttendanceVerificationRejectedError();
   }
@@ -198,9 +204,9 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
   const week = useSuspenseQuery(options);
   useThrowQueryError(week);
   const session = week.data.session;
-  const attemptCount = useRef(0);
+  const attemptCountRef = useRef(0);
   const resetAttemptCount = useCallback(() => {
-    attemptCount.current = 0;
+    attemptCountRef.current = 0;
   }, []);
 
   const recordSubmission = (
@@ -211,6 +217,7 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
       return;
     }
     const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
+
     if (current?.status !== 'SIGNED_IN' || current.session.userId !== context.userId) {
       return;
     }
@@ -232,7 +239,7 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
     onMutate: ({ body }): AttendanceSubmissionContext => ({
       sessionId: body.sessionId,
       userId: authSession?.userId,
-      attemptCount: ++attemptCount.current,
+      attemptCount: ++attemptCountRef.current,
       properties: getAttendanceAnalyticsProperties(body.sessionId, session, Date.now()),
     }),
     onError: (error, _variables, context) => {
@@ -242,7 +249,8 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
     },
     onSuccess: (_result, _variables, context) => {
       recordSubmission(true, context);
-      for (const queryKey of [options.queryKey, find8QueryKey(), mineQueryKey()]) {
+
+      for (const queryKey of [options.queryKey, find10QueryKey(), mineQueryKey()]) {
         void client.invalidateQueries({ queryKey });
       }
     },
@@ -258,12 +266,15 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
           'REFRESH_SESSION',
         );
       }
+
       if (staticContentEnabled()) {
         throw new AttendanceFlowError('SESSION', '지금은 출석할 수 없어요.');
       }
+
       if (!onlineManager.isOnline() || !navigator.onLine) {
         throw new AttendanceFlowError('SUBMISSION', '인터넷 연결을 확인한 뒤 다시 제출해 주세요.');
       }
+
       if (!getAppBridge().isNativeMethodAvailable('requestCurrentLocation')) {
         throw new AttendanceFlowError(
           'LOCATION',
@@ -272,11 +283,13 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
       }
 
       const locationResult = await requestCurrentLocation();
+
       if (locationResult.status !== 'SUCCESS') {
         throw getLocationFailureError(locationResult);
       }
 
       const locationAssessment = assessAttendanceLocation(locationResult.location, sessionSnapshot);
+
       if (locationAssessment.status !== 'ALLOWED') {
         throw getLocationAssessmentError(locationAssessment);
       }
@@ -309,6 +322,7 @@ export function useCodeAttendance(onComplete: () => void, isSheetOpen: boolean) 
   const available = session?.type === 'REGULAR' && session.attendanceStatus === 'AVAILABLE';
   const attendanceErrorCode = getAttendanceErrorCode(attendanceMutation.error);
   let submissionIssue: AttendanceFlowError | null = null;
+
   if (attendanceMutation.error && attendanceErrorCode !== invalidAttendanceCode) {
     submissionIssue =
       attendanceMutation.error instanceof AttendanceFlowError

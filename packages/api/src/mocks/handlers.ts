@@ -1,3 +1,4 @@
+/** 개발·테스트 공용 API 응답을 구성하고 등록되지 않은 API 요청을 차단합니다. */
 import { base, en, Faker } from '@faker-js/faker';
 import { http, HttpResponse, type JsonBodyType, onUnhandledRequest } from 'msw';
 import type { ZodType } from 'zod';
@@ -135,20 +136,29 @@ function effectiveStatusForStatuses(
   return 'UNDECIDED';
 }
 
-export function createApiMockHandlers(
-  baseUrl: string,
-  options: { scenario?: 'default' | 'empty' | 'cancel-not-found' } = {},
-) {
-  const empty = options.scenario === 'empty';
-  const cancelNotFound = options.scenario === 'cancel-not-found';
-  const factory = createMswHandlers({
-    baseUrl: normalizeBaseUrl(baseUrl),
-    responseFallback: 'error',
-  });
+type MockOptions = { scenario?: 'default' | 'empty' | 'cancel-not-found' };
+
+/** 독립된 서버를 만들 때 기본 응답까지 새로 구성합니다. */
+export function createApiMockHandlers(baseUrl: string, options: MockOptions = {}) {
+  return createApiMockHandlerFactory(baseUrl, options)();
+}
+
+/** 같은 서버에서 반복 사용합니다. 호출마다 변경 가능한 내역을 새로 만들고 기본 응답만 공유합니다. */
+export function createApiMockHandlerFactory(baseUrl: string, { scenario }: MockOptions = {}) {
   const normalizedBaseUrl = normalizeBaseUrl(baseUrl);
+  const empty = scenario === 'empty';
+  const generated = createDefaultHandlers(normalizedBaseUrl, empty);
+
+  return () => [
+    ...createAdminHandlers(normalizedBaseUrl, empty, scenario === 'cancel-not-found'),
+    ...generated,
+  ];
+}
+
+function createAdminHandlers(normalizedBaseUrl: string, empty: boolean, cancelNotFound: boolean) {
   const notificationHistory: NotificationHistoryItemResponse[] = empty
     ? []
-    : [...fixtures.adminNotifications.items];
+    : fixtures.adminNotifications.items.map((item) => ({ ...item }));
   let nextNotificationId =
     notificationHistory.reduce((maxId, notification) => Math.max(maxId, notification.id), 0) + 1;
   const attendanceBySession = new Map<string, AdminAttendanceListResponse>();
@@ -178,7 +188,7 @@ export function createApiMockHandlers(
 
     const attendance = empty
       ? { items: [], nextCursor: null }
-      : generatedFaker.fakeList8Response200({
+      : generatedFaker.fakeList11Response200({
           faker: (() => {
             const faker = new Faker({ locale: [en, base] });
             faker.seed(107);
@@ -200,7 +210,7 @@ export function createApiMockHandlers(
       ),
     ),
     http.post(`${normalizedBaseUrl}/api/admin/notifications`, async ({ request }) => {
-      const parsedBody = schemas.zCreate1Body.safeParse(await request.json());
+      const parsedBody = schemas.zCreate4Body.safeParse(await request.json());
       if (!parsedBody.success) {
         return new HttpResponse('잘못된 알림 요청입니다.', { status: 400 });
       }
@@ -220,7 +230,7 @@ export function createApiMockHandlers(
 
       return response(
         { id, status: scheduledAt === null ? 'QUEUED' : 'SCHEDULED', scheduledAt },
-        schemas.zCreate1Response,
+        schemas.zCreate4Response,
         202,
       );
     }),
@@ -492,7 +502,7 @@ export function createApiMockHandlers(
       },
     ),
     http.get(`${normalizedBaseUrl}/api/admin/generations/:generationId/members/:memberId`, () =>
-      response(fixtures.adminMemberDetail, schemas.zDetail1Response, 200),
+      response(fixtures.adminMemberDetail, schemas.zDetail2Response, 200),
     ),
     http.put(`${normalizedBaseUrl}/api/admin/generations/:generationId/members/:memberId`, () =>
       response(fixtures.adminMemberDetail, schemas.zCorrectResponse, 200),
@@ -531,7 +541,7 @@ export function createApiMockHandlers(
       `${normalizedBaseUrl}/api/admin/generations/:generationId/sessions/:sessionId/attendance`,
       ({ params }) => {
         const sessionKey = `${String(params.generationId)}:${String(params.sessionId)}`;
-        return response(getAttendance(sessionKey), schemas.zList8Response, 200);
+        return response(getAttendance(sessionKey), schemas.zList11Response, 200);
       },
     ),
     http.patch(
@@ -565,11 +575,18 @@ export function createApiMockHandlers(
         return HttpResponse.json({}, { status: 200 });
       },
     ),
+  ];
+}
+
+function createDefaultHandlers(baseUrl: string, empty: boolean) {
+  const factory = createMswHandlers({ baseUrl, responseFallback: 'error' });
+
+  return [
     ...factory.all({
       pick: {
         find: fakerResponse(generatedFaker.fakeFindResponse200, schemas.zFindResponse),
         update: fakerResponse(generatedFaker.fakeUpdateResponse200, schemas.zUpdateResponse),
-        delete: () => new HttpResponse(null, { status: 204 }),
+        delete2: () => new HttpResponse(null, { status: 204 }),
         replaceMembers: fakerResponse(
           generatedFaker.fakeReplaceMembersResponse200,
           schemas.zReplaceMembersResponse,
@@ -600,40 +617,40 @@ export function createApiMockHandlers(
         reject: fakerResponse(generatedFaker.fakeRejectResponse200, schemas.zRejectResponse),
         approve: fakerResponse(generatedFaker.fakeApproveResponse200, schemas.zApproveResponse),
         findAll: fakerResponse(generatedFaker.fakeFindAllResponse200, schemas.zFindAllResponse),
-        create2: fakerResponse(
-          generatedFaker.fakeCreate2Response201,
-          schemas.zCreate2Response,
+        create5: fakerResponse(
+          generatedFaker.fakeCreate5Response201,
+          schemas.zCreate5Response,
           201,
         ),
         find2: fixedResponse(
           empty ? fixtures.emptySessions : fixtures.sessions,
           schemas.zSessionListResponse,
         ),
-        create3: fakerResponse(
-          generatedFaker.fakeCreate3Response201,
-          schemas.zCreate3Response,
+        create6: fakerResponse(
+          generatedFaker.fakeCreate6Response201,
+          schemas.zCreate6Response,
           201,
         ),
         get: fakerResponse(generatedFaker.fakeGetResponse200, schemas.zGetResponse),
         start: fakerResponse(generatedFaker.fakeStartResponse200, schemas.zStartResponse),
         reissue: fakerResponse(generatedFaker.fakeReissueResponse200, schemas.zReissueResponse),
         list1: fakerResponse(generatedFaker.fakeList1Response200, schemas.zList1Response),
-        create4: fakerResponse(
-          generatedFaker.fakeCreate4Response201,
-          schemas.zCreate4Response,
+        create7: fakerResponse(
+          generatedFaker.fakeCreate7Response201,
+          schemas.zCreate7Response,
           201,
         ),
-        presign2: fakerResponse(generatedFaker.fakePresign2Response200, schemas.zPresign2Response),
+        presign3: fakerResponse(generatedFaker.fakePresign3Response200, schemas.zPresign3Response),
         login: fixedResponse(fixtures.staffLogin, schemas.zStaffLoginResponse),
-        detail1: fixedResponse(fixtures.adminMemberDetail, schemas.zDetail1Response),
-        detail2: fixedResponse(fixtures.adminPostDetails[101], schemas.zDetail2Response),
+        detail2: fixedResponse(fixtures.adminMemberDetail, schemas.zDetail2Response),
+        detail3: fixedResponse(fixtures.adminPostDetails[101], schemas.zDetail3Response),
         update2: () => new HttpResponse(null, { status: 204 }),
-        update3: fakerResponse(generatedFaker.fakeUpdate3Response200, schemas.zUpdate3Response),
+        update4: fakerResponse(generatedFaker.fakeUpdate4Response200, schemas.zUpdate4Response),
         find6: fixedResponse(
           empty ? fixtures.emptyWeek : fixtures.currentWeek,
           schemas.zFind6Response,
         ),
-        find7: fakerResponse(generatedFaker.fakeFind7Response200, schemas.zFind7Response),
+        find9: fakerResponse(generatedFaker.fakeFind9Response200, schemas.zFind9Response),
         findPending: fakerResponse(
           generatedFaker.fakeFindPendingResponse200,
           schemas.zFindPendingResponse,
@@ -646,18 +663,66 @@ export function createApiMockHandlers(
           generatedFaker.fakeFindCandidatesResponse200,
           schemas.zFindCandidatesResponse,
         ),
-        list6: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
+        list3: ({ request }) => {
+          const { searchParams } = new URL(request.url);
+          const items = fixtures.adminGatherings.filter(({ title }) =>
+            title.includes(searchParams.get('query') ?? ''),
+          );
+          const ended = items.filter(({ status }) => status === 'ENDED');
+          const operating = items.filter(({ status }) => status !== 'ENDED');
+          return response(
+            {
+              items: searchParams.get('tab') === 'ENDED' ? ended : operating,
+              operatingCount: operating.length,
+              endedCount: ended.length,
+              nextCursor: null,
+            },
+            schemas.zAdminGatheringListResponse,
+            200,
+          );
+        },
+        end: () => new HttpResponse(null, { status: 204 }),
+        delete4: () => new HttpResponse(null, { status: 204 }),
+        read3: fixedResponse(
+          fixtures.adminGatheringCertification,
+          schemas.zAdminGatheringCertificationResponse,
+        ),
+        detail10: ({ params }) => {
+          const { gatheringId, title, weeks } = fixtures.adminGatheringCertification;
+          const week = weeks.find((item) => String(item.week) === params.weekNumber);
+          if (week === undefined) {
+            return HttpResponse.json(
+              { code: 'INVALID_GATHERING_REQUEST', message: '잘못된 주차입니다.' },
+              { status: 400 },
+            );
+          }
+          const { post, week: weekNumber, startsAt, endsAt, status } = week;
+          return response(
+            {
+              gatheringId,
+              title,
+              weekNumber,
+              startsAt,
+              endsAt,
+              status,
+              representativePost: post && { ...post, ...fixtures.adminGatheringPostContent },
+            },
+            schemas.zAdminGatheringCertificationDetailResponse,
+            200,
+          );
+        },
+        list9: fixedResponse(fixtures.adminGenerations, schemas.zAdminGenerationListResponse),
         candidates: fakerResponse(
           generatedFaker.fakeCandidatesResponse200,
           schemas.zCandidatesResponse,
         ),
-        list8: fakerResponse(generatedFaker.fakeList8Response200, schemas.zList8Response),
+        list11: fakerResponse(generatedFaker.fakeList11Response200, schemas.zList11Response),
         recipients1: fixedResponse(
           empty ? fixtures.emptyRecipients : fixtures.postRecipients,
           schemas.zRecipients1Response,
         ),
         revoke: () => new HttpResponse(null, { status: 204 }),
-        delete1: () => new HttpResponse(null, { status: 204 }),
+        delete3: () => new HttpResponse(null, { status: 204 }),
         logout: () => new HttpResponse(null, { status: 204 }),
       },
     }),

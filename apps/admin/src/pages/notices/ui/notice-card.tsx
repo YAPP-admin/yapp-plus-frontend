@@ -31,6 +31,7 @@ export function NoticeCard({
   now: Date;
 }) {
   const category = toNoticeCategory(notice.type);
+
   return (
     <article className={styles.card} aria-label={notice.title}>
       <NoticeIdentity notice={notice} category={category} now={now} />
@@ -145,11 +146,14 @@ function NoticeActions({
 
 function getNoticeDeadline(daysUntilDeadline: number, now: Date) {
   void now;
+
   if (daysUntilDeadline < 0) {
     return '마감';
   }
+
   if (daysUntilDeadline === 0) {
     return 'D-day';
   }
+
   return `D-${daysUntilDeadline}`;
 }

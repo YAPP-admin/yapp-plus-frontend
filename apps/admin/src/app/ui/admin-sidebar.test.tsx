@@ -22,6 +22,7 @@ vi.mock('@tanstack/react-router', () => ({
     void activeOptions;
     void inactiveProps;
     void resetScroll;
+
     return (
       <a href={to} {...props}>
         {children}

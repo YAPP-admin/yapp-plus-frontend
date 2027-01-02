@@ -19,6 +19,7 @@ export function readMonitoringConfig(input: {
   release: unknown;
 }) {
   const { enabled, dsn, environment, release } = input;
+
   if (
     enabled !== 'true' ||
     typeof dsn !== 'string' ||
@@ -29,6 +30,7 @@ export function readMonitoringConfig(input: {
   ) {
     return undefined;
   }
+
   return { dsn, environment, release };
 }
 
@@ -36,6 +38,7 @@ function httpStatus(error: unknown): number | undefined {
   if (error instanceof Response) {
     return error.status;
   }
+
   // Nitro 시작 모듈과 SSR 번들에는 같은 ApiError 클래스가 별도로 포함될 수 있습니다.
   if (
     error instanceof Error &&
@@ -45,12 +48,14 @@ function httpStatus(error: unknown): number | undefined {
   ) {
     return error.status;
   }
+
   return isHTTPError(error) ? error.response.status : undefined;
 }
 
 /** 일반 4xx·취소와 확인된 브라우저 오프라인만 제외하고 서버 장애·코드 오류는 유지합니다. */
 export function shouldReportError(error: unknown, online = true): boolean {
   const status = httpStatus(error);
+
   return (
     !(status !== undefined && status >= 400 && status < 500) &&
     !(error instanceof Error && error.name === 'AbortError') &&
@@ -102,12 +107,14 @@ export function createEventFilter(config: {
     hint.attachments = [];
     const status = httpStatus(hint.originalException);
     const screen = normalizeMonitoringUrl(event.transaction ?? '/');
+
     return {
       ...event,
       user: event.user?.id === undefined ? undefined : { id: event.user.id },
       request: undefined,
       extra: undefined,
       breadcrumbs: event.breadcrumbs?.map(scrubBreadcrumb).filter((value) => value !== null),
+
       // 사용자 정의 context 대신 SDK의 비식별 실행 환경·trace 연결만 유지합니다.
       contexts: Object.fromEntries(
         Object.entries(event.contexts ?? {}).filter(([key]) =>
@@ -168,12 +175,15 @@ export function normalizeMonitoringUrl(value: string): string {
       .split('/')
       .filter((part) => Boolean(part) && !part.startsWith('_'));
     const [root, ...rest] = parts;
+
     if (root === 'api') {
       return '/api/:path';
     }
+
     if (!root) {
       return '/';
     }
+
     return SCREEN_ROOTS.has(root) ? `/${root}${rest.length ? '/:detail' : ''}` : '/:path';
   } catch {
     return '/:path';
@@ -193,8 +203,10 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb) {
       ),
     };
   }
+
   if (['fetch', 'xhr'].includes(breadcrumb.category ?? '')) {
     const data = breadcrumb.data ?? {};
+
     return {
       ...breadcrumb,
       message: undefined,
@@ -212,11 +224,13 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb) {
       },
     };
   }
+
   return null;
 }
 
 const SENSITIVE_ATTRIBUTE =
   /(?:^|[._-])(?:user|email|phone(?:number)?|account(?:number|holder)?|authorization|cookie|password|secret|(?:access|refresh|id)?[_-]?token)(?:[._-]|$)|(?:^|[._-])(?:headers?|body|requestBody|responseBody)(?:[._-]|$)/i;
+
 /** 내부 ID와 일반 진단 속성은 유지하고 인증·사용자·본문 속성만 제거합니다. */
 export function scrubDiagnosticAttributes(attributes: object = {}) {
   return Object.fromEntries(
@@ -229,6 +243,7 @@ export function scrubDiagnosticAttributes(attributes: object = {}) {
         const scrubbed = /(?:^|[._-])(?:url|from|to|screen)(?:[._-]|$)/i.test(key)
           ? normalizeMonitoringUrl(value)
           : scrubDiagnosticText(value);
+
         return [key, scrubbed];
       }),
   );

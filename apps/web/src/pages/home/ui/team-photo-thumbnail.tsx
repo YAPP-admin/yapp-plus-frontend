@@ -22,6 +22,7 @@ export function TeamPhotoThumbnail({
   const [aspectRatio, setAspectRatio] = useState(1);
   const reducedMotion = useReducedMotion();
   const orientation = aspectRatio > 1 ? 'landscape' : 'portrait';
+
   return (
     <ImageViewerGroup>
       {image.src ? (
@@ -48,6 +49,7 @@ export function TeamPhotoThumbnail({
                 className={styles.teamPhotoThumbnailImage[orientation]}
                 onLoad={(event) => {
                   const element = event.currentTarget;
+
                   if (element.naturalHeight > 0) {
                     setAspectRatio(element.naturalWidth / element.naturalHeight);
                   }

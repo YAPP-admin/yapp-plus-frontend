@@ -4,8 +4,8 @@
 
 ## 요약
 
-웹은 원문 행동 이벤트 32개와 사전보고 추가 이벤트 3개·자동 클릭·페이지뷰·마스킹된 녹화를 담당한다. 네이티브 오류·크래시는 별도 Sentry 작업이 담당한다.
-원문 40개를 계약으로 보존하며 미구현·서버 이벤트 8개는 보류한다.
+웹은 원문 행동 이벤트 33개와 사전보고 3개·뒤풀이 배너 2개·자동 클릭·페이지뷰·마스킹된 녹화를 담당한다. 네이티브 오류·크래시는 별도 Sentry 작업이 담당한다.
+원문 40개를 계약으로 보존하며 미구현·서버 이벤트 7개는 보류한다.
 관련 이슈는 [#669](https://github.com/YAPP-admin/yapp-plus-frontend/issues/669)이며 정식 명세 경로는 `specs/031-member-posthog/`다.
 
 ## 후속 계획 — [YAP-159](https://linear.app/yappplus/issue/YAP-159)
@@ -17,6 +17,12 @@
 3. [출석·팀 인증 대시보드](https://us.posthog.com/project/796826/dashboard/2467973)의 사전보고 영역에 ‘사전보고 신규 작성 후 제출률 · 30분’과 ‘사전보고 수정 작성 후 제출률 · 30분’을 추가한다. 재현 가능한 HogQL을 저장소에 남기고 기존 홈 진입 퍼널과 단계별 중단 지표는 유지한다.
 
 잘못 집계되면 신규 인사이트 두 개를 대시보드에서 분리하고 쿼리를 수정한다. 수집에 문제가 있으면 해당 웹 변경을 되돌려 검증된 버전으로 복구한다. 기존 기록은 삭제하지 않는다.
+
+## 뒤풀이 응답 전환 ([YAP-157](https://linear.app/yappplus/issue/YAP-157))
+
+- 작업 기준 `ab98bc46`, 비교 기준 `origin/main e775343a`, 정책 `96f7493`의 COM-01·MEM-05를 확인했다. 기존 운영 WebView 전송 경계와 회원 식별 정책을 유지한다.
+- 홈에서 실제 보이는 배너를 계측하고 Stackflow 내부에서만 출처를 전달한다. 상세의 응답 가능 여부와 저장 성공을 분리해 기록한다. [집계 기준](data-model.md)에 따라 HogQL을 검증한다.
+- 운영 배포 전 목록·상세의 필수 필드 호환성을 확인한다. 부적합하면 기존 배포를 유지하고, 오수집 시 웹을 직전 정상 배포로 복구한다. 운영 수신은 [검증 절차](quickstart.md)에 따라 별도로 확인한다.
 
 ## 기술 맥락
 
@@ -106,7 +112,7 @@
 
 ## 정산 범위 갱신
 
-현재 정산 생성·수정·송금 상태 변경·복사·목록·현황에 실제 API와 handler가 있으므로 기존 보류 8개를 대상에 추가한다. 인증 이벤트 PR에 구현을 섞지 않고 US2 탐색 다음 별도 정산 PR로 진행한다. 근거는 pages/settlement/model/use-settlement-submission.ts, use-settlement-send.ts, use-settlement-status.ts와 실제 create/send/status 화면이다. 회식 참석 제출은 준비 상태이며 소모임·서버 이벤트는 보류한다. 전체 대상은 32개, 보류는 8개다.
+현재 정산 생성·수정·송금 상태 변경·복사·목록·현황에 실제 API와 handler가 있으므로 기존 보류 8개를 대상에 추가한다. 인증 이벤트 PR에 구현을 섞지 않고 US2 탐색 다음 별도 정산 PR로 진행한다. 근거는 pages/settlement/model/use-settlement-submission.ts, use-settlement-send.ts, use-settlement-status.ts와 실제 create/send/status 화면이다. 뒤풀이 참석 제출은 YAP-157에서 추가하며 소모임·서버 이벤트는 보류한다. 전체 대상은 33개, 보류는 7개다.
 
 ## 같은 릴리스의 Expo 업데이트 — 2026-12-07
 

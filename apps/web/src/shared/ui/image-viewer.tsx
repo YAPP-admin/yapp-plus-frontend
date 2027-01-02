@@ -11,6 +11,7 @@ import {
 } from 'motion/react';
 import '@seed-design/css/recipes/dialog.css';
 import {
+  PullToRefresh,
   DialogRoot,
   DialogBackdrop,
   DialogPositioner,
@@ -45,10 +46,15 @@ export type ImageViewerItem = {
   id: string;
   src: string | null;
   alt: string;
+
   /** 이미지를 감싼 HTTP(S) 링크는 전체보기의 메뉴에서 제공합니다. */
   href?: string;
+
   /** 썸네일에서 확인한 원본 비율로 첫 Motion 측정 전에 확대 영역의 높이를 확보합니다. */
   aspectRatio?: number;
+
+  /** 원본 이미지를 불러오지 못하면 상위 화면에 알립니다. */
+  onError?: () => void;
 };
 
 /** 선택 식별자는 화면 이력에 연결할 수 있으며, 닫으면 null로 되돌립니다. */
@@ -56,6 +62,7 @@ export type ImageViewerNavigation = {
   imageId: string | null;
   onSelect: (imageId: string) => void;
   onClose: () => void;
+
   /** 화면 이력에 메뉴를 연결할 때 제공하며, 없으면 뷰어 내부에서 관리합니다. */
   menu?: { open: boolean; onOpenChange: (open: boolean) => void };
 };
@@ -65,11 +72,16 @@ export function ImageViewer({
   items,
   navigation,
   layoutId,
+  privateContent,
 }: {
   items: ImageViewerItem[];
   navigation: ImageViewerNavigation;
+
   /** 사진 여러 장이 한 썸네일로 복귀할 때 공유하며, 생략하면 사진 ID로 연결합니다. */
   layoutId?: string;
+
+  /** 녹화 SDK에 전체보기 포털을 전달하지 않을 때 사용합니다. */
+  privateContent?: boolean;
 }) {
   const index = items.findIndex((item) => item.id === navigation.imageId);
   const item = items[index];
@@ -78,6 +90,12 @@ export function ImageViewer({
       navigation.onClose();
     }
   }, [item, navigation]);
+
+  // 보호되는 사진은 만료나 권한 상실 뒤 종료 애니메이션에 남지 않도록 즉시 제거합니다.
+  if (privateContent && !item) {
+    return null;
+  }
+
   return (
     <AnimatePresence>
       {item ? (
@@ -88,6 +106,7 @@ export function ImageViewer({
           item={item}
           navigation={navigation}
           layoutId={layoutId}
+          privateContent={privateContent}
         />
       ) : null}
     </AnimatePresence>
@@ -100,12 +119,16 @@ function OpenImageViewer({
   item,
   navigation,
   layoutId,
+  privateContent,
 }: {
   items: ImageViewerItem[];
   index: number;
   item: ImageViewerItem;
   navigation: ImageViewerNavigation;
   layoutId?: string;
+
+  /** 녹화 SDK에 전체보기 포털을 전달하지 않을 때 사용합니다. */
+  privateContent?: boolean;
 }) {
   const isPresent = useIsPresent();
   const reducedMotion = useReducedMotion();
@@ -139,6 +162,7 @@ function OpenImageViewer({
       return;
     }
     const next = items[index + offset];
+
     if (next) {
       // 끝 사진의 이동 버튼이 disabled가 되어도 방향키 탐색의 포커스를 유지합니다.
       dialogRef.current?.focus({ preventScroll: true });
@@ -157,7 +181,7 @@ function OpenImageViewer({
       }}
     >
       <Portal>
-        <DialogPositioner className={styles.positioner}>
+        <DialogPositioner className={styles.positioner} {...PullToRefresh.preventPull}>
           <DialogBackdrop asChild className={styles.backdrop}>
             <motion.div
               initial="hidden"
@@ -184,6 +208,8 @@ function OpenImageViewer({
             <motion.div
               ref={dialogRef}
               data-framer-portal-id="image-viewer"
+              data-analytics-private={privateContent ? true : undefined}
+              data-sentry-block={privateContent ? true : undefined}
               layoutRoot
               initial={reducedMotion ? { opacity: 0 } : false}
               animate={{ opacity: 1 }}
@@ -208,6 +234,7 @@ function OpenImageViewer({
                       <ViewerImage
                         key={`${item.id}:${item.src}`}
                         item={item}
+                        privateContent={privateContent}
                         onAspectRatio={(ratio) => setLoadedRatio({ imageId: item.id, ratio })}
                       />
                     </motion.span>
@@ -292,34 +319,44 @@ function OpenImageViewer({
 function ViewerImage({
   item,
   onAspectRatio,
+  privateContent,
 }: {
   item: ImageViewerItem;
+  privateContent?: boolean;
   onAspectRatio: (ratio: number) => void;
 }) {
   const [state, setState] = useState<'loading' | 'loaded' | 'error'>(
     item.src ? 'loading' : 'error',
   );
+
   return (
     <>
       {state === 'loaded' ? null : (
-        <output className={styles.message}>
-          {state === 'error' ? '이미지를 표시하지 못했어요.' : '이미지를 불러오고 있어요.'}
-        </output>
+        <span className={styles.message}>
+          <output>
+            {state === 'error' ? '이미지를 표시하지 못했어요.' : '이미지를 불러오고 있어요.'}
+          </output>
+        </span>
       )}
       {item.src && state !== 'error' ? (
         <img
           src={item.src}
           alt={item.alt}
           className={styles.image}
+          referrerPolicy={privateContent ? 'no-referrer' : undefined}
           draggable={false}
           onLoad={(event) => {
             const { naturalWidth, naturalHeight } = event.currentTarget;
+
             if (naturalWidth > 0 && naturalHeight > 0) {
               onAspectRatio(naturalWidth / naturalHeight);
             }
             setState('loaded');
           }}
-          onError={() => setState('error')}
+          onError={() => {
+            setState('error');
+            item.onError?.();
+          }}
         />
       ) : null}
     </>

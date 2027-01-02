@@ -6,6 +6,9 @@ import {
 } from '@yapp-plus/api/generated';
 
 const sessionSchema = zCurrentWeekSessionDetailResponse.extend({
+  // 운영 서버가 새 출결 표시 필드를 제공하기 전에는 미확정 상태를 사용합니다.
+  attendanceDisplayStatus:
+    zCurrentWeekSessionDetailResponse.shape.attendanceDisplayStatus.default(null),
   sessionId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   startTime: zCurrentWeekSessionDetailResponse.shape.startTime.regex(
     /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/,

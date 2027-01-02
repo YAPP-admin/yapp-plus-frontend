@@ -28,6 +28,7 @@
     "@stackflow/plugin-history-sync": "catalog:",
     "@stackflow/plugin-renderer-basic": "catalog:",
     "@stackflow/react": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@vanilla-extract/css": "catalog:",

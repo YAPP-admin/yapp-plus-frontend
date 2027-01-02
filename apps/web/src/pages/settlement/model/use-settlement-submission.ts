@@ -1,9 +1,11 @@
 /** 생성 API로 사진을 순서대로 업로드한 뒤 정산을 저장합니다. PUT에는 회원 인증을 전달하지 않습니다. */
 import { captureAnalyticsEvent } from '@/shared/lib/analytics/capture';
 import {
+  createSettlementProofUploadFailedEvent,
+  createSettlementSubmitFailedEvent,
   getSettlementSavedEvent,
-  getSettlementSubmitErrorType,
   type SettlementAnalyticsOriginal,
+  type UploadFailureType,
 } from './settlement-analytics';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -11,14 +13,14 @@ import { calculateFileChecksum, useFileUpload } from '@/shared/lib/use-file-uplo
 import { z } from 'zod';
 import { ApiError } from '@yapp-plus/api';
 import {
-  createMutation,
+  create3Mutation,
   updateMutation,
-  detailQueryKey,
+  detail1QueryKey,
   summaryQueryKey,
   recipientsInfiniteQueryKey,
-  presign1Mutation,
+  presign2Mutation,
   listQueryKey,
-  list5InfiniteQueryKey,
+  list7InfiniteQueryKey,
   listInfiniteQueryKey,
   zSettlementPhotoUploadResponse,
   zSettlementDetailResponse,
@@ -36,8 +38,6 @@ const RECEIPT = zSettlementDetailResponse.pick({ settlementId: true }).extend({
   settlementId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
 
-type UploadFailureType = 'checksum_failed' | 'presign_failed' | 'upload_failed';
-
 class UploadStepError extends Error {
   constructor(readonly type: UploadFailureType) {
     super('증빙 업로드에 실패했어요.');
@@ -51,6 +51,7 @@ async function runUploadStep<T>(type: UploadFailureType, action: () => Promise<T
     if (isSettlementVotingOpen(error)) {
       throw error;
     }
+
     throw new UploadStepError(type);
   }
 }
@@ -71,16 +72,17 @@ export function useSettlementSubmission(
   useEffect(() => {
     const controller = new AbortController();
     controllerRef.current = controller;
+
     return () => controller.abort();
   }, []);
   const [error, setError] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const presign = useMutation({
-    ...presign1Mutation(apiOptions),
+    ...presign2Mutation(apiOptions),
     networkMode: 'always',
   });
   const create = useMutation({
-    ...createMutation(apiOptions),
+    ...create3Mutation(apiOptions),
     networkMode: 'always',
   });
 
@@ -94,12 +96,13 @@ export function useSettlementSubmission(
     retainedImageIds: number[] = [],
   ) {
     const signal = controllerRef.current?.signal;
+
     if (!signal || signal.aborted) {
       return false;
     }
     setError(null);
     const imageIds: number[] = [...retainedImageIds];
-    const properties = { dining_id: String(afterpartyId), is_edit: !!editing };
+
     try {
       for (const { file } of proofs) {
         const checksumSha256 = await runUploadStep('checksum_failed', () =>
@@ -127,19 +130,23 @@ export function useSettlementSubmission(
       if (signal.aborted) {
         return false;
       }
+
       if (!editing && isSettlementVotingOpen(cause)) {
         setError('투표가 마감된 후 정산할 수 있어요.');
+
         return false;
       }
-      captureAnalyticsEvent(queryClient, {
-        name: 'settlement_proof_upload_failed',
-        properties: {
-          ...properties,
-          photo_count: proofs.length,
-          error_type: cause instanceof UploadStepError ? cause.type : 'unknown',
-        },
-      });
+      captureAnalyticsEvent(
+        queryClient,
+        createSettlementProofUploadFailedEvent(
+          afterpartyId,
+          !!editing,
+          proofs.length,
+          cause instanceof UploadStepError ? cause.type : 'unknown',
+        ),
+      );
       setError('사진을 업로드하지 못했어요. 선택한 사진을 유지했으니 다시 시도해 주세요.');
+
       return false;
     } finally {
       presign.reset();
@@ -175,10 +182,11 @@ export function useSettlementSubmission(
       if (signal.aborted) {
         return false;
       }
-      captureAnalyticsEvent(queryClient, {
-        name: 'settlement_submit_failed',
-        properties: { ...properties, error_type: getSettlementSubmitErrorType(cause) },
-      });
+      captureAnalyticsEvent(
+        queryClient,
+        createSettlementSubmitFailedEvent(afterpartyId, !!editing, cause),
+      );
+
       // 서버가 명시적으로 거절한 요청만 재시도합니다. 통신 실패는 생성 여부를 알 수 없습니다.
       if (!editing && isSettlementVotingOpen(cause)) {
         setError('투표가 마감된 후 정산할 수 있어요.');
@@ -186,7 +194,7 @@ export function useSettlementSubmission(
         setUncertain(true);
         setError('정산 정보나 송금 상태가 변경됐어요. 현황으로 돌아가 다시 수정해 주세요.');
         void queryClient.invalidateQueries({
-          queryKey: detailQueryKey({
+          queryKey: detail1QueryKey({
             ...apiOptions,
             path: { afterpartyId, settlementId: editing.settlementId },
           }),
@@ -205,23 +213,25 @@ export function useSettlementSubmission(
             : '등록 여부를 확인하지 못했어요. 중복 요청하지 말고 회식 상세를 확인해 주세요.',
         );
       }
+
       return false;
     } finally {
       create.reset();
       update.reset();
     }
+
     // 저장 성공 후 재조회 실패를 저장 실패로 바꾸지 않습니다. 상세 진입 때 새로 조회합니다.
     const options = { ...apiOptions, path: { afterpartyId } };
     const detailOptions = editing
       ? { ...apiOptions, path: { afterpartyId, settlementId: editing.settlementId } }
       : null;
     const keys = [
-      list5InfiniteQueryKey(apiOptions),
+      list7InfiniteQueryKey(apiOptions),
       listQueryKey(options),
       listInfiniteQueryKey(options),
       ...(detailOptions
         ? [
-            detailQueryKey(detailOptions),
+            detail1QueryKey(detailOptions),
             summaryQueryKey(detailOptions),
             recipientsInfiniteQueryKey({ ...detailOptions, query: { paymentStatus: 'PAID' } }),
             recipientsInfiniteQueryKey({ ...detailOptions, query: { paymentStatus: 'UNPAID' } }),
@@ -231,7 +241,9 @@ export function useSettlementSubmission(
     keys.forEach((queryKey) => {
       void queryClient.invalidateQueries({ queryKey });
     });
+
     return !signal.aborted;
   }
+
   return { submit, error, uncertain };
 }

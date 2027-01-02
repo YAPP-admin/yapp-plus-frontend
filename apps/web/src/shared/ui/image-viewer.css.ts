@@ -48,10 +48,12 @@ export const imageArea = style({
   width: '100%',
   height: '100%',
   minHeight: 0,
+
   // 상단·하단 조작 영역을 제외한 실제 가용 너비와 높이를 기준으로 맞춥니다.
   containerType: 'size',
   position: 'relative',
 });
+
 // 복귀 중 이전 뷰어도 썸네일의 투영을 따라 그려지도록 기본 crossfade만 억제합니다.
 const sharedImage = style({ opacity: '1 !important' });
 

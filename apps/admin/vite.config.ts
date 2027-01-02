@@ -10,12 +10,14 @@ const IS_CLOUDFLARE = process.env.NITRO_PRESET === 'cloudflare_module';
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_SENTRY_');
   const enabled = process.env.VERCEL_ENV !== 'preview' && env.VITE_SENTRY_ENABLED === 'true';
+
   if (
     enabled &&
     (!env.VITE_SENTRY_ADMIN_DSN || !env.VITE_SENTRY_RELEASE || !process.env.SENTRY_AUTH_TOKEN)
   ) {
     throw new Error('Sentry를 활성화한 관리자 빌드에는 DSN·release·업로드 토큰이 필요합니다.');
   }
+
   return {
     // SEED의 recipe CSS를 서버에서도 Vite가 처리합니다.
     ssr: { noExternal: ['@seed-design/react', '@seed-design/css'] },
@@ -34,6 +36,7 @@ export default defineConfig(({ command, mode }) => {
       // 공식 플러그인이 두 preset의 원본 map 생성·업로드·삭제를 처리합니다.
       sentryTanstackStart({
         autoInstrumentMiddleware: false,
+
         // 업로드 오류를 로그로만 남기지 않고 배포를 중단합니다.
         errorHandler(error) {
           throw error;
@@ -46,6 +49,7 @@ export default defineConfig(({ command, mode }) => {
           create: false,
           finalize: false,
           inject: false,
+
           // 릴리스 생성 없이 Vercel 환경에서 배포·커밋 기록만 자동 생성하지 않습니다.
           setCommits: false,
           deploy: false,
@@ -59,6 +63,7 @@ export default defineConfig(({ command, mode }) => {
           routeFileIgnorePattern: '\\.(css|test)\\.',
         },
       }),
+
       // Oxc의 Rust 기반 React Compiler로 컴포넌트와 훅을 자동 메모이제이션합니다.
       react({ compiler: true }),
       nitro(),

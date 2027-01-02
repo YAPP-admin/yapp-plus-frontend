@@ -152,3 +152,10 @@ commit·push·PR 생성은 별도 승인 후 수행하고 같은 PR에서 commit
 - 공식 @sentry/react-native/expo plugin에 조직·프로젝트만 전달하고 authToken·DSN·진단 SHA를 네이티브 설정에 넣지 않는다. SDK의 @sentry/cli 3.8.0 설치만 허용하고 사용하지 않는 전이 bundler plugin의 CLI 2.58.6 설치 스크립트는 차단한다.
 - Metro는 저장소 lint와 Metro의 ESM 지원에 맞춰 metro.config.mjs에서 getSentryExpoConfig를 사용한다. 공개 설정의 variant·버전·fingerprint와 bundle/map debug ID를 검증한다.
 - 먼저 준비 설정만 리뷰한다. 실제 Sentry 초기화·정제·WebView·라우터·관측 기능과 업로드 환경 전달은 후속 단계에서 연결한다. 출시용 IPA·OTA를 지금 생성·게시하지 않는다. SDK 제거 시 원래 Expo 기본 Metro·plugin·의존성으로 복구하며 네이티브 결함은 수정 바이너리로 대응한다.
+
+## 회원 웹 SDK 설정 단순화 (2026-12-21)
+
+SDK의 initialScope와 기본 통합을 사용한다. 수집 정책은 dataCollection과 Replay 설정으로 관리한다.
+앱에서 이벤트를 순회해 정제하거나 폐기하지 않는다. 오류에는 API 진단과 그룹화 정보를 추가한다.
+새 의존성과 공용 계약 변경은 없다. 메모리 transport와 브라우저에서 전송 직전의 필드와 압축 녹화를 확인한다.
+민감값 노출이나 수집량 급증 시 이전 초기화 설정으로 복구한다. 기존 전송 자료는 별도로 점검한다.

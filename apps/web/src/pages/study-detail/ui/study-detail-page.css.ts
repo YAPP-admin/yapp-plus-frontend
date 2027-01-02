@@ -11,10 +11,11 @@ export const page = style({
   color: vars.$color.fg.neutral,
 });
 
+export const tabsRoot = style({ display: 'flex', flexDirection: 'column', flex: '1 0 auto' });
+export const panel = style([tabsRoot, { selectors: { '&[hidden]': { display: 'none' } } }]);
+
 export const header = style({
-  position: 'sticky',
-  top: 0,
-  zIndex: 2,
+  flexShrink: 0,
   textAlign: 'center',
   minHeight: '56px',
   paddingInline: vars.$dimension.x4,
@@ -22,15 +23,16 @@ export const header = style({
 });
 
 export const cover = style({
-  display: 'block',
+  selectors: { 'img&': { display: 'block' } },
   width: '100%',
   height: '180px',
+  flexShrink: 0,
   objectFit: 'cover',
 });
 
 export const tabs = style({
   position: 'sticky',
-  top: '56px',
+  top: 0,
   zIndex: 1,
   paddingInline: vars.$dimension.x4,
 });
@@ -41,7 +43,9 @@ export const indicator = style({
   '@media': { '(prefers-reduced-motion: reduce)': { transition: 'none' } },
 });
 
-export const list = style({ listStyle: 'none' });
+// WebKit에서 목록 의미를 유지하면서 표식만 숨깁니다.
+export const list = style({ margin: 0, padding: 0, listStyleType: "''" });
+export const participant = style({ selectors: { '& + &': { marginTop: vars.$dimension.x3 } } });
 
 export const avatar = style({
   flexShrink: 0,

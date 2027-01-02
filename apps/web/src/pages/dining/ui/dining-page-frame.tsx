@@ -2,7 +2,7 @@
 import { Grid, VStack } from '@seed-design/react';
 import { Badge, Text } from '@yapp-plus/ui';
 import type { ReactNode } from 'react';
-import { koreanDateString } from '@/shared/lib/korean-date-time';
+import { formatKoreanDateTime } from '@/shared/lib/korean-date-time';
 import { getDiningDeadline } from '../model/dining-model';
 import type { useDiningDetail } from '../model/dining-query';
 import {
@@ -24,6 +24,7 @@ export function DiningHeader({
 }: {
   title: string;
   backButton: ReactNode;
+
   /** 제목 가운데 정렬을 유지하는 우측 탐색 액션입니다. */
   action?: ReactNode;
 }) {
@@ -41,29 +42,24 @@ export function DiningHeader({
 /** 서버 원본과 조회 완료 시각으로 뒤풀이 정보·마감 기한을 표시합니다. */
 export function DiningPageFrame({
   dining,
-  backButton,
   now,
   children,
-  navigationTitle,
   showDeadlineBadge,
   settlementOpen = false,
-  action,
   deadlineLabel = '조사 기한',
 }: {
   /** 정산 개시 화면은 본문 바탕을 회색으로 유지합니다. */
   settlementOpen?: boolean;
-  navigationTitle: string;
   showDeadlineBadge: boolean;
   dining: ReturnType<typeof useDiningDetail>['data'];
-  backButton: ReactNode;
   now: number;
   children: ReactNode;
-  /** 상세 화면 우측의 수정 진입점을 표시합니다. */
-  action?: ReactNode;
+
   /** 배지 노출 여부와 독립적인 날짜 항목 이름입니다. */
   deadlineLabel?: string;
 }) {
   const deadline = getDiningDeadline(Date.parse(dining.deadline), now);
+
   return (
     <VStack
       flexGrow={1}
@@ -71,7 +67,6 @@ export function DiningPageFrame({
       width="full"
       bg={settlementOpen ? 'bg.layerBasement' : 'bg.layerDefault'}
     >
-      <DiningHeader title={navigationTitle} backButton={backButton} action={action} />
       <VStack
         as="section"
         align="flex-start"
@@ -101,36 +96,17 @@ export function DiningPageFrame({
             뒤풀이 날짜
           </Text>
           <Text as="dd" textStyle="t4Medium" className={informationValue}>
-            {formatDiningDate(Date.parse(dining.startsAt))}
+            {formatKoreanDateTime(Date.parse(dining.startsAt))}
           </Text>
           <Text as="dt" textStyle="t4Medium" color="fg.neutralSubtle">
             {deadlineLabel}
           </Text>
           <Text as="dd" textStyle="t4Medium" className={informationValue}>
-            {formatDiningDate(Date.parse(dining.deadline))}
+            {formatKoreanDateTime(Date.parse(dining.deadline))}
           </Text>
         </Grid>
       </VStack>
       {children}
     </VStack>
   );
-}
-
-function formatDiningDate(timestamp: number) {
-  return `${koreanDateString(timestamp).replaceAll('-', '.')} (${koreanWeekday(timestamp)}) ${koreanTime(timestamp)}`;
-}
-
-function koreanWeekday(timestamp: number) {
-  return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', weekday: 'short' }).format(
-    timestamp,
-  );
-}
-
-function koreanTime(timestamp: number) {
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(timestamp);
 }

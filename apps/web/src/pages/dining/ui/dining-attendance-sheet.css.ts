@@ -12,6 +12,7 @@ export const sheetContent = style({
       maxHeight: `calc(100% - var(--seed-safe-area-top) - max(${vars.$dimension.x2_5}, var(--seed-safe-area-bottom)) - ${vars.$dimension.x2_5})`,
       wordBreak: 'keep-all',
     },
+
     // 화면 끝까지 이어지는 SEED 기본 배경을 없애 하단 모서리와 safe-area 여백을 드러냅니다.
     '&::after': { display: 'none' },
   },

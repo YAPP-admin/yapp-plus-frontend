@@ -1,6 +1,6 @@
 /** 홈의 주간 일정·출석 상태와 바로가기·개발용 미리보기 스타일을 정의한다. */
 import { vars } from '@seed-design/css/vars';
-import { style, styleVariants } from '@vanilla-extract/css';
+import { keyframes, style, styleVariants } from '@vanilla-extract/css';
 
 export const srOnly = style({
   position: 'absolute',
@@ -63,6 +63,8 @@ export const noticeEmptyText = style({
 });
 
 export const sessionCard = style({
+  // 진입 중인 배너의 음수 여백을 카드 아래에 유지한다.
+  position: 'relative',
   display: 'flex',
   flexDirection: 'column',
   gap: vars.$dimension.x4,
@@ -220,6 +222,7 @@ export const calendarDateBadgeCompleted = style([
     isolation: 'isolate',
     width: '24px',
     height: '24px',
+
     // 배경 SVG는 테마와 무관한 브랜드색이므로 숫자도 흰색을 유지한다.
     color: vars.$color.fg.onBrandSolid,
   },
@@ -615,6 +618,7 @@ export const sheetContent = style({
   backgroundColor: `${vars.$color.bg.layerFloating} !important`,
   padding: '0 !important',
   boxSizing: 'border-box',
+
   // 높이와 키보드 위치는 SEED 바텀시트가 조정한다. 외곽을 스크롤하면 배경 확장용 ::after까지
   // 스크롤되어 키보드가 열린 뒤 헤더와 입력 영역의 위치가 어긋난다.
 });
@@ -810,6 +814,7 @@ export const teamSessionButton = style({
   width: '100%',
   height: '44px',
   borderRadius: '8px',
+
   // HelpBubbleCloseButton의 투명 배경만 덮고 SEED pressed 상태는 유지합니다.
   backgroundColor: vars.$color.bg.neutralSolid,
   color: `${vars.$color.fg.onNeutralSolid} !important`,
@@ -948,6 +953,7 @@ export const calendarAbsenceLabel = style([
     color: vars.$color.fg.critical,
   },
 ]);
+
 /** 회식 배너와 세션 카드를 붙이되 배너 링크가 세션의 출석 버튼을 덮지 않도록 분리합니다. */
 export const diningSessionGroup = style({ width: '100%' });
 export const diningBanner = style({
@@ -965,6 +971,23 @@ export const diningBanner = style({
     '&:focus-visible': { outline: `2px solid ${vars.$color.stroke.focusRing}`, outlineOffset: 2 },
   },
 });
+
+const teamAttendanceBannerEntrance = keyframes({
+  from: { opacity: 0, transform: 'translateY(6px)' },
+  to: { opacity: 1, transform: 'translateY(0)' },
+});
+
+/** 팀 인증 배너가 나타날 때만 움직이며 모션 축소 설정에서는 바로 표시한다. */
+export const teamAttendanceBanner = style([
+  diningBanner,
+  {
+    '@media': {
+      '(prefers-reduced-motion: no-preference)': {
+        animation: `${teamAttendanceBannerEntrance} 240ms cubic-bezier(0.22, 1, 0.36, 1)`,
+      },
+    },
+  },
+]);
 export const diningBannerTitle = style({
   flex: 1,
   minWidth: 0,

@@ -70,10 +70,12 @@ export function getCandidateMembers(
   excludedActivityIds: ReadonlySet<string> = new Set(),
 ): readonly TeamMappingMember[] {
   const normalizedQuery = normalize(query);
+
   return snapshot.members.filter((member) => {
     if (excludedActivityIds.has(member.activityId)) {
       return false;
     }
+
     if (normalizedQuery.length === 0) {
       return true;
     }
@@ -81,6 +83,7 @@ export function getCandidateMembers(
     const partMatches = searchAliases[member.part].some((alias) =>
       normalize(alias).includes(normalizedQuery),
     );
+
     return nameMatches || partMatches;
   });
 }
@@ -92,9 +95,11 @@ export function getTeamDraftIssues(
   editingTeamId?: string,
 ): readonly TeamDraftIssue[] {
   const issues: TeamDraftIssue[] = [];
+
   if (values.name.trim().length === 0) {
     issues.push({ field: 'name', message: '팀명을 입력하세요.' });
   }
+
   if (values.memberActivityIds.length === 0) {
     issues.push({ field: 'members', message: '팀원을 1명 이상 추가하세요.' });
   }
@@ -105,6 +110,7 @@ export function getTeamDraftIssues(
       issues.push({ field: 'members', message: '같은 회원을 중복으로 추가할 수 없습니다.' });
     }
     selected.add(activityId);
+
     if (getMemberByActivityId(snapshot, activityId) === undefined) {
       issues.push({ field: 'members', message: '존재하지 않는 회원을 추가할 수 없습니다.' });
     }
@@ -114,9 +120,11 @@ export function getTeamDraftIssues(
     .filter((activityId) => getMemberByActivityId(snapshot, activityId) !== undefined)
     .flatMap((activityId) => {
       const currentTeamId = getMemberTeamId(snapshot, activityId);
+
       if (editingTeamId !== undefined && currentTeamId === editingTeamId) {
         return [];
       }
+
       return [
         {
           activityId,
@@ -130,6 +138,7 @@ export function getTeamDraftIssues(
       message: issue.message,
     })),
   );
+
   return issues;
 }
 
@@ -151,13 +160,16 @@ export function getTeamChangeIssues(
     }
     seen.add(change.activityId);
     assignments.set(change.activityId, change.destinationTeamId);
+
     if (getMemberByActivityId(snapshot, change.activityId) === undefined) {
       issues.push({ field: 'changes', message: '존재하지 않는 회원의 배정을 변경할 수 없습니다.' });
     }
+
     if (change.destinationTeamId !== null && change.destinationTeamId !== 'new-team') {
       if (getTeamById(snapshot, change.destinationTeamId) === undefined) {
         issues.push({ field: 'changes', message: '존재하지 않는 팀으로 이동할 수 없습니다.' });
       }
+
       if (getMemberTeamId(snapshot, change.activityId) === change.destinationTeamId) {
         issues.push({
           field: 'changes',
@@ -172,6 +184,7 @@ export function getTeamChangeIssues(
       (activityId) =>
         assignments.get(activityId) === undefined || assignments.get(activityId) === team.id,
     );
+
     if (remaining.length === 0) {
       issues.push({
         field: 'changes',
@@ -179,6 +192,7 @@ export function getTeamChangeIssues(
       });
     }
   });
+
   return issues;
 }
 

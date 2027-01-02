@@ -1,5 +1,5 @@
 /** 목록에 공급한 표시 순서와 유형별 사용자 의도를 검증합니다. */
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { expect, it, vi } from 'vitest';
@@ -37,10 +37,11 @@ function setup(items: readonly MoimListItem[] = ITEMS) {
   type Props = ComponentProps<typeof MoimListPage>;
   const actions = {
     onSelect: vi.fn<Props['onSelect']>(),
-    onCreateFlash: vi.fn<Props['onCreateFlash']>(),
+    onCreateFlash: vi.fn<NonNullable<Props['onCreateFlash']>>(),
     onFilterChange: vi.fn<Props['onFilterChange']>(),
   };
   const view = render(<MoimListPage items={items} filter="all" {...actions} />);
+
   return { ...view, actions, user: userEvent.setup() };
 }
 
@@ -92,4 +93,32 @@ it('필터에 맞는 항목이 없어도 유형을 변경하거나 번개를 만
   expect(screen.getByRole('button', { name: '번개 만들기' })).toBeEnabled();
   await user.click(screen.getByRole('radio', { name: '전체' }));
   expect(actions.onFilterChange).toHaveBeenCalledExactlyOnceWith('all');
+});
+
+it('이미지가 실패하면 자리 크기를 유지하고 이미지가 바뀌면 다시 표시한다', () => {
+  const { rerender } = setup([STUDY]);
+  const button = screen.getByRole('button', { name: /논문 읽기/ });
+  const image = within(button).getByAltText('');
+
+  // 이미지 다운로드 실패는 userEvent로 재현할 수 없습니다.
+  fireEvent.error(image);
+  expect(button).toBeVisible();
+  expect(within(button).queryByAltText('')).not.toBeInTheDocument();
+  expect(within(button).queryByRole('img')).not.toBeInTheDocument();
+  rerender(
+    <MoimListPage
+      items={[{ ...STUDY, imageUrl: '/new.png' }]}
+      filter="all"
+      onFilterChange={() => {}}
+      onSelect={() => {}}
+      onCreateFlash={() => {}}
+    />,
+  );
+  const updated = screen.getByRole('button', { name: /논문 읽기/ });
+  expect(within(updated).getByAltText('')).toHaveAttribute('src', '/new.png');
+});
+
+it('정원이 없는 모임은 현재 인원만 표시한다', () => {
+  setup([{ ...STUDY, capacity: null }]);
+  expect(screen.getByText('3명')).toBeVisible();
 });

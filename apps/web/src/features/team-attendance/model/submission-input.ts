@@ -31,10 +31,13 @@ export const teamAttendanceTargetSchema = z
 
 /** 공급 경계에서 검증한 제출 대상. 사용자 ID를 membershipId로 대신하지 않는다. */
 export type TeamAttendanceTarget = z.infer<typeof teamAttendanceTargetSchema>;
+
 /** 접수 결과에 표시할 제출 당시 팀원 정보다. */
 export type TeamMember = z.infer<typeof memberSchema>;
+
 /** 화면에서 바꿀 수 있는 참석자 선택 값이다. 사진은 상위 흐름에서 별도로 소유한다. */
 export type TeamAttendanceFormValues = { selectedMembershipIds: number[] };
+
 /** 폼의 제출 검증을 통과한 값. 사진 바이트는 상위 흐름이 소유한 File을 그대로 사용한다. */
 export type SubmissionInput = {
   target: TeamAttendanceTarget;
@@ -49,6 +52,7 @@ export function toSubmitTeamPhotoRequest(
 ): SubmitTeamPhotoRequest {
   const body = { imageKey, selectedMembershipIds } satisfies SubmitTeamPhotoRequest;
   zSubmitTeamPhotoRequest.parse(body);
+
   return body;
 }
 

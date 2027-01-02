@@ -16,6 +16,7 @@ export const navigationItems = {
     section: '활동 관리',
     exact: true,
   },
+  gatherings: { to: '/gatherings', label: '소모임', section: '커뮤니티', exact: false },
   members: { to: '/members', label: '회원 관리', section: '운영 관리', exact: false },
   notices: { to: '/notices', label: '공지 목록', section: '운영 관리', exact: false },
   notifications: {

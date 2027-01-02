@@ -29,15 +29,18 @@ export function NativeAuthRedirect(props: NativeAuthRedirectProps) {
     // 인증 상태가 화면에 반영된 뒤 이동해야 대기 화면의 가드가 이전 상태로 되돌리지 않습니다.
     if (target === 'REVIEW') {
       flow.replace(reviewStatus === 'PENDING' ? 'SignupStatus' : 'Error', {});
+
       return;
     }
 
     if (target === 'TABS') {
       if (reviewTransition === 'PENDING_TO_APPROVED') {
         flow.replace('SignupComplete', {});
+
         return;
       }
       flow.replace('Tabs', { initialTab: 'home' });
+
       return;
     }
 

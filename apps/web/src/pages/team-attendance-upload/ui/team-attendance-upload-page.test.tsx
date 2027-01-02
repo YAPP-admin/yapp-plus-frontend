@@ -45,11 +45,13 @@ function PhotoDraftFixture({ children }: { children: ReactNode }) {
   useEffect(() => {
     setPhoto(new File(['abc'], 'team-attendance.jpg', { type: 'image/jpeg' }));
   }, [setPhoto]);
+
   return children;
 }
 
 function setup() {
   const client = new QueryClient();
+
   return {
     ...render(
       <QueryClientProvider client={client}>
@@ -62,6 +64,7 @@ function setup() {
         </TeamAttendancePhotoDraftProvider>
       </QueryClientProvider>,
     ),
+    client,
     user: userEvent.setup(),
   };
 }
@@ -89,7 +92,10 @@ beforeEach(() => {
 
 it('선택한 사진을 미리보기로 유지하고 확인 때 명단과 함께 접수한다', async () => {
   const { user } = setup();
-  expect((await screen.findByAltText('선택한 팀 인증 사진')).getAttribute('src')).toMatch(/^blob:/);
+  expect(await screen.findByAltText('선택한 팀 인증 사진')).toHaveAttribute(
+    'src',
+    expect.stringMatching(/^blob:/),
+  );
   expect(screen.getByRole('checkbox', { name: /김야뿌/ })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: /김야뿌/ })).toBeDisabled();
   await user.click(screen.getByRole('checkbox', { name: /강야뿌/ }));
@@ -111,9 +117,11 @@ function holdUpload(status: number) {
     http.put('https://storage.test/photo', async () => {
       onUpload();
       await upload;
+
       return new HttpResponse(null, { status });
     }),
   );
+
   return { onUpload, release: () => release?.() };
 }
 
@@ -174,4 +182,10 @@ it('업로드 실패 시 로딩을 해제하고 사진과 명단을 유지해 �
   await user.click(button);
   await waitFor(() => expect(onSubmitted).toHaveBeenCalledOnce());
   expect(within(button).queryByRole('progressbar')).not.toBeInTheDocument();
+});
+
+it('승인 사진의 열람 대상을 제출 전에 안내한다', async () => {
+  setup();
+  const notice = '운영진이 승인한 사진은 현재 기수 활동회원과 활동 운영진이 볼 수 있어요.';
+  expect(await screen.findByText(notice)).toBeVisible();
 });

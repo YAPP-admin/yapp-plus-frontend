@@ -9,5 +9,6 @@ export function getRouter() {
     scrollRestoration: true,
   });
   connectAdminRouter(router);
+
   return router;
 }

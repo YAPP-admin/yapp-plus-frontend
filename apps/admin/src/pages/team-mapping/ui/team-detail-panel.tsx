@@ -17,7 +17,7 @@ import * as styles from './team-detail-panel.css';
 import { useTeamMappingDraft } from './team-mapping-draft-context';
 import { useTeamMemberChanges } from './use-team-member-changes';
 import { useTeamMemberSearch } from './use-team-member-search';
-import { useTeamLeaveGuard } from './use-team-leave-guard';
+import { createTeamLeaveGuard } from './create-team-leave-guard';
 
 type TeamDetailPanelProps = {
   snapshot: TeamMappingSnapshot;
@@ -55,7 +55,7 @@ export function TeamDetailPanel({
     changes,
     onSelectMember: addMember,
   });
-  const { requestLeave } = useTeamLeaveGuard({
+  const { requestLeave } = createTeamLeaveGuard({
     dirty: changes.length > 0,
     onLeave: () => {
       setDetailDirty(false);

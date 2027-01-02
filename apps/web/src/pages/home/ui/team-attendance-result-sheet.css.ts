@@ -15,11 +15,13 @@ export const content = style([
     selectors: { '&::after': { display: 'none' } },
   },
 ]);
+
 /** 드래그 표시와 본문 사이에 디자인의 14px 여백을 유지합니다. */
 export const handle = style({
   padding: `${vars.$dimension.x3_5} ${vars.$dimension.x2_5}`,
   flexShrink: 0,
 });
+
 /** 제목·사유·그래픽만 스크롤하고 하단 행동은 계속 접근할 수 있게 합니다. */
 export const body = style({
   padding: `0 ${vars.$dimension.x4_5} ${vars.$dimension.x5}`,
@@ -29,6 +31,7 @@ export const body = style({
   wordBreak: 'keep-all',
   overflowWrap: 'anywhere',
 });
+
 /** 반려 사유의 강조 영역입니다. 아이콘과 긴 텍스트의 줄바꿈을 분리합니다. */
 export const reason = style({
   padding: `${vars.$dimension.x3} ${vars.$dimension.x3_5}`,
@@ -36,10 +39,13 @@ export const reason = style({
   background: vars.$color.bg.criticalWeak,
   color: vars.$color.fg.critical,
 });
+
 /** 제목과 문단의 브라우저 기본 여백을 제거하고 간격은 상위 Stack이 소유합니다. */
 export const text = style({ margin: 0 });
+
 /** 반려 사유 아이콘의 고유 22px 크기를 보존합니다. */
 export const notice = style({ flexShrink: 0 });
+
 /** 공용 완료 일러스트를 Figma의 315×162 비율로 배치하고 좁은 화면에서는 함께 축소합니다. */
 export const illustration = style({
   display: 'block',
@@ -49,11 +55,13 @@ export const illustration = style({
   marginInline: 'auto',
   flexShrink: 0,
 });
+
 /** 여러 버튼을 디자인 순서로 쌓으며 safe-area는 시트 외곽에서 한 번 처리합니다. */
 export const actions = style({
   padding: `0 ${vars.$dimension.x4_5} ${vars.$dimension.x4_5}`,
   flexShrink: 0,
 });
+
 /** 확대된 글자도 버튼을 벗어나지 않도록 최소 높이만 지정합니다. */
 export const button = style({
   width: '100%',

@@ -35,8 +35,10 @@ export function SignupStatusContent() {
     if (mutation.isPending) {
       return;
     }
+
     if (!isNative) {
       flow.replace('Login', {});
+
       return;
     }
     setFailed(false);

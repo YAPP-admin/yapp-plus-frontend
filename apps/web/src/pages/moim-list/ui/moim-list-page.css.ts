@@ -6,12 +6,12 @@ import plusIcon from './plus.svg';
 export const list = style({
   margin: 0,
   padding: 0,
-  paddingBottom: '80px',
+
   // WebKit에서 목록 의미를 유지하면서 표식만 숨깁니다.
   listStyleType: "''",
 });
 
-export const card = style({
+export const cardLayout = style({
   display: 'flex',
   alignItems: 'flex-start',
   gap: vars.$dimension.x3_5,
@@ -19,18 +19,27 @@ export const card = style({
   padding: `${vars.$dimension.x4} 0`,
   border: 0,
   borderBottom: `1px solid ${vars.$color.stroke.neutralMuted}`,
-  background: 'transparent',
-  textAlign: 'start',
-  cursor: 'pointer',
-  ':focus-visible': {
-    outline: `2px solid ${vars.$color.stroke.focusRing}`,
-    outlineOffset: 2,
-  },
-  ':active': { background: vars.$color.bg.neutralSubtle },
 });
+
+export const card = style([
+  cardLayout,
+  {
+    background: 'transparent',
+    textAlign: 'start',
+    cursor: 'pointer',
+    ':focus-visible': {
+      outline: `2px solid ${vars.$color.stroke.focusRing}`,
+      outlineOffset: 2,
+    },
+    ':active': { background: vars.$color.bg.neutralSubtle },
+  },
+]);
 
 export const thumbnail = style({
   flexShrink: 0,
+  width: 72,
+  height: 72,
+  background: vars.$color.bg.neutralSubtle,
   objectFit: 'cover',
   boxSizing: 'border-box',
   border: `1px solid ${vars.$color.stroke.neutralSubtle}`,
@@ -51,7 +60,9 @@ export const createButton = style({
       position: 'fixed',
       right: `max(${vars.$dimension.x4}, env(safe-area-inset-right, 0px))`,
       bottom: `calc(${vars.$dimension.x4} + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`,
-      zIndex: 1,
+
+      // 상세에서 목록으로 복귀해도 포털 버튼이 Stackflow의 화면 레이어보다 위에 있어야 합니다.
+      zIndex: 100,
       paddingInline: vars.$dimension.x4,
       gap: vars.$dimension.x1,
       background: vars.$color.bg.neutralSolid,

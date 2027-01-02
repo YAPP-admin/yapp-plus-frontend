@@ -15,10 +15,12 @@ export function DiningQueryBoundary({
 }: {
   children: ReactNode;
   diningId?: string;
+
   /** 로딩·조회 불가·오류에서도 뒤로가기와 헤더를 유지합니다. */
   fallbackHeader?: ReactNode;
 }) {
   const { canQuery } = useDiningAccess();
+
   if (
     diningId !== undefined &&
     (!/^\d+$/.test(diningId) || !Number.isSafeInteger(Number(diningId)) || Number(diningId) <= 0)
@@ -30,6 +32,7 @@ export function DiningQueryBoundary({
       </>
     );
   }
+
   if (!canQuery) {
     return (
       <>
@@ -48,6 +51,7 @@ export function DiningQueryBoundary({
       />
     </>
   );
+
   return (
     <LocalErrorBoundary key={diningId} fallbackRender={renderDiningError}>
       <Suspense

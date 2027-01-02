@@ -40,6 +40,7 @@ export const BANKS: readonly { code: SettlementBank; label: string }[] = [
   { code: 'POST_OFFICE', label: '우체국' },
   { code: 'SAVINGS', label: '저축은행' },
 ];
+
 /** 선택 즉시 폼에 은행 코드를 전달하고 닫습니다. 닫기만 하면 기존 선택을 유지합니다. */
 export function SettlementBankSheet({
   value,
@@ -50,6 +51,7 @@ export function SettlementBankSheet({
 }) {
   const [open, setOpen] = useState(false);
   const selectedLabel = BANKS.find((bank) => bank.code === value)?.label;
+
   return (
     <BottomSheetRoot open={open} onOpenChange={setOpen}>
       <BottomSheetTrigger asChild>

@@ -8,6 +8,7 @@ import { createServerOptions } from './server-options';
 export function initializeNodeMonitoring() {
   try {
     const options = createServerOptions(process.env, 'node');
+
     if (options.enabled) {
       Sentry.init(options);
     }

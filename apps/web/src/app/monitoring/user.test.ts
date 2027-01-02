@@ -6,7 +6,10 @@ import type { AuthResult } from '@yapp-plus/app-bridge';
 import { nativeSessionQueryKey } from '@/features/auth';
 import { bindWebMonitoringUser } from './user';
 
-vi.mock('@sentry/react', () => ({ setUser: vi.fn<typeof Sentry.setUser>() }));
+vi.mock('@sentry/react', async (original) => ({
+  ...(await original<typeof Sentry>()),
+  setUser: vi.fn<typeof Sentry.setUser>(),
+}));
 
 const signedIn = (userId: number): AuthResult => ({
   status: 'SIGNED_IN',

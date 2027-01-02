@@ -132,6 +132,7 @@ function ApiMemberEditContent({
     ]),
   ) as Record<string, string>;
   const currentGenerationValue = String(generationId);
+
   if (generationValues.length === 0) {
     generationValues.push(currentGenerationValue);
   }
@@ -158,6 +159,7 @@ function ApiMemberEditContent({
     },
     onError: (error) => {
       setSubmitError(getMemberApiErrorMessage(error, 'save'));
+
       if (toMemberApiFailure(error).status === 409) {
         void queryClient.invalidateQueries({
           queryKey: memberDetailQueryOptions(generationId, detail.memberId).queryKey,
@@ -172,14 +174,18 @@ function ApiMemberEditContent({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitError(undefined);
+
     if (isWithdrawn || status === 'WITHDRAWN') {
       setSubmitError('탈퇴한 회원은 정정할 수 없어요.');
+
       return;
     }
 
     const trimmedName = name.trim();
+
     if (trimmedName.length === 0) {
       setSubmitError('이름을 입력해 주세요.');
+
       return;
     }
 
@@ -342,6 +348,7 @@ function renderDetailContent({
       </Dialog.Body>
     );
   }
+
   if (error !== null && error !== undefined) {
     return (
       <Dialog.Body className={dialogStyles.body}>
@@ -359,9 +366,11 @@ function renderDetailContent({
       </Dialog.Body>
     );
   }
+
   if (detail === undefined) {
     return null;
   }
+
   return (
     <ApiMemberEditContent
       detail={detail}

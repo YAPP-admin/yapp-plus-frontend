@@ -1,20 +1,24 @@
 /** 회식 목록의 상태 필터와 피그마 전용 탐색 모양을 렌더링합니다. */
 'use client';
 
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { IconCalendarFill } from '@karrotmarket/react-monochrome-icon';
 import { ActivityLink } from '@/app/navigation/activity-link';
 import { ActionButton, Badge, Text } from '@yapp-plus/ui';
-import { HStack, Tabs } from '@seed-design/react';
-import { useContext, useState, type ReactNode } from 'react';
+import { PullToRefresh, HStack, Tabs } from '@seed-design/react';
+import { use, useState, type ReactNode } from 'react';
 import type { CommunityTab } from '@/app/navigation/tab';
 import { getDiningDeadline } from '../model/dining-model';
-import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { list5InfiniteOptions } from '@yapp-plus/api/generated';
+import {
+  infiniteQueryOptions,
+  useQueryClient,
+  useSuspenseInfiniteQuery,
+} from '@tanstack/react-query';
+import { list7InfiniteOptions } from '@yapp-plus/api/generated';
 import { diningListSchema, useDiningAccess } from '../model/dining-query';
 import { DiningQueryBoundary } from './dining-query-boundary';
 import { DiningQueryState } from './dining-query-state';
-import { ScreenActiveContext, useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
-import { useThrowQueryError } from '@/shared/lib/query-error-policy';
+import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import {
   calendarIcon,
   calendarMeta,
@@ -55,10 +59,12 @@ export function DiningListPage({
 }: {
   selectedTab: CommunityTab;
   onTabChange: (tab: CommunityTab) => void;
+
   /** 개발 검수 본문이 없으면 기존 준비 안내를 표시합니다. */
   moimContent?: ReactNode;
 }) {
-  const screenActive = useContext(ScreenActiveContext);
+  const screenActive = use(ScreenActiveContext);
+
   return (
     <Tabs.Root
       className={[page, listPage].join(' ')}
@@ -116,24 +122,30 @@ export function DiningListPage({
 }
 
 function DiningListContent() {
+  const client = useQueryClient();
   const [filter, setFilter] = useState<ListFilter>('ALL');
   const { apiOptions } = useDiningAccess();
-  const generated = list5InfiniteOptions({ ...apiOptions, query: { filter } });
-  const query = useSuspenseInfiniteQuery({
-    ...generated,
-    queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
-    initialPageParam: {},
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    select: (data) => data.pages.flatMap((response) => diningListSchema.parse(response).items),
+  const generated = list7InfiniteOptions({
+    ...apiOptions,
+    query: { filter },
+    responseValidator: (data) => diningListSchema.parseAsync(data),
   });
-  useRefetchOnScreenReturn(query);
-  useThrowQueryError(query);
+  const query = useSuspenseInfiniteQuery(
+    infiniteQueryOptions({
+      ...generated,
+      queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
+      initialPageParam: {},
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+      select: (data) => data.pages.flatMap((response) => diningListSchema.parse(response).items),
+    }),
+  );
   const items = query.data;
-  return (
+  const refresh = () => client.invalidateQueries({ queryKey: generated.queryKey, exact: true });
+  const content = (
     <section className={listContent} aria-label="뒤풀이 목록">
       <fieldset className={filterGroup}>
         <legend className={filterLegend}>뒤풀이 상태 필터</legend>
-        <ul className={filterList}>
+        <ul className={filterList} {...PullToRefresh.preventPull}>
           {LIST_FILTERS.map(({ value, label }) => (
             <li key={value}>
               <button
@@ -160,7 +172,7 @@ function DiningListContent() {
         <ActionButton
           type="button"
           variant="neutralWeak"
-          disabled={query.isFetchingNextPage}
+          disabled={query.isFetching}
           onClick={() => {
             void query.fetchNextPage();
           }}
@@ -170,6 +182,8 @@ function DiningListContent() {
       )}
     </section>
   );
+
+  return <ScreenPullToRefresh onRefresh={refresh}>{content}</ScreenPullToRefresh>;
 }
 
 function DiningCard({
@@ -183,10 +197,11 @@ function DiningCard({
     dining.state === 'OPEN'
       ? getDiningDeadline(Date.parse(dining.deadline), now)
       : { status: 'closed', label: dining.state === 'ENDED' ? '종료' : '투표 마감' };
+
   return (
     <ActivityLink
       activityName="DiningDetail"
-      activityParams={{ diningId: String(dining.afterpartyId) }}
+      activityParams={{ diningId: String(dining.afterpartyId), source: 'community_list' }}
       className={diningCard}
     >
       <Badge
@@ -227,5 +242,6 @@ function formatDiningListDate(timestamp: number) {
   const parts = formatter.formatToParts(timestamp);
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((candidate) => candidate.type === type)?.value ?? '';
+
   return `${part('month')}.${part('day')} (${part('weekday')}) ${part('hour')}:${part('minute')}`;
 }

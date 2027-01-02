@@ -11,6 +11,7 @@ function Thrower({ error }: { error: Error | null }) {
   if (error) {
     throw error;
   }
+
   return <p>정상 콘텐츠</p>;
 }
 
@@ -21,7 +22,8 @@ describe('LocalErrorBoundary', () => {
     const user = userEvent.setup();
     const onReset = vi.fn<() => void>();
     function Subject() {
-      const [error, setError] = useState<Error | null>(new Error('조회 실패'));
+      const [error, setError] = useState<Error | null>(() => new Error('조회 실패'));
+
       return (
         <>
           <button
@@ -97,6 +99,19 @@ it('지역에서 처리한 오류만 앱 보고 callback으로 전달한다', ()
         </LocalErrorBoundary>
       </ErrorBoundaryPolicyProvider>
     </ErrorBoundary>,
+  );
+  expect(reportError).not.toHaveBeenCalled();
+});
+
+it('호출자가 정상 부재로 판단한 오류는 상위 보고에서 제외한다', () => {
+  const reportError = vi.fn<(error: unknown) => void>();
+  const error = new Error('정상 부재');
+  render(
+    <ErrorBoundaryPolicyProvider policy={{ shouldRethrow: () => false, reportError }}>
+      <LocalErrorBoundary fallback={null} shouldReport={(value) => value !== error}>
+        <Thrower error={error} />
+      </LocalErrorBoundary>
+    </ErrorBoundaryPolicyProvider>,
   );
   expect(reportError).not.toHaveBeenCalled();
 });

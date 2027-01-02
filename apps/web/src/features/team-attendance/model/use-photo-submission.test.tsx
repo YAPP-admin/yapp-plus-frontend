@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { ApiError } from '@yapp-plus/api';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { currentWeekFixture } from '@/mocks/session-handlers';
-import { find1QueryKey, find6QueryKey, find8InfiniteQueryKey } from '@yapp-plus/api/generated';
+import { find1QueryKey, find6QueryKey, find10InfiniteQueryKey } from '@yapp-plus/api/generated';
 import {
   teamAttendanceTargetSchema,
   type SubmissionError,
@@ -29,7 +29,7 @@ const input: SubmissionInput = {
 };
 
 const apiOptions = { baseUrl: apiBaseUrl, auth: 'test-token' };
-const historyKey = find8InfiniteQueryKey(apiOptions);
+const historyKey = find10InfiniteQueryKey(apiOptions);
 const weekKey = find6QueryKey(apiOptions);
 const photoKey = find1QueryKey({ ...apiOptions, path: { sessionId: 1 } });
 const otherPhotoKey = find1QueryKey({ ...apiOptions, path: { sessionId: 2 } });
@@ -44,12 +44,13 @@ function setup() {
   client.setQueryData(weekKey, currentWeekFixture);
   client.setQueryData(photoKey, { photo: null });
   client.setQueryData(otherPhotoKey, { photo: null });
-  const hook = renderHook(() => usePhotoSubmission(apiOptions), {
+  const utils = renderHook(() => usePhotoSubmission(apiOptions), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
-  return { ...hook, client };
+
+  return { ...utils, client };
 }
 
 function successfulPresignAndUpload() {
@@ -80,6 +81,7 @@ it('확인 시 imageKey와 명단을 생성 API에 접수한다', async () => {
     http.put('https://storage.test/photo', () => new HttpResponse(null, { status: 200 })),
     http.post(endpoint, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json(
         { photoId: 12, submittedAt: '2026-11-16T00:00:00Z', status: 'PENDING' },
         { status: 201 },

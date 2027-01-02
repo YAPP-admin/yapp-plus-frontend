@@ -24,6 +24,7 @@ export function tabPath(tab: TabName): string {
   if (tab === 'community') {
     return '/dining';
   }
+
   return tab === 'home' ? '/' : `/${tab}`;
 }
 
@@ -35,26 +36,32 @@ export function tabUrl({
   communityTab,
 }: TabsState): string {
   const pathname = tabPath(initialTab);
+
   if (initialTab === 'community') {
     return communityTab === 'moim' ? `${pathname}?tab=moim` : pathname;
   }
+
   if (initialTab === 'notices') {
     return noticeCategory && noticeCategory !== 'ALL'
       ? `${pathname}?category=${noticeCategory}`
       : pathname;
   }
+
   if (initialTab !== 'home') {
     return pathname;
   }
 
   const searchParams = new URLSearchParams();
+
   if (session) {
     searchParams.set('session', session);
   }
+
   if (attendance) {
     searchParams.set('attendance', attendance);
   }
 
   const search = searchParams.toString();
+
   return search ? `${pathname}?${search}` : pathname;
 }

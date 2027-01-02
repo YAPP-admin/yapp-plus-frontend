@@ -45,18 +45,20 @@ function setup() {
   const client = new QueryClient();
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
-  const hook = renderHook(() => useTeamAttendance(input.target, {}, input.photo, onSubmitted), {
+  const utils = renderHook(() => useTeamAttendance(input.target, {}, input.photo, onSubmitted), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
-  return { ...hook, client, events };
+
+  return { ...utils, client, events };
 }
 function pendingReceipt() {
   let resolve: ((value: TeamAttendanceReceipt) => void) | undefined;
   const promise = new Promise<TeamAttendanceReceipt>((done) => {
     resolve = done;
   });
+
   return { promise, resolve: (value: TeamAttendanceReceipt) => resolve?.(value) };
 }
 
@@ -83,9 +85,10 @@ it('연속 클릭은 한 번만 실행하며 성공 뒤 재전송을 막는다',
   client.removeQueries();
   expect(events).toEqual([]);
   expect(result.current.isPending).toBe(true);
+  const expectedSignal: unknown = expect.any(AbortSignal);
   expect(client.getMutationCache().getAll()[0]?.state.variables).toEqual({
     request: deferred.promise,
-    signal: expect.any(AbortSignal),
+    signal: expectedSignal,
   });
 
   act(() => deferred.resolve(receipt));
@@ -155,9 +158,11 @@ it.each(['성공', '실패'])(
     const deferred = pendingReceipt();
     submitPhoto.mockImplementation(async () => {
       const response = await deferred.promise;
+
       if (outcome === '실패') {
         throw new SubmissionError('failed', '안내');
       }
+
       return response;
     });
     const hook = setup();

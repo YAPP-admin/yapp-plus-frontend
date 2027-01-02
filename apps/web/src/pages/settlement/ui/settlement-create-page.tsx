@@ -3,7 +3,7 @@ import { Box, Grid } from '@seed-design/react';
 import type { FallbackProps } from 'react-error-boundary';
 import { Fragment, Suspense, useId, useState, type ReactNode } from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
-import { find3Options, list4Options, participantsOptions } from '@yapp-plus/api/generated';
+import { find3Options, list5Options, participants2Options } from '@yapp-plus/api/generated';
 import { IconChevronLeftLine } from '@karrotmarket/react-monochrome-icon';
 import { ActionButton, Icon, Text } from '@yapp-plus/ui';
 import { BackButton } from '@/app/navigation/back-button';
@@ -14,12 +14,10 @@ import { usePhotoPicker } from '@/shared/lib/use-photo-picker';
 import { isSettlementVotingOpen } from '../model/settlement-voting-error';
 import { settlementCandidatesSchema } from '../model/settlement-candidates';
 import { SettlementRoster, type RosterFilter } from './settlement-roster';
-import { useSettlementSubmission } from '../model/use-settlement-submission';
 import {
-  useSettlementDraftAnalytics,
+  useSettlementDraftActions,
   useSettlementStep,
-} from '../model/use-settlement-draft-analytics';
-import { useSettlementForm } from '../model/settlement-form';
+} from '../model/use-settlement-draft-actions';
 import { SettlementFormFields } from './settlement-form';
 import * as styles from './settlement-roster.css';
 
@@ -28,6 +26,7 @@ export type SettlementCreateNavigation = {
   step: 'roster' | 'amount';
   onAmountStep: () => void;
   onRosterStep: () => void;
+
   /** 저장 성공 후 상세 복귀와 안내는 Activity에서 처리합니다. */
   onCreated?: (recipientCount: number) => void;
 };
@@ -112,24 +111,12 @@ function SettlementCreateContent({
   const formId = useId();
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>({ search: '', filter: '전체' });
   const [generationId, setGenerationId] = useState<number | null>(null);
-  const submission = useSettlementSubmission(Number(diningId), apiOptions);
-  const analytics = useSettlementDraftAnalytics(Number(diningId), false);
-  const draft = useSettlementForm(async (values) => {
-    const saved = await submission.submit(
-      {
-        bank: values.bank,
-        accountNumber: values.accountNumber,
-        accountHolder: values.accountHolder,
-        totalAmount: Number(values.totalAmount),
-        perPersonAmount: Number(values.chargeAmount),
-        recipientUserIds: values.recipientUserIds,
-      },
-      values.proofs,
-    );
-    if (saved) {
-      analytics.markSaved();
-      onCreated?.(values.recipientUserIds.length);
-    }
+  const draft = useSettlementDraftActions({
+    diningId: Number(diningId),
+    isEdit: false,
+    onAmountStep,
+    onCreated,
+    apiOptions,
   });
 
   const photo = usePhotoPicker((files) => {
@@ -145,13 +132,10 @@ function SettlementCreateContent({
         <SettlementCreateView
           diningId={diningId}
           step={step}
-          onAmountStep={onAmountStep}
           onRosterStep={onRosterStep}
           draft={draft}
           photo={photo}
           formId={formId}
-          submission={submission}
-          analytics={analytics}
           rosterFilter={rosterFilter}
           setRosterFilter={setRosterFilter}
           generationId={generationId}
@@ -165,24 +149,19 @@ function SettlementCreateContent({
 function SettlementCreateView({
   diningId,
   step,
-  onAmountStep,
   onRosterStep,
   draft,
   photo,
   formId,
-  submission,
-  analytics,
   rosterFilter,
   setRosterFilter,
   generationId,
   setGenerationId,
-}: Pick<SettlementCreateNavigation, 'step' | 'onAmountStep' | 'onRosterStep'> & {
+}: Pick<SettlementCreateNavigation, 'step' | 'onRosterStep'> & {
   diningId: string;
-  draft: ReturnType<typeof useSettlementForm>;
+  draft: ReturnType<typeof useSettlementDraftActions>;
   photo: ReturnType<typeof usePhotoPicker>;
   formId: string;
-  submission: ReturnType<typeof useSettlementSubmission>;
-  analytics: ReturnType<typeof useSettlementDraftAnalytics>;
   rosterFilter: RosterFilter;
   setRosterFilter: (filter: RosterFilter) => void;
   generationId: number | null;
@@ -194,14 +173,15 @@ function SettlementCreateView({
   const [candidates, profile, generationList] = useSuspenseQueries({
     queries: [
       {
-        ...participantsOptions({ ...apiOptions, path: { afterpartyId: Number(diningId) } }),
+        ...participants2Options({ ...apiOptions, path: { afterpartyId: Number(diningId) } }),
         select: (data: unknown) => settlementCandidatesSchema.parse(data),
       },
       find3Options(apiOptions),
-      list4Options(apiOptions),
+      list5Options(apiOptions),
     ],
   });
-  useSettlementStep(step, analytics.recordStep);
+  useSettlementStep(step, draft.onStepReady);
+
   // 기수 API는 번호 내림차순 계약을 제공합니다.
   const generations = generationList.data.generations;
   const selectedGeneration = generations.some((item) => item.generationId === generationId)
@@ -235,7 +215,7 @@ function SettlementCreateView({
           ) : (
             <SettlementFormFields
               formId={formId}
-              disabled={pending || submission.uncertain}
+              disabled={pending || draft.uncertain}
               draft={draft}
               photo={photo}
               memberNames={[
@@ -260,10 +240,7 @@ function SettlementCreateView({
                   size="large"
                   variant="brandSolid"
                   disabled={selectedIds.length === 0}
-                  onClick={() => {
-                    analytics.trackRosterConfirmed(selectedIds);
-                    onAmountStep();
-                  }}
+                  onClick={() => draft.confirmRoster(selectedIds)}
                   data-analytics-public
                 >
                   다음
@@ -271,9 +248,9 @@ function SettlementCreateView({
               </>
             ) : (
               <>
-                {(submission.error !== null || invalid) && (
+                {(draft.error !== null || invalid) && (
                   <Text as="p" role="alert" textStyle="t3Regular" color="fg.critical">
-                    {submission.error ?? '은행·계좌·예금주와 0원보다 큰 금액을 확인해 주세요.'}
+                    {draft.error ?? '은행·계좌·예금주와 0원보다 큰 금액을 확인해 주세요.'}
                   </Text>
                 )}
                 <ActionButton
@@ -281,7 +258,7 @@ function SettlementCreateView({
                   form={formId}
                   size="large"
                   variant="brandSolid"
-                  disabled={pending || photo.isPending || submission.uncertain}
+                  disabled={pending || photo.isPending || draft.uncertain}
                 >
                   {pending ? '정산 요청 중…' : `정산 요청하기 (${selectedIds.length}명)`}
                 </ActionButton>

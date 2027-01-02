@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
-import { detailQueryKey, list4QueryKey } from '@yapp-plus/api/generated';
+import { detail1QueryKey, list5QueryKey } from '@yapp-plus/api/generated';
 import { fakeSettlementPersonResponse } from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
@@ -15,7 +15,9 @@ vi.mock('@/features/auth', () => ({
   isAuthenticationError: () => false,
   useNativeAuthSession: () => ({ phase: 'SIGNED_IN', apiOptions: {} }),
 }));
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 
 function mount(
   settlementId = '7',
@@ -24,6 +26,7 @@ function mount(
 ) {
   function Flow() {
     const [step, setStep] = useState<'amount' | 'roster'>('amount');
+
     return (
       <SettlementEditPage
         diningId="4"
@@ -37,6 +40,7 @@ function mount(
   }
   const events: AnalyticsEvent[] = [];
   configureAnalyticsCapture(client, (event) => events.push(event));
+
   return {
     events,
     ...render(
@@ -72,6 +76,7 @@ it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송�
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/5`, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json({
         settlementId: 5,
         isMe: true,
@@ -81,7 +86,7 @@ it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송�
       });
     }),
   );
-  const { user, onSaved } = mount('5');
+  const { user, onSaved, events } = mount('5');
   expect(await screen.findByLabelText('총 금액')).toBeDisabled();
   expect(screen.getByLabelText('1인 당 금액')).toBeDisabled();
   expect(screen.getByLabelText('계좌번호')).toBeDisabled();
@@ -90,6 +95,10 @@ it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송�
   await user.click(screen.getByRole('button', { name: '기존 증빙 사진 1 삭제' }));
   await user.click(screen.getByRole('button', { name: '수정하기' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(events.at(-1)).toStrictEqual({
+    name: 'settlement_edited',
+    properties: { settlement_id: '5', edited_fields: 'imageIds' },
+  });
   expect(body).toMatchObject({
     expectedRevision: 1,
     totalAmount: 320000,
@@ -99,11 +108,12 @@ it('완료자가 있으면 금융·명단은 잠그고 사진 삭제만 전송�
   });
 });
 
-it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 유지한다', async () => {
+it('재조회 후에도 최초 원본과 금액·명단을 비교하고 기존 사진 ID를 유지한다', async () => {
   let body: unknown;
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json({
         settlementId: 7,
         isMe: true,
@@ -113,8 +123,13 @@ it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 �
       });
     }),
   );
-  const { user, onSaved } = mount();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { user, onSaved, events } = mount('7', vi.fn<() => void>(), client);
   const total = await screen.findByLabelText('총 금액');
+  client.setQueryData(
+    detail1QueryKey({ path: { afterpartyId: 4, settlementId: 7 } }),
+    (detail) => detail && { ...detail, accountHolder: '재조회', totalAmount: 84000, revision: 2 },
+  );
   await user.clear(total);
   await user.type(total, '84000');
   expect(screen.getByLabelText('1인 당 금액')).toHaveValue('12000');
@@ -124,6 +139,13 @@ it('완료자가 없으면 금액·명단을 변경하고 기존 사진 ID를 �
   expect(screen.getByLabelText('1인 당 금액')).toHaveValue('14000');
   await user.click(screen.getByRole('button', { name: '수정하기' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(events.at(-1)).toStrictEqual({
+    name: 'settlement_edited',
+    properties: {
+      settlement_id: '7',
+      edited_fields: 'totalAmount,perPersonAmount,recipientUserIds',
+    },
+  });
   expect(body).toMatchObject({
     expectedRevision: 1,
     totalAmount: 84000,
@@ -163,7 +185,7 @@ it('선택한 기수가 삭제되면 최신 기수를 표시하고 기존 선택
   await user.click(await screen.findByRole('button', { name: /정산할 사람/ }));
   await user.click(await screen.findByRole('combobox', { name: '기수' }));
   await user.click(await screen.findByRole('option', { name: '27기' }));
-  client.setQueryData(list4QueryKey(), {
+  client.setQueryData(list5QueryKey(), {
     generations: [{ generationId: 12, generationNumber: 29, generationName: '29기' }],
   });
   await waitFor(() =>
@@ -183,7 +205,7 @@ it('기수 조회에 실패해도 수정 중인 금액을 보존하고 재시도
           }),
     ),
   );
-  const { user } = mount();
+  const { user, events } = mount();
   const total = await screen.findByLabelText('총 금액');
   await user.clear(total);
   await user.type(total, '84000');
@@ -194,6 +216,10 @@ it('기수 조회에 실패해도 수정 중인 금액을 보존하고 재시도
   expect(await screen.findByRole('combobox', { name: '기수' })).toHaveTextContent('29기');
   await user.click(screen.getByRole('button', { name: '선택 완료' }));
   expect(screen.getByLabelText('총 금액')).toHaveValue('84000');
+  expect(events.map((event) => event.name)).toEqual([
+    'settlement_edit_started',
+    'settlement_roster_confirmed',
+  ]);
 });
 
 it('후보에 없는 기존 대상과 아직 조회되지 않은 대상의 선택을 보존한다', async () => {
@@ -220,6 +246,7 @@ it('후보에 없는 기존 대상과 아직 조회되지 않은 대상의 선�
     ),
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json({
         settlementId: 7,
         isMe: true,
@@ -247,6 +274,7 @@ it('revision 충돌은 초안을 보존하고 같은 revision 재전송을 막�
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, () => {
       count++;
+
       return HttpResponse.json({ code: 'SETTLEMENT_REVISION_CONFLICT' }, { status: 409 });
     }),
   );
@@ -290,7 +318,7 @@ it('사진만 저장한 뒤 서버 재조회에서도 완료 인원과 금융 �
   mount('5');
   expect(await screen.findByLabelText('총 금액')).toHaveValue('320000');
   expect(screen.getByLabelText('총 금액')).toBeDisabled();
-  expect(screen.queryByRole('button', { name: '기존 증빙 사진 1 삭제' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '기존 증빙 사진 1 삭제' })).not.toBeInTheDocument();
 });
 
 it('기존 사진은 재업로드하지 않고 새 사진의 ID만 추가한다', async () => {
@@ -298,6 +326,7 @@ it('기존 사진은 재업로드하지 않고 새 사진의 ID만 추가한다'
   server.use(
     http.put(`${apiBaseUrl}/api/afterparties/4/settlements/7`, async ({ request }) => {
       body = await request.json();
+
       return HttpResponse.json({
         settlementId: 7,
         isMe: true,
@@ -339,11 +368,12 @@ it('상세 캐시가 있으면 재조회 없이 편집하고 이전 revision의 
   server.use(
     http.get(`${apiBaseUrl}/api/afterparties/4/settlements/7`, () => {
       detailRequests++;
+
       return new HttpResponse(null, { status: 500 });
     }),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(detailQueryKey({ path: { afterpartyId: 4, settlementId: 7 } }), {
+  client.setQueryData(detail1QueryKey({ path: { afterpartyId: 4, settlementId: 7 } }), {
     isMe: true,
     myAmount: 0,
     paymentStatus: null,
@@ -366,23 +396,26 @@ it('상세 캐시가 있으면 재조회 없이 편집하고 이전 revision의 
   expect(onSaved).not.toHaveBeenCalled();
 });
 
-it('기존 명단 조회 실패를 영역 안에 표시하고 재시도해도 선택을 보존한다', async () => {
-  server.use(
-    http.get(
-      `${apiBaseUrl}/api/afterparties/4/settlements/7/recipients`,
-      () => new HttpResponse(null, { status: 503 }),
-    ),
-  );
-  const { user } = mount();
-  await user.click(await screen.findByRole('button', { name: /정산할 사람/ }));
-  expect(
-    await screen.findByRole('heading', { name: '기존 명단을 불러오지 못했어요.' }),
-  ).toBeVisible();
-  const member = screen.getByRole('checkbox', { name: '서야뿌' });
-  expect(member).toBeChecked();
-  await user.click(member);
-  server.resetHandlers();
-  await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
-  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-  expect(screen.getByRole('checkbox', { name: '서야뿌' })).not.toBeChecked();
-});
+it.each([403, 503])(
+  '기존 명단 조회 실패 %i를 영역 안에 표시하고 재시도해도 선택을 보존한다',
+  async (status) => {
+    server.use(
+      http.get(
+        `${apiBaseUrl}/api/afterparties/4/settlements/7/recipients`,
+        () => new HttpResponse(null, { status }),
+      ),
+    );
+    const { user } = mount();
+    await user.click(await screen.findByRole('button', { name: /정산할 사람/ }));
+    expect(
+      await screen.findByRole('heading', { name: '기존 명단을 불러오지 못했어요.' }),
+    ).toBeVisible();
+    const member = screen.getByRole('checkbox', { name: '서야뿌' });
+    expect(member).toBeChecked();
+    await user.click(member);
+    server.resetHandlers();
+    await user.click(screen.getByRole('button', { name: '명단 다시 시도' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(screen.getByRole('checkbox', { name: '서야뿌' })).not.toBeChecked();
+  },
+);

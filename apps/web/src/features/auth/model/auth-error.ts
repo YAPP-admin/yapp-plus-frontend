@@ -18,8 +18,8 @@ export const isAuthenticationRequiredResult = (
 ): result is Extract<AuthResult, { status: 'ERROR' | 'UNAVAILABLE' }> =>
   result?.status === 'ERROR' && result.code === AUTH_ERROR_CODE.authRequired;
 
-/** 갱신 후 재요청의 401을 요청 소유 계정과 함께 전달합니다. 토큰은 보관하지 않습니다. */
-export class RefreshedSessionRejectedError extends ApiError {
+/** 복구할 수 없는 조회 401을 요청 소유 계정과 함께 전달합니다. 토큰은 보관하지 않습니다. */
+export class QuerySessionUnauthorizedError extends ApiError {
   readonly userId: number;
   readonly sessionId: string;
 

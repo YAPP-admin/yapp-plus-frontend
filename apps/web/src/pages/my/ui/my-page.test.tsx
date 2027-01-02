@@ -37,6 +37,7 @@ const scoreUrl = `${apiBaseUrl}/api/attendance-scores/me`;
 const profileUrl = `${apiBaseUrl}/api/users/me`;
 beforeEach(() => {
   vi.stubEnv('VITE_API_MOCKING', 'true');
+
   // happy-dom은 실제 이미지 다운로드를 수행하지 않습니다. 완료는 필요한 테스트에서 전달합니다.
   vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(false);
 });
@@ -49,6 +50,7 @@ function renderPage(native = false, name?: string) {
   const client = createAppQueryClient();
   const capture = vi.fn<(event: AnalyticsEvent) => void>();
   configureAnalyticsCapture(client, capture);
+
   if (native) {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
     const result = {
@@ -65,14 +67,15 @@ function renderPage(native = false, name?: string) {
     } satisfies AuthResult;
     client.setQueryData(nativeSessionQueryOptions(true).queryKey, result);
   }
-  render(
+  const { container } = render(
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
         <MyPage />
       </NativeAuthSessionProvider>
     </QueryClientProvider>,
   );
-  return { client, capture };
+
+  return { client, capture, container };
 }
 
 describe('MyPage', () => {
@@ -190,6 +193,7 @@ describe('MyPage', () => {
     server.use(
       http.get(profileUrl, async () => {
         await pending;
+
         return HttpResponse.json({
           userId: 1,
           name: '늦게 도착한 회원',
@@ -356,7 +360,7 @@ describe('MyPage', () => {
   });
 
   it('출석 현황 카드의 ? 버튼을 누르면 SEED 출석 규칙 다이얼로그가 열리고 확인 버튼으로 닫힌다', async () => {
-    renderPage();
+    const { container } = renderPage();
     const questionBtn = await screen.findByRole('button', { name: '출석 규칙 안내' });
     expect(screen.queryByRole('heading', { name: '출석 규칙' })).not.toBeInTheDocument();
 
@@ -366,8 +370,9 @@ describe('MyPage', () => {
     expect(heading).toBeInTheDocument();
 
     const dialog = screen.getByRole('dialog', { name: '출석 규칙' });
+
     // 페이지 레이아웃에 가려지지 않도록 페이지 밖에 렌더링합니다.
-    expect(dialog.closest('main')).toBeNull();
+    expect(container).not.toContainElement(dialog);
     expect(within(dialog).getByText('1시간 지각/조퇴')).toBeInTheDocument();
     expect(within(dialog).getByText('-4점')).toBeInTheDocument();
     expect(within(dialog).getByText('결석')).toBeInTheDocument();
@@ -395,10 +400,12 @@ it.each([
     const profile = area === '프로필';
     const url = profile ? profileUrl : scoreUrl;
     const oldText = profile ? '테스트 회원' : '92점';
+
     if (!cached) {
       server.use(http.get(url, () => HttpResponse.json({}, { status: 500 })));
     }
     const { client } = renderPage(true);
+
     if (cached) {
       await screen.findByText(oldText);
       server.use(http.get(url, () => HttpResponse.json({}, { status: 500 })));
@@ -408,6 +415,7 @@ it.each([
         }),
       );
     }
+
     if (!cached) {
       await screen.findByRole('alert');
     }
@@ -419,9 +427,11 @@ it.each([
     server.use(
       http.get(url, async () => {
         await pending;
+
         return HttpResponse.json(profile ? profileFixture : scoreFixture);
       }),
     );
+
     if (cached) {
       void client.invalidateQueries({
         queryKey: profile ? find3Options().queryKey : mineQueryKey(),

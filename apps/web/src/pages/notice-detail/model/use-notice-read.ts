@@ -1,4 +1,5 @@
 import { markStaticNoticeRead, staticContentEnabled } from '@/features/static-content';
+
 /** 공지 읽음 저장의 mutation과 상세 cache 갱신을 화면에서 분리한다. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { acknowledgeMutation } from '@yapp-plus/api/generated';
@@ -20,6 +21,7 @@ const ownsNotice = (queryClient: ReturnType<typeof useQueryClient>, owner?: Noti
   }
 
   const session = queryClient.getQueryData<AuthResult>(nativeSessionQueryKey);
+
   return (
     session?.status === 'SIGNED_IN' &&
     session.session.userId === owner.userId &&
@@ -33,6 +35,7 @@ export function useNoticeRead({ apiOptions, postId, owner }: NoticeReadOptions) 
   const queryKey = memberNoticeDetailQueryOptions(postId, apiOptions).queryKey;
 
   const generated = acknowledgeMutation(apiOptions);
+
   return useMutation({
     ...generated,
     mutationFn: staticContentEnabled()
@@ -46,6 +49,7 @@ export function useNoticeRead({ apiOptions, postId, owner }: NoticeReadOptions) 
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<MemberNoticeDetail>(queryKey);
       const canUpdate = ownsNotice(queryClient, owner);
+
       if (!canUpdate) {
         return { canUpdate, previous };
       }
@@ -53,6 +57,7 @@ export function useNoticeRead({ apiOptions, postId, owner }: NoticeReadOptions) 
       queryClient.setQueryData(queryKey, (cached: MemberNoticeDetail | undefined) =>
         cached ? { ...cached, read: true } : cached,
       );
+
       return { canUpdate, previous };
     },
     onError: (_error, _variables, context) => {

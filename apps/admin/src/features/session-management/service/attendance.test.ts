@@ -20,6 +20,7 @@ async function setup() {
   });
   const { members } = await service.getSessionAttendance(session.id);
   const [first, second] = members;
+
   if (!first || !second) {
     throw new Error('서로 다른 출결 수정 대상이 필요합니다.');
   }
@@ -30,6 +31,7 @@ async function setup() {
     durationBand: 'withinOneHour',
     reason: '운영진 확인',
   };
+
   return { service, controls, session, first, second, edit };
 }
 
@@ -171,6 +173,7 @@ it('사전 보고가 있는 회원의 실제 출결을 바꿔도 보고 내용�
   const service = await import('./index');
   const { session, members } = await service.getSessionAttendance('demo-regular-session');
   const reported = members.find((member) => member.latestReport !== null);
+
   if (!reported) {
     throw new Error('사전 보고가 있는 수정 대상이 필요합니다.');
   }
@@ -194,6 +197,7 @@ it('출석 마감은 전체 미정을 결석으로 바꾸고 마감 취소는 �
   const pendingReview = (await service.getTeamReviews(session.id)).find(
     (review) => review.reviewState === 'pending' && review.photo,
   );
+
   if (!pendingReview?.photo) {
     throw new Error('검수 대기 사진이 필요합니다.');
   }
@@ -233,6 +237,7 @@ it('팀 세션은 검수 대기 사진이 남아 있으면 출석을 마감할 �
   const pendingReview = (await service.getTeamReviews(session.id)).find(
     (review) => review.reviewState === 'pending' && review.photo,
   );
+
   if (!pendingReview?.photo) {
     throw new Error('검수 대기 사진이 필요합니다.');
   }

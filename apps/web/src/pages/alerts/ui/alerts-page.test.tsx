@@ -1,6 +1,6 @@
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { memberNotificationFixture } from '@/mocks/member-notification-handlers';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { createAppQueryClient } from '@/app/providers';
 import { NativeAuthSessionProvider } from '@/features/auth';
 import { act, render, screen, within } from '@testing-library/react';
@@ -9,8 +9,9 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { apiBaseUrl, server } from '../../../mocks/server';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
-import { alertsInfiniteQueryOptions } from '../model/alerts-query';
+import { alertsInfiniteQueryOptions, invalidateAlertsForPush } from '../model/alerts-query';
 import { AlertsPage } from './alerts-page';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 
 vi.mock('@/app/navigation/activity-link', () => ({
   ActivityLink: ({
@@ -46,6 +47,7 @@ beforeEach(() => {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         observer.trigger = () => callback([{ isIntersecting: true }]);
       }
+
       observe = vi.fn<() => void>();
       disconnect = () => {
         observer.trigger = undefined;
@@ -63,16 +65,23 @@ function renderPage() {
   const client = createAppQueryClient();
   const capture = vi.fn<(event: AnalyticsEvent) => void>();
   configureAnalyticsCapture(client, capture);
-  const view = render(
+  const content = (active: boolean) => (
     <QueryClientProvider client={client}>
       <NativeAuthSessionProvider>
-        <ScreenActiveContext value>
+        <ScreenActiveContext value={active}>
           <AlertsPage />
         </ScreenActiveContext>
       </NativeAuthSessionProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
-  return { client, capture, ...view };
+  const view = render(content(true));
+
+  return {
+    client,
+    capture,
+    ...view,
+    setActive: (active: boolean) => view.rerender(content(active)),
+  };
 }
 
 it('일반 알림을 표시하고 POST 알림만 공지 상세 링크로 연결한다', async () => {
@@ -85,6 +94,29 @@ it('일반 알림을 표시하고 POST 알림만 공지 상세 링크로 연결�
     '/notices/2',
   );
   expect(screen.queryByRole('link', { name: /정기 세션/ })).not.toBeInTheDocument();
+});
+
+it('번개 일정 알림을 표시하되 공지 상세로 연결하지 않는다', async () => {
+  server.use(
+    http.get(`${apiBaseUrl}/api/users/me/notifications`, () =>
+      HttpResponse.json({
+        items: [
+          {
+            ...memberNotificationFixture[0],
+            type: 'IMPROMPTU_SCHEDULE',
+            navigationTarget: 'IMPROMPTU_DETAIL',
+            postId: null,
+            impromptuId: 7,
+            content: '저녁 번개 일정이 바뀌었어요.',
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+  );
+  renderPage();
+  expect(await screen.findByText('저녁 번개 일정이 바뀌었어요.')).toBeVisible();
+  expect(screen.queryByRole('link')).not.toBeInTheDocument();
 });
 
 it('일반 알림과 공지 ID가 없는 알림을 눌러도 기록하지 않는다', async () => {
@@ -159,6 +191,7 @@ it('다음 페이지 일반 오류는 기존 알림을 유지하고 수동 재�
   server.use(
     http.get(`${apiBaseUrl}/api/users/me/notifications`, ({ request }) => {
       calls += 1;
+
       if (!new URL(request.url).searchParams.has('cursor')) {
         return HttpResponse.json({
           items: [
@@ -175,14 +208,17 @@ it('다음 페이지 일반 오류는 기존 알림을 유지하고 수동 재�
               afterpartyId: null,
               title: null,
               settlementKind: null,
+              impromptuId: null,
             },
           ],
           nextCursor: 'next',
         });
       }
+
       if (fail) {
         return HttpResponse.error();
       }
+
       return HttpResponse.json({
         items: [
           {
@@ -198,6 +234,7 @@ it('다음 페이지 일반 오류는 기존 알림을 유지하고 수동 재�
             afterpartyId: null,
             title: null,
             settlementKind: null,
+            impromptuId: null,
           },
         ],
         nextCursor: null,
@@ -229,3 +266,33 @@ it('로그인하지 않은 브라우저에서는 목록을 조회하지 않는�
 
   expect(await screen.findByText('알림은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.')).toBeVisible();
 });
+
+it.each(['직접 당기기', '앱 전면 복귀'])(
+  '숨겨진 알림함에서 받은 푸시는 화면 복귀 후 %s 때 갱신한다',
+  async (trigger) => {
+    const { client, setActive } = renderPage();
+    const list = await screen.findByRole('list', { name: '알림 목록' });
+    const key = alertsInfiniteQueryOptions().queryKey;
+    const refresh = vi.fn<() => Response>(() => HttpResponse.json({ items: [], nextCursor: null }));
+    server.use(http.get(`${apiBaseUrl}/api/users/me/notifications`, refresh));
+    setActive(false);
+    await invalidateAlertsForPush(client, false);
+    setActive(true);
+    expect(client.isFetching({ queryKey: key })).toBe(0);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(list).toBeVisible();
+
+    try {
+      if (trigger === '직접 당기기') {
+        pullToRefresh(list);
+      } else {
+        act(() => focusManager.setFocused(false));
+        act(() => focusManager.setFocused(true));
+      }
+      expect(await screen.findByText('아직 알림이 없어요')).toBeVisible();
+      expect(refresh).toHaveBeenCalledOnce();
+    } finally {
+      focusManager.setFocused(undefined);
+    }
+  },
+);

@@ -1,6 +1,6 @@
 /** 설치별 알림 설정을 브리지에서 읽고, 서버 반영에 성공한 선택만 Query에 저장합니다. */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useActivity } from '@stackflow/react';
 import { useNativeAuthSession } from '@/features/auth';
 import { getNotificationSettings, setNotificationEnabled } from '@yapp-plus/app-bridge/web';
@@ -45,20 +45,22 @@ export function useNotificationSettings() {
     retry: false,
   });
 
-  const query = useQuery({
-    queryKey,
-    queryFn: async ({ signal }) => {
-      const result = await getNotificationSettings();
-      signal.throwIfAborted();
+  const query = useQuery(
+    queryOptions({
+      queryKey,
+      queryFn: async ({ signal }) => {
+        const result = await getNotificationSettings();
+        signal.throwIfAborted();
 
-      return requireSuccess(result);
-    },
-    enabled: isActive && !mutation.isPending,
-    retry: false,
-    networkMode: 'always',
-    staleTime: 0,
-    refetchOnWindowFocus: 'always',
-  });
+        return requireSuccess(result);
+      },
+      enabled: isActive && !mutation.isPending,
+      retry: false,
+      networkMode: 'always',
+      staleTime: 0,
+      refetchOnWindowFocus: 'always',
+    }),
+  );
 
   const error = mutation.error ?? query.error;
   const queryFailure = query.error instanceof SettingsError ? query.error.failure : undefined;

@@ -74,6 +74,7 @@ export function AttendanceCodeSheet({ onComplete, ...props }: AttendanceCodeShee
   const { isNative } = useNativeAuthSession();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const mockBrowser = import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true';
+
   if (!isNative && !mockBrowser) {
     return (
       <CodeSheetShell {...props}>
@@ -81,6 +82,7 @@ export function AttendanceCodeSheet({ onComplete, ...props }: AttendanceCodeShee
       </CodeSheetShell>
     );
   }
+
   return (
     <CodeSheetShell {...props} dismissible={!isSubmitting}>
       <LocalErrorBoundary fallbackRender={renderCodeSheetError}>
@@ -98,6 +100,7 @@ export function AttendanceCodeSheet({ onComplete, ...props }: AttendanceCodeShee
 
 function CodeSheetShell({ children, ...props }: BottomSheetRootProps & { children: ReactNode }) {
   const layerIndex = useActivityZIndexBase();
+
   return (
     <BottomSheetRoot {...props}>
       <BottomSheetContent
@@ -179,6 +182,7 @@ function AttendanceCodeContent({
 
   useEffect(() => {
     onSubmittingChange(attendance.isPending);
+
     return () => onSubmittingChange(false);
   }, [attendance.isPending, onSubmittingChange]);
 
@@ -214,6 +218,7 @@ function AttendanceCodeContent({
             {(field) => {
               const validationIssue = field.state.meta.errors[0];
               const codeError = validationIssue?.message;
+
               return (
                 <AttendanceCodeInputGroup
                   value={field.state.value}
@@ -301,7 +306,7 @@ function AttendanceCodeInputGroup({
   onChange,
 }: AttendanceCodeInputGroupProps) {
   const errorId = useId();
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
   function handleChange(index: number, inputValue: string) {
     if (!/^\d*$/.test(inputValue)) {
@@ -310,14 +315,15 @@ function AttendanceCodeInputGroup({
     const nextValue = [...value];
     nextValue[index] = inputValue.slice(-1);
     onChange(nextValue);
+
     if (inputValue && index < 3) {
-      inputRefs.current[index + 1]?.focus();
+      inputsRef.current[index + 1]?.focus();
     }
   }
 
   function handleKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'Backspace' && !value[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
+      inputsRef.current[index - 1]?.focus();
     }
   }
 
@@ -327,7 +333,7 @@ function AttendanceCodeInputGroup({
     }
     const digits = text.slice(0, 4 - index).split('');
     onChange(value.map((digit, position) => digits[position - index] ?? digit));
-    inputRefs.current[Math.min(index + digits.length, 3)]?.focus();
+    inputsRef.current[Math.min(index + digits.length, 3)]?.focus();
   }
 
   return (
@@ -337,7 +343,7 @@ function AttendanceCodeInputGroup({
           <input
             key={index}
             ref={(element) => {
-              inputRefs.current[index] = element;
+              inputsRef.current[index] = element;
             }}
             type="text"
             inputMode="numeric"
@@ -389,6 +395,7 @@ export function TeamGuideSheet({
   photoError: string | null;
 }) {
   const layerIndex = useActivityZIndexBase();
+
   return (
     <BottomSheetRoot {...props}>
       <BottomSheetContent

@@ -9,7 +9,7 @@
 - packages/api: 최신 OpenAPI 생성물과 기존 소비자 함수명 이관.
 - features/team-attendance: 제출 대상·폼·presign·PUT·접수 Mutation.
 - pages/team-attendance-upload: File·미리보기 Context와 참석자 폼.
-- pages/home: 서버 유형·출석 상태 분기, 검토 중 사진 상세, 홈·앱 복귀 조회.
+- pages/home: 서버 유형·출석 상태 분기, 검토 중 사진 상세, [홈 직접 갱신과 앱 전면 복귀](../047-member-pull-to-refresh/spec.md).
 - stackflow: 안내에서 브리지 호출, 선택 성공 후 이동, 완료 정보·계정 수명.
 - mocks/browser: 사진 쓰기를 실서버로 우회하지 않으며 별도 모의 업로드 기능은 제공하지 않는다.
 

@@ -1,6 +1,6 @@
 import {
   cancelMutation,
-  create1Mutation,
+  create4Mutation,
   historyInfiniteOptions,
   historyInfiniteQueryKey,
 } from '@yapp-plus/api/generated';
@@ -9,6 +9,7 @@ import { toNotificationApiFailure } from './notification-api';
 
 export function notificationHistoryQueryOptions() {
   const options = historyInfiniteOptions();
+
   return {
     ...options,
     getNextPageParam: (lastPage: { nextCursor: string | null }) => lastPage.nextCursor ?? undefined,
@@ -22,7 +23,7 @@ export function useNotificationMutations() {
     queryClient.invalidateQueries({ queryKey: historyInfiniteQueryKey() });
 
   const create = useMutation({
-    ...create1Mutation(),
+    ...create4Mutation(),
     onSuccess: async () => {
       await invalidateHistory();
     },

@@ -47,6 +47,7 @@ const deferred = <T>() => {
     resolve = res;
     reject = rej;
   });
+
   return { promise, resolve, reject };
 };
 const login = (qc: QueryClient, callbacks: NativeAuthCallbacks = {}) =>
@@ -66,6 +67,7 @@ it('직접 로그인 취소는 시작과 취소만 기록하며 분석 오류는
   const events: string[] = [];
   configureAnalyticsCapture(qc, (event) => {
     events.push(event.name);
+
     throw new Error('capture failure');
   });
   bridge.signInWithNative.mockResolvedValueOnce({ status: 'CANCELLED' });
@@ -95,6 +97,7 @@ it.each([
   ).catch(() => undefined);
   await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
   await logout(qc);
+
   if (outcome === '성공') {
     pending.resolve(signedIn());
   } else {
@@ -308,11 +311,13 @@ it('onMutate 이후 무효화된 작업은 RPC를 시작하지 않는다', async
     ...options,
     onMutate: async (variables, context) => {
       const operation = await options.onMutate?.(variables, context);
+
       if (!operation) {
         throw new Error('인증 작업 문맥이 필요합니다');
       }
       started();
       await gate.promise;
+
       return operation;
     },
   });
@@ -395,6 +400,7 @@ it('탈퇴 성공은 식별 초기화 전에 기록하고 전송 실패에도 �
   const events: [AnalyticsEvent, string | undefined][] = [];
   configureAnalyticsCapture(qc, (event) => {
     events.push([event, qc.getQueryData<AuthResult>(nativeSessionQueryKey)?.status]);
+
     throw new Error('전송 실패');
   });
   bridge.withdrawNative.mockResolvedValueOnce({ status: 'WITHDRAWN' });

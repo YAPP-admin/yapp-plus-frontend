@@ -34,6 +34,7 @@ describe('공지 서비스', () => {
         vi.stubGlobal('window', undefined);
       }
       const service = await import('./notices');
+
       for (const call of [
         () => service.listNotices(),
         () => service.listNoticeMembers(),
@@ -79,6 +80,7 @@ describe('공지 서비스', () => {
     const { getBrowserNoticeStore } = await import('./notices.mock');
     const store = getBrowserNoticeStore();
     const before = store.listNotices();
+
     for (const method of ['listNotices', 'createNotice', 'updateNotice', 'deleteNotice'] as const) {
       const spy = vi.spyOn(store, method).mockImplementation(() => {
         throw new Error('예시 실패');

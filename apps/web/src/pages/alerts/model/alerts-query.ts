@@ -5,8 +5,10 @@ import { find4InfiniteOptions, type UserNotificationListResponse } from '@yapp-p
 /** 생성된 알림 목록 cursor query에 첫 페이지 cursor 생략을 명시한다. */
 export function alertsInfiniteQueryOptions(options?: Parameters<typeof find4InfiniteOptions>[0]) {
   const generated = find4InfiniteOptions(options);
+
   return {
     ...generated,
+
     // 생성 타입에는 skipToken도 포함되지만 Suspense는 함수만 허용한다.
     queryFn: typeof generated.queryFn === 'function' ? generated.queryFn : undefined,
     initialPageParam: {},
@@ -14,7 +16,7 @@ export function alertsInfiniteQueryOptions(options?: Parameters<typeof find4Infi
   };
 }
 
-/** 숨겨진 목록은 stale만 표시하고 화면 복귀 시 기존 재조회 훅이 갱신합니다. */
+/** 숨겨진 목록은 무효화만 하며 화면 복귀만으로 갱신하지 않습니다. */
 export function invalidateAlertsForPush(client: QueryClient, isAlertsActive: boolean) {
   return client.invalidateQueries({
     queryKey: alertsInfiniteQueryOptions().queryKey,

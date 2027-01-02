@@ -66,6 +66,7 @@ export function MemberRosterPage({
 
 function RosterQueryError({ reset }: { reset: () => void }) {
   const query = useQueryErrorResetBoundary();
+
   return (
     <div role="alert" className={styles.notice}>
       <p>업로드 명단을 불러오지 못했어요.</p>
@@ -136,6 +137,7 @@ function RosterList({
           <tbody>
             {entries.map((entry) => {
               const phone = normalizeMemberPhoneNumber(entry.phoneNumber);
+
               return (
                 <tr key={entry.rosterEntryId}>
                   <th scope="row">{entry.name}</th>

@@ -1,10 +1,10 @@
 import {
-  detail4,
-  detail4Options,
+  detail5,
+  detail5Options,
   find6,
-  find7,
+  find9,
   find6Options,
-  find7Options,
+  find9Options,
 } from '@yapp-plus/api/generated';
 import type { AuthResult, AuthSession } from '@yapp-plus/app-bridge';
 import { http, HttpResponse } from 'msw';
@@ -19,7 +19,7 @@ import {
   nativeSessionQueryKey,
 } from './operations';
 import { createAppQueryClient } from '@/app/providers';
-import { RefreshedSessionRejectedError } from './auth-error';
+import { QuerySessionUnauthorizedError } from './auth-error';
 import { refreshNativeSession } from './native-auth';
 
 vi.mock('./native-auth', () => ({ refreshNativeSession: vi.fn<typeof refreshNativeSession>() }));
@@ -53,13 +53,14 @@ beforeEach(() => {
   controller = new AbortController();
 });
 
-it.each([find6, find7])(
+it.each([find6, find9])(
   '401에서 native 갱신 후 원래 SDK 조회만 한 번 재시도한다',
   async (request) => {
     const tokens: (string | null)[] = [];
     server.use(
       http.get(`${apiBaseUrl}/api/*`, ({ request: req }) => {
         tokens.push(req.headers.get('Authorization'));
+
         return tokens.length === 1
           ? new HttpResponse(null, { status: 401 })
           : HttpResponse.json({ ...validPayload, ok: true });
@@ -90,6 +91,7 @@ it('공지 상세 GET도 401 갱신 후 새 토큰으로 한 번 재시도한다
   server.use(
     http.get(`${apiBaseUrl}/api/posts/2`, ({ request }) => {
       tokens.push(request.headers.get('Authorization'));
+
       return tokens.length === 1
         ? new HttpResponse(null, { status: 401 })
         : HttpResponse.json({ ...validPayload, postId: 2 });
@@ -102,7 +104,7 @@ it('공지 상세 GET도 401 갱신 후 새 토큰으로 한 번 재시도한다
   });
 
   await expect(
-    detail4({
+    detail5({
       ...nativeAuthClientOptions(session),
       path: { postId: 2 },
       signal: controller.signal,
@@ -117,6 +119,7 @@ it.each([401, 403, 500])('HTTP %i에서 재시도 상한을 지킨다', async (s
   server.use(
     http.get(`${apiBaseUrl}/api/*`, () => {
       count += 1;
+
       return HttpResponse.json({ status }, { status });
     }),
   );
@@ -141,6 +144,7 @@ it.each(['account', 'cancel', 'older', 'signed-out', 'unavailable'] as const)(
     server.use(
       http.get(`${apiBaseUrl}/api/*`, () => {
         count += 1;
+
         return HttpResponse.json({ status: 401 }, { status: 401 });
       }),
     );
@@ -148,12 +152,15 @@ it.each(['account', 'cancel', 'older', 'signed-out', 'unavailable'] as const)(
       if (scenario === 'cancel') {
         controller.abort();
       }
+
       if (scenario === 'signed-out') {
         return Promise.resolve({ status: 'SIGNED_OUT' });
       }
+
       if (scenario === 'unavailable') {
         return Promise.resolve(undefined);
       }
+
       return Promise.resolve({
         status: 'SIGNED_IN',
         reviewTransition: 'NONE',
@@ -204,6 +211,7 @@ it('브리지의 AUTH_REQUIRED 갱신 결과도 재인증 필요로 전환한다
   server.use(
     http.get(`${apiBaseUrl}/api/*`, () => {
       calls += 1;
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );
@@ -229,6 +237,28 @@ it('브리지의 AUTH_REQUIRED 갱신 결과도 재인증 필요로 전환한다
     code: 'AUTH_REQUIRED',
     retryable: false,
   });
+});
+
+it('캐시가 있는 조회에서 브리지 갱신 결과가 없으면 전역에서 재인증 필요로 전환한다', async () => {
+  const client = createAppQueryClient();
+  applyAuthResult(client, beginAuthOperation(client, 'authenticate'), 'authenticate', {
+    status: 'SIGNED_IN',
+    reviewTransition: 'NONE',
+    session,
+  });
+  vi.mocked(refreshNativeSession).mockResolvedValue(undefined);
+  const request = vi.fn<() => Response>(() => HttpResponse.json({ status: 401 }, { status: 401 }));
+  server.use(http.get(`${apiBaseUrl}/api/posts/2`, request));
+  const options = detail5Options({
+    ...nativeAuthClientOptions(session, client),
+    path: { postId: 2 },
+  });
+  client.setQueryData(options.queryKey, { ...validPayload, type: 'SESSION' }, { updatedAt: 1 });
+
+  await expect(client.fetchQuery(options)).rejects.toBeInstanceOf(QuerySessionUnauthorizedError);
+  expect(client.getQueryData(nativeSessionQueryKey)).toMatchObject({ code: 'AUTH_REQUIRED' });
+  expect(request).toHaveBeenCalledTimes(1);
+  client.clear();
 });
 
 it('이미 취소된 조회는 HTTP 요청이나 갱신을 시작하지 않는다', async () => {
@@ -267,6 +297,7 @@ it('네트워크 오류는 자동 재시도하거나 native 갱신하지 않는�
   server.use(
     http.get(`${apiBaseUrl}/api/*`, () => {
       count += 1;
+
       return HttpResponse.error();
     }),
   );
@@ -286,16 +317,16 @@ const sessionQueries = [
   },
   {
     name: '일정',
-    options: find7Options,
+    options: find9Options,
     fetch: (client: QueryClient, auth: AuthSession) =>
-      client.fetchQuery(find7Options(nativeAuthClientOptions(auth))),
+      client.fetchQuery(find9Options(nativeAuthClientOptions(auth))),
   },
   {
     name: '공지 상세',
     options: (config: Parameters<typeof find6Options>[0]) =>
-      detail4Options({ ...config, path: { postId: 2 } }),
+      detail5Options({ ...config, path: { postId: 2 } }),
     fetch: (client: QueryClient, auth: AuthSession) =>
-      client.fetchQuery(detail4Options({ ...nativeAuthClientOptions(auth), path: { postId: 2 } })),
+      client.fetchQuery(detail5Options({ ...nativeAuthClientOptions(auth), path: { postId: 2 } })),
   },
 ];
 
@@ -316,6 +347,7 @@ it.each(sessionQueries)(
       http.get(`${apiBaseUrl}/api/*`, ({ request }) => {
         const token = request.headers.get('Authorization');
         tokens.push(token);
+
         return token === 'Bearer test-old'
           ? new HttpResponse(null, { status: 401 })
           : HttpResponse.json({ ...validPayload, account: 'new' });
@@ -323,6 +355,7 @@ it.each(sessionQueries)(
     );
     vi.mocked(refreshNativeSession).mockImplementation(() => {
       startRefresh();
+
       return refreshResult;
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -359,6 +392,7 @@ it.each(sessionQueries)(
     server.use(
       http.get(`${apiBaseUrl}/api/*`, ({ request }) => {
         tokens.push(request.headers.get('Authorization'));
+
         return HttpResponse.json({ ...validPayload, revision: tokens.length });
       }),
     );
@@ -396,14 +430,16 @@ it('병렬 성공 응답이 끼어도 갱신은 한 번이고 최종 401은 로�
       if (params.postId === '3') {
         return HttpResponse.json({ ...validPayload, postId: 3 });
       }
+
       if (++calls === 2) {
-        await detail4({ ...options, path: { postId: 3 }, throwOnError: true });
+        await detail5({ ...options, path: { postId: 3 }, throwOnError: true });
       }
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );
   await expect(
-    client.fetchQuery(detail4Options({ ...options, path: { postId: 2 } })),
+    client.fetchQuery(detail5Options({ ...options, path: { postId: 2 } })),
   ).rejects.toMatchObject({ status: 401 });
   expect(calls).toBe(2);
   expect(refreshNativeSession).toHaveBeenCalledTimes(1);
@@ -423,7 +459,7 @@ it.each([{ userId: 2 }, { sessionId: 'new-session' }])(
       session: { ...session, ...changed },
     } satisfies AuthResult;
     client.setQueryData(nativeSessionQueryKey, current);
-    expect(handleQueryAuthenticationError(client, new RefreshedSessionRejectedError(session))).toBe(
+    expect(handleQueryAuthenticationError(client, new QuerySessionUnauthorizedError(session))).toBe(
       false,
     );
     expect(client.getQueryData(nativeSessionQueryKey)).toEqual(current);

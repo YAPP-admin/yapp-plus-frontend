@@ -32,6 +32,7 @@ export function DiningAttendeeList({
       />
     </>
   );
+
   return (
     <Box as="section" className={attendeeSection} aria-label="참석자 명단">
       <LocalErrorBoundary key={diningId} fallbackRender={renderError}>
@@ -89,6 +90,7 @@ function DiningAttendeeContent({
       void query.fetchNextPage({ cancelRefetch: false });
     },
   );
+
   return (
     <>
       <AttendingCount count={count} />

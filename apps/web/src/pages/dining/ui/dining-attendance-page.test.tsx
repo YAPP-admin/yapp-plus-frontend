@@ -4,11 +4,16 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SnackbarProvider } from '@yapp-plus/ui';
 import { afterEach, expect, it, vi } from 'vitest';
+import { expectControlEnabled } from '@/shared/testing/expect-control-enabled';
 import { http, HttpResponse } from 'msw';
 import { apiBaseUrl, server } from '@/mocks/server';
+import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
+import { nativeSessionQueryKey } from '@/features/auth';
 import { DiningAttendancePage } from './dining-attendance-page';
 
-vi.mock('@/app/navigation/back-button', () => ({ BackButton: () => <button>뒤로가기</button> }));
+vi.mock('@/app/navigation/back-button', () => ({
+  BackButton: () => <button type="button">뒤로가기</button>,
+}));
 const onOpenChange = vi.fn<(open: boolean) => void>();
 const submitted = vi.fn<(message: string) => void>();
 function mount(
@@ -31,6 +36,9 @@ function mount(
   };
   server.use(http.get(`${apiBaseUrl}/api/afterparties/42`, () => HttpResponse.json(dining)));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const events: AnalyticsEvent[] = [];
+  client.setQueryData(nativeSessionQueryKey, { status: 'SIGNED_IN', session: { userId: 1 } });
+  configureAnalyticsCapture(client, (event) => events.push(event));
   render(
     <QueryClientProvider client={client}>
       <SnackbarProvider>
@@ -43,7 +51,8 @@ function mount(
       </SnackbarProvider>
     </QueryClientProvider>,
   );
-  return { client, dining };
+
+  return { client, dining, events };
 }
 afterEach(() => {
   vi.restoreAllMocks();
@@ -55,50 +64,64 @@ afterEach(() => {
 it.each(['ATTENDING', 'NOT_ATTENDING'] as const)(
   '기존 %s를 초기 선택하고 반대 응답을 저장한다',
   async (initial) => {
+    const user = userEvent.setup();
     const choice = initial === 'ATTENDING' ? 'NOT_ATTENDING' : 'ATTENDING';
     const save = vi.fn<({ request }: { request: Request }) => Promise<Response>>(
       async ({ request }) => {
         expect(await request.json()).toEqual({ response: choice });
+
         return HttpResponse.json({ response: choice, respondedAt: new Date().toISOString() });
       },
     );
     server.use(http.put(`${apiBaseUrl}/api/afterparties/42/response`, save));
-    mount(initial);
+    const { events } = mount(initial);
     expect(
       await screen.findByRole('radio', { name: initial === 'ATTENDING' ? '참석' : '불참' }),
     ).toBeChecked();
-    await userEvent.click(
-      screen.getByRole('radio', { name: choice === 'ATTENDING' ? '참석' : '불참' }),
-    );
+    await user.click(screen.getByRole('radio', { name: choice === 'ATTENDING' ? '참석' : '불참' }));
     expect(save).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: '수정' }));
+    await user.click(screen.getByRole('button', { name: '수정' }));
     await vi.waitFor(() =>
       expect(submitted).toHaveBeenCalledWith(
         `${choice === 'ATTENDING' ? '참석' : '불참'}으로 수정했어요`,
       ),
     );
     expect(save).toHaveBeenCalledTimes(1);
+    const expectedHoursBeforeClose: unknown = expect.any(Number);
+    expect(events).toEqual([
+      {
+        name: 'dining_rsvp_submitted',
+        properties: {
+          dining_id: '42',
+          response: choice,
+          is_edit: true,
+          hours_before_close: expectedHoursBeforeClose,
+        },
+      },
+    ]);
   },
 );
 
 it('재조회가 원래 응답을 반환해도 수정 중 선택을 덮어쓰지 않는다', async () => {
+  const user = userEvent.setup();
   const { client } = mount();
-  await userEvent.click(await screen.findByRole('radio', { name: '불참' }));
+  await user.click(await screen.findByRole('radio', { name: '불참' }));
   await act(() => client.invalidateQueries());
   expect(screen.getByRole('radio', { name: '불참' })).toBeChecked();
   expect(submitted).not.toHaveBeenCalled();
 });
 
 it.each([503, 409])('수정 중 %i 실패는 이동하지 않고 선택을 유지한다', async (status) => {
+  const user = userEvent.setup();
   server.use(
     http.put(
       `${apiBaseUrl}/api/afterparties/42/response`,
       () => new HttpResponse(null, { status }),
     ),
   );
-  mount();
-  await userEvent.click(await screen.findByRole('radio', { name: '불참' }));
-  await userEvent.click(screen.getByRole('button', { name: '수정' }));
+  const { events } = mount();
+  await user.click(await screen.findByRole('radio', { name: '불참' }));
+  await user.click(screen.getByRole('button', { name: '수정' }));
   expect(
     await screen.findByText(
       status === 409
@@ -107,7 +130,8 @@ it.each([503, 409])('수정 중 %i 실패는 이동하지 않고 선택을 유�
     ),
   ).toBeVisible();
   expect(screen.getByRole('radio', { name: '불참' })).toBeChecked();
-  expect(screen.getByRole('button', { name: '수정' })).toHaveProperty('disabled', status === 409);
+  expect(events).toEqual([]);
+  expectControlEnabled(screen.getByRole('button', { name: '수정' }), status !== 409);
   expect(submitted).not.toHaveBeenCalled();
 });
 
@@ -119,22 +143,26 @@ it('미응답 직접 진입은 빈 선택으로 시작한다', async () => {
 });
 
 it('마감된 수정 URL은 입력 없이 안내를 표시하고 Esc로 닫는다', async () => {
-  mount('ATTENDING', true);
+  const user = userEvent.setup();
+  const { events } = mount('ATTENDING', true);
   expect(await screen.findByText(/기한이 지났어요/)).toBeVisible();
   expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-  await userEvent.keyboard('{Escape}');
+  await user.keyboard('{Escape}');
+  expect(events).toEqual([]);
   expect(onOpenChange.mock.calls[0]?.[0]).toBe(false);
 });
 
 it('선택 후 마감 시각이 지나면 서버 요청 전에 입력을 잠근다', async () => {
+  const user = userEvent.setup();
   const save = vi.fn<() => Response>(() => HttpResponse.json({ respondedAt: null }));
   server.use(http.put(`${apiBaseUrl}/api/afterparties/42/response`, save));
-  const { dining } = mount();
-  await userEvent.click(await screen.findByRole('radio', { name: '불참' }));
+  const { dining, events } = mount();
+  await user.click(await screen.findByRole('radio', { name: '불참' }));
   vi.spyOn(Date, 'now').mockReturnValue(Date.parse(dining.deadline) + 1);
-  await userEvent.click(screen.getByRole('button', { name: '수정' }));
+  await user.click(screen.getByRole('button', { name: '수정' }));
   expect(await screen.findByText('참석 조사가 마감되었어요.')).toBeVisible();
   expect(screen.getByRole('button', { name: '수정' })).toBeDisabled();
+  expect(events).toEqual([]);
   expect(save).not.toHaveBeenCalled();
 });
 
@@ -155,6 +183,7 @@ it('저장 중에는 선택과 중복 제출을 막고 성공은 한 번만 알�
   });
   const save = vi.fn<() => Promise<Response>>(async () => {
     await gate;
+
     return HttpResponse.json({ response: 'NOT_ATTENDING', respondedAt: new Date().toISOString() });
   });
   server.use(http.put(`${apiBaseUrl}/api/afterparties/42/response`, save));
@@ -168,4 +197,20 @@ it('저장 중에는 선택과 중복 제출을 막고 성공은 한 번만 알�
   expect(save).toHaveBeenCalledTimes(1);
   release?.();
   await vi.waitFor(() => expect(submitted).toHaveBeenCalledTimes(1));
+});
+
+it('저장 요청 중 계정이 바뀌면 이전 응답을 새 계정에 기록하지 않는다', async () => {
+  const user = userEvent.setup();
+  const { client, events } = mount();
+  server.use(
+    http.put(`${apiBaseUrl}/api/afterparties/42/response`, () => {
+      client.setQueryData(nativeSessionQueryKey, { status: 'SIGNED_IN', session: { userId: 2 } });
+
+      return HttpResponse.json({ respondedAt: null });
+    }),
+  );
+  await user.click(await screen.findByRole('radio', { name: '불참' }));
+  await user.click(screen.getByRole('button', { name: '수정' }));
+  await vi.waitFor(() => expect(submitted).toHaveBeenCalledTimes(1));
+  expect(events).toEqual([]);
 });

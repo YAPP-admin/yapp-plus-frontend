@@ -9,11 +9,13 @@ import { seedPlugin } from '@seed-design/stackflow';
 import { type ComponentProps, type ReactNode } from 'react';
 import type { TabsState } from '@/app/navigation/tab';
 import { activityPopPlugin } from '@/shared/lib/activity-pop';
+import type { DiningSource } from '@/pages/dining';
 import type { SettlementListSelection } from '@/pages/settlement';
 import './settlement-params';
 import type { QueryClient } from '@tanstack/react-query';
 import { accountBoundaryPlugin, nativeEntryGuard } from './account-boundary';
 import { notificationNavigationPlugin } from './notification-navigation';
+import { startupScreenPlugin } from './startup-screen';
 import type { StackflowInitialContext } from './platform';
 import { NoticeDetailActivity } from './activities/notice-detail-activity';
 
@@ -49,6 +51,8 @@ declare module '@stackflow/config' {
     AttendanceComplete: EmptyActivityParams;
     Settings: EmptyActivityParams;
     TeamAttendanceUpload: TeamPhotoParams;
+    TeamAttendanceGallery: EmptyActivityParams;
+    TeamAttendanceFeed: { sessionId: string; photoId?: string; imageId?: string };
     TeamAttendanceError: EmptyActivityParams;
     Login: BooleanQueryParams;
     LoginError: EmptyActivityParams;
@@ -59,6 +63,12 @@ declare module '@stackflow/config' {
     SignupUnregistered: EmptyActivityParams;
     DevRoutes: EmptyActivityParams;
     MoimPreview: EmptyActivityParams;
+    FlashCreate: EmptyActivityParams;
+    FlashDetail: { impromptuId: string };
+    StudyDetail: { gatheringId: string; tab?: 'participants' | 'activity' };
+    StudyCertCompose: { gatheringId: string };
+    StudyCertDetail: { gatheringId: string; postId: string };
+    StudyCertEdit: { gatheringId: string; postId: string };
     StudyDetailPreview: {
       studyId: string;
       tab?: 'participants' | 'activity';
@@ -68,7 +78,7 @@ declare module '@stackflow/config' {
     StudyCertDetailPreview: { studyId: string; postId: string; source?: 'community' };
     StudyCertEditPreview: { studyId: string; postId: string; source?: 'community' };
 
-    DiningDetail: { diningId: string };
+    DiningDetail: { diningId: string; source?: DiningSource };
   }
 }
 
@@ -89,6 +99,62 @@ function studyActivity<Name extends Extract<keyof Register, `Study${string}Previ
 }
 
 export const activityComponents = {
+  FlashCreate: lazy<EmptyActivityParams>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/flash-create-activity').then(({ FlashCreateActivity }) => ({
+          default: FlashCreateActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  FlashDetail: lazy<Register['FlashDetail']>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/flash-detail-activity').then(({ FlashDetailActivity }) => ({
+          default: FlashDetailActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  StudyDetail: lazy<Register['StudyDetail']>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/study-detail-activity').then(({ StudyDetailActivity }) => ({
+          default: StudyDetailActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  StudyCertCompose: lazy<Register['StudyCertCompose']>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/study-cert-compose-activity').then(
+          ({ StudyCertComposeActivity }) => ({
+            default: StudyCertComposeActivity,
+          }),
+        )
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  StudyCertDetail: lazy<Register['StudyCertDetail']>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/study-cert-detail-activity').then(({ StudyCertDetailActivity }) => ({
+          default: StudyCertDetailActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
+  StudyCertEdit: lazy<Register['StudyCertEdit']>(() =>
+    import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
+      ? import('./development/study-cert-edit-activity').then(({ StudyCertEditActivity }) => ({
+          default: StudyCertEditActivity,
+        }))
+      : import('./activities/activities').then(({ NotFoundActivity }) => ({
+          default: NotFoundActivity,
+        })),
+  ),
   StudyDetailPreview: studyActivity('StudyDetailPreview'),
   StudyCertComposePreview: studyActivity('StudyCertComposePreview'),
   StudyCertDetailPreview: studyActivity('StudyCertDetailPreview'),
@@ -176,6 +242,20 @@ export const activityComponents = {
       default: TeamAttendanceUploadActivity,
     })),
   ),
+  TeamAttendanceGallery: lazy<EmptyActivityParams>(() =>
+    import('./activities/team-attendance-gallery-activities').then(
+      ({ TeamAttendanceGalleryActivity }) => ({
+        default: TeamAttendanceGalleryActivity,
+      }),
+    ),
+  ),
+  TeamAttendanceFeed: lazy<Register['TeamAttendanceFeed']>(() =>
+    import('./activities/team-attendance-gallery-activities').then(
+      ({ TeamAttendanceFeedActivity }) => ({
+        default: TeamAttendanceFeedActivity,
+      }),
+    ),
+  ),
   TeamAttendanceError: lazy<EmptyActivityParams>(() =>
     import('./activities/activities').then(({ TeamAttendanceErrorActivity }) => ({
       default: TeamAttendanceErrorActivity,
@@ -245,7 +325,7 @@ export const activityComponents = {
       default: DiningListActivity,
     })),
   ),
-  DiningDetail: lazy<{ diningId: string }>(() =>
+  DiningDetail: lazy<Register['DiningDetail']>(() =>
     import('./activities/activities').then(({ DiningDetailActivity }) => ({
       default: DiningDetailActivity,
     })),
@@ -295,11 +375,17 @@ const tabRoutes = [
 function initialHistory(history: NonNullable<Route<never>['defaultHistory']>): typeof history {
   return (...args) => {
     const result = history(...args);
+
     return {
       entries: Array.isArray(result) ? result : result.entries,
       skipDefaultHistorySetupTransition: true,
     };
   };
+}
+
+// 내부 링크의 출처를 URL에 남기거나 외부 쿼리에서 복원하지 않습니다.
+function diningRouteParams({ diningId }: ActivityBaseParams) {
+  return { diningId: diningId ?? '' };
 }
 
 const teamPhotoRoute = {
@@ -328,11 +414,23 @@ function studyParents(source?: string) {
       },
     ];
   }
+
   return [
     ...(import.meta.env.DEV ? [{ activityName: 'DevRoutes' as const, activityParams: {} }] : []),
     { activityName: 'MoimPreview' as const, activityParams: {} },
   ];
 }
+
+function certificationParents(gatheringId: string) {
+  return [
+    ...studyParents('community'),
+    {
+      activityName: 'StudyDetail' as const,
+      activityParams: { gatheringId, tab: 'activity' as const },
+    },
+  ];
+}
+
 function activityParents(studyId = '', source?: string) {
   return [
     ...studyParents(source),
@@ -435,6 +533,31 @@ export const stackflowConfig = defineConfig({
       },
     },
     {
+      name: 'TeamAttendanceGallery',
+      route: {
+        path: '/team-attendance/proofs',
+        defaultHistory: initialHistory(() => [
+          { activityName: 'Tabs', activityParams: { initialTab: 'home' } },
+        ]),
+      },
+    },
+    {
+      name: 'TeamAttendanceFeed',
+      route: {
+        path: '/team-attendance/proofs/:sessionId',
+
+        // 전체보기는 브라우저 이력 단계만 사용하고 공유 링크에는 선택한 사진까지만 남깁니다.
+        encode: ({ sessionId, photoId }: ActivityBaseParams) => ({ sessionId, photoId }),
+        decode: ({ sessionId, photoId }) => ({ sessionId: sessionId ?? '', photoId }),
+        defaultHistory: initialHistory(() => [
+          { activityName: 'Tabs', activityParams: { initialTab: 'home' } },
+          { activityName: 'TeamAttendanceGallery', activityParams: {} },
+        ]),
+      },
+    },
+
+    // history-sync의 업로드 동적 세그먼트보다 고정 모아보기 경로를 먼저 검사합니다.
+    {
       name: 'TeamAttendanceUpload',
       route: teamPhotoRoute,
     },
@@ -479,9 +602,59 @@ export const stackflowConfig = defineConfig({
     { name: 'SignupComplete', route: '/signup/complete' },
     { name: 'SignupUnregistered', route: '/signup/unregistered' },
     { name: 'DevRoutes', route: '/dev/routes' },
+
     // 운영에서는 인증 가드 이전에 catch-all NotFound로 해석되도록 경로도 제외합니다.
     ...(import.meta.env.DEV || MOIM_PREVIEW_BUILD_ENABLED
       ? [
+          {
+            name: 'FlashCreate' as const,
+            route: {
+              path: '/impromptus/new',
+              defaultHistory: initialHistory(() => studyParents('community')),
+            },
+          },
+          {
+            name: 'FlashDetail' as const,
+            route: {
+              path: '/impromptus/:impromptuId',
+              defaultHistory: initialHistory(() => studyParents('community')),
+            },
+          },
+          {
+            name: 'StudyDetail' as const,
+            route: {
+              path: '/gatherings/:gatheringId',
+              defaultHistory: initialHistory(() => studyParents('community')),
+            },
+          },
+          {
+            name: 'StudyCertCompose' as const,
+            route: {
+              path: '/gatherings/:gatheringId/posts/new',
+              defaultHistory: initialHistory(({ gatheringId = '' }) =>
+                certificationParents(gatheringId),
+              ),
+            },
+          },
+          {
+            name: 'StudyCertDetail' as const,
+            route: {
+              path: '/gatherings/:gatheringId/posts/:postId',
+              defaultHistory: initialHistory(({ gatheringId = '' }) =>
+                certificationParents(gatheringId),
+              ),
+            },
+          },
+          {
+            name: 'StudyCertEdit' as const,
+            route: {
+              path: '/gatherings/:gatheringId/posts/:postId/edit',
+              defaultHistory: initialHistory(({ gatheringId = '', postId = '' }) => [
+                ...certificationParents(gatheringId),
+                { activityName: 'StudyCertDetail', activityParams: { gatheringId, postId } },
+              ]),
+            },
+          },
           {
             name: 'MoimPreview' as const,
             route: {
@@ -595,6 +768,8 @@ export const stackflowConfig = defineConfig({
       name: 'DiningDetail',
       route: {
         path: '/dining/:diningId',
+        encode: diningRouteParams,
+        decode: diningRouteParams,
         defaultHistory: initialHistory(() => [
           { activityName: 'Tabs', activityParams: { initialTab: 'community' } },
         ]),
@@ -647,6 +822,7 @@ function canonicalHistoryPlugin(): StackflowPlugin {
   return () => ({
     key: 'canonical-history',
     onInit: scheduleCanonicalPath,
+
     // history-sync 2는 전환이 끝난 Stack 변경에서 URL을 확정합니다.
     onChanged: scheduleCanonicalPath,
   });
@@ -659,6 +835,7 @@ function scheduleCanonicalPath() {
     }
 
     const url = new URL(window.location.href);
+
     if (url.pathname === '/' || !url.pathname.endsWith('/')) {
       return;
     }
@@ -677,6 +854,7 @@ function isStackflowInitialContext(context: unknown): context is StackflowInitia
   }
 
   const candidate = context as Partial<StackflowInitialContext>;
+
   return (
     (candidate.platform === 'ios' ||
       candidate.platform === 'android' ||
@@ -701,6 +879,7 @@ export function createStackflowApp(
       activityPopPlugin(),
       accountBoundaryPlugin(),
       notificationNavigationPlugin(),
+      startupScreenPlugin(),
       historySync,
       ...(options.queryClient ? [nativeEntryGuard(options.queryClient, config.activities)] : []),
       seedPlugin(({ initialContext }) => ({
@@ -713,6 +892,7 @@ export function createStackflowApp(
       canonicalHistoryPlugin(),
     ],
   });
+
   // Link 3은 탐색 플러그인의 URL resolver를 명시적으로 전달받습니다.
   return {
     ...app,

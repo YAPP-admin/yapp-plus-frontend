@@ -1,8 +1,17 @@
 # Modern Web Guidance 사용법
 
-이 저장소는 웹 UI·CSS·클라이언트 로직을 작성하거나 수정할 때 Modern Web Guidance를 먼저
-조회합니다. 공식 스킬은 `.agents/skills/modern-web-guidance/SKILL.md`에 고정하고, Claude Code는
-같은 파일을 `.claude/skills/modern-web-guidance`에서 읽습니다.
+## 적용 범위
+
+새 브라우저 API나 HTML·CSS 기능을 도입하거나 키보드·포커스·접근성, 스크롤·뷰포트·safe-area,
+애니메이션·렌더링 성능, 새 사용자 상호작용, WebView 호환성에 관한 판단이 필요할 때 조회합니다.
+
+동작을 유지하는 문구 교정, 기존 토큰 교체, 컴포넌트 재사용, 단순 API 필드 매핑과 리팩터링,
+테스트·문서·도구 변경은 생략할 수 있습니다. 작업 도중 플랫폼 동작이나 호환성 판단이 필요해지면
+해당 주제를 조회합니다.
+
+공식 스킬은 `.agents/skills/modern-web-guidance/SKILL.md`에 고정합니다. Claude Code는
+`.claude/skills/modern-web-guidance`에서 같은 파일을 읽습니다. 저장소의 적용 범위와 고정 CLI 버전을
+우선하고, 조회 결과가 구현 판단에 영향을 준 경우 해당 근거와 호환성 주의사항을 기록합니다.
 
 ## 조회
 
@@ -15,8 +24,8 @@ pnpm dlx modern-web-guidance@1.0.0 retrieve "<guide-id>"
 ```
 
 `apps/web`, `apps/admin`, `packages/ui`의 실제 제품 계약과 SEED·Stackflow 규칙이 일반 예시보다
-우선합니다. 새 HTML 속성에 무검증 `any` 단언을 추가하거나 Vite 빌드 타깃·fallback을 바꾸기
-전에 현재 브라우저와 WebView 지원 범위를 확인합니다.
+우선합니다. 새 HTML 속성의 무검증 `any` 단언은 피합니다. Vite 빌드 타깃·fallback 변경은 실제
+브라우저와 WebView 지원 범위를 확인하고 별도로 검토합니다.
 
 ## 설정과 갱신
 

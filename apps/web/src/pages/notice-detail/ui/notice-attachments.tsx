@@ -1,7 +1,7 @@
 /** 기존 첨부 썸네일을 유지하고 클릭한 사진을 공통 전체보기와 연결합니다. */
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Box, Flex, ImageFrame, Skeleton } from '@seed-design/react';
+import { PullToRefresh, Box, Flex, ImageFrame, Skeleton } from '@seed-design/react';
 import { ActionButton } from '@yapp-plus/ui';
 import type { ImageViewerNavigation } from '@/shared/ui/image-viewer';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
@@ -29,12 +29,18 @@ export function NoticeAttachments({
 }) {
   const reducedMotion = useReducedMotion();
   const [aspectRatios, setAspectRatios] = useState<Record<string, number>>({});
+
   if (!images.length) {
     return null;
   }
 
   return (
-    <Flex as="section" className={attachmentSection} aria-label="첨부 이미지">
+    <Flex
+      as="section"
+      className={attachmentSection}
+      aria-label="첨부 이미지"
+      {...PullToRefresh.preventPull}
+    >
       {images.map((image, index) => (
         <Box
           as="figure"
@@ -56,6 +62,7 @@ export function NoticeAttachments({
               className={attachmentSurface}
               onLoadCapture={(event) => {
                 const imageElement = event.target;
+
                 if (imageElement instanceof HTMLImageElement && imageElement.naturalHeight > 0) {
                   const ratio = imageElement.naturalWidth / imageElement.naturalHeight;
                   onAspectRatio?.(image.imageKey, ratio);

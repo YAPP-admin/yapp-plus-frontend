@@ -2,7 +2,7 @@
 
 /** Stackflow가 소유한 탭 선택을 SEED의 키보드 탐색·패널 관계에 연결합니다. */
 import { Tabs } from '@seed-design/react';
-import { useContext, type ReactNode } from 'react';
+import { use, type ReactNode } from 'react';
 import { ScreenActiveContext } from '@/shared/lib/screen-activity';
 import { isTabName, type TabName } from '../navigation/tab';
 import { BottomNavigation } from './bottom-navigation';
@@ -62,7 +62,8 @@ export function TabPanel({
   active: boolean;
   children: ReactNode;
 }) {
-  const screenActive = useContext(ScreenActiveContext);
+  const screenActive = use(ScreenActiveContext);
+
   return (
     <Tabs.Content value={tab} className={panel} inert={!active}>
       <ScreenActiveContext value={screenActive && active}>{children}</ScreenActiveContext>

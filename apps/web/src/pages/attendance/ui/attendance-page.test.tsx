@@ -1,4 +1,5 @@
 import { Activity } from 'react';
+import { pullToRefresh } from '@/shared/testing/pull-to-refresh';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { configureAnalyticsCapture, type AnalyticsEvent } from '@/shared/lib/analytics/capture';
 import { createAppQueryClient } from '@/app/providers';
@@ -38,6 +39,7 @@ beforeEach(() => {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         intersect = () => callback([{ isIntersecting: true }]);
       }
+
       observe = vi.fn<() => void>();
       disconnect() {
         intersect = undefined;
@@ -66,12 +68,24 @@ function renderPage() {
     </QueryClientProvider>,
     { onCaughtError: vi.fn<(error: unknown) => void>() },
   );
+
   return { client, events, ...view };
 }
+it('헤더를 제외한 본문에서만 출석 내역과 점수를 새로고침한다', async () => {
+  const { client } = renderPage();
+  const summary = await screen.findByRole('region', { name: '세션 현황 요약' });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  pullToRefresh(screen.getByRole('heading', { name: '출석 내역' }));
+  expect(invalidate).not.toHaveBeenCalled();
+  pullToRefresh(summary);
+  expect(invalidate).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+});
 it('실제 집계·전체 배지와 미지원 진행률을 표시한다', async () => {
   renderPage();
   expect(await screen.findByText('12회')).toBeVisible();
   expect(screen.getByText('5회')).toBeVisible();
+
   for (const label of [
     '출석',
     '지각 1시간',
@@ -151,6 +165,7 @@ it('결석 경고 재조회 실패는 기존 경고와 내역을 유지한다', 
   expect(screen.getByText('세션 1')).toBeVisible();
 });
 it('점수 실패가 목록을 막지 않고 최초 내역 오류는 재시도로 복구한다', async () => {
+  const user = userEvent.setup();
   let fail = true;
   server.use(
     http.get(`${apiBaseUrl}/api/attendance-scores/me`, () => HttpResponse.error()),
@@ -161,7 +176,7 @@ it('점수 실패가 목록을 막지 않고 최초 내역 오류는 재시도�
   const { events } = renderPage();
   expect(await screen.findByText('출석 내역을 불러오지 못했어요.')).toBeVisible();
   fail = false;
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByText('세션 1')).toBeVisible();
   expect(await screen.findByRole('button', { name: '경고 정보 다시 시도' })).toBeVisible();
   expect(events).toEqual([]);
@@ -176,14 +191,17 @@ it('마지막 빈 페이지에서만 빈 화면을 표시한다', async () => {
   expect(await screen.findByText('아직 출석 내역이 없어요')).toBeVisible();
 });
 it('빈 중간 페이지 추가 요청은 중복을 막고 실패 시 자동 중단·수동 복구한다', async () => {
+  const user = userEvent.setup();
   let calls = 0;
   let fail = true;
   server.use(
     http.get(`${apiBaseUrl}/api/attendance-history`, ({ request }) => {
       calls++;
+
       if (!new URL(request.url).searchParams.has('cursor')) {
         return HttpResponse.json({ ...historyFixture, items: [], nextCursor: 'next' });
       }
+
       return fail ? HttpResponse.error() : HttpResponse.json(historyFixture);
     }),
   );
@@ -199,7 +217,7 @@ it('빈 중간 페이지 추가 요청은 중복을 막고 실패 시 자동 중
   act(() => intersect?.());
   expect(calls).toBe(2);
   fail = false;
-  await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByText('세션 1')).toBeVisible();
   expect(calls).toBe(3);
 });
@@ -235,6 +253,7 @@ it('내역 Skeleton·초기 실패 중에도 독립된 결석 경고를 표시�
   server.use(
     http.get(`${apiBaseUrl}/api/attendance-history`, async () => {
       await pending;
+
       return HttpResponse.error();
     }),
     http.get(`${apiBaseUrl}/api/attendance-scores/me`, () =>
@@ -266,6 +285,7 @@ it('추가 로딩은 기존 목록과 ProgressCircle을 표시하고 완료 시 
         });
       }
       await pending;
+
       return HttpResponse.json({ ...historyFixture, items: historyFixture.items.slice(1) });
     }),
   );

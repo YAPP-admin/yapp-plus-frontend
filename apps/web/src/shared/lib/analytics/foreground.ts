@@ -13,6 +13,7 @@ export function observeAppForeground(notify: (foreground: boolean) => void): () 
       document.visibilityState === 'visible' &&
       lifecycle !== 'inactive' &&
       lifecycle !== 'background';
+
     if (previous !== foreground) {
       previous = foreground;
       notify(foreground);
@@ -21,6 +22,7 @@ export function observeAppForeground(notify: (foreground: boolean) => void): () 
   document.addEventListener('visibilitychange', update);
   const unsubscribe = store?.subscribe(update);
   update();
+
   return () => {
     document.removeEventListener('visibilitychange', update);
     unsubscribe?.();

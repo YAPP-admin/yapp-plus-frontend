@@ -10,6 +10,7 @@ describe('공지 에디터 확장', () => {
       extensions: noticeExtensions(),
       content: '<p><a href="https://example.com">링크</a></p>',
     });
+
     try {
       const link = within(editor.view.dom).getByRole('link', { name: '링크' });
       const event = new MouseEvent('click', { button: 0 });

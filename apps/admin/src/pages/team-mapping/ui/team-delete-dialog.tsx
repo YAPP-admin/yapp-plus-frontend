@@ -22,6 +22,7 @@ export function TeamDeleteDialog({
     }
     setIsPending(true);
     setErrorMessage(undefined);
+
     try {
       await onDelete();
       onClose();

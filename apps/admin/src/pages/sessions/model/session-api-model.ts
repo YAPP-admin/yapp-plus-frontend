@@ -79,6 +79,7 @@ export function toSessionViewModel(response: unknown): SessionViewModel {
       reported: data.attendanceSummary.reportCount,
     },
   };
+
   return data.type === 'REGULAR'
     ? {
         ...base,
@@ -102,6 +103,7 @@ export function toSessionInput(session: SessionViewModel): SessionInput {
     startTime: session.startTime,
     endTime: session.endTime,
   };
+
   return session.type === 'regular'
     ? {
         ...common,

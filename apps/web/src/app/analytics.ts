@@ -20,10 +20,12 @@ export function initializeAnalytics(
   userAgent: string | undefined = globalThis.navigator?.userAgent,
 ): void {
   const config = readAnalyticsConfig(environment);
+
   if (!config || !isYappPlusWebViewUserAgent(userAgent) || initializationAttempted) {
     return;
   }
   initializationAttempted = true;
+
   try {
     analyticsClient.init(config.key, {
       ...createPrivacyOptions(),

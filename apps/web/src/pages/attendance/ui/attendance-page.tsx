@@ -1,8 +1,8 @@
 import { useMyAttendanceExposure } from '../model/attendance-analytics';
 import { skeletonPlaceholder } from '@/shared/ui/skeleton.css';
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
+import { ScreenPullToRefresh } from '@/shared/ui/screen-pull-to-refresh';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
-import { useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useQueryClient, useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Box, Grid, HStack, ProgressCircle, Skeleton, VStack } from '@seed-design/react';
 import { ActionButton } from '@yapp-plus/ui';
 import { useNativeAuthSession } from '@/features/auth';
@@ -21,7 +21,6 @@ import {
   cardHeader,
   cardStats,
   cardTitle,
-  container,
   emptyContainer,
   emptyText,
   header,
@@ -49,31 +48,48 @@ function attendanceBadgeClass(detail: string) {
   if (detail.includes('ABSENT')) {
     return absentChip;
   }
+
   if (detail.includes('LATE') || detail.includes('EARLY_LEAVE')) {
     return lateChip;
   }
+
   return attendedChip;
 }
 
 export function AttendancePage() {
-  const { phase } = useNativeAuthSession();
+  const { phase, apiOptions } = useNativeAuthSession();
   const enabled =
     phase === 'SIGNED_IN' ||
     (phase === 'BROWSER' && import.meta.env.DEV && import.meta.env.VITE_API_MOCKING === 'true');
-  return (
-    <div className={container}>
-      <header className={header}>
-        <BackButton
-          fallbackActivityName="Tabs"
-          fallbackActivityParams={{ initialTab: 'my' }}
-          iconOnly
-        />
-        <h1 className={headerTitle} data-analytics-public>
-          출석 내역
-        </h1>
-        <div className={headerSpacer} aria-hidden="true" />
-      </header>
+  const client = useQueryClient();
+  const handleRefresh = async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: historyQueryOptions(apiOptions).queryKey, exact: true }),
+      client.invalidateQueries({
+        queryKey: memberScoreQueryOptions(apiOptions).queryKey,
+        exact: true,
+      }),
+    ]);
+  };
 
+  return (
+    <ScreenPullToRefresh
+      disabled={!enabled}
+      onRefresh={handleRefresh}
+      header={
+        <header className={header}>
+          <BackButton
+            fallbackActivityName="Tabs"
+            fallbackActivityParams={{ initialTab: 'my' }}
+            iconOnly
+          />
+          <h1 className={headerTitle} data-analytics-public>
+            출석 내역
+          </h1>
+          <div className={headerSpacer} aria-hidden="true" />
+        </header>
+      }
+    >
       <Grid as="main" className={body} columns="minmax(0, 1fr)" rows="auto auto 1fr">
         {enabled ? (
           <>
@@ -96,7 +112,7 @@ export function AttendancePage() {
           <p>출석 내역은 YAPP+ 앱에 로그인한 후 확인할 수 있어요.</p>
         )}
       </Grid>
-    </div>
+    </ScreenPullToRefresh>
   );
 }
 
@@ -104,7 +120,6 @@ function AttendanceContent() {
   const { apiOptions } = useNativeAuthSession();
   const options = historyQueryOptions(apiOptions);
   const history = useSuspenseInfiniteQuery(options);
-  useRefetchOnScreenReturn(history);
   useThrowQueryError(history);
   const currentRecords = history.data.pages.flatMap((page) => page.items);
   const sessionSummary = history.data.pages.at(-1)?.summary;
@@ -207,21 +222,17 @@ function AttendanceContent() {
 function AbsenceWarning() {
   const { apiOptions } = useNativeAuthSession();
   const score = useSuspenseQuery(memberScoreQueryOptions(apiOptions));
-  useRefetchOnScreenReturn(score);
   useThrowQueryError(score);
   const availableScore = score.data.status === 'available' ? score.data.score : null;
   const showWarning = availableScore !== null && isAbsenceWarning(availableScore.absentCount);
   useMyAttendanceExposure(availableScore);
-  return (
-    <>
-      {showWarning && (
-        <HStack mt="x2_5" className={warningBanner} role="alert">
-          <Image src="/images/my/info.svg" alt="" width={18} height={18} />
-          <p className={warningText}>10번 이상 결석하면 제적처리 될 수 있어요. </p>
-        </HStack>
-      )}
-    </>
-  );
+
+  return showWarning ? (
+    <HStack mt="x2_5" className={warningBanner} role="alert">
+      <Image src="/images/my/info.svg" alt="" width={18} height={18} />
+      <p className={warningText}>10번 이상 결석하면 제적처리 될 수 있어요. </p>
+    </HStack>
+  ) : null;
 }
 
 function AttendanceSkeleton() {

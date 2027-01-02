@@ -85,12 +85,12 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - name: Checkout validated source
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
       - name: Set up toolchain
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.8.16
           install_args: --locked
@@ -191,7 +191,7 @@ jobs:
       # 재실행 회차별로 이름을 분리합니다. 인증서·프로비저닝·원시 빌드 로그는 업로드하지 않습니다.
       - name: Upload IPA
         id: ipa
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.profile }}-ipa-${{ github.run_attempt }}
           path: |
@@ -221,12 +221,12 @@ jobs:
     steps:
       # 현재 main이 아닌 IPA를 만든 소스의 제출 설정을 사용합니다.
       - name: Checkout build source
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
       - name: Download selected IPA
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ inputs.profile }}-ipa-${{ inputs.build_attempt }}
           run-id: ${{ inputs.build_run_id }}
@@ -236,7 +236,7 @@ jobs:
         working-directory: ${{ runner.temp }}/ipa
         run: shasum -a 256 --check app.ipa.sha256
       - name: Set up toolchain
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.8.16
           install_args: --locked

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Dialog, Portal, RadioGroup, RadioGroupField, Text } from '@seed-design/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { list9InfiniteQueryKey, register2Mutation } from '@yapp-plus/api/generated';
+import { list12InfiniteQueryKey, register2Mutation } from '@yapp-plus/api/generated';
 import { ActionButton } from '@yapp-plus/ui';
 import { X } from 'lucide-react';
 import type { Member } from '~/features/member-management';
@@ -65,6 +65,7 @@ export function ImportPreview({
 
   if (members !== undefined && currentGeneration !== undefined) {
     const rows = classifyMemberImportRows(validateMemberImportRows(result.rows), members);
+
     return (
       <ImportPreviewContent
         result={result}
@@ -121,14 +122,17 @@ function ApiImportPreview({
   );
   const hasTooManyRows = validatedRows.length > MAX_IMPORT_ROWS;
   const canFetchRoster = isValid && !hasGenerationMismatch && !hasTooManyRows;
-  const query = useMemberImportRosterQuery({ generationId, enabled: canFetchRoster });
+  const { query, rosterEntries, isFetchingAllPages } = useMemberImportRosterQuery({
+    generationId,
+    enabled: canFetchRoster,
+  });
   const queryClient = useQueryClient();
   const registration = useMutation({
     ...register2Mutation(),
     onSuccess: () => {
       // 완료 안내를 유지하고 조회 화면 진입 시 최신 명단을 가져옵니다.
       void queryClient.invalidateQueries({
-        queryKey: list9InfiniteQueryKey({ path: { generationId } }),
+        queryKey: list12InfiniteQueryKey({ path: { generationId } }),
         refetchType: 'none',
       });
     },
@@ -144,7 +148,7 @@ function ApiImportPreview({
     );
   }
 
-  if (canFetchRoster && query.isFetchingAllPages) {
+  if (canFetchRoster && isFetchingAllPages) {
     return (
       <output className={status} aria-live="polite">
         <Text as="strong">{result.fileName} 파일을 읽었어요.</Text>
@@ -166,7 +170,7 @@ function ApiImportPreview({
   }
 
   const rows = canFetchRoster
-    ? classifyMemberImportRowsByRosterEntries(validatedRows, query.rosterEntries)
+    ? classifyMemberImportRowsByRosterEntries(validatedRows, rosterEntries)
     : classifyMemberImportRowsByRosterEntries(validatedRows, []);
   const blockingNotice = getBlockingNotice({
     hasGenerationMismatch,
@@ -184,20 +188,16 @@ function ApiImportPreview({
   };
 
   return (
-    <>
-      <ImportPreviewContent
-        result={result}
-        rows={rows}
-        duplicateSelections={duplicateSelections}
-        onDuplicateActionChange={onDuplicateActionChange}
-        noticeText={
-          blockingNotice ?? `${currentGeneration}기 사전 명단을 기준으로 검토하고 있어요.`
-        }
-        onSubmit={handleRegister}
-        isSubmitting={registration.isPending}
-        submitError={registration.isError ? '잠시 후 다시 시도해 주세요.' : undefined}
-      />
-    </>
+    <ImportPreviewContent
+      result={result}
+      rows={rows}
+      duplicateSelections={duplicateSelections}
+      onDuplicateActionChange={onDuplicateActionChange}
+      noticeText={blockingNotice ?? `${currentGeneration}기 사전 명단을 기준으로 검토하고 있어요.`}
+      onSubmit={handleRegister}
+      isSubmitting={registration.isPending}
+      submitError={registration.isError ? '잠시 후 다시 시도해 주세요.' : undefined}
+    />
   );
 }
 
@@ -216,12 +216,15 @@ function getBlockingNotice({
   if (hasGenerationMismatch) {
     return `현재 선택된 ${currentGeneration}기와 다른 기수의 행이 있어요. CSV의 기수를 확인해 주세요.`;
   }
+
   if (hasTooManyRows) {
     return `한 번에 ${MAX_IMPORT_ROWS.toLocaleString()}건까지 등록할 수 있어요.`;
   }
+
   if (!isValid) {
     return '파일 오류를 수정하면 현재 기수의 기존 사전 명단과 중복을 확인할 수 있어요.';
   }
+
   return undefined;
 }
 
@@ -248,6 +251,7 @@ function ImportPreviewContent({
   const importSummary = summarizeMemberImportRows(rows, duplicateSelections);
   const canSubmit = onSubmit !== undefined && importSummary.planned > 0;
   let submitLabel = '반영할 회원 없음';
+
   if (isSubmitting) {
     submitLabel = '회원 명단 반영 중';
   } else if (onSubmit === undefined) {
@@ -259,6 +263,7 @@ function ImportPreviewContent({
   /** 검증된 CSV만 반영 요청으로 넘기고 브라우저 기본 제출은 막는다. */
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (!canSubmit || onSubmit === undefined || isSubmitting) {
       return;
     }

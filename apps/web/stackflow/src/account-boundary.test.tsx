@@ -1,3 +1,7 @@
+import {
+  fakeGatheringActivityPostDetailResponse,
+  fakeGatheringCommentResponse,
+} from '@yapp-plus/api/generated/faker';
 import { apiBaseUrl, server } from '@/mocks/server';
 import { createAppQueryClient } from '@/app/providers';
 import { currentWeekFixture } from '@/mocks/session-handlers';
@@ -5,12 +9,13 @@ import { getAppBridge } from '@yapp-plus/app-bridge/web';
 import type { pickAttendancePhoto } from '@yapp-plus/app-bridge/web';
 import type * as AppBridgeWeb from '@yapp-plus/app-bridge/web';
 import {
+  defaultScheduler,
   notifyManager,
   MutationObserver,
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense, useEffect } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -18,6 +23,8 @@ import type { AuthResult, LocationResult } from '@yapp-plus/app-bridge';
 import { http, HttpResponse } from 'msw';
 import {
   NativeAuthSessionProvider,
+  nativeSessionQueryKey,
+  isAuthenticationRequiredResult,
   isAuthenticationError,
   nativeSignInMutationOptions,
   nativeSignOutMutationOptions,
@@ -26,10 +33,16 @@ import {
 } from '@/features/auth';
 import { ErrorBoundaryPolicyProvider } from '@/shared/ui/error-boundary-policy';
 import { createStackflowApp } from './stack';
+import { isAbortable } from './happy-dom-test-utils';
 import {
   TeamAttendancePhotoDraftProvider,
   useTeamAttendancePhotoDraft,
 } from '@/pages/team-attendance-upload';
+
+// 계정 경계 검증을 시작하기 전에 소모임 화면의 모듈 변환을 마칩니다.
+import './development/study-navigation';
+import './development/study-detail-activity';
+import './development/study-cert-detail-activity';
 
 const bridge = vi.hoisted(() => ({
   result: { status: 'SIGNED_OUT' } as AuthResult,
@@ -39,12 +52,15 @@ const bridge = vi.hoisted(() => ({
 const replacedActivities = vi.hoisted(() => vi.fn<(name: string) => void>());
 vi.mock(import('./account-boundary'), async (importOriginal) => {
   const original = await importOriginal();
+
   return {
     ...original,
     accountBoundaryPlugin: () => {
       const plugin = original.accountBoundaryPlugin();
+
       return () => {
         const hooks = plugin();
+
         return {
           ...hooks,
           onReplaced: (args: Parameters<NonNullable<typeof hooks.onReplaced>>[0]) => {
@@ -69,6 +85,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/');
   bridge.result = { status: 'SIGNED_OUT' };
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('YAPPPlusWebView');
+
   // 팀 사진 폼은 개발 모의 환경에서만 노출한다. 인증 경계 검증도 같은 조건으로 실행한다.
   vi.stubEnv('VITE_API_MOCKING', 'true');
   vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
@@ -80,6 +97,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, 'setInterval').mockImplementation((handler, timeout, ...args) => {
     const interval = addInterval(handler, timeout, ...args);
     stackflowIntervals.add(interval);
+
     return interval;
   });
   replaceDocument.mockClear();
@@ -104,14 +122,11 @@ afterEach(async () => {
     clearInterval(interval);
   }
   stackflowIntervals.clear();
-  if (
-    'happyDOM' in window &&
-    window.happyDOM instanceof Object &&
-    'abort' in window.happyDOM &&
-    typeof window.happyDOM.abort === 'function'
-  ) {
+
+  if ('happyDOM' in window && isAbortable(window.happyDOM)) {
     await window.happyDOM.abort();
   }
+
   for (const listener of historyListeners.splice(0)) {
     window.removeEventListener('popstate', listener);
   }
@@ -142,21 +157,25 @@ const apply = (
   kind: 'authenticate' | 'signup' | 'logout' | 'withdraw' = 'authenticate',
 ) => {
   bridge.result = result;
+
   if (kind === 'withdraw') {
     return new MutationObserver(client, nativeWithdrawMutationOptions(client)).mutate({
       input: undefined,
     });
   }
+
   if (kind === 'logout') {
     return new MutationObserver(client, nativeSignOutMutationOptions(client)).mutate({
       input: undefined,
     });
   }
+
   if (kind === 'signup') {
     return new MutationObserver(client, nativeSignupMutationOptions(client)).mutate({
       input: { name: '테스트', phoneNumber: '01012345678' },
     });
   }
+
   return new MutationObserver(client, nativeSignInMutationOptions(client)).mutate({
     input: 'google',
   });
@@ -177,6 +196,7 @@ const mount = (client: QueryClient, initialContext = context) => {
       </ErrorBoundaryPolicyProvider>
     </QueryClientProvider>,
   );
+
   return { ...view, actions };
 };
 
@@ -185,12 +205,14 @@ function TeamAttendancePhotoFixture() {
   useEffect(() => {
     setPhoto(new File(['abc'], 'team-attendance.jpg', { type: 'image/jpeg' }));
   }, [setPhoto]);
+
   return null;
 }
 
 it('구 앱의 전환 필드 없는 세션은 거부하고 로그인 화면에 머문다', async () => {
   window.history.replaceState(null, '', '/login');
   const approved = session(1);
+
   if (approved.status !== 'SIGNED_IN') {
     throw new Error('승인된 세션 fixture가 필요합니다.');
   }
@@ -242,6 +264,7 @@ it.each(['PENDING', 'REJECTED', null] as const)(
 it.each(['PENDING', 'REJECTED', null] as const)(
   '로그인의 %s 응답은 상태 화면으로 한 번만 이동한다',
   async (reviewStatus) => {
+    const user = userEvent.setup();
     window.history.replaceState(null, '', '/login');
     bridge.getSession.mockResolvedValue({ status: 'SIGNED_OUT' });
     mount(new QueryClient());
@@ -252,7 +275,7 @@ it.each(['PENDING', 'REJECTED', null] as const)(
     );
     bridge.result = { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus };
     bridge.getSession.mockResolvedValue(bridge.result);
-    await userEvent.click(login);
+    await user.click(login);
     await screen.findByRole('heading', {
       name:
         reviewStatus === 'PENDING' ? '운영진 승인을 기다리고 있어요...' : '앗, 문제가 발생했어요!',
@@ -316,6 +339,7 @@ it.each([
     await user.click(await screen.findByRole('button', { name: '로그인으로 돌아가기' }));
     await waitFor(() => expect(window.location.pathname).toBe('/login'));
     const approved = session(userId);
+
     if (approved.status !== 'SIGNED_IN') {
       throw new Error('승인된 세션 fixture가 필요합니다.');
     }
@@ -385,12 +409,13 @@ it('세션 복구와 로그아웃 후 재로그인 뒤에도 현재 탭을 전�
 }, 15000);
 
 it('토큰 갱신은 폼을 유지하고 계정 변경은 이전 폼과 화면을 제거한다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   await apply(client, session(1));
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
   mount(client);
   const input = await screen.findByRole('checkbox', { name: /강야뿌/ }, { timeout: 10000 });
-  await userEvent.click(input);
+  await user.click(input);
   expect(input).toBeChecked();
   await act(() => apply(client, session(1, 2)));
   expect(screen.getByRole('checkbox', { name: /강야뿌/ })).toBeChecked();
@@ -423,11 +448,12 @@ it.each(['logout', 'withdraw'] as const)(
 );
 
 it('로그아웃과 B 로그인이 같은 반영에 묶여도 A의 선택값은 남지 않는다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   await apply(client, session(1));
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
   mount(client);
-  await userEvent.click(await screen.findByRole('checkbox', { name: /강야뿌/ }));
+  await user.click(await screen.findByRole('checkbox', { name: /강야뿌/ }));
   await act(async () => {
     await apply(client, { status: 'SIGNED_OUT' }, 'logout');
     await apply(client, session(2));
@@ -454,6 +480,7 @@ it('최종 조회 401은 보호 내용을 숨기고 로그인으로 한 번 이�
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => {
       calls += 1;
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );
@@ -469,18 +496,36 @@ it('최종 조회 401은 보호 내용을 숨기고 로그인으로 한 번 이�
 
 it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로그인으로 위임한다', async () => {
   // 인증 상태 알림이 늦어도 이전 화면이 401 요청을 반복하지 않아야 합니다.
-  notifyManager.setScheduler((callback) => setTimeout(callback, 100));
+  const notifications: (() => void)[] = [];
+  const client = createAppQueryClient();
+  const required = new Promise<void>((resolve) => {
+    const unsubscribe = client.getQueryCache().subscribe(() => {
+      if (isAuthenticationRequiredResult(client.getQueryData<AuthResult>(nativeSessionQueryKey))) {
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
+
   try {
-    const client = createAppQueryClient();
     bridge.getSession.mockResolvedValue(session(1));
     bridge.refreshSession.mockResolvedValue(session(1, 2));
     const request = vi.fn<() => Response>(() => {
+      notifyManager.setScheduler((callback) => notifications.push(callback));
       client.setQueryData(['private-notice'], 'private');
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     });
     server.use(http.get(`${apiBaseUrl}/api/posts/2`, request));
     window.history.replaceState(null, '', '/notices/2');
     mount(client);
+    await required;
+    notifyManager.setScheduler(defaultScheduler);
+    act(() => {
+      for (const notify of notifications) {
+        notify();
+      }
+    });
 
     expect(
       await screen.findByRole('button', { name: '구글로 계속하기' }, { timeout: 3000 }),
@@ -491,7 +536,7 @@ it('공지 상세 Structured Activity의 조회 401은 로컬 오류 대신 로�
     expect(screen.queryByText('공지 상세를 불러오지 못했어요')).not.toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
   } finally {
-    notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+    notifyManager.setScheduler(defaultScheduler);
   }
 });
 
@@ -559,6 +604,7 @@ it('다음 페이지 최종 401도 목록을 유지하지 않고 로그인으로
           ]),
         );
       }
+
       observe = vi.fn<() => void>();
       disconnect = vi.fn<() => void>();
     },
@@ -566,6 +612,7 @@ it('다음 페이지 최종 401도 목록을 유지하지 않고 로그인으로
   server.use(
     http.get(`${apiBaseUrl}/api/users/me/notifications`, ({ request }) => {
       calls += 1;
+
       if (!new URL(request.url).searchParams.has('cursor')) {
         return HttpResponse.json({
           items: [
@@ -582,11 +629,13 @@ it('다음 페이지 최종 401도 목록을 유지하지 않고 로그인으로
               afterpartyId: null,
               title: null,
               settlementKind: null,
+              impromptuId: null,
             },
           ],
           nextCursor: 'next',
         });
       }
+
       return HttpResponse.json({ status: 401 }, { status: 401 });
     }),
   );
@@ -618,10 +667,11 @@ it('뒤풀이 목록도 WebView 세션을 복구할 수 없으면 내용을 보�
   expect(
     await screen.findByRole('heading', { name: '로그인 상태를 확인하지 못했어요' }),
   ).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: '커뮤니티' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: '커뮤니티' })).not.toBeInTheDocument();
 });
 
 it('조회 실패는 보호 URL을 유지하며 안내하고 수동 복구 후 원래 화면을 표시한다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   bridge.getSession.mockResolvedValueOnce(undefined).mockResolvedValue(session(1));
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
@@ -631,7 +681,7 @@ it('조회 실패는 보호 URL을 유지하며 안내하고 수동 복구 후 �
   ).toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: /강야뿌/ })).not.toBeInTheDocument();
   expect(window.location.pathname).toBe('/team-attendance/upload');
-  fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+  await user.click(screen.getByRole('button', { name: '다시 시도' }));
   expect(await screen.findByRole('checkbox', { name: /강야뿌/ })).toBeInTheDocument();
   expect(window.location.pathname).toBe('/team-attendance/upload');
   expect(bridge.getSession).toHaveBeenCalledTimes(2);
@@ -675,6 +725,7 @@ it('세션 삭제 실패 후 수동 재시도로 정리되면 보호 내용을 �
 });
 
 it('재시도 가능한 세션 조회 실패에서 로그인 화면으로 이동할 수 있다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   bridge.getSession.mockResolvedValue({
     status: 'UNAVAILABLE',
@@ -683,7 +734,7 @@ it('재시도 가능한 세션 조회 실패에서 로그인 화면으로 이동
   });
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
   mount(client);
-  await userEvent.click(await screen.findByRole('button', { name: '로그인 화면으로' }));
+  await user.click(await screen.findByRole('button', { name: '로그인 화면으로' }));
   expect(await screen.findByRole('button', { name: '구글로 계속하기' })).toBeInTheDocument();
   await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
 });
@@ -705,11 +756,12 @@ it('미지원 앱에서는 보호 내용을 숨기고 재시도 없이 업데이
 });
 
 it('가려진 이전 계정 폼은 재로그인 뒤 back/forward에서도 선택값을 복원하지 않는다', async () => {
+  const user = userEvent.setup();
   const client = new QueryClient();
   await apply(client, session(1));
   window.history.replaceState(null, '', '/team-attendance/upload?sessionId=1');
   const { actions } = mount(client);
-  await userEvent.click(await screen.findByRole('checkbox', { name: /강야뿌/ }));
+  await user.click(await screen.findByRole('checkbox', { name: /강야뿌/ }));
   act(() => {
     actions.push('Alerts', {});
   });
@@ -816,6 +868,7 @@ it('계정 전환 후 MY는 세션 이름을 표시하지 않는다', async () =
 
 vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
   const original = await importOriginal<typeof AppBridgeWeb>();
+
   // RPC 전송만 대체해 실제 웹 수신 검증과 정규화도 탐색 흐름에 포함합니다.
   const nativeBridge = {
     isNativeMethodAvailable: () => false,
@@ -826,6 +879,7 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
     getSession: bridge.getSession,
     refreshSession: bridge.refreshSession,
   };
+
   return {
     ...original,
     getAppBridge: () => nativeBridge,
@@ -835,6 +889,7 @@ vi.mock('@yapp-plus/app-bridge/web', async (importOriginal) => {
 });
 
 it('위치 응답 전에 계정이 바뀌면 이전 계정의 출석을 전송하지 않는다', async () => {
+  const user = userEvent.setup();
   let respond!: (value: LocationResult) => void;
   nativeLocation.request.mockReturnValue(
     new Promise((resolve) => {
@@ -866,10 +921,11 @@ it('위치 응답 전에 계정이 바뀌면 이전 계정의 출석을 전송�
   window.history.replaceState(null, '', '/attendance/code');
   const view = mount(client);
   await screen.findByRole('textbox', { name: '출석 코드 1번째 자리' });
-  screen.getAllByRole('textbox').forEach((input, index) => {
-    fireEvent.change(input, { target: { value: String(index + 1) } });
-  });
-  fireEvent.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
+
+  for (const [index, input] of screen.getAllByRole('textbox').entries()) {
+    await user.type(input, String(index + 1));
+  }
+  await user.click(screen.getByRole('button', { name: '위치 확인 후 출석하기' }));
   await waitFor(() => expect(nativeLocation.request).toHaveBeenCalledOnce());
 
   await act(() => apply(client, session(2)));
@@ -906,7 +962,7 @@ it.each([
   await waitFor(() => expect(window.location.pathname).toMatch(/^\/login\/?$/));
   expect(
     screen.queryByRole('heading', { name: /정산 현황|정산 수정|정산할 사람|뒤풀이 정산/ }),
-  ).toBeNull();
+  ).not.toBeInTheDocument();
 });
 
 it('정산 수정 직접 진입에서 앱 세션 조회 실패는 폼 대신 복구 화면을 표시한다', async () => {
@@ -916,6 +972,207 @@ it('정산 수정 직접 진입에서 앱 세션 조회 실패는 폼 대신 복
   expect(
     await screen.findByRole('heading', { name: '로그인 상태를 확인하지 못했어요' }),
   ).toBeVisible();
-  expect(screen.queryByLabelText('총 금액')).toBeNull();
+  expect(screen.queryByLabelText('총 금액')).not.toBeInTheDocument();
   expect(window.location.pathname).toBe('/my/settlements/4/7/edit');
+});
+
+const participantsUrl = `${apiBaseUrl}/api/gatherings/7/participants`;
+const emptyParticipants = {
+  id: 7,
+  title: '웹 모임',
+  subtitle: '설명',
+  thumbnailReference: '',
+  capacity: 4,
+  openChatUrl: null,
+  participantCount: 0,
+  participants: [],
+};
+
+it.each(
+  [
+    { status: 'SIGNED_OUT' },
+    { status: 'REVIEW_REQUIRED', userId: 1, reviewStatus: 'PENDING' },
+  ].flatMap((result) =>
+    [
+      '/impromptus/new',
+      '/impromptus/7',
+      '/gatherings/7?tab=activity',
+      '/gatherings/7/posts/3',
+      '/gatherings/7/posts/3/edit',
+    ].map((path) => ({ result, path })),
+  ),
+)(
+  '모임 $path 직접 진입 시 $result.status 상태에서 보호된 데이터를 요청하지 않는다',
+  async ({ result, path }) => {
+    const request = vi.fn<() => Response>(() => new HttpResponse(null, { status: 403 }));
+    server.use(
+      http.get(`${apiBaseUrl}/api/impromptus/7`, request),
+      http.get(`${apiBaseUrl}/api/impromptus/7/participants`, request),
+      http.get(participantsUrl, request),
+      http.get(`${apiBaseUrl}/api/gatherings/7/activity`, request),
+      http.get(`${apiBaseUrl}/api/gatherings/7/posts/3`, request),
+      http.get(`${apiBaseUrl}/api/gatherings/7/posts/3/comments`, request),
+    );
+    bridge.getSession.mockResolvedValue(result);
+    window.history.replaceState(null, '', path);
+    mount(new QueryClient());
+    await waitFor(
+      () =>
+        expect(window.location.pathname).toBe(
+          result.status === 'SIGNED_OUT' ? '/login' : '/signup/status',
+        ),
+      { timeout: 10000 },
+    );
+    expect(request).not.toHaveBeenCalled();
+  },
+  15000,
+);
+
+it.each(['participants', 'activity', 'posts/3', 'posts/3/comments'] as const)(
+  '소모임 %s 조회가 인증 갱신 후에도 401이면 로그인으로 이동한다',
+  async (endpoint) => {
+    bridge.getSession.mockResolvedValue(session(1));
+    bridge.refreshSession.mockResolvedValue(session(1, 2));
+
+    if (endpoint === 'posts/3/comments') {
+      server.use(
+        http.get(`${apiBaseUrl}/api/gatherings/7/posts/3`, () =>
+          HttpResponse.json({ ...fakeGatheringActivityPostDetailResponse(), id: 3, photoUrls: [] }),
+        ),
+      );
+    }
+    server.use(
+      http.get(
+        `${apiBaseUrl}/api/gatherings/7/${endpoint}`,
+        () => new HttpResponse(null, { status: 401 }),
+      ),
+      http.get(participantsUrl, () => HttpResponse.json(emptyParticipants)),
+    );
+    window.history.replaceState(
+      null,
+      '',
+      endpoint.startsWith('posts/') ? '/gatherings/7/posts/3' : `/gatherings/7?tab=${endpoint}`,
+    );
+    mount(createAppQueryClient());
+    await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
+    expect(bridge.refreshSession).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/(소모임|활동 기록)을 불러오지 못했어요/)).not.toBeInTheDocument();
+  },
+  15000,
+);
+
+const flashUrl = `${apiBaseUrl}/api/impromptus/7`;
+
+it('번개 명단의 최종 401은 로그인으로 위임한다', async () => {
+  bridge.getSession.mockResolvedValue(session(1));
+  bridge.refreshSession.mockResolvedValue(session(1, 2));
+  server.use(
+    http.get(flashUrl, () => HttpResponse.json({ id: 7 })),
+    http.get(`${flashUrl}/participants`, () => new HttpResponse(null, { status: 401 })),
+  );
+  window.history.replaceState(null, '', '/impromptus/7');
+  mount(createAppQueryClient());
+  await waitFor(() => expect(window.location.pathname).toBe('/login'), { timeout: 10000 });
+  expect(bridge.refreshSession).toHaveBeenCalledOnce();
+});
+
+it('계정 전환 후 번개를 다시 조회하고 거부된 명단과 이전 링크를 숨긴다', async () => {
+  const client = createAppQueryClient();
+  await apply(client, session(1));
+  server.use(
+    http.get(flashUrl, () => HttpResponse.json({ openChatUrl: 'https://open.kakao.com/o/test' })),
+    http.get(
+      `${flashUrl}/participants`,
+      () =>
+        HttpResponse.json({
+          participants: [{ name: '가상 방장', isMe: true, isHost: true }],
+        }),
+      { once: true },
+    ),
+    http.get(`${flashUrl}/participants`, () => new HttpResponse(null, { status: 403 })),
+  );
+  window.history.replaceState(null, '', '/impromptus/7');
+  mount(client);
+  expect(await screen.findByRole('link', { name: '오픈카톡방 입장' })).toBeVisible();
+  await act(() => apply(client, session(2)));
+  expect(await screen.findByText('번개를 볼 권한이 없어요')).toBeVisible();
+  expect(screen.queryByText('가상 방장')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: '오픈카톡방 입장' })).not.toBeInTheDocument();
+});
+
+it('소모임 상세의 계정을 바꾸면 이전 명단이 남지 않는다', async () => {
+  const client = createAppQueryClient();
+  await apply(client, session(1));
+  server.use(
+    http.get(
+      participantsUrl,
+      () =>
+        HttpResponse.json({
+          ...emptyParticipants,
+          participantCount: 1,
+          participants: [
+            { name: '가상 참여자', role: 'LEADER', position: null, generationNumber: null },
+          ],
+        }),
+      { once: true },
+    ),
+    http.get(participantsUrl, () => HttpResponse.json(emptyParticipants)),
+  );
+  window.history.replaceState(null, '', '/gatherings/7');
+  mount(client);
+  expect(await screen.findByText('가상 참여자')).toBeVisible();
+  await act(() => apply(client, session(2)));
+  expect(await screen.findByText('참여자 0 / 4명')).toBeVisible();
+  expect(screen.queryByText('가상 참여자')).not.toBeInTheDocument();
+});
+
+it('인증 상세에서 계정이 바뀌면 기존 본문과 사진, 댓글을 제거하고 권한을 다시 확인한다', async () => {
+  const user = userEvent.setup();
+  const client = createAppQueryClient();
+  await apply(client, session(1));
+  const url = `${apiBaseUrl}/api/gatherings/7/posts/3`;
+  server.use(
+    http.get(participantsUrl, () => HttpResponse.json(emptyParticipants)),
+    http.get(`${apiBaseUrl}/api/gatherings/7/activity`, () =>
+      HttpResponse.json({ weeks: [], canWrite: false, items: [], nextCursor: null }),
+    ),
+    http.get(`${url}/comments`, () =>
+      HttpResponse.json({
+        items: [
+          {
+            ...fakeGatheringCommentResponse(),
+            body: '첫 계정의 댓글',
+            authorProfileImageUrl: null,
+          },
+        ],
+        nextCursor: null,
+      }),
+    ),
+    http.get(url, () => {
+      // 계정 전환 전의 재조회에도 첫 계정이 접근할 수 있어야 합니다.
+      if (bridge.result.status !== 'SIGNED_IN' || bridge.result.session.userId !== 1) {
+        return new HttpResponse(null, { status: 403 });
+      }
+
+      return HttpResponse.json({
+        ...fakeGatheringActivityPostDetailResponse(),
+        id: 3,
+        body: '첫 계정의 인증 글',
+        authorProfileImageUrl: null,
+        photoUrls: ['https://example.org/one'],
+        photoReferences: ['private/one'],
+      });
+    }),
+  );
+  window.history.replaceState(null, '', '/gatherings/7/posts/3');
+  mount(client);
+  await screen.findByText('첫 계정의 인증 글');
+  await screen.findByText('첫 계정의 댓글');
+  await user.click(screen.getByRole('button', { name: /사진 크게 보기/ }));
+  expect(screen.getByRole('dialog')).toBeVisible();
+  await act(() => apply(client, session(2)));
+  expect(await screen.findByText('활동 인증을 볼 권한이 없어요')).toBeVisible();
+  expect(screen.queryByText('첫 계정의 인증 글')).not.toBeInTheDocument();
+  expect(screen.queryByText('첫 계정의 댓글')).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

@@ -34,12 +34,12 @@ export function SessionDeleteDialog({
 }: Props) {
   const remove = useDeleteSessionMutation(generationId);
   const [failureMessage, setFailureMessage] = useState<string>();
-  const cancelFocusScheduled = useRef(false);
+  const cancelFocusScheduledRef = useRef(false);
   const focusCancelButton = useCallback((button: HTMLButtonElement | null) => {
-    if (!button || cancelFocusScheduled.current) {
+    if (!button || cancelFocusScheduledRef.current) {
       return;
     }
-    cancelFocusScheduled.current = true;
+    cancelFocusScheduledRef.current = true;
     queueMicrotask(() => {
       if (button.isConnected) {
         button.focus();
@@ -59,8 +59,10 @@ export function SessionDeleteDialog({
         onSuccess: onDeleted,
         onError: (error) => {
           const { code } = toSessionOperationFailure(error, 'delete');
+
           if (code === 'SESSION_NOT_FOUND') {
             onMissing();
+
             return;
           }
           setFailureMessage(getDeleteFailureMessage(code));

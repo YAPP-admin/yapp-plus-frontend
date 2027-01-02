@@ -26,6 +26,7 @@ export function NoticeList({
 }) {
   const now = new Date();
   let emptyMessage = '선택한 종류의 공지가 없습니다.';
+
   if (totalPostCount > 0) {
     emptyMessage = '공지 목록을 불러오지 못했습니다.';
   } else if (category === 'all') {

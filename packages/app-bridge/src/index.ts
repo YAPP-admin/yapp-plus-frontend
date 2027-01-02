@@ -246,10 +246,35 @@ export type RefreshSessionInput = z.infer<typeof refreshSessionInputSchema>;
 /** 구형 앱의 필드 생략과 알 수 없는 플랫폼 상태는 웹 visibility로 대체합니다. */
 export const appLifecycleStateSchema = z.enum(['active', 'inactive', 'background', 'unknown']);
 
+/** 현재 문서가 준비된 화면을 알릴 때 사용할 입력입니다. */
+export const screenReadyInputSchema = z.strictObject({
+  screen: z.enum(['home', 'login']),
+  documentId: z.string().refine((id) => id.trim().length > 0),
+});
+
+/** 최초 화면 준비 신호입니다. 문서 식별자는 네이티브가 발급합니다. */
+export type ScreenReadyInput = Readonly<z.infer<typeof screenReadyInputSchema>>;
+
+/** 최초 준비를 막은 구간과 결과만 받고 오류 원문은 거절합니다. */
+export const startupIssueInputSchema = z.strictObject({
+  documentId: screenReadyInputSchema.shape.documentId,
+  stage: z.enum(['auth', 'home', 'login']),
+  outcome: z.enum(['failure', 'cancelled', 'excluded']),
+});
+
+/** 현재 문서의 준비 실패·취소·제외를 분류하는 신호입니다. */
+export type StartupIssueInput = Readonly<z.infer<typeof startupIssueInputSchema>>;
+
 /** safe-area 공유 상태와 native 인증 RPC의 공개 계약입니다. */
 export type AppBridgeState = {
   /** 네이티브 전면 상태입니다. 구형 앱은 제공하지 않을 수 있습니다. */
   appLifecycleState?: z.infer<typeof appLifecycleStateSchema>;
+  /** Native가 공개한 현재 문서 세대입니다. 로드 중에는 null이고 구버전 앱은 생략합니다. */
+  startupDocumentId?: string | null;
+  /** 문서 세대와 화면 준비 상태를 전달합니다. 응답은 계측 수집을 보장하지 않습니다. */
+  reportScreenReady: (input: ScreenReadyInput) => Promise<void>;
+  /** 현재 문서의 준비 실패·취소·제외를 전달합니다. */
+  reportStartupIssue: (input: StartupIssueInput) => Promise<void>;
   /** 최신 탭 한 건이며 웹 처리 확인 또는 세션 종료 후 null로 돌아갑니다. */
   notificationOpen: NotificationOpen | null;
   /** 수신 갱신 신호입니다. 읽지 않은 개수와 무관합니다. */

@@ -11,6 +11,7 @@ function compareNoticeReaders(a: NoticeReader, b: NoticeReader) {
   if (a.readAt && !b.readAt) {
     return -1;
   }
+
   if (!a.readAt && b.readAt) {
     return 1;
   }
@@ -18,6 +19,7 @@ function compareNoticeReaders(a: NoticeReader, b: NoticeReader) {
     a.readAt && b.readAt
       ? Date.parse(b.readAt) - Date.parse(a.readAt)
       : a.member.name.localeCompare(b.member.name, 'ko');
+
   return order || a.member.id.localeCompare(b.member.id, 'en');
 }
 
@@ -40,6 +42,7 @@ export function getNoticeSummary(members: readonly Member[], records: ReadRecord
   const readCount = members.filter(
     ({ id }) => Object.hasOwn(records, id) && records[id] != null,
   ).length;
+
   return {
     targetCount,
     readCount,
@@ -58,12 +61,15 @@ const koreanDay = (time: number) => Math.floor((time + 9 * 60 * 60 * 1000) / 864
 export function getNoticeDeadline(deadlineAt: string, now: Date) {
   const deadline = Date.parse(deadlineAt);
   const current = now.getTime();
+
   if (!Number.isFinite(deadline) || !Number.isFinite(current)) {
     throw new Error('올바른 마감·현재 시각이 필요합니다.');
   }
+
   if (current >= deadline) {
     return '마감';
   }
   const days = koreanDay(deadline) - koreanDay(current);
+
   return days === 0 ? 'D-day' : `D-${days}`;
 }

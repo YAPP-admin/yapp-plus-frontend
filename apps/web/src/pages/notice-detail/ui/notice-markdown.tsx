@@ -1,9 +1,10 @@
 /** 서버 Markdown 본문을 읽기 전용 React 요소로 바꾸고 외부 URL 경계를 적용한다. */
+import { PullToRefresh } from '@seed-design/react';
 import {
   Children,
   createContext,
   isValidElement,
-  useContext,
+  use,
   useState,
   type ComponentProps,
   type ReactNode,
@@ -46,29 +47,37 @@ export function NoticeMarkdown({
   viewer,
   idPrefix = 'notice-body:',
 }: NoticeMarkdownProps) {
+  const contextValue = { viewer, idPrefix };
+
   return (
     <div className={content}>
-      <ImageContext.Provider value={{ viewer, idPrefix }}>
+      <ImageContext value={contextValue}>
         <ReactMarkdown skipHtml components={markdownComponents}>
           {markdown}
         </ReactMarkdown>
-      </ImageContext.Provider>
+      </ImageContext>
     </div>
   );
 }
 
 function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & ExtraProps) {
-  const context = useContext(ImageContext);
+  const context = use(ImageContext);
   const hasImage = node?.children.some(
     (child) => child.type === 'element' && child.tagName === 'img',
   );
+  const linkedContext =
+    hasImage && context.viewer
+      ? { ...context, href: isSafeHttpUrl(href) ? href : undefined }
+      : context;
+
   if (hasImage && context.viewer) {
     return (
-      <ImageContext.Provider value={{ ...context, href: isSafeHttpUrl(href) ? href : undefined }}>
+      <ImageContext value={linkedContext}>
         {Children.map(children, (child: ReactNode) => {
           if (isValidElement(child) && child.type === NoticeMarkdownImage) {
             return child;
           }
+
           if (isSafeHttpUrl(href)) {
             return (
               <a className={link} href={href} target="_blank" rel="noopener noreferrer">
@@ -76,14 +85,17 @@ function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & Extr
               </a>
             );
           }
+
           return <span>{child}</span>;
         })}
-      </ImageContext.Provider>
+      </ImageContext>
     );
   }
+
   if (!isSafeHttpUrl(href)) {
     return <span>{children}</span>;
   }
+
   return (
     <a className={link} href={href} target="_blank" rel="noopener noreferrer">
       {children}
@@ -92,18 +104,21 @@ function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & Extr
 }
 
 function NoticeMarkdownImage({ src, alt, node }: ComponentProps<'img'> & ExtraProps) {
-  const [failed, setFailed] = useState(!isSafeHttpUrl(src));
-  const { viewer, idPrefix, href } = useContext(ImageContext);
+  const [failed, setFailed] = useState(() => !isSafeHttpUrl(src));
+  const { viewer, idPrefix, href } = use(ImageContext);
   const reducedMotion = useReducedMotion();
   const id = `${idPrefix}${node?.position?.start.offset ?? 0}`;
   const imageName = alt?.trim() ? alt : '이미지';
+
   if (failed) {
     return <span className={imageFallback}>{alt ?? '이미지를 표시할 수 없어요.'}</span>;
   }
   const picture = <img className={image} src={src} alt={alt} onError={() => setFailed(true)} />;
+
   if (!viewer) {
     return picture;
   }
+
   return (
     <ActionButton
       variant="ghost"
@@ -167,7 +182,11 @@ function MarkdownQuote({ children }: ComponentProps<'blockquote'>) {
 }
 
 function MarkdownPre({ children }: ComponentProps<'pre'>) {
-  return <pre className={codeBlock}>{children}</pre>;
+  return (
+    <pre className={codeBlock} {...PullToRefresh.preventPull}>
+      {children}
+    </pre>
+  );
 }
 
 function MarkdownCode({ children }: ComponentProps<'code'>) {
@@ -181,6 +200,7 @@ function isSafeHttpUrl(value: string | undefined) {
 
   try {
     const url = new URL(value);
+
     return url.protocol === 'http:' || url.protocol === 'https:';
   } catch {
     return false;

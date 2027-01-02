@@ -1,5 +1,4 @@
 /** 마이페이지 프로필의 조회·오류 수명과 표시를 출석 현황과 분리합니다. */
-import { useRefetchOnScreenReturn } from '@/shared/lib/screen-activity';
 import { useThrowQueryError } from '@/shared/lib/query-error-policy';
 import { LocalErrorBoundary } from '@/shared/ui/local-error-boundary';
 import { HStack, VStack } from '@seed-design/react';
@@ -16,6 +15,14 @@ import { activeChip, name, subDivider, subText } from './my-page.css';
 
 // Compiler가 추가한 Hook은 React가 컴포넌트를 렌더링할 때만 실행합니다.
 const renderProfileError = (props: FallbackProps) => <ProfileError {...props} />;
+const EMPTY_PROFILE: ReturnType<typeof toProfileDisplay> = {
+  name: '—',
+  membershipStatus: '—',
+  generation: '—',
+  teamName: null,
+  position: '—',
+  profileImageSrc: '/images/my/user-profile.svg',
+};
 
 /** 인증된 조회와 개발 MSW 조회만 프로필 요청을 허용합니다. */
 export function ProfileSection({ canQuery }: { canQuery: boolean }) {
@@ -33,8 +40,8 @@ export function ProfileSection({ canQuery }: { canQuery: boolean }) {
 function ProfileContent() {
   const { apiOptions } = useNativeAuthSession();
   const query = useSuspenseQuery(find3Options(apiOptions));
-  useRefetchOnScreenReturn(query);
   useThrowQueryError(query);
+
   return <ProfileSummary profile={toProfileDisplay(query.data)} />;
 }
 
@@ -51,14 +58,7 @@ function ProfileError({ resetErrorBoundary }: FallbackProps) {
 }
 
 function ProfileSummary({
-  profile = {
-    name: '—',
-    membershipStatus: '—',
-    generation: '—',
-    teamName: null,
-    position: '—',
-    profileImageSrc: '/images/my/user-profile.svg',
-  },
+  profile = EMPTY_PROFILE,
   notice,
 }: {
   profile?: ReturnType<typeof toProfileDisplay>;

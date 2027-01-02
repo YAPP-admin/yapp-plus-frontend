@@ -17,6 +17,7 @@ export const memberNotificationFixture = [
     afterpartyId: null,
     title: null,
     settlementKind: null,
+    impromptuId: null,
   },
   {
     id: 2,
@@ -31,6 +32,7 @@ export const memberNotificationFixture = [
     afterpartyId: null,
     title: null,
     settlementKind: null,
+    impromptuId: null,
   },
   {
     id: 1,
@@ -45,16 +47,19 @@ export const memberNotificationFixture = [
     afterpartyId: null,
     title: null,
     settlementKind: null,
+    impromptuId: null,
   },
 ] satisfies UserNotificationListItemResponse[];
 
 /** cursor 기반으로 다음 알림 fixture 페이지를 반환한다. */
 export function createMemberNotificationHandlers(baseUrl: string) {
   const { pick } = createMswHandlers({ baseUrl });
+
   return [
     pick.find4(({ request }) => {
       const cursor = new URL(request.url).searchParams.get('cursor');
       const start = cursor === null ? 0 : Number(cursor);
+
       if (!Number.isSafeInteger(start) || start < 0) {
         return HttpResponse.json(
           { code: 'INVALID_NOTIFICATION_CURSOR', message: '개발용 알림 커서 오류' },
@@ -62,6 +67,7 @@ export function createMemberNotificationHandlers(baseUrl: string) {
         );
       }
       const items = memberNotificationFixture.slice(start, start + 2);
+
       return HttpResponse.json({
         items,
         nextCursor:

@@ -52,6 +52,7 @@ export function createLoginFailedEvent(
     if (result.code === 'BUSY') {
       return null;
     }
+
     return {
       name: 'login_failed',
       properties: verified
@@ -59,9 +60,11 @@ export function createLoginFailedEvent(
         : { method, error_type: 'error' },
     };
   }
+
   if (result && result.status !== 'UNAVAILABLE' && result.status !== 'AUTHENTICATING') {
     return null;
   }
+
   return {
     name: 'login_failed',
     properties: {
@@ -94,9 +97,11 @@ export function getCompletedAuthEvents(
 ): AuthAnalyticsEvent[] {
   if (kind === 'authenticate' && isLoginMethod(input)) {
     const status = result?.status;
+
     if (status !== 'SIGNUP_REQUIRED' && status !== 'SIGNED_IN' && status !== 'REVIEW_REQUIRED') {
       return [];
     }
+
     return [
       {
         name: 'login_completed',
@@ -112,8 +117,10 @@ export function getCompletedAuthEvents(
     return [];
   }
   const events: AuthAnalyticsEvent[] = [createSignupStepCompletedEvent('phone')];
+
   if (result.status === 'REVIEW_REQUIRED' && result.reviewStatus === 'PENDING') {
     events.push({ name: 'signup_requested' });
   }
+
   return events;
 }
