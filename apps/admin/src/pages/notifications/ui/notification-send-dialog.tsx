@@ -1,7 +1,7 @@
 import { Dialog, HStack, Portal, VStack } from '@seed-design/react';
 import { ActionButton } from '@yapp-plus/ui';
 import { Clock3, Send, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEventHandler } from 'react';
 import {
   isPastDateTime,
   notificationPositionOptions,
@@ -42,7 +42,7 @@ export function NotificationSendDialog({
       ? '현재보다 늦은 예약 시각을 선택해 주세요.'
       : undefined;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
 
     if (message.trim().length === 0 || scheduleError !== undefined) {
@@ -61,7 +61,7 @@ export function NotificationSendDialog({
       position: selectedPosition,
       scheduledAt: normalizedScheduledAt,
     });
-  }
+  };
 
   return (
     <Dialog.Root

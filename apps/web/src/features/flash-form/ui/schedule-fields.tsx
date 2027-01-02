@@ -19,12 +19,13 @@ type FieldsProps<Draft, Errors> = {
 };
 
 const DATE_TIME_COLUMNS = 'minmax(0, 1fr) min(38%, 132px)';
+const EMPTY_ERRORS: FlashScheduleErrors = {};
 
 /** 추가 모집에서도 마감과 정원만 독립적으로 편집할 수 있습니다. */
 export function FlashRecruitmentFields(
   props: FieldsProps<FlashRecruitmentDraft, FlashRecruitmentErrors>,
 ) {
-  const { value, onChange, errors = {} } = props;
+  const { value, onChange, errors = EMPTY_ERRORS } = props;
 
   return (
     <VStack gap="x7">
@@ -66,7 +67,7 @@ export function FlashRecruitmentFields(
 
 /** 변경 때마다 일정 영역 전체를 전달합니다. 미정 전환은 날짜와 복원용 시작 시각을 보존합니다. */
 export function FlashScheduleFields(props: FieldsProps<FlashScheduleDraft, FlashScheduleErrors>) {
-  const { value, onChange, errors = {} } = props;
+  const { value, onChange, errors = EMPTY_ERRORS } = props;
 
   return (
     <VStack gap="x7">

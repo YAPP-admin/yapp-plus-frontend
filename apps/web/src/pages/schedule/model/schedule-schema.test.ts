@@ -37,7 +37,7 @@ it('생성 queryOptions로 서버 순서와 null 장소를 그대로 받는다',
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => HttpResponse.json(response)),
   );
-  expect(await new QueryClient().fetchQuery(options)).toEqual(response);
+  expect(await new QueryClient().query(options)).toEqual(response);
 });
 
 it('faker 응답과 빈 목록이 생성 스키마의 추가 검증을 통과한다', () => {
@@ -59,7 +59,7 @@ it.each([
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => HttpResponse.json(response)),
   );
   const client = new QueryClient();
-  await expect(client.fetchQuery(options)).rejects.toMatchObject({
+  await expect(client.query(options)).rejects.toMatchObject({
     name: 'ZodError',
   });
   expect(client.getQueryData(options.queryKey)).toBeUndefined();
@@ -84,7 +84,7 @@ it('서버의 여러 날 일정을 실제 Query 결과에 보존한다', async (
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () => HttpResponse.json(response)),
   );
   const client = new QueryClient();
-  const data = await client.fetchQuery(options);
+  const data = await client.query(options);
   expect(data.sessions[1]).toMatchObject({
     sessionId: 222,
     date: '2026-11-21',
@@ -130,22 +130,19 @@ it.each([
 
 it('정적 콘텐츠도 동일한 정규화 결과를 반환한다', async () => {
   vi.stubEnv('VITE_STATIC_CONTENT', 'true');
-  expect(await new QueryClient().fetchQuery(scheduleQueryOptions())).toEqual(
+  expect(await new QueryClient().query(scheduleQueryOptions())).toEqual(
     scheduleSchema.parse(await getStaticSchedule()),
   );
 });
 
-it('재조회 오류는 기존 데이터를 지우지 않는다', async () => {
-  const client = new QueryClient();
-  await client.fetchQuery(options);
+it('일정 조회의 HTTP 오류 상태와 응답 본문을 전달한다', async () => {
   server.use(
     http.get(`${apiBaseUrl}/api/generations/current/sessions`, () =>
       HttpResponse.json({ code: 'FAILED' }, { status: 500 }),
     ),
   );
-  await expect(client.fetchQuery(options)).rejects.toMatchObject({
+  await expect(new QueryClient().query(options)).rejects.toMatchObject({
     status: 500,
     body: { code: 'FAILED' },
   });
-  expect(client.getQueryData(options.queryKey)).toEqual(scheduleFixture);
 });

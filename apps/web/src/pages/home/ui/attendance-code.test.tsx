@@ -840,7 +840,7 @@ it('목업 출석 성공은 홈 완료 표시와 이미 조회한 출석 내역�
   );
   const view = setup();
   const options = { ...find10Options(), staleTime: Infinity };
-  const before = await view.client.fetchQuery(options);
+  const before = await view.client.query(options);
   expect(before.items.find(({ sessionId }) => sessionId === 39902)?.attendanceDetails).toEqual([
     'UNDECIDED',
   ]);
@@ -849,7 +849,7 @@ it('목업 출석 성공은 홈 완료 표시와 이미 조회한 출석 내역�
   await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
   view.close();
   expect(await screen.findByRole('button', { name: '출석했어요!' })).toBeDisabled();
-  const after = await view.client.fetchQuery(options);
+  const after = await view.client.query(options);
   expect(after.items.find(({ sessionId }) => sessionId === 39902)?.attendanceDetails).toEqual([
     'PRESENT',
   ]);

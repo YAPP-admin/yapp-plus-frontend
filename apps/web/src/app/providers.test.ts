@@ -50,7 +50,7 @@ it('조회와 업무 변경 실패를 보고 경계로 전달하되 native 인�
   // 독립 QueryClient에서 동일 오류 인스턴스의 보고 여부만 검증합니다.
   await expect(
     // oxlint-disable-next-line query/exhaustive-deps
-    client.fetchQuery({ queryKey: ['failing-query'], queryFn: () => Promise.reject(queryError) }),
+    client.query({ queryKey: ['failing-query'], queryFn: () => Promise.reject(queryError) }),
   ).rejects.toBe(queryError);
   expect(reportWebError).toHaveBeenCalledWith(queryError);
   const mutationError = new Error('변경 실패');
@@ -82,14 +82,14 @@ it('이번 주 현황의 대상 없음만 보고하지 않고 다른 조회 오�
     queryKey: progressKey,
     queryFn: () => Promise.reject(missing),
   });
-  await expect(client.fetchQuery(missingProgress)).rejects.toBe(missing);
+  await expect(client.query(missingProgress)).rejects.toBe(missing);
   expect(reportWebError).not.toHaveBeenCalled();
   client.setQueryData(progressKey, { sessionId: 1 });
-  await expect(client.fetchQuery({ ...missingProgress, staleTime: 0 })).rejects.toBe(missing);
+  await expect(client.query({ ...missingProgress, staleTime: 0 })).rejects.toBe(missing);
   expect(reportWebError).not.toHaveBeenCalled();
 
   await expect(
-    client.fetchQuery(
+    client.query(
       // oxlint-disable-next-line query/exhaustive-deps
       queryOptions({ queryKey: progressKey, queryFn: () => Promise.reject(unrelated) }),
     ),
@@ -97,7 +97,7 @@ it('이번 주 현황의 대상 없음만 보고하지 않고 다른 조회 오�
   expect(reportWebError).toHaveBeenCalledWith(unrelated);
   vi.mocked(reportWebError).mockClear();
   await expect(
-    client.fetchQuery(
+    client.query(
       // oxlint-disable-next-line query/exhaustive-deps
       queryOptions({
         queryKey: read1QueryKey({ path: { sessionId: 1 } }),

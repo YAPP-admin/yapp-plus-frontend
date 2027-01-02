@@ -181,7 +181,10 @@ const apply = (
   });
 };
 const mount = (client: QueryClient, initialContext = context) => {
-  const { Stack, actions } = createStackflowApp({ reducedMotion: true, queryClient: client });
+  const { Stack, actions } = createStackflowApp({
+    reducedMotion: true,
+    queryClient: 'initial-context',
+  });
   const view = render(
     <QueryClientProvider client={client}>
       <ErrorBoundaryPolicyProvider policy={{ shouldRethrow: isAuthenticationError }}>
@@ -189,7 +192,7 @@ const mount = (client: QueryClient, initialContext = context) => {
           <NativeAuthSessionProvider>
             <TeamAttendancePhotoDraftProvider>
               <TeamAttendancePhotoFixture />
-              <Stack initialContext={initialContext} />
+              <Stack initialContext={{ ...initialContext, queryClient: client }} />
             </TeamAttendancePhotoDraftProvider>
           </NativeAuthSessionProvider>
         </Suspense>

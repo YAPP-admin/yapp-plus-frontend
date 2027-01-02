@@ -121,13 +121,78 @@
         "react-naming/context-name": "error",
         "react-naming/id-name": "error",
         "react-naming/ref-name": "error",
+        "react-x/error-boundaries": "error",
+        "react-x/no-access-state-in-setstate": "error",
+        "react-x/no-array-index-key": "off",
+        "react-x/no-children-count": "warn",
+        "react-x/no-children-for-each": "warn",
+        "react-x/no-children-map": "warn",
+        "react-x/no-children-only": "warn",
+        "react-x/no-children-to-array": "warn",
+        "react-x/no-class-component": "error",
+        "react-x/no-clone-element": "warn",
+        "react-x/no-component-will-mount": "error",
+        "react-x/no-component-will-receive-props": "error",
+        "react-x/no-component-will-update": "error",
+        "react-x/no-context-provider": "warn",
         "react-x/no-create-ref": "error",
+        "react-x/no-direct-mutation-state": "error",
+        "react-x/no-duplicate-key": "error",
+        "react-x/no-forward-ref": "warn",
+        "react-x/no-missing-key": "error",
+        "react-x/no-misused-capture-owner-stack": "error",
+        "react-x/no-nested-component-definitions": "error",
         "react-x/no-nested-lazy-component-declarations": "error",
+        "react-x/no-set-state-in-component-did-mount": "warn",
+        "react-x/no-set-state-in-component-did-update": "warn",
+        "react-x/no-set-state-in-component-will-update": "warn",
+        "react-x/no-unnecessary-use-prefix": "error",
+        "react-x/no-unsafe-component-will-mount": "warn",
+        "react-x/no-unsafe-component-will-receive-props": "warn",
+        "react-x/no-unsafe-component-will-update": "warn",
+        "react-x/no-unstable-context-value": "off",
+        "react-x/no-unstable-default-props": "warn",
+        "react-x/no-unused-class-component-members": "warn",
+        "react-x/no-use-context": "warn",
+        "react-x/purity": "warn",
+        "react-x/set-state-in-effect": "warn",
+        "react-x/set-state-in-render": "error",
+        "react-x/static-components": "error",
+        "react-x/unsupported-syntax": "error",
+        "react-x/use-memo": "error",
+        "react-x/use-state": "warn",
         "react-web-api/no-leaked-event-listener": "error",
         "react-web-api/no-leaked-intersection-observer": "error",
         "react-web-api/no-leaked-interval": "error",
         "react-web-api/no-leaked-resize-observer": "error",
         "react-web-api/no-leaked-timeout": "error"
+      }
+    },
+    {
+      "files": [
+        "apps/admin/src/features/notice-management/ui/notice-schedule-field.tsx",
+        "apps/admin/src/pages/notifications/ui/notification-send-dialog.tsx",
+        "apps/admin/src/pages/notices/ui/notice-list.tsx",
+        "apps/admin/src/pages/sessions/ui/session-schedule-field.tsx"
+      ],
+      "rules": {
+        "react-x/purity": "off"
+      }
+    },
+    {
+      // 기존 deprecated 사용을 정리한 파일부터 적용하고 나머지 범위는 API별 이관 후 넓힙니다.
+      "files": [
+        "apps/admin/src/pages/member-import/ui/import-preview.tsx",
+        "apps/admin/src/pages/members/ui/api-member-edit-dialog.tsx",
+        "apps/admin/src/pages/members/ui/membership-review-dialog.tsx",
+        "apps/admin/src/pages/notifications/ui/notification-send-dialog.tsx",
+        "apps/admin/src/pages/sessions/ui/session-form-dialog.tsx",
+        "apps/web/src/pages/home/ui/attendance-report-sheet.tsx",
+        "apps/web/src/pages/signup/ui/signup-page.tsx",
+        "apps/web/src/shared/ui/error-state.test.tsx"
+      ],
+      "rules": {
+        "typescript/no-deprecated": "error"
       }
     },
     {

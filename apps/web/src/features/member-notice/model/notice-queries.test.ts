@@ -39,7 +39,7 @@ it('생성 single/infinite key, 유형과 첫 페이지 cursor 생략을 유지�
   );
   const options = memberNoticeListQueryOptions('ASSIGNMENT');
   expect(options.queryKey).toEqual(list4QueryKey({ query: { type: 'ASSIGNMENT' } }));
-  await expect(new QueryClient().fetchQuery(options)).resolves.toMatchObject({
+  await expect(new QueryClient().query(options)).resolves.toMatchObject({
     totalPostCount: 1,
     items: [{ postId: 1 }],
   });

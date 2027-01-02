@@ -1,5 +1,5 @@
 /** 세션 폼의 모달 셸과 제출·취소 영역을 조합합니다. */
-import type { FormEventHandler, ReactNode } from 'react';
+import type { ReactNode, SubmitEventHandler } from 'react';
 import { Dialog, Portal } from '@seed-design/react';
 import { ActionButton } from '@yapp-plus/ui';
 import { X } from 'lucide-react';
@@ -12,7 +12,7 @@ type Props = {
   submitError: string;
   children: ReactNode;
   onClose: () => void;
-  onSubmit: FormEventHandler<HTMLFormElement>;
+  onSubmit: SubmitEventHandler<HTMLFormElement>;
 };
 
 /** 본문은 children으로 받고 모달의 닫기·제출 상태만 일관되게 표현합니다. */

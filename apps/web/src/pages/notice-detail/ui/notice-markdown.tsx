@@ -1,13 +1,12 @@
 /** 서버 Markdown 본문을 읽기 전용 React 요소로 바꾸고 외부 URL 경계를 적용한다. */
 import { PullToRefresh } from '@seed-design/react';
 import {
-  Children,
   createContext,
   isValidElement,
   use,
   useState,
   type ComponentProps,
-  type ReactNode,
+  type ReactElement,
 } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ActionButton } from '@yapp-plus/ui';
@@ -62,42 +61,60 @@ export function NoticeMarkdown({
 
 function NoticeMarkdownLink({ href, children, node }: ComponentProps<'a'> & ExtraProps) {
   const context = use(ImageContext);
+  const safeHref = isSafeHttpUrl(href) ? href : undefined;
   const hasImage = node?.children.some(
     (child) => child.type === 'element' && child.tagName === 'img',
   );
-  const linkedContext =
-    hasImage && context.viewer
-      ? { ...context, href: isSafeHttpUrl(href) ? href : undefined }
-      : context;
 
   if (hasImage && context.viewer) {
+    // 동기 react-markdown 변환은 단일 자식 또는 키가 붙은 평탄한 자식 목록을 전달합니다.
+    const parts: readonly unknown[] = Array.isArray(children) ? children : [children];
+
+    if (
+      !parts.every(
+        (part): part is string | ReactElement =>
+          typeof part === 'string' || (isValidElement(part) && part.key !== null),
+      )
+    ) {
+      return <span>{children}</span>;
+    }
+
     return (
-      <ImageContext value={linkedContext}>
-        {Children.map(children, (child: ReactNode) => {
-          if (isValidElement(child) && child.type === NoticeMarkdownImage) {
-            return child;
+      <ImageContext value={{ ...context, href: safeHref }}>
+        {parts.map((part, position) => {
+          if (typeof part !== 'string' && part.type === NoticeMarkdownImage) {
+            return part;
           }
 
-          if (isSafeHttpUrl(href)) {
+          // 텍스트에는 원본 키가 없어 이전과 동일하게 자식의 위치로 구분합니다.
+          const key = typeof part === 'string' ? `text:${position}` : `element:${part.key}`;
+
+          if (safeHref) {
             return (
-              <a className={link} href={href} target="_blank" rel="noopener noreferrer">
-                {child}
+              <a
+                key={key}
+                className={link}
+                href={safeHref}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {part}
               </a>
             );
           }
 
-          return <span>{child}</span>;
+          return <span key={key}>{part}</span>;
         })}
       </ImageContext>
     );
   }
 
-  if (!isSafeHttpUrl(href)) {
+  if (!safeHref) {
     return <span>{children}</span>;
   }
 
   return (
-    <a className={link} href={href} target="_blank" rel="noopener noreferrer">
+    <a className={link} href={safeHref} target="_blank" rel="noopener noreferrer">
       {children}
     </a>
   );

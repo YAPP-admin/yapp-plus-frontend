@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { findOpenOption } from '~/shared/testing/find-open-option';
 import { apiBaseUrl, server } from './mocks/server';
 import { memberImportHeaders } from './pages/member-import/model/import-file';
+import type { TeamResponse } from '@yapp-plus/api/generated';
 import { fakeGenerationRosterListEntryResponse } from '@yapp-plus/api/generated/faker';
 
 describe('관리자 라우팅', () => {
@@ -54,6 +55,94 @@ describe('관리자 라우팅', () => {
     expect(await screen.findByRole('heading', { name: 'Orbit', level: 2 })).toBeVisible();
     expect(screen.getByRole('radio', { name: '전체 팀 · 9' })).toBeChecked();
   });
+
+  it('팀원을 이동한 뒤 원본 팀의 최신 버전으로 남은 팀원을 저장한다', async () => {
+    const user = userEvent.setup();
+    const remaining = { membershipId: 11, name: '이수진', position: 'PM' } as const;
+    const moving = { membershipId: 12, name: '김민서', position: 'WEB' } as const;
+    const destinationMember = { membershipId: 21, name: '박지훈', position: 'PM' } as const;
+    let source: TeamResponse = {
+      teamId: 101,
+      name: 'Orbit',
+      serviceName: null,
+      version: 3,
+      totalMemberCount: 2,
+      members: [remaining, moving],
+    };
+    let destination: TeamResponse = {
+      teamId: 202,
+      name: 'Pocket',
+      serviceName: null,
+      version: 2,
+      totalMemberCount: 1,
+      members: [destinationMember],
+    };
+    const teamsUrl = `${apiBaseUrl}/api/admin/generations/:generationId/teams`;
+    const steps: unknown[] = [];
+    server.use(
+      http.get(teamsUrl, () => HttpResponse.json([source, destination])),
+      http.get(`${apiBaseUrl}/api/admin/generations/:generationId/team-member-candidates`, () =>
+        HttpResponse.json([]),
+      ),
+      http.get(`${teamsUrl}/101`, () => {
+        steps.push('원본 팀 조회');
+
+        return HttpResponse.json(source);
+      }),
+      http.put(`${teamsUrl}/202/members`, async ({ request }) => {
+        steps.push(await request.json());
+        source = { ...source, version: 4, totalMemberCount: 1, members: [remaining] };
+        destination = {
+          ...destination,
+          version: 3,
+          totalMemberCount: 2,
+          members: [destinationMember, moving],
+        };
+
+        return HttpResponse.json(destination);
+      }),
+      http.put(`${teamsUrl}/101/members`, async ({ request }) => {
+        steps.push(await request.json());
+
+        return HttpResponse.json({ ...source, version: 5 });
+      }),
+    );
+
+    await renderRoute('/members/teams');
+    await waitForAdminWorkspace();
+    await user.click(await screen.findByRole('button', { name: 'Orbit 더보기' }));
+    const teamMenu = await screen.findByRole('menu', { name: 'Orbit 더보기' }, { timeout: 4000 });
+    await user.click(within(teamMenu).getByRole('menuitem', { name: '수정하기' }));
+    const dialog = await screen.findByRole('dialog', { name: '팀 수정하기' }, { timeout: 4000 });
+    const memberMenuButton = within(dialog).getByRole('button', { name: '김민서 메뉴' });
+    await user.click(memberMenuButton);
+    const memberMenu = screen
+      .getAllByRole('menu', { hidden: true })
+      .find((menu) => menu.id === memberMenuButton.getAttribute('aria-controls'));
+
+    if (!memberMenu) {
+      throw new Error('선택한 팀원의 이동 메뉴를 찾을 수 없습니다.');
+    }
+    await user.click(
+      within(memberMenu).getByRole('menuitem', { name: 'Pocket으로 이동', hidden: true }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '수정하기' }));
+
+    expect(
+      await screen.findByText('팀 정보를 수정했어요.', undefined, { timeout: 4000 }),
+    ).toBeVisible();
+    expect(steps).toEqual([
+      {
+        expectedVersion: 2,
+        members: [
+          { membershipId: 21, expectedCurrentTeamId: 202 },
+          { membershipId: 12, expectedCurrentTeamId: 101 },
+        ],
+      },
+      '원본 팀 조회',
+      { expectedVersion: 4, members: [{ membershipId: 11, expectedCurrentTeamId: 101 }] },
+    ]);
+  }, 10000);
 
   it('미배정 배정 예정이 있으면 필터 이동 전에 이탈을 확인한다', async () => {
     const user = userEvent.setup();

@@ -1,6 +1,6 @@
 import { activityGuardPlugin, redirect } from '@stackflow/plugin-activity-guard';
 import { useFlow, type StackflowReactPlugin } from '@stackflow/react';
-import type { QueryClient } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, type ReactNode } from 'react';
 import {
   AuthErrorBoundary,
@@ -37,31 +37,58 @@ const developmentPublicActivities = new Set([
 export const isPublicActivity = (name: string): boolean =>
   publicActivities.has(name) || (import.meta.env.DEV && developmentPublicActivities.has(name));
 
-/** 확정된 로그아웃의 새 진입은 화면을 만들기 전에 공식 가드가 로그인으로 바꿉니다. */
-export function nativeEntryGuard(client: QueryClient, activities: readonly { name: string }[]) {
-  return activityGuardPlugin({
-    guards: Object.fromEntries(
-      activities
-        .filter(({ name }) => !isPublicActivity(name))
-        .map(({ name }) => [
-          name,
-          () => {
-            const result = client.getQueryData(nativeSessionQueryOptions(true).queryKey);
-            const signedOut =
-              result?.status === 'SIGNED_OUT' ||
-              result?.status === 'WITHDRAWN' ||
-              result?.status === 'SIGNUP_REQUIRED' ||
-              isAuthenticationRequiredResult(result);
+/** 첫 탐색에서 앱의 인증 캐시에 연결하고 이후 탐색마다 최신 세션을 확인합니다. */
+export function nativeEntryGuard(
+  client: QueryClient | 'initial-context',
+  activities: readonly { name: string }[],
+): StackflowReactPlugin {
+  return () => {
+    let queryClient = client === 'initial-context' ? undefined : client;
+    const guard = activityGuardPlugin({
+      guards: Object.fromEntries(
+        activities
+          .filter(({ name }) => !isPublicActivity(name))
+          .map(({ name }) => [
+            name,
+            () => {
+              const result = queryClient?.getQueryData(nativeSessionQueryOptions(true).queryKey);
+              const signedOut =
+                result?.status === 'SIGNED_OUT' ||
+                result?.status === 'WITHDRAWN' ||
+                result?.status === 'SIGNUP_REQUIRED' ||
+                isAuthenticationRequiredResult(result);
 
-            if (isNativeWebView() && result?.status === 'REVIEW_REQUIRED') {
-              return redirect(result.reviewStatus === 'PENDING' ? 'SignupStatus' : 'Error', {});
-            }
+              if (isNativeWebView() && result?.status === 'REVIEW_REQUIRED') {
+                return redirect(result.reviewStatus === 'PENDING' ? 'SignupStatus' : 'Error', {});
+              }
 
-            return isNativeWebView() && signedOut ? redirect('Login', {}) : true;
-          },
-        ]),
-    ),
-  });
+              return isNativeWebView() && signedOut ? redirect('Login', {}) : true;
+            },
+          ]),
+      ),
+    })();
+
+    return {
+      ...guard,
+      overrideInitialEvents(args) {
+        if (client === 'initial-context') {
+          const context: unknown = args.initialContext;
+
+          if (
+            typeof context !== 'object' ||
+            context === null ||
+            !('queryClient' in context) ||
+            !(context.queryClient instanceof QueryClient)
+          ) {
+            throw new Error('Stackflow 인증 가드에 앱의 QueryClient가 필요합니다.');
+          }
+          queryClient = context.queryClient;
+        }
+
+        return guard.overrideInitialEvents?.(args) ?? args.initialEvents;
+      },
+    };
+  };
 }
 
 /** 공식 가드가 실행되지 않는 pop 복원과 조회 불가 상태에서도 보호 내용을 숨깁니다. */

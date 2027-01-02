@@ -154,6 +154,19 @@ function CertificationPhoto({
   const [isFailed, setIsFailed] = useState(false);
   const [isReloading, setIsReloading] = useState(false);
 
+  async function reloadPhoto() {
+    setIsReloading(true);
+
+    try {
+      await onReload();
+      setIsFailed(false);
+    } catch {
+      setIsFailed(true);
+    } finally {
+      setIsReloading(false);
+    }
+  }
+
   if (!isFailed) {
     return <img className={styles.photo} src={url} alt={label} onError={() => setIsFailed(true)} />;
   }
@@ -165,12 +178,7 @@ function CertificationPhoto({
         size="small"
         variant="neutralWeak"
         loading={isReloading}
-        onClick={async () => {
-          setIsReloading(true);
-          await onReload();
-          setIsReloading(false);
-          setIsFailed(false);
-        }}
+        onClick={() => void reloadPhoto()}
       >
         사진 다시 불러오기
       </ActionButton>

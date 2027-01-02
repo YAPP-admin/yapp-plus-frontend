@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type SubmitEventHandler } from 'react';
 import { Dialog, Portal, RadioGroup, RadioGroupField, Text } from '@seed-design/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -261,14 +261,14 @@ function ImportPreviewContent({
   }
 
   /** 검증된 CSV만 반영 요청으로 넘기고 브라우저 기본 제출은 막는다. */
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
 
     if (!canSubmit || onSubmit === undefined || isSubmitting) {
       return;
     }
     onSubmit();
-  }
+  };
 
   return (
     <form

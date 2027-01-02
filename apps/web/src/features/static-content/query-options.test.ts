@@ -20,17 +20,17 @@ it('생성 키를 유지하며 네트워크 없이 세션·일정·공지 상세
   try {
     expect(currentWeekQueryOptions().queryKey).toEqual(find6Options().queryKey);
     expect(scheduleQueryOptions().queryKey).toEqual(find9Options().queryKey);
-    const week = await client.fetchQuery(currentWeekQueryOptions());
+    const week = await client.query(currentWeekQueryOptions());
     expect(week.session).toBeNull();
-    await client.fetchQuery(scheduleQueryOptions());
-    const list = await client.fetchQuery(memberNoticeListQueryOptions('SESSION'));
+    await client.query(scheduleQueryOptions());
+    const list = await client.query(memberNoticeListQueryOptions('SESSION'));
     expect(list.items).toHaveLength(1);
     const item = list.items[0];
 
     if (!item) {
       throw new Error('세션 공지가 없습니다.');
     }
-    const detail = await client.fetchQuery(memberNoticeDetailQueryOptions(item.postId));
+    const detail = await client.query(memberNoticeDetailQueryOptions(item.postId));
     expect(detail.title).toBe(item.title);
     expect(fetch).not.toHaveBeenCalled();
   } finally {
@@ -43,9 +43,7 @@ it('정적 공지는 필터에 맞는 한 페이지만 반환한다', async () =
   const client = new QueryClient();
 
   try {
-    const result = await client.fetchInfiniteQuery(
-      memberNoticeListInfiniteQueryOptions('ASSIGNMENT'),
-    );
+    const result = await client.infiniteQuery(memberNoticeListInfiniteQueryOptions('ASSIGNMENT'));
     expect(result.pages[0]?.items).toEqual([]);
     expect(result.pages[0]?.nextCursor).toBeNull();
   } finally {
@@ -67,7 +65,7 @@ it('정적 모드를 끄면 생성 query 함수로 실제 API를 조회한다', 
 
   try {
     // 테스트 서버의 현재 세션은 AVAILABLE이며 정적 모드의 null과 다르다.
-    const week = await client.fetchQuery(currentWeekQueryOptions());
+    const week = await client.query(currentWeekQueryOptions());
     expect(week.session?.attendanceStatus).toBe('AVAILABLE');
   } finally {
     client.clear();

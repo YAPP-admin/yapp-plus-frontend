@@ -3,7 +3,7 @@ import {
   QueryClient,
   QueryObserver,
   focusManager,
-  isCancelledError,
+  CancelledError,
 } from '@tanstack/react-query';
 import {
   find3Options,
@@ -84,14 +84,14 @@ it('홈의 401 갱신을 세션 cache에 반영하고 다음 일정 요청이 �
     reviewTransition: 'NONE',
     session: renewed,
   });
-  await client.fetchQuery(find6Options(nativeAuthClientOptions(first, client)));
+  await client.query(find6Options(nativeAuthClientOptions(first, client)));
   const current = client.getQueryData<AuthResult>(nativeSessionQueryKey);
   expect(current).toEqual({ status: 'SIGNED_IN', reviewTransition: 'NONE', session: renewed });
 
   if (current?.status !== 'SIGNED_IN') {
     throw new Error('로그인 세션이 없습니다.');
   }
-  await client.fetchQuery(find9Options(nativeAuthClientOptions(current.session, client)));
+  await client.query(find9Options(nativeAuthClientOptions(current.session, client)));
   expect(tokens).toEqual(['Bearer test-one', 'Bearer test-renewed', 'Bearer test-renewed']);
   expect(bridge.refreshNativeSession).toHaveBeenCalledTimes(1);
   expect(client.getQueryData(find6Options().queryKey)).toMatchObject({ account: 1 });
@@ -120,7 +120,7 @@ it.each(['logout', 'withdraw', 'account', 'resume'] as const)(
     const schedule = find9Options(nativeAuthClientOptions(first, client));
     client.setQueryData(schedule.queryKey, { generationId: 1, generationNumber: 1, sessions: [] });
     client.getMutationCache().build(client, { mutationKey: ['report'] });
-    const oldRequest = client.fetchQuery(home).catch((error: unknown) => error);
+    const oldRequest = client.query(home).catch((error: unknown) => error);
     await start;
     let expected: AuthResult;
 
@@ -165,7 +165,7 @@ it.each(['logout', 'withdraw', 'account', 'resume'] as const)(
       }
     }
     expect(bridge.getNativeSession).toHaveBeenCalledTimes(kind === 'resume' ? 1 : 0);
-    expect(isCancelledError(await oldRequest)).toBe(true);
+    expect(await oldRequest).toBeInstanceOf(CancelledError);
     finish({
       status: 'SIGNED_IN',
       reviewTransition: 'NONE',
@@ -195,9 +195,9 @@ it('401 갱신이 로그아웃을 확정하면 세션과 일정 cache를 정리�
     sessions: [],
   });
   const result = await client
-    .fetchQuery(find6Options(nativeAuthClientOptions(first, client)))
+    .query(find6Options(nativeAuthClientOptions(first, client)))
     .catch((error: unknown) => error);
-  expect(isCancelledError(result)).toBe(true);
+  expect(result).toBeInstanceOf(CancelledError);
   expect(client.getQueryData(nativeSessionQueryKey)).toEqual({ status: 'SIGNED_OUT' });
   expect(client.getQueryData(find9Options().queryKey)).toBeUndefined();
 });
@@ -220,7 +220,7 @@ it.each(['unavailable', 'other-account'] as const)(
     const cached = { generationId: 1, generationNumber: 1, sessions: [] };
     client.setQueryData(find9Options().queryKey, cached);
     const result = await client
-      .fetchQuery(find6Options(nativeAuthClientOptions(first, client)))
+      .query(find6Options(nativeAuthClientOptions(first, client)))
       .catch((error: unknown) => error);
     expect(result).toMatchObject({ status: 401 });
     expect(client.getQueryData(nativeSessionQueryKey)).toEqual({
@@ -263,15 +263,15 @@ it('점수 401 복구 후 내역 조회가 갱신 토큰을 사용하고 이름�
       return HttpResponse.json(historyFixture);
     }),
   );
-  await expect(
-    client.fetchQuery(mineOptions(nativeAuthClientOptions(named, client))),
-  ).resolves.toEqual(scoreFixture);
+  await expect(client.query(mineOptions(nativeAuthClientOptions(named, client)))).resolves.toEqual(
+    scoreFixture,
+  );
   expect(client.getQueryData(nativeSessionQueryKey)).toEqual({
     status: 'SIGNED_IN',
     reviewTransition: 'NONE',
     session: renewed,
   });
-  const result = await client.fetchInfiniteQuery({
+  const result = await client.infiniteQuery({
     ...find10InfiniteOptions(nativeAuthClientOptions(renewed, client)),
     initialPageParam: {},
     getNextPageParam: () => undefined,
@@ -320,9 +320,9 @@ it('계정 전환은 이전 프로필·점수·내역 지연 응답을 새 계�
     initialPageParam: {},
     getNextPageParam: () => undefined,
   };
-  const oldProfile = client.fetchQuery(profile).catch((error: unknown) => error);
-  const oldScore = client.fetchQuery(score).catch((error: unknown) => error);
-  const oldHistory = client.fetchInfiniteQuery(history).catch((error: unknown) => error);
+  const oldProfile = client.query(profile).catch((error: unknown) => error);
+  const oldScore = client.query(score).catch((error: unknown) => error);
+  const oldHistory = client.infiniteQuery(history).catch((error: unknown) => error);
   await vi.waitUntil(() => started === 3);
   const next: AuthResult = {
     status: 'SIGNED_IN',
@@ -333,9 +333,9 @@ it('계정 전환은 이전 프로필·점수·내역 지연 응답을 새 계�
   await new MutationObserver(client, nativeSignInMutationOptions(client)).mutate({
     input: 'google',
   });
-  expect(isCancelledError(await oldProfile)).toBe(true);
-  expect(isCancelledError(await oldScore)).toBe(true);
-  expect(isCancelledError(await oldHistory)).toBe(true);
+  expect(await oldProfile).toBeInstanceOf(CancelledError);
+  expect(await oldScore).toBeInstanceOf(CancelledError);
+  expect(await oldHistory).toBeInstanceOf(CancelledError);
   finish?.();
   await pending;
   expect(client.getQueryData(profile.queryKey)).toBeUndefined();
@@ -362,7 +362,7 @@ it('출석 내역 최초 요청의 401도 갱신 후 같은 페이지를 재시�
         : HttpResponse.json(historyFixture);
     }),
   );
-  const result = await client.fetchInfiniteQuery({
+  const result = await client.infiniteQuery({
     ...find10InfiniteOptions(nativeAuthClientOptions(first, client)),
     initialPageParam: {},
     getNextPageParam: () => undefined,

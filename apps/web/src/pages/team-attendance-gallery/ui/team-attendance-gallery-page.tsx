@@ -221,7 +221,7 @@ function Archive({ generationId, FeedLink }: Props & { generationId: number }) {
       {imageRefreshFailed && (
         <div className={styles.message} role="alert">
           사진을 불러오지 못했어요.{' '}
-          <button type="button" onClick={retryImages}>
+          <button type="button" onClick={() => void retryImages()}>
             다시 시도
           </button>
         </div>

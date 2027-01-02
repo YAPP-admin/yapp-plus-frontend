@@ -5,8 +5,8 @@ import { ApiError } from '@yapp-plus/api';
 import { analyticsClient, isAnalyticsInitialized } from './analytics';
 import { connectAnalyticsIdentity } from './analytics-identity';
 import {
+  CancelledError,
   hashKey,
-  isCancelledError,
   MutationCache,
   QueryCache,
   QueryClient,
@@ -25,7 +25,6 @@ import {
 import { ErrorBoundaryPolicyProvider } from '@/shared/ui/error-boundary-policy';
 import { configureAnalyticsCapture } from '@/shared/lib/analytics/capture';
 import { SNACKBAR_REGION_STYLE } from '@/shared/ui/snackbar-region';
-import { MockApiBoundary } from '../mocks/mock-api-boundary';
 import { reportWebError } from './monitoring';
 import { bindWebMonitoringUser } from './monitoring/user';
 import {
@@ -57,7 +56,7 @@ export const createAppQueryClient = (onRefreshFailure?: () => void) => {
           query.isActive() &&
           !query.state.fetchMeta?.fetchMore &&
           query.queryHash !== SESSION_QUERY_HASH &&
-          !isCancelledError(error) &&
+          !(error instanceof CancelledError) &&
           !isAuthenticationError(error) &&
           !galleryAccessDenied &&
           !showsForbiddenError
@@ -128,7 +127,7 @@ function AppQueryProvider({ children }: { children: ReactNode }) {
           reportError: reportWebError,
         }}
       >
-        <MockApiBoundary>{children}</MockApiBoundary>
+        {children}
       </ErrorBoundaryPolicyProvider>
     </QueryClientProvider>
   );

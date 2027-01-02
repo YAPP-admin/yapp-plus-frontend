@@ -10,11 +10,13 @@ import {
 } from '../model/flash-basic-draft';
 import { FlashPhotoField } from './flash-photo-field';
 
+const EMPTY_ERRORS: FlashBasicErrors = {};
+
 /** 편집 시 다른 필드를 보존한 새 초안을 전달하고 상위 화면이 제공한 오류만 표시합니다. */
 export function FlashBasicFields({
   value,
   onChange,
-  errors = {},
+  errors = EMPTY_ERRORS,
 }: {
   value: FlashBasicDraft;
   onChange: (draft: FlashBasicDraft) => void;

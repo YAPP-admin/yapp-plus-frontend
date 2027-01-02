@@ -1,5 +1,5 @@
 /** 팀 생성·수정 입력과 회원 선택 영역을 제공한다. */
-import { useState, type FormEventHandler, type KeyboardEventHandler } from 'react';
+import { useState, type KeyboardEventHandler, type SubmitEventHandler } from 'react';
 import { revalidateLogic, useForm, useStore } from '@tanstack/react-form';
 import { Dialog, Portal } from '@seed-design/react';
 import { ActionButton, TextField, TextFieldInput } from '@yapp-plus/ui';
@@ -169,7 +169,7 @@ export function TeamCreateDialog({
     submitLabel = '팀 만들기 (준비 중)';
   }
 
-  const handleSubmit: FormEventHandler<HTMLFormElement> = (event) => {
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     void form.handleSubmit();
   };
