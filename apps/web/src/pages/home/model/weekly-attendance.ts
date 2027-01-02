@@ -6,19 +6,34 @@ export type WeeklyAttendanceSession = Pick<CurrentWeekSessionDetailResponse, 'da
   result: 'present' | 'late' | 'absent' | null;
 };
 
-/** 현재 주간 응답에서 구분할 수 있는 결과만 표시한다. 인증 시각으로 지각을 추정하지 않는다. */
+/** 서버 판정을 우선하며 판정이 없거나 레거시 공결이면 기존 인증 상태를 유지한다. */
 export function getWeeklyAttendanceSession(
   session: CurrentWeekSessionDetailResponse | null,
 ): WeeklyAttendanceSession | null {
   if (!session) {
     return null;
   }
-  const { date, type, attendanceStatus } = session;
+  const { date, type, attendanceStatus, attendanceDisplayStatus } = session;
+
+  if (attendanceDisplayStatus === 'LATE' || attendanceDisplayStatus === 'LATE_AND_EARLY_LEAVE') {
+    return { date, type, result: 'late' };
+  }
+
+  if (attendanceDisplayStatus === 'ABSENT') {
+    return { date, type, result: 'absent' };
+  }
+
+  if (attendanceDisplayStatus === 'PRESENT' || attendanceDisplayStatus === 'EARLY_LEAVE') {
+    return { date, type, result: 'present' };
+  }
+
   if (attendanceStatus === 'CHECKED_IN') {
     return { date, type, result: 'present' };
   }
+
   if (attendanceStatus === 'ABSENT') {
     return { date, type, result: 'absent' };
   }
+
   return { date, type, result: null };
 }

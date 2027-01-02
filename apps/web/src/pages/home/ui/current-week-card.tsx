@@ -165,6 +165,10 @@ function CurrentWeekContent() {
 }
 
 function getAttendanceLabel(session: CurrentWeekSessionDetailResponse, now: number) {
+  if (session.attendanceDisplayStatus === 'ABSENT') {
+    return '결석했어요';
+  }
+
   if (session.attendanceStatus !== 'NOT_OPEN') {
     return ATTENDANCE_STATUS_LABEL[session.attendanceStatus];
   }
