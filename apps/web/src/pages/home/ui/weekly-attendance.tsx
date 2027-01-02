@@ -34,6 +34,7 @@ function getDateClass(isToday: boolean, scheduled: boolean) {
   if (isToday) {
     return styles.calendarDateBadgeActive;
   }
+
   return scheduled ? styles.calendarDateBadgeScheduled : styles.calendarDateBadge;
 }
 
@@ -51,6 +52,7 @@ export function WeeklyAttendance({
 }) {
   const start = koreanTimestamp(weekStartDate);
   const result = session?.result;
+
   return (
     <>
       <HStack className={styles.calendarWeek} aria-label="주간 일정" data-result={result}>
@@ -62,6 +64,7 @@ export function WeeklyAttendance({
           const completed = scheduled && result === 'present';
           const label = completed ? '출석 완료' : (status?.label ?? '세션 예정');
           const dateLabel = scheduled ? `${date} ${label}` : date;
+
           return (
             <VStack key={date} className={styles.calendarDayItemWithStatus}>
               <span className={styles.calendarDayLabel}>{weekday.format(timestamp)}</span>
