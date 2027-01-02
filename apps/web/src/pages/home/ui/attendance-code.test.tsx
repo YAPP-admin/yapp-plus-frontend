@@ -209,6 +209,35 @@ it('앞자리 0을 붙여넣고 Enter로 실제 코드·인증을 전송한 뒤 
   await enter();
 });
 
+it('출석 후 지각 판정을 받으면 홈 복귀 시 달력과 버튼에 표시한다', async () => {
+  server.use(
+    http.post(verifyUrl, () => {
+      server.use(
+        http.get(weekUrl, () =>
+          HttpResponse.json({
+            ...week,
+            session: {
+              ...week.session,
+              attendanceStatus: 'CHECKED_IN',
+              attendanceDisplayStatus: 'LATE',
+            },
+          }),
+        ),
+      );
+
+      return HttpResponse.json(success);
+    }),
+  );
+  const view = setup();
+  const user = await enter('0000');
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(onComplete).toHaveBeenCalledOnce());
+  view.close();
+
+  expect(await screen.findByRole('button', { name: '지각했어요' })).toBeDisabled();
+  expect(screen.getByLabelText('2026-11-07 지각')).toBeVisible();
+});
+
 it('TEAM 세션으로 코드 화면에 직접 진입해도 위치·출석 요청을 보내지 않는다', async () => {
   const request = vi.fn<() => Response>(() => HttpResponse.json(success));
   server.use(

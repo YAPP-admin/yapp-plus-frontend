@@ -651,6 +651,96 @@ it('홈은 전체 일정 없이 주간 세션을 조회한다', async () => {
   expect(scheduleRequest).not.toHaveBeenCalled();
 });
 
+it.each([
+  ['LATE', 'CHECKED_IN', '지각', '지각했어요'],
+  ['LATE_AND_EARLY_LEAVE', 'CHECKED_IN', '지각', '지각했어요'],
+  ['ABSENT', 'NOT_OPEN', '결석', '결석했어요'],
+  ['PRESENT', 'CHECKED_IN', '출석 완료', '출석했어요!'],
+  ['EARLY_LEAVE', 'CHECKED_IN', '출석 완료', '출석했어요!'],
+])(
+  '서버 판정 %s를 달력과 버튼에 표시한다',
+  async (displayStatus, attendanceStatus, label, button) => {
+    server.use(
+      http.get(url, () =>
+        HttpResponse.json({
+          ...response,
+          session: {
+            ...response.session,
+            attendanceStatus,
+            attendanceDisplayStatus: displayStatus,
+          },
+        }),
+      ),
+    );
+    renderHome();
+
+    expect(await screen.findByLabelText(`2026-11-07 ${label}`)).toBeVisible();
+    expect(screen.getByRole('button', { name: button })).toBeDisabled();
+  },
+);
+
+it('홈 재조회로 정정된 결석이 이전 지각을 대체한다', async () => {
+  let displayStatus = 'LATE';
+  server.use(
+    http.get(url, () =>
+      HttpResponse.json({
+        ...response,
+        session: {
+          ...response.session,
+          attendanceStatus: displayStatus === 'LATE' ? 'CHECKED_IN' : 'NOT_OPEN',
+          attendanceDisplayStatus: displayStatus,
+        },
+      }),
+    ),
+  );
+  const { client } = renderHome();
+  expect(await screen.findByRole('button', { name: '지각했어요' })).toBeDisabled();
+  displayStatus = 'ABSENT';
+  await act(() => client.invalidateQueries({ queryKey: find6Options().queryKey }));
+  expect(await screen.findByLabelText('2026-11-07 결석')).toBeVisible();
+  expect(screen.getByRole('button', { name: '결석했어요' })).toBeDisabled();
+  expect(screen.queryByText('지각했어요')).not.toBeInTheDocument();
+});
+
+it.each(['UNDECIDED', 'EXCUSED_ABSENCE', null])(
+  '판정이 %s이면 기존 출석 상태에 따른 안내를 유지한다',
+  async (attendanceDisplayStatus) => {
+    server.use(
+      http.get(url, () =>
+        HttpResponse.json({
+          ...response,
+          session: { ...response.session, attendanceStatus: 'NOT_OPEN', attendanceDisplayStatus },
+        }),
+      ),
+    );
+    renderHome();
+
+    expect(await screen.findByLabelText('2026-11-07 세션 예정')).toBeVisible();
+    expect(screen.queryByText('결석했어요')).not.toBeInTheDocument();
+    expect(screen.queryByText('지각했어요')).not.toBeInTheDocument();
+  },
+);
+
+it('팀 세션에서 운영진이 지정한 결석을 달력과 버튼에 표시한다', async () => {
+  server.use(
+    http.get(url, () =>
+      HttpResponse.json({
+        ...teamResponse,
+        session: {
+          ...teamResponse.session,
+          attendanceStatus: 'NOT_OPEN',
+          attendanceDisplayStatus: 'ABSENT',
+          canSubmitTeamPhoto: false,
+        },
+      }),
+    ),
+  );
+  renderHome();
+
+  expect(await screen.findByLabelText('2026-11-07 결석')).toBeVisible();
+  expect(screen.getByRole('button', { name: '결석했어요' })).toBeDisabled();
+});
+
 it.each(['REGULAR', 'TEAM'])(
   '%s 출석 완료일은 오늘의 원 대신 배지와 출석 문구를 표시한다',
   async (type) => {
